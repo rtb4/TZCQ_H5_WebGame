@@ -1,0 +1,22 @@
+syntax = "proto2";
+package webgame.flippingfun;
+option csharp_namespace = "WebGame.Server.FlippingFunProtocol";
+
+// Fixed client FlippingFunCC, PackageID.SmallFunc=80, PB188/189/190.
+message c2sFlippingFunInfo { optional int32 status = 1; }
+message s2cFlippingFunInfo {
+  optional int32 status = 1;
+  repeated int32 points = 2;
+  required int32 pointSum = 3;
+}
+message c2sFlippingFunPoint { required int32 index = 1; }
+message s2cFlippingFunPoint {
+  required int32 index = 1;
+  required int32 value = 2;
+}
+message c2sFlippingFunRecord {}
+message s2cFlippingFunRecord { repeated keyValueIntString records = 1; }
+message keyValueIntString {
+  required int32 key = 1;
+  required string value = 2;
+}

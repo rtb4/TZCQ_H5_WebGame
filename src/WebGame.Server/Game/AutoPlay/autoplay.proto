@@ -1,0 +1,42 @@
+syntax = "proto2";
+package WebGame.Server.AutoPlayProtocol;
+option csharp_namespace = "WebGame.Server.AutoPlayProtocol";
+
+message RewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+message AccMapChooseProto {
+  optional int32 sort = 1;
+  required int32 caseIdx = 2;
+  required int32 mapIdx = 3;
+  required int32 index = 4;
+  optional string islandName = 5;
+  required int32 scId = 6;
+  required int32 fbId = 7;
+  required string mapName = 8;
+  required int32 isLeadBoss = 9;
+  required bool unLock = 10;
+  required int32 heightLvMap = 11;
+  repeated RewardProto cost = 12;
+  optional int32 leaveMapTime = 13;
+}
+
+message c2sAccMapChooseSet { repeated AccMapChooseProto accMapData = 1; }
+message s2cAccMapChooseInfo { repeated AccMapChooseProto accMapInfo = 1; }
+message KeyValueProto { required int32 key = 1; required int32 value = 2; }
+message c2sAccMapInfo { required int32 key = 1; required int32 value = 2; }
+message s2cAccMapInfo { repeated KeyValueProto info = 1; }
+message KeyIntArrayProto { required int32 key = 1; repeated int32 array = 2; }
+message c2sAccMapInfo2 { repeated KeyIntArrayProto info = 1; }
+message s2cAccMapInfo2 { repeated KeyIntArrayProto value = 1; }
+message AccMapInfoProto {
+  required int32 key = 1;
+  required int32 use = 2;
+  required int32 value = 3;
+  repeated string valueStr = 4;
+}
+message c2sAccMapInfo3 { repeated AccMapInfoProto info = 1; }
+message s2cAccMapInfo3 { repeated AccMapInfoProto value = 1; }

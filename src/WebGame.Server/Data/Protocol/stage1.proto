@@ -1,0 +1,185 @@
+syntax = "proto2";
+package webgame.stage1;
+option csharp_namespace = "WebGame.Server.Protocol";
+
+// Source: fixed main.min.js module 425935, routing module 169746.
+// This is the implemented subset, not the entire client protocol.
+message c2sCheckPassWord {
+  required int32 serverId = 1;
+  required string account = 2;
+  required string password = 3;
+}
+message s2cCheckPassWord { required int32 ret = 1; }
+message c2sQueryList {}
+message loginActorProto {
+  optional double actorId = 1;
+  optional double power = 2;
+  optional string name = 3;
+  optional int32 job = 4;
+  optional int32 level = 5;
+  optional int32 vipLevel = 6;
+  optional int32 sex = 7;
+  optional int32 lastOnlineTime = 8;
+  optional int32 abandon = 9;
+  optional int32 bornServerId = 10;
+  optional int32 coatId = 11;
+  optional int32 zsLv = 12;
+  optional int32 isKulou = 13;
+  optional int32 transLv = 14;
+}
+message s2cQueryList {
+  optional int32 ret = 1;
+  optional string account = 2;
+  optional int32 accountId = 3;
+  repeated loginActorProto actors = 4;
+  optional string serverName = 5;
+  required string srvPf = 6;
+}
+message c2sRandomName { optional int32 sex = 1; }
+message s2cRandomName {
+  optional int32 sex = 1;
+  optional string name = 2;
+  optional int32 ret = 3;
+}
+message c2sCreateActor {
+  required string name = 1;
+  optional int32 sex = 2;
+  optional int32 job = 3;
+  optional string pf = 4;
+  optional string pfId = 5;
+  optional string appId = 6;
+  optional int32 bornServerId = 7;
+}
+message s2cCreateActor {
+  required double actorId = 1;
+  required int32 ret = 2;
+}
+message c2sEnterGame {
+  required double actorId = 1;
+  optional string pf = 2;
+  optional string pfId = 3;
+  optional string appId = 4;
+  optional string loginIp = 5;
+}
+message s2cEnterGame { optional int32 ret = 1; }
+message posInfoProto { required int32 x = 1; required int32 y = 2; }
+message attrProto { required int32 type = 1; required double value = 2; }
+message entityProto {
+  required int32 type = 1;
+  required double handle = 2;
+  required double id = 3;
+  optional double masterHandle = 4;
+  optional int32 posX = 5;
+  optional int32 posY = 6;
+  optional int32 dir = 7;
+  repeated attrProto attrs = 8;
+  // Original field 9 is repeated buffProto; buffs are outside stage one.
+  optional int32 masterRoleId = 10;
+  optional string masterName = 11;
+  optional string belongName = 12;
+  repeated attrProto propertyList = 13;
+  optional double actorId = 14;
+  optional string name = 15;
+  optional int32 serverId = 16;
+}
+message s2cEnterScene {
+  required int32 fubenId = 1;
+  required int32 sceneId = 2;
+  required posInfoProto pos = 3;
+  required int32 fubenType = 4;
+}
+message s2cEntityAppear { required entityProto entity = 1; }
+message c2sEntityMove {
+  required double handle = 1;
+  optional posInfoProto srcPos = 2;
+  optional posInfoProto tarPos = 3;
+  optional int32 type = 4;
+  optional int32 sceneId = 5;
+}
+message s2cEntityMove {
+  required double handle = 1;
+  required posInfoProto tarPos = 2;
+  optional int32 type = 3;
+  optional posInfoProto curPos = 4;
+}
+message s2cEntityStopMove {
+  required double handle = 1;
+  optional posInfoProto pos = 2;
+}
+message c2sServerTime {}
+message s2cServerTime { required int32 time = 1; }
+message c2sMd5Req {}
+message s2cMd5Sync { required string md5 = 1; }
+message c2sAbsoluteLvInfo {}
+message s2cAbsoluteLvInfo { required int32 addLv = 1; }
+// Source: fixed main.min.js module 425935; C0/76, all three fields required.
+message c2sUseUpDan {
+  required int32 itemId = 1;
+  required int32 upIndex = 2;
+  required int32 branchUpIndex = 3;
+}
+// Source: fixed main.min.js module 425935; C2/1 fields are optional on the wire.
+message c2sUseSkill {
+  optional double handle = 1;
+  optional double tarHand = 2;
+  optional int32 id = 3;
+  optional int32 curX = 4;
+  optional int32 curY = 5;
+  optional int32 centerX = 6;
+  optional int32 centerY = 7;
+}
+// Source: fixed module 425935 and RecycleCC 344856; C3/9 and S3/9.
+message awardItemProto {
+  optional double uid = 1;
+  optional int32 type = 2;
+  optional int32 id = 3;
+  optional int32 count = 4;
+}
+message c2sRecycle {
+  required int32 bagType = 1;
+  optional int32 sort = 2;
+  repeated awardItemProto items = 3;
+  optional int32 param = 4;
+}
+message s2cRecycle {
+  repeated awardItemProto items = 1;
+  repeated awardItemProto tenTimesItems = 2;
+  optional int32 param = 3;
+}
+// Source: fixed main.min.js module 425935; CompoundCC sendCompoundData uses Bag C3/20.
+// tab is a required double on this request, although S3/20 uses int32.
+message mergeCommonProto {
+  optional int32 slot = 1;
+  optional int32 index = 2;
+  optional int32 id = 3;
+  optional int32 count = 4;
+  optional double uid = 5;
+  optional int32 bagType = 6;
+}
+message c2sMerge {
+  required int32 roleId = 1;
+  required int32 type = 2;
+  required double tab = 3;
+  required int32 index = 4;
+  required int32 count = 5;
+  repeated mergeCommonProto selectCosts = 6;
+  required int32 currency = 8;
+  repeated mergeCommonProto rateCosts = 9;
+  repeated awardItemProto supplement = 10;
+  optional int32 clientFlag = 11;
+}
+// Source: fixed main.min.js module 425935; CompoundCC requests shared merge groups on Bag C3/61.
+message c2sMergeGroupCnt {}
+// Source: fixed main.min.js module 425935; CompoundCC investment lifecycle uses Bag C3/62 and C3/63.
+message c2sMergeInvest {
+  required int32 type = 1;
+  required int32 tab = 2;
+  required int32 index = 3;
+  required int32 investIndex = 4;
+  required int32 count = 5;
+}
+message c2sMergeInvestReset {
+  required int32 type = 1;
+  required int32 tab = 2;
+  required int32 index = 3;
+}

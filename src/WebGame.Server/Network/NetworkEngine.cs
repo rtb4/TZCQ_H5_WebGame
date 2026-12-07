@@ -1,0 +1,586 @@
+using System.Buffers.Binary;
+using System.Collections.Concurrent;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Http;
+
+namespace WebGame.Server;
+
+/// <summary>管理页游WebSocket、账号归属、场景与玩法推进及可确认的角色保存。</summary>
+public sealed partial class NetworkEngine
+{
+    private readonly ServerSettings settings;
+    private readonly GameRepository repository;
+    private readonly GameConfig config;
+    private readonly ItemUseHelper itemUses;
+    private readonly LoginTicketHelper tickets;
+    private readonly RoleCache roles = new();
+    private readonly ConcurrentDictionary<Guid, ClientSession> connections = new();
+    private readonly ConcurrentDictionary<int, ClientSession> accounts = new();
+    private readonly ConcurrentDictionary<int, SemaphoreSlim> accountGates = new();
+    private readonly SemaphoreSlim saveGate = new(1, 1);
+    private readonly SemaphoreSlim stopGate = new(1, 1);
+    private readonly object admission = new();
+    private volatile bool stopping;
+    public bool ShowRecv { get; set; }
+    public bool ShowSend { get; set; }
+    public int OnlineCount => accounts.Values.Count(session =>
+        session.Ready && !session.Superseded && !session.IsOfflineRobot);
+    public event Action<int>? OnlineCountChanged;
+
+    /// <summary>绑定已初始化的存储和配置；玩家入场和怪物实例化时各自创建时钟，不启动全服推进循环。</summary>
+    /// <param name="settings">有效区服配置。</param><param name="repository">已初始化数据库。</param>
+    /// <param name="config">已加载地图目录和刷新配置。</param><param name="tickets">HTTP 登录共用票据服务。</param>
+    public NetworkEngine(ServerSettings settings, GameRepository repository, GameConfig config, LoginTicketHelper tickets)
+    {
+        this.settings = settings;
+        this.repository = repository;
+        this.config = config;
+        this.tickets = tickets;
+        // 在接入任何玩家前恢复公共预留；只用数据库权威角色判断扣材是否已经提交。
+        MainlandHelper.Initialize(config, settings.ServerId);
+        MainlandPublicState mainland = MainlandHelper.PublicState(config);
+        mainland.Gate.Wait();
+        try
+        {
+            foreach (long actorId in mainland.PendingActors())
+                mainland.Resolve(repository.GetRoleForRecovery(actorId, settings.ServerId));
+        }
+        finally { mainland.Gate.Release(); }
+        itemUses = new ItemUseHelper(config);
+        RegisterHandlers();
+        UIMessage.SendUIMsg($"道具使用已登记 {itemUses.TypeCount} 种配置类型；专属玩法保留明确分支。");
+    }
+
+    /// <summary>升级一个连接，完成真实盐值握手，并按 WebSocket 消息边界接收业务包。</summary>
+    /// <param name="context">游戏连接的 HTTP 上下文。</param>
+    /// <returns>连接关闭、角色清理和存档尝试全部完成的任务。</returns>
+    public async Task HandleConnectionAsync(HttpContext context)
+    {
+        if (!context.WebSockets.IsWebSocketRequest || stopping)
+        {
+            context.Response.StatusCode = stopping ? 503 : 400;
+            return;
+        }
+        WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
+        ClientSession session = new(socket);
+        // 登记和停止快照共用短锁，避免升级完成的连接逃过关服等待。
+        lock (admission)
+        {
+            if (stopping)
+            {
+                socket.Abort();
+                socket.Dispose();
+                return;
+            }
+            connections[session.Id] = session;
+        }
+        try
+        {
+            byte[]? salt = await ReceiveAsync(session, 4, TimeSpan.FromSeconds(15));
+            if (salt is null)
+                return;
+            if (salt.Length != 4)
+                throw new InvalidDataException("客户端盐值长度无效。");
+            byte[] serverSalt = RandomNumberGenerator.GetBytes(4);
+            session.Key = GamePacketCodec.MakeKey(BinaryPrimitives.ReadUInt32LittleEndian(salt),
+                BinaryPrimitives.ReadUInt32LittleEndian(serverSalt));
+            await SendRawAsync(session, serverSalt);
+            byte[]? check = await ReceiveAsync(session, 2, TimeSpan.FromSeconds(15));
+            if (check is null || check.Length != 2 ||
+                BinaryPrimitives.ReadUInt16LittleEndian(check) != GamePacketCodec.CheckKey(session.Key))
+                throw new InvalidDataException("连接握手校验失败。");
+
+            session.OutboundTask = ConsumeOutboundAsync(session);
+            session.InboundTask = ConsumeInboundAsync(session);
+            // 认证前限制空闲等待；入游后允许两个心跳周期以上的网络波动。
+            while (!stopping && !session.Superseded)
+            {
+                byte[]? bytes = await ReceiveAsync(session, GamePacketCodec.MaximumPacketLength,
+                    TimeSpan.FromSeconds(session.AccountId == 0 ? 30 : 100));
+                if (bytes is null)
+                    break;
+                GamePacket packet = GamePacketCodec.Decode(bytes, session.Key, out uint sequence);
+                if (session.LastSequence is uint previous && unchecked((int)(sequence - previous)) <= 0)
+                    throw new InvalidDataException("客户端消息序号没有递增。");
+                session.LastSequence = sequence;
+                // 收包完成校验后再记录正文，窗口和文件共用同一脱敏入口。
+                if (ShowRecv)
+                    LogPacket("接收", packet.SystemId, packet.MessageId, packet.Body);
+                await session.InboundPackets.Writer.WriteAsync(packet, session.InputStop.Token);
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or WebSocketException or IOException or
+            InvalidDataException or Google.Protobuf.InvalidProtocolBufferException or ArgumentException or InvalidOperationException)
+        {
+            // 只记录诊断摘要，认证包和票据正文不进入日志。
+            if (!stopping && !session.Superseded)
+                UIMessage.SendLogger($"游戏连接结束：{ex.GetType().Name}，{ex.Message}");
+        }
+        finally
+        {
+            // 先撤销连接准入，再等待当前正在执行的唯一分发；队列中尚未开始的旧请求不会在断线后落地。
+            session.Cancel();
+            session.InboundPackets.Writer.TryComplete();
+            try { await session.InboundTask; }
+            catch (Exception ex)
+            {
+                if (!stopping && !session.Superseded)
+                    UIMessage.SendLogger($"游戏请求队列结束：{ex.GetType().Name}，{ex.Message}");
+            }
+            try
+            {
+                // 必须在账号门外等待玩家回调结束，随后才能离场、保存和释放连接。
+                await EndSessionAsync(session, registerOffline: !stopping);
+            }
+            catch (Exception ex)
+            {
+                // 数据库失败保留 dirty 缓存，周期保存和停服保存可以再次尝试。
+                UIMessage.SendUIMsg($"断线角色保存失败，已保留待保存状态：{ex.GetType().Name}");
+            }
+            finally
+            {
+                session.InputStop.Cancel();
+                session.OutboundPackets.Writer.TryComplete();
+                socket.Abort();
+                try { await session.OutboundTask; }
+                catch (Exception)
+                {
+                    // 连接退出时丢弃尚未发出的纯网络通知，不影响已确认的角色状态。
+                }
+                socket.Dispose();
+                connections.TryRemove(session.Id, out _);
+                session.Completed.TrySetResult();
+            }
+        }
+    }
+
+    /// <summary>组装一条完整二进制 WebSocket 消息，并限制长度和接收时间。</summary>
+    /// <param name="session">连接会话。</param><param name="maximum">允许的消息长度。</param>
+    /// <param name="timeout">整条消息接收期限。</param><returns>消息正文；对方关闭时返回空引用。</returns>
+    private static async Task<byte[]?> ReceiveAsync(ClientSession session, int maximum, TimeSpan timeout)
+    {
+        WebSocket socket = session.Socket ??
+            throw new InvalidOperationException("离线机器人不能接收WebSocket输入。");
+        using CancellationTokenSource cancel = CancellationTokenSource.CreateLinkedTokenSource(session.InputStop.Token);
+        cancel.CancelAfter(timeout);
+        using MemoryStream message = new();
+        byte[] buffer = new byte[Math.Min(8192, maximum + 1)];
+        while (true)
+        {
+            WebSocketReceiveResult received = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), cancel.Token);
+            if (received.MessageType == WebSocketMessageType.Close)
+                return null;
+            if (received.MessageType != WebSocketMessageType.Binary || message.Length + received.Count > maximum)
+                throw new InvalidDataException("WebSocket 消息类型或长度无效。");
+            message.Write(buffer, 0, received.Count);
+            if (received.EndOfMessage)
+                return message.ToArray();
+        }
+    }
+
+    /// <summary>串行发送一个 WebSocket 消息，超时关闭连接，禁止无限等待发送缓冲区。</summary>
+    /// <param name="session">接收方会话。</param><param name="bytes">完整消息。</param>
+    /// <returns>发送完成的任务，发送超时或连接关闭会抛出。</returns>
+    private static async Task SendRawAsync(ClientSession session, byte[] bytes)
+    {
+        // 机器人个人消息不占网络发送门，同场真人仍由原场景广播收到实体变化。
+        if (session.IsOfflineRobot)
+            return;
+        WebSocket socket = session.Socket ??
+            throw new InvalidOperationException("真人会话缺少WebSocket。");
+        //`using` 保证方法结束时释放内部定时器。
+        using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(5));
+        // 等待发送门打开，超时关闭连接。(`WebSocket.SendAsync` 有硬性约束： 同一时刻只允许一个发送操作在途 ，并发调用会抛异常)
+        await session.SendGate.WaitAsync(timeout.Token);
+        try
+        {
+            if (socket.State != WebSocketState.Open)
+                throw new WebSocketException("连接已关闭。");
+            // 发送消息，超时关闭连接。
+            await socket.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Binary, true, timeout.Token);
+        }
+        finally
+        {
+            // 释放发送门（信号量），允许下一个发送操作。
+            session.SendGate.Release();
+        }
+    }
+
+    /// <summary>按接收顺序消费已校验输入，保持同连接协议状态机严格串行。</summary>
+    /// <param name="session">当前准确连接。</param>
+    /// <returns>输入队列完成或业务分发失败后结束。</returns>
+    private async Task ConsumeInboundAsync(ClientSession session)
+    {
+        try
+        {
+            await foreach (GamePacket packet in session.InboundPackets.Reader.ReadAllAsync())
+            {
+                // 已生效的重复宝宝停止不进入账号门或角色深复制；序号与正文已在收包端校验。
+                if (packet.SystemId == 0 && packet.MessageId == 11 &&
+                    TryIgnoreDuplicateSkillSummonStop(session, packet.Body))
+                    continue;
+                await DispatchAsync(session, packet);
+            }
+        }
+        catch
+        {
+            // 分发失败时必须让收包端退出，不能让满队列连接悬挂并阻塞关服。
+            session.Cancel();
+            throw;
+        }
+    }
+
+    /// <summary>单消费者串行写出业务消息；超时或发送失败只终止该连接的发送循环。</summary>
+    /// <param name="session">接收方会话。</param>
+    /// <returns>队列完成并尽力发送已入队消息后结束。</returns>
+    private static async Task ConsumeOutboundAsync(ClientSession session)
+    {
+        try
+        {
+            await foreach (byte[] bytes in session.OutboundPackets.Reader.ReadAllAsync())
+                await SendRawAsync(session, bytes);
+        }
+        catch
+        {
+            session.OutboundPackets.Writer.TryComplete();
+            session.Cancel();
+        }
+    }
+
+    /// <summary>发送一个业务包；启用诊断时向窗口和文件输出正文，认证相关消息除外。</summary>
+    /// <param name="session">接收方。</param><param name="system">系统号。</param>
+    /// <param name="message">消息号。</param><param name="body">已编码正文。</param>
+    /// <returns>包进入有界发送队列后的已完成任务。</returns>
+    private Task SendAsync(ClientSession session, byte system, byte message, byte[] body)
+    {
+        if (session.IsOfflineRobot)
+            return Task.CompletedTask;
+        if (ShowSend)
+            LogPacket("发送", system, message, body);
+        // 战斗广播不等待套内网络发送；单会话队列满时断开慢连接以界定内存和锁占用。
+        if (session.OutboundPackets.Writer.TryWrite(GamePacketCodec.Encode(system, message, body)))
+            return Task.CompletedTask;
+        session.OutboundPackets.Writer.TryComplete();
+        session.Cancel();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>输出完整十六进制业务正文，认证和聊天安全校验消息仅输出隐藏标记。</summary>
+    /// <param name="direction">收发方向。</param><param name="system">系统号。</param>
+    /// <param name="message">消息号。</param><param name="body">解码后或编码前的完整业务正文，不含包头。</param>
+    private static void LogPacket(string direction, byte system, byte message, byte[] body)
+    {
+        // 认证请求可能携带票据或平台登录参数，两个方向统一隐藏，防止凭据落盘。
+        string content = system == 255 && (message is 1 or 5) ||
+            direction == "接收" && system == 30 && message == 1
+            ? "[含认证或安全校验字段，正文已隐藏]"
+            : body.Length == 0 ? "[空]" : BitConverter.ToString(body).Replace('-', ' ');
+        UIMessage.SendUIMsg($"{direction} {system}/{message}，正文 {body.Length} 字节，HEX：{content}");
+    }
+
+    /// <summary>获取账号业务与存档共用的异步门，不在普通状态锁内等待。</summary>
+    /// <param name="accountId">账号主键。</param><returns>该账号稳定的串行门。</returns>
+    private SemaphoreSlim AccountGate(int accountId) => accountGates.GetOrAdd(accountId, _ => new SemaphoreSlim(1, 1));
+
+    /// <summary>只接受当前账号所有者的已认证业务，并保持同账号执行顺序。</summary>
+    /// <param name="session">请求会话。</param><param name="packet">已校验应用包。</param>
+    /// <returns>业务处理完成的任务。</returns>
+    private async Task DispatchAsync(ClientSession session, GamePacket packet)
+    {
+        packetHandlers.TryGetValue((packet.SystemId << 8) | packet.MessageId, out PacketHandler? handler);
+        // 认证自行获取目标账号门；这里不能先锁住尚未确定归属的账号。
+        if (handler?.Stage == PacketStage.Authentication)
+        {
+            await handler.Handle(session, packet.Body);
+            return;
+        }
+        if (session.AccountId == 0)
+            throw new InvalidDataException("连接尚未完成账号认证。");
+        if (handler?.OwnsAccountLocks == true)
+        {
+            // 双向PK不能各持攻击者账号门再等待对方；战斗入口按账号编号统一取门并复验。
+            try
+            {
+                if (stopping || session.Superseded || !session.Ready ||
+                    !accounts.TryGetValue(session.AccountId, out ClientSession? current) ||
+                    !ReferenceEquals(current, session))
+                    return;
+                if (roles.IsFrozen(session))
+                    throw new GameplayException("数据库提交结果尚未确认，请等待存档确认后重登。");
+                await handler.Handle(session, packet.Body);
+            }
+            catch (GameplayException ex) { await SendNoticeAsync(session, ex.Message); }
+            catch (SaveUncertainException)
+            {
+                await SendNoticeAsync(session, "数据库提交结果待确认，角色写入已暂停。");
+            }
+            catch (Exception ex) when (ex is not (OperationCanceledException or WebSocketException or
+                IOException or Google.Protobuf.InvalidProtocolBufferException))
+            {
+                //UIMessage.SendLogger($"游戏请求 {packet.SystemId}/{packet.MessageId} 失败：{ex.GetType().Name}，{ex.Message}");
+                //await SendNoticeAsync(session, "请求处理失败，请稍后重试。");
+            }
+            return;
+        }
+        // 等待账号门打开。
+        SemaphoreSlim gate = AccountGate(session.AccountId);
+        await gate.WaitAsync();
+        try
+        {
+            // 检查账号是否已被其他会话占用。
+            if (stopping || session.Superseded ||
+                !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || !ReferenceEquals(owner, session))
+                return;
+            // 计算该请求所需的最低连接阶段；未登记的协议按系统号推断，登录系统算已认证，其余视为游戏内。
+            PacketStage stage = handler?.Stage ??
+                (packet.SystemId == 255 ? PacketStage.Authenticated : PacketStage.InGame);
+            // 游戏内请求统一准入：先要求已入游，再排除存档未确认的冻结，最后结算移动。
+            if (stage == PacketStage.InGame)
+            {
+                // 尚未完成入游，静默丢弃这条游戏内请求。
+                if (!session.Ready)
+                    return;
+                // 存档提交结果未知时冻结玩法，不推进移动也不处理本请求。
+                if (roles.IsFrozen(session))
+                {
+                    await SendNoticeAsync(session, "数据库提交结果尚未确认，请等待存档确认后重登。");
+                    return;
+                }
+                // 处理前先把已开始的移动按已过时间结算到当前格，保证后续读到最新坐标。
+                AdvanceMovement(session);
+            }
+            if (handler is null)
+                LogUnsupported(session, packet);
+            else
+            {
+                // 处理业务请求。
+                await handler.Handle(session, packet.Body);
+            }
+        }
+        catch (GameplayException ex)
+        {
+            await SendNoticeAsync(session, ex.Message);
+        }
+        catch (SaveUncertainException)
+        {
+            await SendNoticeAsync(session, "数据库提交结果待确认，角色写入已暂停。");
+        }
+        catch (Exception ex) when (ex is not (OperationCanceledException or WebSocketException or
+            IOException or Google.Protobuf.InvalidProtocolBufferException))
+        {
+            // 协议解码在分发前完成；业务意外不应伪装成网络错误并整条断开。
+            //UIMessage.SendLogger($"游戏请求 {packet.SystemId}/{packet.MessageId} 失败：{ex.GetType().Name}，{ex.Message}");
+            //await SendNoticeAsync(session, "请求处理失败，请稍后重试。");
+        }
+        finally
+        {
+            // 释放账号门，允许其他会话获取。
+            gate.Release();
+        }
+    }
+
+    /// <summary>合并100毫秒内已生效的宝宝原地停止回报，保留首次停止及全部真实移动。</summary>
+    /// <param name="session">收到请求的连接；句柄归属必须与该连接对象完全一致。</param>
+    /// <param name="body">真实C0/11正文；保留生成类型和完整字段校验。</param>
+    /// <returns>准确归属、当前坐标相同、无在途移动且刚收到合法驱动的重复停止时为真。</returns>
+    private bool TryIgnoreDuplicateSkillSummonStop(ClientSession session, byte[] body)
+    {
+        if (stopping || session.Superseded || !session.Ready ||
+            !accounts.TryGetValue(session.AccountId, out ClientSession? owner) ||
+            !ReferenceEquals(owner, session) ||
+            !ownerSkillSummons.TryGetValue(session.Id, out var owned) || owned.IsEmpty)
+            return false;
+        Protocol.c2sEntityMove request = Protocol.c2sEntityMove.Parser.ParseFrom(body);
+        if (request.SrcPos is null || request.TarPos is null ||
+            request.SrcPos.X != request.TarPos.X || request.SrcPos.Y != request.TarPos.Y ||
+            request.HasType && request.Type != 1)
+            return false;
+        double handle = request.Handle;
+        if (!double.IsFinite(handle) || handle <= 0 || handle > 9_007_199_254_740_991d ||
+            handle != Math.Truncate(handle) ||
+            !skillSummons.TryGetValue((long)handle, out SkillSummonInfo? summon) ||
+            !ReferenceEquals(summon.Owner, session) || summon.Removed || summon.SceneDetached ||
+            summon.CountryWarSeason > 0 || summon.ClientMovement is not null ||
+            request.SceneId != summon.SceneId ||
+            request.SrcPos.X != summon.X || request.SrcPos.Y != summon.Y ||
+            Volatile.Read(ref summon.LastClientStopAt) == 0 ||
+            Environment.TickCount64 - Volatile.Read(ref summon.LastClientStopAt) is < 0 or >= 100)
+            return false;
+        // 只为确认归属的宝宝做快速校验；非法正文仍交回原处理器，绝不按句柄区间猜测归属。
+        try { ValidateProtobufRequest(body, Protocol.c2sEntityMove.Descriptor, rejectUnknownFields: false); }
+        catch (InvalidDataException) { return false; }
+        return true;
+    }
+
+    /// <summary>停止接入并取消玩家及怪物时钟，等待在途处理与连接清理，再统一最终保存。</summary>
+    /// <returns>停止及最终保存完成的任务，保存失败保持缓存并抛出。</returns>
+    public async Task StopAsync()
+    {
+        await stopGate.WaitAsync();
+        try
+        {
+            ClientSession[] active;
+            lock (admission)
+            {
+                stopping = true;
+                active = connections.Values.ToArray();
+            }
+            List<Exception> failures = [];
+            // 停止标记先拒绝准入，再取消全部实例；某个模块故障不能留下仍推进的玩家。
+            foreach (ClientSession session in active)
+                session.Cancel();
+            await CompleteShutdownStepAsync(StopMarkSixAsync, failures);
+            await CompleteShutdownStepAsync(StopCountryWarAsync, failures);
+            await CompleteShutdownStepAsync(StopOfflineHangupAsync, failures);
+            await CompleteShutdownStepAsync(StopMonsterTimersAsync, failures);
+            await CompleteShutdownStepAsync(StopSummonTimersAsync, failures);
+            // 主动调用统一退出；不依赖网络接收循环恰好已经进入finally。
+            await CompleteShutdownStepAsync(() => Task.WhenAll(active.Select(session =>
+                EndSessionAsync(session, registerOffline: false))), failures);
+            await CompleteShutdownStepAsync(() => Task.WhenAll(active.Select(session => session.Completed.Task)), failures);
+            await CompleteShutdownStepAsync(StopPlayerDropTasksAsync, failures);
+            await CompleteShutdownStepAsync(() => SaveAllAsync(), failures);
+            if (failures.Count > 0)
+                throw new AggregateException("停止过程存在故障，其余释放和最终保存均已尝试。", failures);
+        }
+        finally
+        {
+            stopGate.Release();
+        }
+    }
+
+    /// <summary>由准确所有者清理场景和账号，不让旧连接影响已经接管的新连接。</summary>
+    /// <param name="session">已经结束接收的会话。</param>
+    /// <param name="registerOffline">真人正常离线时登记等待；停服和旧会话不重新登记。</param>
+    /// <returns>清理及保存尝试完成的任务。</returns>
+    private async Task CleanupAsync(ClientSession session, bool registerOffline)
+    {
+        if (session.AccountId == 0)
+            return;
+        SemaphoreSlim gate = AccountGate(session.AccountId);
+        await gate.WaitAsync();
+        try
+        {
+            if (!accounts.TryGetValue(session.AccountId, out ClientSession? owner) || !ReferenceEquals(owner, session))
+                return;
+            List<Exception> failures = [];
+            try
+            {
+                await CompleteShutdownStepAsync(async () =>
+                {
+                    // 先保留正常断线准入意图；确认冻结提交失败也由统一存档继续联合登记。
+                    if (session.ActorId != 0 && !session.IsOfflineRobot && registerOffline && !stopping)
+                        pendingOfflineRegistrations.TryAdd(session.AccountId,
+                            RecordOfflineHangup(roles.Get(session)));
+                    if (session.ActorId == 0 || roles.IsFrozen(session))
+                        return;
+                    AdvanceMovement(session);
+                    // 临时战斗效果只属于本次在线实例，离场时不恢复旧毒和控制。
+                    await ClearRoleCombatEffectsAsync(session, notify: false);
+                    roles.Update(session, role =>
+                    {
+                        if (!session.IsOfflineRobot)
+                            role.LastLogoutAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                        BuffHelper.RemoveOnLogout(role);
+                        RoleAttrHelper.Recalculate(role, config);
+                    });
+                }, failures);
+                await CompleteShutdownStepAsync(() => CleanupDragonDungeonAsync(session, force: true), failures);
+                await CompleteShutdownStepAsync(() => CleanupStrongerTreasureAsync(session, force: true), failures);
+                await CompleteShutdownStepAsync(() => CleanupAscensionRoadAsync(session, force: true), failures);
+                await CompleteShutdownStepAsync(() =>
+                {
+                    CleanupStrongerWelfare(session);
+                    CleanupTaoistDemon(session);
+                    CleanupMainlandTrial(session, force: true);
+                    return Task.CompletedTask;
+                }, failures);
+                await CompleteShutdownStepAsync(() => LeaveSceneAsync(session), failures);
+                await CompleteShutdownStepAsync(async () =>
+                {
+                    ConfirmAccountSaves(session.AccountId);
+                    if (session.ActorId != 0 && !roles.IsFrozen(session))
+                    {
+                        RoleInfo snapshot = roles.Get(session);
+                        if (!session.IsOfflineRobot && registerOffline && !stopping)
+                            await SaveOfflineRegistrationAsync(session, snapshot);
+                        else if (session.IsOfflineRobot)
+                            await SaveOfflineRobotExitAsync(session, snapshot);
+                    }
+                    SaveAccount(session.AccountId);
+                }, failures);
+            }
+            finally
+            {
+                // 保存故障也释放已取消的会话，dirty或冻结快照继续由统一存档重试。
+                roles.Detach(session);
+                accounts.TryRemove(new KeyValuePair<int, ClientSession>(session.AccountId, session));
+            }
+            if (failures.Count > 0)
+                throw new AggregateException("会话退出存在故障，归属已释放并保留待保存状态。", failures);
+        }
+        finally
+        {
+            gate.Release();
+            NotifyOnline();
+        }
+    }
+
+    /// <summary>统一终止真人或机器人，先在账号门外等待在途动作，再串行离场保存。</summary>
+    /// <param name="session">需要终止的准确会话。</param>
+    /// <param name="registerOffline">允许真人正常断线建立新一轮离线等待。</param>
+    /// <returns>所有实例任务、离场和保存尝试完成后结束。</returns>
+    private async Task EndSessionAsync(ClientSession session, bool registerOffline)
+    {
+        await session.EndGate.WaitAsync();
+        try
+        {
+            if (session.Completed.Task.IsCompleted)
+                return;
+            session.Cancel();
+            List<Exception> failures = [];
+            // 子任务故障不能跳过离场与归属释放，Completed只在所有阶段都已尝试后发布。
+            await CompleteShutdownStepAsync(() => session.RoleTimerTask, failures);
+            await CompleteShutdownStepAsync(() => CancelAndWaitSessionSummonTimersAsync(session), failures);
+            await CompleteShutdownStepAsync(() => CleanupAsync(session, registerOffline), failures);
+            if (failures.Count > 0)
+                throw new AggregateException("会话终止存在故障，全部退出阶段均已尝试。", failures);
+        }
+        finally
+        {
+            connections.TryRemove(session.Id, out _);
+            session.Completed.TrySetResult();
+            session.EndGate.Release();
+        }
+    }
+
+    /// <summary>观察一个关闭阶段的故障并继续后续释放，最后由调用方统一报告。</summary>
+    /// <param name="action">应当完成或尝试的异步关闭阶段。</param>
+    /// <param name="failures">接收已观察异常的当前关闭错误集合。</param>
+    /// <returns>当前阶段结束；业务故障收集后不阻断后续阶段。</returns>
+    private static async Task CompleteShutdownStepAsync(Func<Task> action, List<Exception> failures)
+    {
+        try { await action(); }
+        catch (Exception ex) { failures.Add(ex); }
+    }
+
+    /// <summary>在宿主监听前恢复公共玩法预留、离线准入与国战边界；任一失败由宿主完整回收。</summary>
+    /// <returns>持久池及共享结算状态恢复完成的任务。</returns>
+    public async Task StartBackgroundAsync()
+    {
+        await StartFirstAchievementsAsync();
+        await StartFlippingFunAsync();
+        await StartMarkSixAsync();
+        await StartCountryWarAsync();
+        await StartOfflineHangupAsync();
+    }
+
+    /// <summary>将在线数量事件限制为诊断输出，避免订阅者故障破坏角色生命周期。</summary>
+    private void NotifyOnline()
+    {
+        try { OnlineCountChanged?.Invoke(OnlineCount); }
+        catch (Exception ex) { UIMessage.SendLogger($"在线数量通知失败：{ex.GetType().Name}"); }
+    }
+
+}

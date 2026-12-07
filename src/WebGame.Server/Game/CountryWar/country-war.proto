@@ -1,0 +1,25 @@
+syntax = "proto2";
+package webgame;
+option csharp_namespace = "WebGame.Server.Protocol";
+// Fixed client CountryWarSys package 143, requests 19..42. The spelling BaeInfo/falg follows the client.
+message c2sCountryWarBaseInfo {}
+message c2sCountryWarSignUP { required int32 storyId = 1; }
+message c2sCountryWarChooseCamp { required int32 camp = 1; }
+message c2sCountryWarRank {}
+message c2sCountryWarCampRank {}
+message c2sReqMapTransform { required int32 index = 1; }
+message c2sCountryWarReqMapInfo {}
+message s2cReqPosReward {}
+message c2sCountryWarEventShopReq { required int32 index = 1; required int32 count = 2; }
+message c2sCountryWarChangePos { required double aid = 1; required int32 pos = 2; }
+message c2sCountryWarLog {}
+message c2sCountryWarSummon { required int32 id = 1; }
+message c2sCountryWarTransfer { required int32 x = 1; required int32 y = 2; }
+message c2sCountryWarNotice { required string text = 1; }
+message c2sCountryWarChat { required string text = 1; }
+message c2sCountryWarReqNotice {}
+message c2sCountryWarActCityTaskReq {}
+message c2sCountryWarOperation {}
+message c2sCountryWarSetPlot { required int32 value = 1; }
+message c2sCountryWarTabRewards { required int32 index = 1; }
+message c2sCountryWarFirstBelong { required int32 fbId = 1; }

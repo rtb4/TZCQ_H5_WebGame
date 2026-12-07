@@ -1,0 +1,31 @@
+syntax = "proto2";
+package webgame.mail;
+option csharp_namespace = "WebGame.Server.MailProtocol";
+
+// Fixed client UserMail 796726, system 8. Optional fields follow its actual codec.
+message MailDetailsRequest { optional int32 uid = 1; }
+message MailDeleteRequest { optional int32 uid = 1; }
+message MailClaimRequest { repeated int32 uids = 1 [packed = false]; }
+message MailItem {
+  optional int32 type = 1;
+  optional int32 id = 2;
+  optional double count = 3;
+  optional int32 get = 4;
+  optional int32 randAttrRate = 5;
+  optional int32 blessLv = 6;
+  repeated int32 magicList = 7 [packed = false];
+}
+message MailData {
+  optional string head = 1;
+  optional string context = 2;
+  optional int32 uid = 3;
+  optional int32 sendTime = 4;
+  optional int32 readStatus = 5;
+  optional int32 awardStatus = 6;
+  repeated MailItem items = 7;
+}
+message MailListResponse { repeated MailData mails = 1; }
+message MailDetailsResponse { optional MailData mailData = 1; }
+message MailDeleteResponse { repeated int32 uids = 1 [packed = false]; }
+message MailClaimResponse { repeated MailData mails = 1; }
+message MailAddResponse { optional MailData mail = 1; }

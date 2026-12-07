@@ -1,0 +1,33 @@
+syntax = "proto2";
+package clt2srv;
+option csharp_namespace = "WebGame.Server.StrongerWorldProtocol";
+
+// Fixed bundle module425935; SubdueDemonsCC module563519 binds SmallFunc80/162..167.
+message demonMonsterProto { required int32 index = 1; required int32 count = 2; }
+message rewardProto { required int32 type = 1; required int32 id = 2; required int32 count = 3; }
+message c2sTaoistDemonDraw { required int32 index = 1; required int32 count = 2; }
+message c2sTaoistDemonReach { required int32 index = 1; }
+message c2sTaoistDemonRecycle { repeated int32 list = 1 [packed = false]; }
+message c2sTaoistDemonTake {}
+message s2cTaoistDemonDrawResult {
+  repeated rewardProto rewards = 1;
+  required int32 index = 2;
+  required int32 count = 3;
+}
+message s2cTaoistDemonInfo {
+  required int32 dailyCount = 1;
+  repeated int32 reachIndex = 2 [packed = false];
+  required int32 exp = 3;
+  required int32 boxCount = 4;
+}
+message s2cTaoistDemonMonsterInfo { repeated demonMonsterProto demonInfo = 1; }
+// FairylandCC50/2 reads ChallengeInfo entries as id/value int32.
+message fairylandsChallengeProto { required int32 id = 1; required int32 value = 2; }
+message s2cFairylandsChallengeInfo { repeated fairylandsChallengeProto ChallengeInfo = 1; }
+// YiJieZhengTuCC: PackageID60, native request2, initialization1 and rewards3.
+message c2sJourneyChallenge {}
+message s2cJourneyInfo { optional int32 curLayer = 1; optional int32 free = 2; }
+message s2cJourneyRewards {
+  repeated rewardProto winRewards = 1;
+  repeated rewardProto dropRewards = 2;
+}

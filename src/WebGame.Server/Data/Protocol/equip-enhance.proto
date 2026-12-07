@@ -1,0 +1,12 @@
+syntax = "proto2";
+package webgame.equip_enhance;
+option csharp_namespace = "WebGame.Server.EquipEnhanceProtocol";
+
+// Fixed client module436872 EquipUpLvCC, package53 operations1..3.
+// clt2srv.c2sEnhance has optional int32 fields; position0 is a real slot.
+message EquipEnhanceQuery {}
+message EquipEnhanceUpgrade {
+  optional int32 pos = 1;
+  optional int32 protect = 2;
+}
+message EquipEnhanceSuitUpgrade {}

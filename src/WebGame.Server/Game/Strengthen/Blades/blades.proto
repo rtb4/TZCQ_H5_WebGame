@@ -1,0 +1,16 @@
+syntax = "proto2";
+package webgame.blades;
+option csharp_namespace = "WebGame.Server.BladesProtocol";
+
+// Fixed client module DaoDaoQianKunCC: C/S80/150 and C80/151.
+message c2sDaoDaoQianKunInfo {
+}
+
+message s2cDaoDaoQianKunInfo {
+  repeated int32 ids = 1;
+}
+
+message c2sDaoDaoQianKunActivate {
+  required int32 id = 1;
+  required int32 way = 2;
+}

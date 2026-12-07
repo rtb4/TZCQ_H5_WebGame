@@ -1,0 +1,19 @@
+syntax = "proto2";
+package webgame.yaochi_reward;
+option csharp_namespace = "WebGame.Server.YaochiRewardProtocol";
+
+// Fixed client PackageID.Guanqia message 175 reward preview.
+message RewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+message c2sMonsterReward {
+  optional int32 id = 1;
+}
+
+message s2cMonsterReward {
+  optional int32 id = 1;
+  repeated RewardProto rewards = 2;
+}

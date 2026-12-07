@@ -1,0 +1,23 @@
+syntax = "proto2";
+package webgame.rechargepurchase;
+option csharp_namespace = "WebGame.Server.RechargePurchaseProtocol";
+
+// Fixed client module 887750: C/S27/110.
+message RechargeCheckRequest {
+  required int32 payId = 1;
+  required int32 rechargeType = 2;
+  required int32 param = 3;
+}
+message RechargeCheckResponse {
+  required int32 payId = 1;
+  required int32 rechargeType = 2;
+  required int32 param = 3;
+  required int32 canBuy = 4;
+}
+
+// Fixed client s2cGoldRechargeInfo: S27/99. All fields are optional.
+message GoldRechargeInfoResponse {
+  optional int32 historyMark = 1;
+  optional int32 resetMark = 2;
+  optional double openTime = 3;
+}

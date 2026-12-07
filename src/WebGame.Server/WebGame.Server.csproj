@@ -1,0 +1,111 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PlatformTarget>x64</PlatformTarget>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="MySql.Data" Version="8.2.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Google.Protobuf" Version="3.21.9" />
+    <PackageReference Include="Grpc.Tools" Version="2.50.0" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- 固定真实生成源码位置，让编辑器与 Debug/Release 使用同一份协议定义。 -->
+    <Protobuf Include="Data\Protocol\stage1.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <!-- 显式包含可使清理后首次生成的文件参与编译；关闭 Grpc.Tools 自动包含以避免重复。 -->
+    <Compile Remove="Data\Protocol\Generated\Stage1.cs" />
+    <Compile Include="Data\Protocol\Generated\Stage1.cs" />
+    <Protobuf Include="Data\Protocol\flying-sword.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\FlyingSword.cs" />
+    <Compile Include="Data\Protocol\Generated\FlyingSword.cs" />
+    <Protobuf Include="Data\Protocol\dragon-dungeon.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Protobuf Include="Data\Protocol\mainland.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Protobuf Include="Data\Protocol\ascension.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\Ascension.cs" />
+    <Compile Include="Data\Protocol\Generated\Ascension.cs" />
+    <Protobuf Include="Data\Protocol\ascension-road.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\AscensionRoad.cs" />
+    <Compile Include="Data\Protocol\Generated\AscensionRoad.cs" />
+    <Protobuf Include="Data\Protocol\celestial-dharmakaya.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\CelestialDharmakaya.cs" />
+    <Compile Include="Data\Protocol\Generated\CelestialDharmakaya.cs" />
+    <Protobuf Include="Data\Protocol\equip-enhance.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\EquipEnhance.cs" />
+    <Compile Include="Data\Protocol\Generated\EquipEnhance.cs" />
+    <Protobuf Include="Data\Protocol\stronger-world.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Protobuf Include="Data\Protocol\stronger-growth.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\StrongerWorld.cs;Data\Protocol\Generated\StrongerGrowth.cs" />
+    <Compile Include="Data\Protocol\Generated\StrongerWorld.cs;Data\Protocol\Generated\StrongerGrowth.cs" />
+    <Compile Remove="Data\Protocol\Generated\DragonDungeon.cs;Data\Protocol\Generated\Mainland.cs" />
+    <Compile Include="Data\Protocol\Generated\DragonDungeon.cs;Data\Protocol\Generated\Mainland.cs" />
+    <Protobuf Include="Game\AutoPlay\autoplay.proto" GrpcServices="None"
+              ProtoRoot="Game\AutoPlay" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\Autoplay.cs" />
+    <Compile Include="Data\Protocol\Generated\Autoplay.cs" />
+    <Protobuf Include="Game\CountryWar\country-war.proto" GrpcServices="None"
+              ProtoRoot="Game\CountryWar" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\CountryWar.cs" />
+    <Compile Include="Data\Protocol\Generated\CountryWar.cs" />
+    <Protobuf Include="Game\Mail\mail.proto" GrpcServices="None"
+              ProtoRoot="Game\Mail" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\Mail.cs" />
+    <Compile Include="Data\Protocol\Generated\Mail.cs" />
+    <Protobuf Include="Game\CountryWarPass\country-war-pass.proto" GrpcServices="None"
+              ProtoRoot="Game\CountryWarPass" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\CountryWarPass.cs" />
+    <Compile Include="Data\Protocol\Generated\CountryWarPass.cs" />
+    <Protobuf Include="Game\Astrolabe\astrolabe.proto" GrpcServices="None"
+              ProtoRoot="Game\Astrolabe" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\Astrolabe.cs" />
+    <Compile Include="Data\Protocol\Generated\Astrolabe.cs" />
+    <Protobuf Include="Game\Recharge\recharge-purchase.proto" GrpcServices="None"
+              ProtoRoot="Game\Recharge" OutputDir="Game\Recharge\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\Recharge\Generated\RechargePurchase.cs" />
+    <Compile Include="Game\Recharge\Generated\RechargePurchase.cs" />
+    <Protobuf Include="Game\Strengthen\Blades\blades.proto" GrpcServices="None"
+              ProtoRoot="Game\Strengthen\Blades" OutputDir="Game\Strengthen\Blades\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\Strengthen\Blades\Generated\Blades.cs" />
+    <Compile Include="Game\Strengthen\Blades\Generated\Blades.cs" />
+    <!-- 协议变更也触发 Visual Studio 构建检查，避免继续使用旧的消息生成文件。 -->
+    <Protobuf Include="Game\MarkSix\mark-six.proto" GrpcServices="None"
+              ProtoRoot="Game\MarkSix" OutputDir="Game\MarkSix\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\MarkSix\Generated\MarkSix.cs" />
+    <Compile Include="Game\MarkSix\Generated\MarkSix.cs" />
+    <Protobuf Include="Game\FlippingFun\flipping-fun.proto" GrpcServices="None"
+              ProtoRoot="Game\FlippingFun" OutputDir="Game\FlippingFun\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\FlippingFun\Generated\FlippingFun.cs" />
+    <Compile Include="Game\FlippingFun\Generated\FlippingFun.cs" />
+    <Protobuf Include="Game\Fairyland\monster-reward.proto" GrpcServices="None"
+              ProtoRoot="Game\Fairyland" OutputDir="Game\Fairyland\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\Fairyland\Generated\MonsterReward.cs" />
+    <Compile Include="Game\Fairyland\Generated\MonsterReward.cs" />
+    <UpToDateCheckInput Include="@(Protobuf)" />
+    <None Update="config.ini" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
+    <Content Include="WebRoot\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Data\**\*" Exclude="Data\**\*.cs" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CopyInitialConfiguration" AfterTargets="Build">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\config.ini" DestinationFiles="$(TargetDir)config.ini"
+          Condition="!Exists('$(TargetDir)config.ini')" />
+  </Target>
+  <Target Name="PublishInitialConfiguration" AfterTargets="Publish">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\config.ini" DestinationFiles="$(PublishDir)config.ini"
+          Condition="!Exists('$(PublishDir)config.ini')" />
+  </Target>
+</Project>

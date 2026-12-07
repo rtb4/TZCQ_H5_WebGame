@@ -1,0 +1,81 @@
+syntax = "proto2";
+package clt2srv;
+option csharp_namespace = "WebGame.Server.AscensionRoadProtocol";
+
+// Fixed main bundle 9589ea2b...: AscensionRoadCC, system 146.
+message ascensionRoadProgressProto {
+  optional int32 roadId = 1;
+  optional int32 layer = 2;
+}
+
+message ascensionRoadRankProto {
+  optional int32 rank = 1;
+  optional double actorId = 2;
+  optional int32 serverId = 3;
+  optional string actorName = 4;
+  optional string guildName = 5;
+  optional int32 layer = 6;
+  optional int32 createRealm = 7;
+  optional int32 destroyRealm = 8;
+}
+
+message ascensionRoadRewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+message c2sAscensionRoadInfo {}
+message s2cAscensionRoadInfo {
+  repeated ascensionRoadProgressProto roads = 1;
+  optional int32 cd = 2;
+  optional int32 sweepCnt = 3;
+  optional int32 failCount = 4;
+}
+
+message c2sAscensionRoadChallenge {
+  required int32 roadId = 1;
+}
+message s2cAscensionRoadCandidates {
+  required int32 wave = 1;
+  repeated int32 enhanceIndexes = 2 [packed = false];
+}
+
+message c2sAscensionRoadSelectSkill {
+  required int32 enhanceIndex = 1;
+}
+message s2cAscensionRoadStage {
+  optional int32 roadId = 1;
+  optional int32 layer = 2;
+  optional int32 wave = 3;
+  optional int32 battleElapsed = 4;
+  optional int32 sect = 5;
+  repeated int32 enhanceIndexes = 6 [packed = false];
+  optional int32 monsCnt = 7;
+}
+
+message s2cAscensionRoadResult {
+  optional bool success = 1;
+  optional int32 roadId = 2;
+  optional int32 layer = 3;
+  optional int32 cd = 4;
+  optional int32 battleElapsed = 5;
+}
+
+message s2cAscensionRoadSweep {
+  required int32 roadId = 1;
+  required int32 layer = 2;
+  repeated ascensionRoadRewardProto rewards = 3;
+}
+message c2sAscensionRoadSweep {
+  required int32 roadId = 1;
+}
+
+message s2cAscensionRoadRank {
+  optional int32 roadId = 1;
+  repeated ascensionRoadRankProto ranks = 2;
+  optional int32 myRank = 3;
+}
+message c2sAscensionRoadRank {
+  required int32 roadId = 1;
+}

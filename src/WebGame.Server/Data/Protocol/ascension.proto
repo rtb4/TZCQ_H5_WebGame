@@ -1,0 +1,16 @@
+syntax = "proto2";
+package clt2srv;
+option csharp_namespace = "WebGame.Server.Protocol";
+
+// Fixed 9589ea2b main bundle: AscensionLevelCC 127/81, TaiyiFurnaceCC 80/205,206,216.
+message c2sTranscendenceLvInfo {}
+message s2cTranscendenceLvInfo { required int32 level = 1; }
+message c2sTaiYiDivineFurnaceInfo {}
+message c2sTaiYiDivineFurnaceRefine { repeated int32 indexList = 1 [packed=false]; }
+message c2sAscensionLevelReward { required int32 index = 1; }
+message s2cAscensionLevelReward { required int32 index = 1; }
+message s2cTaiYiDivineFurnaceInfo {
+  required int32 useCount = 1;
+  required int32 maxCount = 2;
+  repeated int32 rewardedIndexes = 3 [packed=false];
+}
