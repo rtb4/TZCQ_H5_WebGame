@@ -83,7 +83,7 @@
 - Windows 10/11 x64。
 - .NET 10 SDK（项目目标框架为 `net10.0-windows`）。
 - Node.js 18+（一键导入脚本与 `analysis` 提取脚本使用；脚本会自动查找 PATH、常见安装目录和 Trae SDK）。
-- MySQL 8.x，字符集 `utf8mb4`。
+- MySQL 8.x，字符集 `utf8mb4`，数据表必须使用 `InnoDB` 引擎。
 - Microsoft Edge WebView2 Runtime（仅采集器需要）。
 - 首次还原依赖需要访问 NuGet。
 
@@ -94,6 +94,30 @@
 ```sql
 CREATE DATABASE tzcq_local CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
 ```
+
+MySQL 的存储引擎属于**表**，不属于数据库。项目建表时会显式使用 `ENGINE=InnoDB`，并在启动时通过 `information_schema` 校验；如果表不是 InnoDB，会直接报错“数据表 xxx 必须使用 InnoDB 引擎”。
+
+建议先确认服务器默认引擎：
+
+```sql
+SHOW VARIABLES LIKE 'default_storage_engine';
+-- 结果必须是 InnoDB
+```
+
+如果默认引擎不是 InnoDB，可在 `my.ini` 中设置并重启 MySQL：
+
+```ini
+[mysqld]
+default-storage-engine=INNODB
+```
+
+已有表如果被改成 MyISAM，可以逐个转换：
+
+```sql
+ALTER TABLE `表名` ENGINE=InnoDB;
+```
+
+字符集也必须为 `utf8mb4`，否则部分中文和 emoji 会写入失败。
 
 ### 2. 修改配置
 
@@ -743,7 +767,7 @@ src/WebGame.Server/
 
 | 配置节 | 关键项 | 说明 |
 | --- | --- | --- |
-| `DBSetting` | `Database`、`DBIP`、`DBPT`、`User`、`Pwd` | 只连接现有数据库，由实体工具建表 |
+| `DBSetting` | `Database`、`DBIP`、`DBPT`、`User`、`Pwd` | 只连接现有数据库，由实体工具建表；库和表需为 `utf8mb4`，表必须为 `InnoDB` |
 | `Server` | `ListenIP`、`Port`、`ServerId`、`ServerName`、`OpenTime` | HTTP 与 WebSocket 共用端口 |
 | `Resources` | `ResourceBaseUrl`、`ResourceReferer`、`CaptureRoot`、`ConfigRoot`、`ResourceIndexPath`、`AutoDownloadMissing` | 资源站地址、采集对象库与解包配置路径；`Import-Captures.cmd` 会自动写入 |
 | `GameSetting` | `FirstMapId=7003`、`FirstInstanceId=50003`、`SaveIntervalSeconds=60` | 新角色出生与周期保存 |
