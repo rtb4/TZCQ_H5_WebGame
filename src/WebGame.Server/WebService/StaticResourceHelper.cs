@@ -29,7 +29,6 @@ public sealed partial class StaticResourceHelper
     private int rejected;
     public int Count => entries.Count;
     public static string ResourceTablePath => Path.Combine(AppContext.BaseDirectory, "Data", "resource-table.json");
-    public const string MainHash = "9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03";
 
     /// <summary>绑定资源目录，禁止服务任意磁盘路径。</summary>
     /// <param name="settings">服务器配置。</param>
@@ -120,19 +119,12 @@ public sealed partial class StaticResourceHelper
         }
     }
 
-    /// <summary>固定并验证启动关键对象，避免主包与核心配置漂移到其他采集版本。</summary>
+    /// <summary>按导入快照钉住启动关键对象，避免主包与核心配置漂移到其他采集版本。</summary>
     private void PinRequiredResources()
     {
-        // 固定分析快照，避免主包和核心配置被后续线上版本替换。
-        Pin("/h32/1402/1402.json", "31/31aba563e784320665532433282394234d6c6d1971c080c16a4d2b535c73b079.json");
-        Pin("/h32/1402/main.min.js", "95/" + MainHash + ".js");
-        Pin("/h32/297/lib.min.js", "df/dfc551108779e205ae4bbfd2c13450ebaa3cc29490837232553bdc102bef2bc5.js");
-        Pin("/h32/0/thm.min.js", "cc/ccad793aba6e17ca33ea3cb50d6ff3c7baa7d05ec0f1b4aaba93f008390543b2.js");
-        Pin("/h32/1389/resource/default.res.json", "73/73e468fac028e538b63843d6a4abbe05bad151233bf34d5b45744f7f5eda619f.json");
-        Pin("/h32/1389/gameEui.cfg", "f9/f9c4221b079c78fccd2c89a66e47011a2d7540fdc8bc4c209e994b693acbb091.cfg");
-        Pin("/h32/1402/resource/cfg/config.cfg", "8e/8e275d292b0a0a3d9b0bc625ecd69220c6d95fcaa6bdf488b7f25d52d74fdee6.cfg");
-        Pin("/h32/1400/resource/cfg/ScenesAreaConfig.cfg", "8f/8f961cc9a5aec2f17b52b34815ac445a941ecb99bf1d8bbbf1d00b5988b14be6.cfg");
-        Pin("/h32/1353/map/maps.data", "03/039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533.data");
+        // 快照由导入脚本生成，钉住本版本的版本表、主包、核心配置与地图。
+        foreach (ClientSnapshotPin pin in settings.Client.Pins)
+            Pin(pin.UrlPath, pin.ObjectPath);
     }
 
     /// <summary>验证一个必须存在的本地文件并返回其对象路径。</summary>

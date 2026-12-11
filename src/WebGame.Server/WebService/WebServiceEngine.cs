@@ -126,7 +126,7 @@ public sealed class WebServiceEngine : IDisposable
         });
         app.MapGet("/api/client-settings", () => Results.Json(new
         {
-            settings.ServerId, settings.ServerName, settings.Port, version = 1402,
+            settings.ServerId, settings.ServerName, settings.Port, version = settings.Client.Version,
             resourceRoot = "/h32/", expiresIn = 300, maps = mapCatalog, combatSkills,
             // 这里只提供玩法归属清单；两种日期分别由游戏0/23和本地254/1下发。
             serverCalendarRules = GameplayCalendarHelper.Rules

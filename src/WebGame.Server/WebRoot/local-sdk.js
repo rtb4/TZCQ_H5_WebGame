@@ -176,9 +176,9 @@
         }
     };
     global.getClientVersion = function (callback) {
-        // 与钉住的 h32/1402 主包保持一致，不向线上查询更新。
+        // 版本号由启动脚本按导入快照写入，不向线上查询更新；回调保持数值类型。
         if (typeof callback === "function") {
-            callback(1402);
+            callback(Number(global.localClientVersion) || 0);
         }
     };
     global.getGameNoticeActivity = function (callback) {

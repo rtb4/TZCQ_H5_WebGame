@@ -212,7 +212,7 @@ Pwd=你的数据库密码
 脚本会依次：
 
 1. 检查 Node.js 18+、.NET 10 SDK、PowerShell 与 `captures/session-*`。
-2. 校验固定版本客户端对象是否齐全。
+2. 运行 `build-client-snapshot.mjs`，自动识别采集到的客户端版本，校验资源对象并生成 `analysis/baidu-121549018/client-snapshot.json`；协议差异只写入诊断报告，不阻断导入。
 3. 调用采集器无界面模式，生成 `analysis/baidu-121549018/resource-download-index.jsonl`。
 4. 运行 `extract-configs.mjs`，生成 `analysis/baidu-121549018/decoded-config/`。
 5. 从 `cache-index.jsonl` 识别采集使用的资源站，更新 `ResourceBaseUrl`；识别失败时保留当前值。
@@ -221,17 +221,21 @@ Pwd=你的数据库密码
    - `CaptureRoot=<项目>\captures`
    - `ConfigRoot=<项目>\analysis\baidu-121549018\decoded-config`
    - `ResourceIndexPath=<项目>\analysis\baidu-121549018\resource-download-index.jsonl`
+   - `ClientSnapshotPath=<项目>\analysis\baidu-121549018\client-snapshot.json`
 7. 校验关键输出是否存在。
 
-成功后输出 `导入完成`。首次导入会生成约 200 MB 的解包配置与资源清单，可能需要几分钟；这两个生成物已被 `.gitignore` 排除。
+成功后输出 `导入完成`，并在脚本窗口给出简要报告：资源校验与配置解包成功用绿色显示；配置引用未恢复、协议差异、无法分析、回退旧版资源或清单等问题用红色提示，并给出下一步建议。失败时红色报告会说明停止阶段及修复建议。首次导入会生成约 200 MB 的解包配置与资源清单，可能需要几分钟；这两个生成物已被 `.gitignore` 排除。
+
+绿色表示对应导入检查通过，不代表服务端已适配该版本，也不代表已通过实机进游戏验收。主包结构或配置编码变化仍可能需要调整解包脚本。
 
 > [!NOTE]
-> 脚本会先执行 `dotnet build` 编译采集器。看到 `[1/3] 编译完成，开始生成资源清单...` 后，清单生成阶段可能持续几分钟且没有控制台输出，这是正常现象；详细日志在 `analysis/baidu-121549018/manifest-generation.log`。请不要关闭窗口。
+> 脚本会先执行 `dotnet build` 编译采集器。看到 `[2/4] 编译完成，开始生成资源清单...` 后，清单生成阶段可能持续几分钟且没有控制台输出，这是正常现象；详细日志在 `analysis/baidu-121549018/manifest-generation.log`。请不要关闭窗口。
 
 常见失败原因：
 
 - **没有采集会话**：先运行 `Start-Collector.cmd`，登录并进入首个场景。
-- **缺少固定版本对象**：客户端版本不一致，或登录/首图加载未完成；确认使用项目固定客户端。
+- **缺少客户端对象**：登录或首图加载未完成，或当前版本资源对象没有完整采集；重新采集并等待首个地图加载完成。
+- **导入完成但游戏异常**：协议差异不会阻止资源与配置解包；查看脚本末尾的红色诊断和 `analysis/baidu-121549018/protocol-diff.log`，再按实际登录/玩法问题完善服务端。
 - **资源清单生成失败**：打开采集器点击“统计清单”，等待完成后重新运行脚本。
 
 > [!NOTE]
@@ -268,7 +272,8 @@ Pwd=你的数据库密码
 
 > [!NOTE]
 > - 服务端与采集器均为**源码级实现**，开发过程中的静态审查不代表已通过编译、实机登录或完整玩法验收。
-> - 协议基准为固定客户端主包 `9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js`，主通信依据为 `captures/session-20261122-192801-dc137c20`。
+> - 当前采集版本记录在 `client-snapshot.json`。协议基准与 `protocol-diff.log` 仅用于诊断，不作为导入门槛；协议变化后的服务端适配和实机验收需另行处理。
+> - 主通信依据为 `captures/session-20261122-192801-dc137c20`。
 > - 更换客户端版本、资源版本或渠道入口后，协议字段、初始化顺序和资源路径都可能失效。
 > - 仓库不包含 `captures/` 与 `browser-profile/`（已由 `.gitignore` 排除）。运行所需的客户端资源、解包配置需要自行采集与解包。
 

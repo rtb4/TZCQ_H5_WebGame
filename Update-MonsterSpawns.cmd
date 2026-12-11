@@ -10,8 +10,12 @@ if "%ROOT:~-1%"=="\" set "ROOT=%ROOT:~0,-1%"
 set "ANALYSIS=%ROOT%\analysis\baidu-121549018"
 set "CAPTURE=%ROOT%\captures"
 set "TABLES=%ANALYSIS%\decoded-config\tables"
+set "INVENTORY=%ANALYSIS%\decoded-config\inventory.json"
+set "SNAPSHOT=%ANALYSIS%\client-snapshot.json"
 set "SPAWNS=%ROOT%\src\WebGame.Server\Data\monster-spawns.json"
 set "MESSAGES=%ROOT%\tools\Show-Message.cmd"
+set "SNAPSHOT_VERSION="
+set "DECODED_VERSION="
 
 echo ============================================================
 call "%MESSAGES%" BANNER_UPDATE
@@ -32,7 +36,16 @@ if errorlevel 1 (
     goto :fail
 )
 node -e "const major=Number(process.versions.node.split('.')[0]); if(major<18){process.exit(1)}"
-if errorlevel 1 goto :fail
+if errorlevel 1 (
+    call "%MESSAGES%" ERR_NODE_VERSION
+    goto :fail
+)
+rem PowerShell reads the snapshot and decoded inventory before any table reuse.
+where powershell >nul 2>nul
+if errorlevel 1 (
+    call "%MESSAGES%" ERR_POWERSHELL
+    goto :fail
+)
 
 rem A capture session is required.
 if not exist "%CAPTURE%" (
@@ -56,22 +69,24 @@ if errorlevel 1 (
     goto :fail
 )
 
-rem Audit and merge use the fixed client main package and map data.
-set "MISSING="
-if not exist "%CAPTURE%\objects\95\9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js" set "MISSING=%CAPTURE%\objects\95\9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js"
-if not exist "%CAPTURE%\objects\8e\8e275d292b0a0a3d9b0bc625ecd69220c6d95fcaa6bdf488b7f25d52d74fdee6.cfg" if not defined MISSING set "MISSING=%CAPTURE%\objects\8e\8e275d292b0a0a3d9b0bc625ecd69220c6d95fcaa6bdf488b7f25d52d74fdee6.cfg"
-if not exist "%CAPTURE%\objects\8f\8f961cc9a5aec2f17b52b34815ac445a941ecb99bf1d8bbbf1d00b5988b14be6.cfg" if not defined MISSING set "MISSING=%CAPTURE%\objects\8f\8f961cc9a5aec2f17b52b34815ac445a941ecb99bf1d8bbbf1d00b5988b14be6.cfg"
-if not exist "%CAPTURE%\objects\03\039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533.data" if not defined MISSING set "MISSING=%CAPTURE%\objects\03\039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533.data"
-rem Missing objects usually mean the pinned client did not finish loading or a different version was captured.
-if defined MISSING (
-    call "%MESSAGES%" ERR_FIXED
-    echo   %MISSING%
-    call "%MESSAGES%" HINT_FIXED
+rem 审计与合并使用导入快照中的主包和地图对象，先按当前采集重新生成快照。
+call "%MESSAGES%" STEP_SNAPSHOT_UPDATE
+node "%ANALYSIS%\build-client-snapshot.mjs"
+if errorlevel 1 (
+    call "%MESSAGES%" ERR_SNAPSHOT
+    call "%MESSAGES%" HINT_SNAPSHOT
     goto :fail
 )
 
-rem Config tables are shared by the spawn audit; generate them only when missing.
-if not exist "%TABLES%\MonstersConfig.json" (
+rem Existing config tables can only be reused when they came from this snapshot version.
+for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "(ConvertFrom-Json (Get-Content -Raw -Encoding UTF8 -LiteralPath $env:SNAPSHOT)).version"`) do set "SNAPSHOT_VERSION=%%V"
+if not defined SNAPSHOT_VERSION (
+    call "%MESSAGES%" ERR_SNAPSHOT
+    goto :fail
+)
+if exist "%INVENTORY%" for /f "usebackq delims=" %%V in (`powershell -NoProfile -Command "(ConvertFrom-Json (Get-Content -Raw -Encoding UTF8 -LiteralPath $env:INVENTORY)).clientVersion"`) do set "DECODED_VERSION=%%V"
+if not exist "%TABLES%\MonstersConfig.json" set "DECODED_VERSION="
+if not "%SNAPSHOT_VERSION%"=="%DECODED_VERSION%" (
     call "%MESSAGES%" STEP_UPDATE_EXTRACT
     node "%ANALYSIS%\extract-configs.mjs"
     if errorlevel 1 (

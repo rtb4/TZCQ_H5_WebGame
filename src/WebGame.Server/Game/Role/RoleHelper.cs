@@ -288,10 +288,10 @@ public sealed partial class NetworkEngine
     /// <returns>s2cServerTime 正文。</returns>
     private static byte[] ServerTime() => PacketHelper.Result((int)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
-    /// <summary>返回固定主脚本的协议摘要，客户端会进行严格比对。</summary>
+    /// <summary>返回导入快照主包的协议摘要，客户端会进行严格比对。</summary>
     /// <returns>s2cMd5Sync 正文。</returns>
-    private static byte[] ProtocolHash() => PacketHelper.Write(output =>
-        PacketHelper.Text(output, 1, "69d13be15819306f6a12ae7955bfbed3"));
+    private byte[] ProtocolHash() => PacketHelper.Write(output =>
+        PacketHelper.Text(output, 1, settings.Client.ProtoMd5));
 
     /// <summary>以两个空字符串明确结束当前无持久客户端设置的数据查询。</summary>
     /// <returns>合法的空客户端数据完成正文。</returns>
