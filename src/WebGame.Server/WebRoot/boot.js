@@ -47,8 +47,12 @@ async function bootGame() {
     window.localServerCalendarRules = settings.serverCalendarRules;
     window.loginType = 0;
     window.private_list = [];
-    const manifest = await fetch("/h32/1402/1402.json");
-    if (!manifest.ok) throw new Error("缺少固定版本资源表");
+    // 版本号来自导入快照，本地 SDK 的 getClientVersion 也读取同一值。
+    const version = settings.version;
+    window.localClientVersion = version;
+    const manifest = await fetch("/h32/" + version + "/" + version + ".json");
+    // 版本表缺失说明快照与资源目录不一致，保留明确启动错误。
+    if (!manifest.ok) throw new Error("缺少客户端资源表：/h32/" + version + "/" + version + ".json");
     window.verData = await manifest.json();
     const root = "/h32/";
     await loadGameScript(root + (window.verData["lib.min.js"] || 0) + "/lib.min.js");

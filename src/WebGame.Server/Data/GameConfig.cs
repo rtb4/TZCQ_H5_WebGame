@@ -49,13 +49,13 @@ public sealed partial class GameConfig
         string mapName = scene.GetProperty("mapfilename").GetString()
             ?? throw new InvalidDataException("场景缺少 mapfilename。");
         // 模块 646757 先解压地图索引；446988 读取大端头，MapGrid 按 x*row+y 读取最低通行位。
-        string source = Path.Combine(settings.CaptureRoot,
-            "objects/03/039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533.data");
+        // 地图对象由导入快照指定，不再固定版本目录和对象哈希。
+        ClientSnapshotPin maps = settings.Client.Source("maps");
+        string source = Path.Combine(settings.CaptureRoot, "objects", maps.ObjectPath);
         byte[] packed = File.ReadAllBytes(source);
         string actual = Convert.ToHexString(SHA256.HashData(packed));
-        if (!actual.Equals("039FC2D85E3EC7F4CDF2CB16D5B782BDB5A8459E8A054D68FEF3A850691A5533",
-                StringComparison.Ordinal))
-            throw new InvalidDataException("地图对象与固定分析快照不符。");
+        if (!actual.Equals(maps.Sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("地图对象与客户端快照不符，请重新运行 Import-Captures.cmd。");
         byte[] bundle = Inflate(packed);
         LoadMaps(bundle);
         SceneInfo first = GetMap(InstanceId, SceneId);
