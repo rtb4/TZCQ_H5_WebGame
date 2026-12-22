@@ -197,6 +197,9 @@ public sealed partial class NetworkEngine
                         // 长回调只丢弃一个场景tick，禁止补跑积压攻击或移动。
                         await timer.WaitForNextTickAsync(monsterTimersStop.Token);
                     }
+                    if (Environment.TickCount64 - startedAt >= 150)
+                        UIMessage.SendLogger($"怪物场景tick {Environment.TickCount64 - startedAt}ms：" +
+                            $"{key.InstanceId}/{key.SceneId} 活跃怪{sceneMonsters.Length}。");
                 }
             }
             catch (OperationCanceledException) when (monsterTimersStop.IsCancellationRequested)
@@ -224,6 +227,16 @@ public sealed partial class NetworkEngine
     /// <param name="now">单调毫秒时钟。</param>
     private static void RefreshMonsterAoiOwned(MonsterInfo monster, RoleInfo[] players, long now)
     {
+        // 据点类实体（跨服攻城战的烽台/哨塔/大殿）必须钉在配置坐标上，
+        // 一旦游走或被玩家带走，客户端的占领判定区就跟着漂移，表现为据点乱走且永远占不下来。
+        if (monster.Spawn.Stationary)
+        {
+            monster.AoiActive = false;
+            monster.AoiMode = MonsterAoiMode.Dormant;
+            monster.AoiTargetActorId = 0;
+            monster.AoiTargetAccountId = 0;
+            return;
+        }
         RoleInfo[] visible = players.Where(role => MonsterWithinView(monster.Spawn.X, monster.Spawn.Y,
             role.X, role.Y, 15, 10)).ToArray();
         RoleInfo? target = players.Where(role => MonsterWithinView(monster.Spawn.X, monster.Spawn.Y,
@@ -466,6 +479,8 @@ public sealed partial class NetworkEngine
     /// <returns>坐标更新后待广播的0/11实体移动正文；未移动时为空。</returns>
     private byte[]? AdvanceMonsterAoiMovementOwned(MonsterInfo monster, long now)
     {
+        if (monster.Spawn.Stationary)
+            return null;
         if (now < monster.NextMoveAt)
             return null;
         if (HasMonsterCombatStatus(monster, 1, 4, 9, 39, 52, 53, 69))
@@ -660,7 +675,7 @@ public sealed partial class NetworkEngine
         if (HasMonsterCombatStatus(monster, 1, 9, 19, 39, 53, 58, 62, 63, 69))
             return;
         // 到期由本怪时钟统一判断，此处只做控制、距离后的实际攻击结算。
-        JsonElement template = config.Table("MonstersConfig").GetProperty(monster.Spawn.MonsterId.ToString());
+        JsonElement template = config.Entry("MonstersConfig", monster.Spawn.MonsterId);
         double attack = RollRoleAttack(CurrentMonsterAttribute(monster, 4), CurrentMonsterAttribute(monster, 5));
         RoleInfo victim = target.Summon?.Snapshot ?? role;
         double defense = Average(victim.Game.Attributes.GetValueOrDefault(10),
@@ -765,9 +780,12 @@ public sealed partial class NetworkEngine
             monster.Combat.ShieldSlows.Clear();
             monster.HasCombatEffects = false;
             monster.Spawn = monster.HomeSpawn;
-            // 复生按原模板重建上限，上一生命的紫毒临时压制不能遗留到新实例代次。
-            monster.HpMax = MonsterHelper.MaximumHp(config, monster.Spawn.MonsterId);
+            // 复生按原模板重建上限（含瑶池本地生命缩放），上一生命的紫毒临时压制不能遗留到新实例代次。
+            monster.HpMax = MonsterHelper.SpawnHp(config, monster.InstanceId, monster.SceneId,
+                monster.Spawn.MonsterId);
             monster.Hp = monster.HpMax;
+            // 新一代生命重置上古神龙的 50% 幸运ROLL点标记，否则复生后再打也不会触发。
+            monster.DragonHalfRolled = false;
             monster.RespawnAt = 0;
             monster.TargetActorId = 0;
             monster.TargetAccountId = 0;
@@ -775,6 +793,8 @@ public sealed partial class NetworkEngine
             ResetMonsterAoi(monster);
             await BroadcastCombatAsync(monster.InstanceId, monster.SceneId, 0, 4, MonsterState(monster), excluded, monster.SceneOwnerActorId);
             await PublishBossSceneStateAsync(monster, excluded, revived: true);
+            // 世界BOSS复生同样回推 80/171：面板两行倒计时改回“已复活”。
+            await WorldBossReviveChangedAsync(monster.InstanceId, monster.SceneId, monster.Spawn.MonsterId);
         }
         List<int> removedDrops = [];
         foreach (GroundItemInfo item in monster.Drops.ToArray())

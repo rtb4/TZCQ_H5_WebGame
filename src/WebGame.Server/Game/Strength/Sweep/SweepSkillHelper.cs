@@ -20,10 +20,9 @@ internal static class SweepSkillHelper
     internal static bool ValidateSkill(GameConfig config, int skill)
     {
         if (!IsSkill(skill) ||
-            !config.Table("SkillsConfig").TryGetProperty(skill.ToString(CultureInfo.InvariantCulture), out JsonElement entry) ||
+            !config.TryEntry("SkillsConfig", skill, out JsonElement entry) ||
             CombatEffectHelper.Number(entry, "calcType") != 6 ||
-            !config.Table("SkillsConfig").TryGetProperty(
-                (75100 + skill - 74000).ToString(CultureInfo.InvariantCulture), out _))
+            !config.TryEntry("SkillsConfig", (75100 + skill - 74000), out _))
             return false;
         return true;
     }

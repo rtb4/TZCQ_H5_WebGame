@@ -17,10 +17,17 @@ public sealed partial class NetworkEngine
         SkillAction action, ClientSession[] peers, int depth)
     {
         int id = action.SkillId == 0 ? context.SkillId : action.SkillId;
+        long probeStartAt = Environment.TickCount64;
+        RoleCache.CloneMeter? cloneMeter = RoleCache.Meter.Value;
+        bool ownMeter = cloneMeter is null;
+        if (ownMeter)
+            RoleCache.Meter.Value = cloneMeter = new RoleCache.CloneMeter();
+        long ascAt = probeStartAt;
         if (await TryResolveAscensionRoadSkillAsync(owner, runtime, context, action, peers, depth))
             return;
+        long ascMs = Environment.TickCount64 - ascAt;
         JsonElement entry = config.Entry("SkillsConfig", id);
-        RoleInfo current = roles.Get(owner);
+        RoleInfo current = roles.Peek(owner);
         SkillTarget? primary = FindSkillTarget(current,
             action.TargetHandle == 0 ? context.TargetHandle : action.TargetHandle, peers);
         int cast = CombatEffectHelper.Number(entry, "castType", 2);
@@ -39,6 +46,7 @@ public sealed partial class NetworkEngine
         if (primary is not null && (!IsLegalSkillTarget(context.Source, primary, entry, context.SourceHandle) ||
             !IsSkillStageInRange(context, entry, primary)))
             return;
+        long selfAt = Environment.TickCount64;
         if (entry.TryGetProperty("selfEff", out JsonElement selfEffects))
         {
             SkillTarget? self = FindSkillTarget(current, context.SourceHandle, peers);
@@ -47,13 +55,18 @@ public sealed partial class NetworkEngine
                     await ApplySkillEffectAsync(owner, context with { SkillId = id }, self,
                         effect.GetInt32(), peers, depth);
         }
+        long selfMs = Environment.TickCount64 - selfAt;
+        long selectAt = Environment.TickCount64;
         SkillTarget[] targets = SelectSkillTargets(context, entry, primary, peers).ToArray();
+        long selectMs = Environment.TickCount64 - selectAt;
         int x = context.FixedAreaCenter ? context.TargetX : primary?.X ?? context.TargetX;
         int y = context.FixedAreaCenter ? context.TargetY : primary?.Y ?? context.TargetY;
         if (targets.Length == 0 && !entry.TryGetProperty("selfEff", out _))
             return;
+        long castBroadcastAt = Environment.TickCount64;
         await BroadcastCombatAsync(current, 2, 1, SkillResult(context.SourceHandle,
             primary?.Handle ?? 0, id, x, y, targets.Select(target => target.Handle).ToArray()));
+        long castBroadcastMs = Environment.TickCount64 - castBroadcastAt;
         // 劫雷的真实攻击系数由61004效果结算，根技能缺args，不能额外补一段普通职业攻击。
         int calculation = StrongerPkMechanicsHelper.IsHeavenThunder(id)
             ? 0 : CombatEffectHelper.Number(entry, "calcType", 1);
@@ -62,6 +75,9 @@ public sealed partial class NetworkEngine
         bool repeatCritical = false;
         long comboTarget = 0;
         int spreadCount = 0;
+        long damageTotalMs = 0;
+        long effectTotalMs = 0;
+        long eventTotalMs = 0;
         foreach (SkillTarget target in targets)
         {
             if (!IsLegalSkillTarget(context.Source, target, entry, context.SourceHandle))
@@ -72,7 +88,7 @@ public sealed partial class NetworkEngine
             {
                 // 只有主角色普通攻击保留飞升触发事件；普通技能、毒、分身与宝宝不借此伤害神命。
                 if (context.SourceHandle == EntityHandle(current) && id is 10001 or 10002 or 10003 &&
-                    roles.Get(owner).Game.AscensionRoad.Challenge is { CandidateWave: 0 })
+                    roles.Peek(owner).Game.AscensionRoad.Challenge is { CandidateWave: 0 })
                     await TriggerSkillPassivesAsync(owner, runtime, context,
                         new SkillEvent(SkillEventKind.Hit, id, target.Handle)
                         {
@@ -83,6 +99,7 @@ public sealed partial class NetworkEngine
             bool killed = false;
             decimal actual = 0;
             bool critical = false;
+            long damageAt = Environment.TickCount64;
             if (calculation is not (0 or 6 or 8))
             {
                 bool roadDamage = target.Monster is MonsterInfo roadVictim &&
@@ -99,11 +116,11 @@ public sealed partial class NetworkEngine
                 if (executionRate > 0 && runtime.ExecutionTargets.Add(target.Handle))
                 {
                     decimal hp = target.Monster?.Hp ?? target.Summon?.Hp ??
-                        (target.Session is ClientSession victim ? roles.Get(victim).Hp : 0);
+                        (target.Session is ClientSession victim ? roles.Peek(victim).Hp : 0);
                     // 神光末阶只抵扣当前生命斩杀分量；独立机制不从主人事实赠予召唤物。
                     decimal execution = decimal.Floor(hp * executionRate);
                     if (target.Session is ClientSession guarded &&
-                        LevelGrowthHelper.Level(roles.Get(guarded), 159, 5) > 0)
+                        LevelGrowthHelper.Level(roles.Peek(guarded), 159, 5) > 0)
                         execution = decimal.Floor(execution * .7m);
                     damage += execution;
                     // 斩杀效果真实发动后向目标广播73001，客户端据此显示hero_zhansha斩杀大字。
@@ -142,14 +159,18 @@ public sealed partial class NetworkEngine
                     killed = hp > 0 && summon.Hp <= 0;
                 }
                 // 反伤可能在目标结算内击倒施法者；此后不能再给目标追加效果或推进群攻段。
-                if (runtime.Stopped || roles.Get(owner).Hp <= 0)
+                if (runtime.Stopped || roles.Peek(owner).Hp <= 0)
                     return;
             }
+            damageTotalMs += Environment.TickCount64 - damageAt;
+            long effectAt = Environment.TickCount64;
             int chargeBefore = SkillEffectGroupStacks(target, 84050000, context.Now);
             if (!killed && entry.TryGetProperty("tarEff", out JsonElement effects))
                 foreach (JsonElement effect in effects.EnumerateArray())
                     await ApplySkillEffectAsync(owner, context with { SkillId = id }, target,
                         effect.GetInt32(), peers, depth);
+            effectTotalMs += Environment.TickCount64 - effectAt;
+            long eventAt = Environment.TickCount64;
             if (!killed && target.Handle != primary?.Handle &&
                 PoisonSpreadApplied(target, id, context.Source, context.Now))
                 spreadCount++;
@@ -174,8 +195,8 @@ public sealed partial class NetworkEngine
                 if (runtime.Chain.RootSkillId == 50055000 && target.Monster is MonsterInfo swordTarget &&
                     swordTarget.Hp > 0 && context.SourceHandle == EntityHandle(current))
                     await ApplyFlyingSwordAdventuresOwnedAsync(owner, swordTarget, peers, context.Now,
-                        FlyingSwordCombatHelper.Damage(roles.Get(owner)));
-                if (runtime.Stopped || roles.Get(owner).Hp <= 0)
+                        FlyingSwordCombatHelper.Damage(roles.Peek(owner)));
+                if (runtime.Stopped || roles.Peek(owner).Hp <= 0)
                     return;
                 killed = target.Monster?.Hp <= 0 || killed;
                 usedRev = true;
@@ -229,7 +250,9 @@ public sealed partial class NetworkEngine
                             await ApplySkillEffectAsync(owner, context, target, effect, peers, depth);
                 }
             }
+            eventTotalMs += Environment.TickCount64 - eventAt;
         }
+        long tailAt = Environment.TickCount64;
         await ApplyPoisonSpreadMovementAsync(owner, context with { SkillId = id }, spreadCount);
         // 九霄的追加段在读取命中前层数后引爆全部充能，不能在计算前清空。
         if (calculation == 12)
@@ -265,6 +288,15 @@ public sealed partial class NetworkEngine
                 await NotifyVitalAttributesAsync(owner, applied.After);
             }
         }
+        long probeTotal = Environment.TickCount64 - probeStartAt;
+        if (probeTotal >= 250)
+            UIMessage.SendLogger($"命中拆分 {probeTotal}ms：skill={id} 飞升{ascMs}ms 自效果{selfMs}ms " +
+                $"选目标{selectMs}ms 广播{castBroadcastMs}ms 伤害结算{damageTotalMs}ms " +
+                $"尾段{Environment.TickCount64 - tailAt}ms 前段{tailAt - probeStartAt}ms 目标数{targets.Length} " +
+                $"目标效果{effectTotalMs}ms 命中事件{eventTotalMs}ms " +
+                $"克隆{cloneMeter.Count}次{cloneMeter.Ms}ms。");
+        if (ownMeter)
+            RoleCache.Meter.Value = null;
     }
 
     /// <summary>从当前锁定实体按主目标优先、距离和句柄选出配置要求的范围目标。</summary>
@@ -282,7 +314,7 @@ public sealed partial class NetworkEngine
         List<SkillTarget> candidates = [];
         foreach (ClientSession peer in peers)
         {
-            RoleInfo role = roles.Get(peer);
+            RoleInfo role = roles.Peek(peer);
             if (role.Hp > 0)
                 candidates.Add(new(EntityHandle(role), role.X, role.Y, Session: peer));
         }
@@ -378,7 +410,7 @@ public sealed partial class NetworkEngine
             source.Combat.Effects.Values.Any(effect => effect.Id is 81101000 or 81102000 or 81103000) &&
             accounts.TryGetValue(source.AccountId, out ClientSession? hiddenOwner) &&
             hiddenOwner.ActorId == source.ActorId && IsCombatOwner(hiddenOwner) &&
-            !CombatEffectHelper.IsHidden(roles.Get(hiddenOwner).Combat))
+            !CombatEffectHelper.IsHidden(roles.Peek(hiddenOwner).Combat))
         {
             // 后续段保留施法快照，仅剔除已经消费或到期的隐匿面板，不能继续获得旧的必暴加成。
             source = source.Clone();
@@ -408,7 +440,7 @@ public sealed partial class NetworkEngine
         }
         double attack = RollRoleAttack(minimum, maximum);
         IReadOnlyDictionary<int, double> targetAttributes = target.Session is ClientSession session
-            ? roles.Get(session).Game.Attributes :
+            ? roles.Peek(session).Game.Attributes :
             target.Summon is SkillSummonInfo summoned ? summoned.Snapshot.Game.Attributes :
             target.Monster is MonsterInfo monster ? MonsterEffectAttributes(monster) : new Dictionary<int, double>();
         double defense = targetAttributes.GetValueOrDefault(defenseType) / 2 +
@@ -460,7 +492,7 @@ public sealed partial class NetworkEngine
             damagingSummon is not null)
         {
             // 号令增伤只取当前三秒增益；常驻真伤统一留给实际扣血入口追加一次。
-            bonus += SkillUiRuleHelper.SummonDamageBonus(roles.Get(damagingSummon.Owner), config,
+            bonus += SkillUiRuleHelper.SummonDamageBonus(roles.Peek(damagingSummon.Owner), config,
                 damagingSummon.Combat.Effects.Values.Any(effect =>
                     effect.Id is 89130000 or 89130001 && effect.ExpiresAt > context.Now));
         }
@@ -471,7 +503,7 @@ public sealed partial class NetworkEngine
                     targetAttributes.GetValueOrDefault(94)) / 10000m));
         if (target.Session is ClientSession poisonVictim)
             damage -= decimal.Floor(damage * Math.Clamp(SkillUiRuleHelper.IncomingPoisonReduction(
-                roles.Get(poisonVictim), config, SkillPoisonStacks(source.Combat, context.Now)), 0, 1));
+                roles.Peek(poisonVictim), config, SkillPoisonStacks(source.Combat, context.Now)), 0, 1));
         // damageRate是该段占整套技能的万分比，specialParam.section只拆飘字，不另扣生命。
         damage = Math.Max(0, decimal.Floor(damage * (decimal)action.DamageRate *
             (decimal)CombatEffectHelper.Value(args, "damageRate", 10000) / 10000m));
@@ -798,7 +830,7 @@ public sealed partial class NetworkEngine
     /// <returns>必要的参与及任务事实保存完成。</returns>
     private async Task RecordCountryWarPlayerDamageAsync(ClientSession owner, RoleInfo victim, bool killed)
     {
-        RoleInfo source = roles.Get(owner);
+        RoleInfo source = roles.Peek(owner);
         CountryWarStateInfo left = CountryWarHelper.Current(source, config);
         CountryWarStateInfo right = CountryWarHelper.Current(victim, config);
         if (source.AccountId == victim.AccountId || source.InstanceId != victim.InstanceId ||
@@ -827,7 +859,7 @@ public sealed partial class NetworkEngine
     private async Task<bool> TryPreventSkillDeathAsync(ClientSession victim, long attacker, int skill,
         ClientSession[] peers, int depth)
     {
-        RoleInfo role = roles.Get(victim);
+        RoleInfo role = roles.Peek(victim);
         SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), attacker,
             role.X, role.Y, Environment.TickCount64, FindSkillTarget(role, attacker, peers)) with
         { OwnedSummonCount = CountOwnedSkillSummons(victim) };
@@ -844,7 +876,7 @@ public sealed partial class NetworkEngine
     /// <returns>被动效果执行和必要同步完成的任务。</returns>
     private async Task TriggerRoleRevivedPassivesAsync(ClientSession session, long now)
     {
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (role.Hp <= 0)
             return;
         ClientSession[] peers = [session];
@@ -863,8 +895,13 @@ public sealed partial class NetworkEngine
     private async Task DispatchSkillEventAsync(ClientSession owner, SkillCastRuntime runtime,
         SkillContext context, SkillEvent skillEvent, ClientSession[] peers, int depth)
     {
+        long dispatchAt = Environment.TickCount64;
+        long scriptsAt = dispatchAt;
+        long attachedAt = dispatchAt;
+        try
+        {
         // 反伤等递归结算可能先停止施法者；死亡后的迟到事件不能再消费被动冷却。
-        if (depth >= 8 || runtime.Stopped || roles.Get(owner).Hp <= 0 ||
+        if (depth >= 8 || runtime.Stopped || roles.Peek(owner).Hp <= 0 ||
             !runtime.Chain.TryAccept(skillEvent))
             return;
         if (skillEvent.Kind == SkillEventKind.Kill)
@@ -874,11 +911,22 @@ public sealed partial class NetworkEngine
             await TryTriggerDragonDharmicAsync(owner, runtime);
         foreach ((ISkillScript script, SkillContext original) in runtime.Scripts.ToArray())
         {
-            SkillContext current = RefreshSkillContext(original, roles.Get(owner), peers, context.Now);
+            SkillContext current = RefreshSkillContext(original, roles.Peek(owner), peers, context.Now);
             await ExecuteSkillActionsAsync(owner, runtime, current, script.OnEvent(current, skillEvent), peers, depth + 1);
         }
+        scriptsAt = Environment.TickCount64;
         await TriggerAttachedSkillPassivesAsync(owner, runtime, context, skillEvent, peers, depth + 1);
+        attachedAt = Environment.TickCount64;
         await TriggerSkillPassivesAsync(owner, runtime, context, skillEvent, peers, depth + 1);
+        }
+        finally
+        {
+            long dispatchMs = Environment.TickCount64 - dispatchAt;
+            if (dispatchMs >= 120)
+                UIMessage.SendLogger($"事件分发 {dispatchMs}ms：{skillEvent.Kind} skill={skillEvent.SkillId} " +
+                    $"脚本{scriptsAt - dispatchAt}ms 附加被动{attachedAt - scriptsAt}ms " +
+                    $"普通被动{Environment.TickCount64 - attachedAt}ms。");
+        }
     }
 
     /// <summary>定向附加被动同样消费真实事件条件、一次概率和自身冷却，不无条件执行子技能。</summary>
@@ -893,12 +941,14 @@ public sealed partial class NetworkEngine
             !entry.TryGetProperty("passsiveSkills", out JsonElement attached))
             return;
         SkillContext current = RefreshSkillContext(context with { TargetHandle = skillEvent.TargetHandle },
-            roles.Get(owner), peers, context.Now);
+            roles.Peek(owner), peers, context.Now);
+        // 被动冷却统一在本轮扫描结束后合并写一次，避免每个被动各触发一次整角色克隆、重算与发布。
+        List<(int Id, long EndsAt)> attachedCooldowns = [];
         foreach (JsonElement child in attached.EnumerateArray())
         {
             int id = child.GetInt32();
             if (AscensionRoadHelper.IsMap(config, current.Source.InstanceId, current.Source.MapId) &&
-                !AscensionRoadHelper.SkillIds(roles.Get(owner), config).Contains(id))
+                !AscensionRoadHelper.SkillIds(roles.Peek(owner), config).Contains(id))
                 continue;
             if (!PassiveSkillHelper.TryCandidate(current, id, skillEvent, out PassiveSkillTrigger? trigger) ||
                 !CanExecuteSkillClosure(id, []) ||
@@ -920,11 +970,17 @@ public sealed partial class NetworkEngine
             if (TryGetSkillSummon(current.SourceHandle, out SkillSummonInfo? summon) && summon is not null)
                 summon.Combat.PassiveEnds[id] = endsAt;
             else
-                roles.Update(owner, candidate => candidate.Combat.PassiveEnds[id] = endsAt);
+                attachedCooldowns.Add((id, endsAt));
             SkillContext passive = current with { SkillId = id, TargetHandle = targetHandle };
             runtime.Scripts.Add((script, passive));
             await ExecuteSkillActionsAsync(owner, runtime, passive, script.Start(passive), peers, depth);
         }
+        if (attachedCooldowns.Count != 0)
+            roles.UpdateInPlace(owner, role =>
+            {
+                foreach ((int id, long endsAt) in attachedCooldowns)
+                    role.Combat.PassiveEnds[id] = endsAt;
+            });
     }
 
     /// <summary>被动先做一次概率和冷却判定，再创建真实脚本，不重复触发自身额外攻击。</summary>
@@ -944,6 +1000,7 @@ public sealed partial class NetworkEngine
         }
         // 被动判定只读当前角色，循环内不再逐候选克隆整角色。
         RoleInfo passivesRole = roles.Peek(owner);
+        long passiveBuildAt = Environment.TickCount64;
         SkillContext current = MakeSkillContext(passivesRole, context.SkillId, context.SourceHandle,
             skillEvent.TargetHandle, context.TargetX, context.TargetY, context.Now,
             FindSkillTarget(context.Source, skillEvent.TargetHandle, peers)) with
@@ -953,11 +1010,23 @@ public sealed partial class NetworkEngine
             {
                 LearnedSkillIds = AscensionRoadHelper.SkillIds(passivesRole, config).ToHashSet()
             };
-        foreach (PassiveSkillTrigger trigger in PassiveSkillHelper.Candidates(current, skillEvent))
+        long passiveCandidatesAt = Environment.TickCount64;
+        IReadOnlyList<PassiveSkillTrigger> passiveCandidates = PassiveSkillHelper.Candidates(current, skillEvent);
+        // 本轮触发的被动冷却先记在本地，扫描结束后合并一次写入，避免每个被动各做一次整角色克隆与重算。
+        Dictionary<int, long> pendingPassiveEnds = [];
+        int executedPassives = 0;
+        long passiveLoopAt = Environment.TickCount64;
+        if (Environment.TickCount64 - passiveBuildAt >= 80)
+            UIMessage.SendLogger($"被动扫描 {Environment.TickCount64 - passiveBuildAt}ms：" +
+                $"构建上下文{passiveCandidatesAt - passiveBuildAt}ms " +
+                $"候选{Environment.TickCount64 - passiveCandidatesAt}ms " +
+                $"已学{current.LearnedSkillIds.Count}个 命中{passiveCandidates.Count}个。");
+        foreach (PassiveSkillTrigger trigger in passiveCandidates)
         {
             // 横扫已经在主动命中钩子独立判定，不能在普通被动扫描中额外掷点。
             if (SweepSkillHelper.IsSkill(trigger.SkillId) || !CanExecuteSkillClosure(trigger.SkillId, []) ||
                 passivesRole.Combat.PassiveEnds.GetValueOrDefault(trigger.SkillId) > context.Now ||
+                pendingPassiveEnds.ContainsKey(trigger.SkillId) ||
                 !runtime.Chain.TryAttemptPassive(current.SourceHandle, trigger.SkillId) ||
                 !RollCritical(trigger.Probability))
                 continue;
@@ -980,10 +1049,8 @@ public sealed partial class NetworkEngine
             if (target is null && (skillEvent.Kind is not SkillEventKind.Kill ||
                 IsMonsterPassiveTrigger(trigger.SkillId)))
                 continue;
-            roles.Update(owner, candidate => candidate.Combat.PassiveEnds[trigger.SkillId] =
-                checked(context.Now + trigger.CooldownMilliseconds));
-            // 发布后刷新只读引用，下一次候选判定能看到刚写入的被动冷却。
-            passivesRole = roles.Peek(owner);
+            pendingPassiveEnds[trigger.SkillId] = checked(context.Now + trigger.CooldownMilliseconds);
+            executedPassives++;
             ISkillScript? script = SkillRegistry.Create(trigger.SkillId, config);
             if (script is null)
                 continue;
@@ -991,6 +1058,16 @@ public sealed partial class NetworkEngine
             runtime.Scripts.Add((script, passive));
             await ExecuteSkillActionsAsync(owner, runtime, passive, script.Start(passive), peers, depth);
         }
+        // 本轮所有被动冷却合并为一次角色更新，避免每个被动各自克隆整份角色再重算发布。
+        if (pendingPassiveEnds.Count != 0)
+            roles.UpdateInPlace(owner, role =>
+            {
+                foreach ((int id, long endsAt) in pendingPassiveEnds)
+                    role.Combat.PassiveEnds[id] = endsAt;
+            });
+        if (executedPassives != 0 && Environment.TickCount64 - passiveLoopAt >= 20)
+            UIMessage.SendLogger($"被动执行 {Environment.TickCount64 - passiveLoopAt}ms：" +
+                $"执行{executedPassives}个 命中{passiveCandidates.Count}个。");
     }
 
     /// <summary>判断需要在击杀后从近邻怪物重新选择主目标的八奇技被动。</summary>

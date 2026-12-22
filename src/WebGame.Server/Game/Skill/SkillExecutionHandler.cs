@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 
 namespace WebGame.Server;
@@ -66,14 +67,29 @@ public sealed partial class NetworkEngine
         }
     }
 
+    /// <summary>技能与效果闭包判定只依赖只读配置，按编号缓存避免每一下命中重复递归查表。</summary>
+    private static readonly ConcurrentDictionary<int, bool> SkillClosureCache = new();
+    private static readonly ConcurrentDictionary<int, bool> SkillEffectClosureCache = new();
+
     /// <summary>验证真实技能及所有附加机制，未实现的依赖不能因主伤害可执行就放行。</summary>
     /// <param name="id">准确技能编号。</param><param name="path">当前递归路径。</param>
     /// <returns>整棵执行依赖均支持时为真。</returns>
     private bool CanExecuteSkillClosure(int id, HashSet<int> path)
     {
+        // 命中事件每一下都要扫描被动候选，闭包结果只依赖只读配置，按技能号记忆化避免重复递归。
+        if (path.Count == 0 && SkillClosureCache.TryGetValue(id, out bool cached))
+            return cached;
+        bool supported = CanExecuteSkillClosureCore(id, path);
+        if (path.Count == 0)
+            SkillClosureCache[id] = supported;
+        return supported;
+    }
+
+    private bool CanExecuteSkillClosureCore(int id, HashSet<int> path)
+    {
         // 星盘能力完整实现于统一伤害公式，不能再验证并执行原JSON的镜像目标Buff。
         if (AstrolabeHelper.IsCombatSkill(id))
-            return config.Table("SkillsConfig").TryGetProperty(id.ToString(), out _);
+            return config.TryEntry("SkillsConfig", id, out _);
         // 横扫只注册能力；自身的范围、命石与伤害统一由专属命中钩子执行。
         if (SweepSkillHelper.IsSkill(id))
             return SweepSkillHelper.ValidateSkill(config, id);
@@ -85,7 +101,7 @@ public sealed partial class NetworkEngine
         if (AscensionRoadSkillHelper.IsSpecialSkill(config, id))
             return AscensionRoadSkillHelper.ValidateSkillClosure(config, id);
         if (path.Count >= 8 || !path.Add(id) || !SkillRegistry.CanCreate(id, config) ||
-            !config.Table("SkillsConfig").TryGetProperty(id.ToString(), out JsonElement entry))
+            !config.TryEntry("SkillsConfig", id, out JsonElement entry))
             return false;
         if (!HasSupportedSkillCost(entry))
             return false;
@@ -112,8 +128,19 @@ public sealed partial class NetworkEngine
     /// <returns>具有实际执行器时为真。</returns>
     private bool CanExecuteSkillEffect(int id, HashSet<int> path)
     {
+        // 效果闭包同样只依赖只读配置，命中事件高频复用，按效果号记忆化。
+        if (path.Count == 0 && SkillEffectClosureCache.TryGetValue(id, out bool cached))
+            return cached;
+        bool supported = CanExecuteSkillEffectCore(id, path);
+        if (path.Count == 0)
+            SkillEffectClosureCache[id] = supported;
+        return supported;
+    }
+
+    private bool CanExecuteSkillEffectCore(int id, HashSet<int> path)
+    {
         if (path.Count >= 8 || !path.Add(id) ||
-            !config.Table("EffectsConfig").TryGetProperty(id.ToString(), out JsonElement effect))
+            !config.TryEntry("EffectsConfig", id, out JsonElement effect))
             return false;
         int type = CombatEffectHelper.Number(effect, "type");
         if (type is 7 or 13 or 19)
@@ -144,7 +171,9 @@ public sealed partial class NetworkEngine
     {
         await WithSkillSceneAsync(session, async (role, peers) =>
         {
+                long castProbeAt = Environment.TickCount64;
                 JsonElement entry = GetExecutableSkill(role, skill);
+                long entryMs = Environment.TickCount64 - castProbeAt;
                 // 天劫禁移动同样覆盖冲锋、瞬移和击退入口，必须在消费资源和冷却前拒绝。
                 if (MainlandTrialIsActive(session) && CombatEffectHelper.Number(entry, "teleport") != 0)
                     throw new GameplayException("渡劫期间不能使用位移技能。");
@@ -242,7 +271,7 @@ public sealed partial class NetworkEngine
                 SkillCastRuntime runtime = new()
                 {
                     Context = context, Chain = new SkillExecution(skill),
-                    RetainUntil = Math.Max(now + 100, roles.Get(session).SkillCooldownEnds.GetValueOrDefault(skill / 1000))
+                    RetainUntil = Math.Max(now + 100, roles.Peek(session).SkillCooldownEnds.GetValueOrDefault(skill / 1000))
                 };
                 runtime.Chain.TryEnter(skill, 0);
                 runtime.Scripts.Add((script, context));
@@ -258,8 +287,15 @@ public sealed partial class NetworkEngine
                 }
                 else
                 {
+                    long uiAt = Environment.TickCount64;
                     await CompleteSkillCastUiAsync(session, context);
+                    long uiMs = Environment.TickCount64 - uiAt;
+                    long scriptAt = Environment.TickCount64;
                     await StartOriginalSkillScriptAsync(session, runtime, context, script, peers);
+                    long scriptMs = Environment.TickCount64 - scriptAt;
+                    if (uiMs >= 150 || scriptMs >= 150 || entryMs >= 150)
+                        UIMessage.SendLogger($"施法细分 {Environment.TickCount64 - castProbeAt}ms：" +
+                            $"skill={skill} 取技能{entryMs}ms UI回包{uiMs}ms 执行段{scriptMs}ms。");
                 }
             });
     }
@@ -271,7 +307,7 @@ public sealed partial class NetworkEngine
     private async Task StartOriginalSkillScriptAsync(ClientSession owner, SkillCastRuntime runtime,
         SkillContext context, ISkillScript script, ClientSession[] peers)
     {
-        JsonElement entry = config.Table("SkillsConfig").GetProperty(context.SkillId.ToString());
+        JsonElement entry = config.Entry("SkillsConfig", context.SkillId);
         int cast = CombatEffectHelper.Number(entry, "castType", 2);
         bool hostile = cast is 2 or 6 or 8 ||
             cast == 3 && CombatEffectHelper.Number(entry, "targetType", 2) == 2;
@@ -292,7 +328,8 @@ public sealed partial class NetworkEngine
     /// <param name="now">当前毫秒。</param><param name="target">本次目标。</param>
     /// <returns>独立上下文。</returns>
     private SkillContext MakeSkillContext(RoleInfo source, int skill, long sourceHandle, long targetHandle,
-        int x, int y, long now, SkillTarget? target) => new(config, source.Clone(), skill, sourceHandle,
+        int x, int y, long now, SkillTarget? target, bool sourceOwned = false) =>
+        new(config, sourceOwned ? source : source.Clone(), skill, sourceHandle,
         targetHandle, x, y, now, SkillHelper.AllSkillIds(source, config).ToHashSet())
     {
         TargetEffects = SnapshotSkillTargetEffects(target, now),
@@ -309,7 +346,7 @@ public sealed partial class NetworkEngine
     /// <param name="target">锁内目标引用。</param><returns>本次回调内使用的效果。</returns>
     private IEnumerable<CombatEffectInfo> TargetSkillEffects(SkillTarget? target) =>
         target?.Monster is MonsterInfo monster ? monster.Combat.Effects.Values :
-        target?.Session is ClientSession peer ? roles.Get(peer).Combat.Effects.Values :
+        target?.Session is ClientSession peer ? roles.Peek(peer).Combat.Effects.Values :
         target?.Summon is SkillSummonInfo summon ? summon.Combat.Effects.Values : [];
 
     /// <summary>同时保留效果编号与配置组别，神话替换效果仍满足读取原组的子技能条件。</summary>
@@ -321,7 +358,8 @@ public sealed partial class NetworkEngine
         foreach (CombatEffectInfo effect in TargetSkillEffects(target).Where(value => value.ExpiresAt > now))
         {
             result[effect.Id] = Math.Max(result.GetValueOrDefault(effect.Id), effect.Stacks);
-            if (config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry))
+            // 效果表按编号走索引查表，避免每次命中对整张效果JSON做线性扫描。
+            if (config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry))
             {
                 int group = CombatEffectHelper.Number(entry, "group", effect.Id);
                 result[group] = Math.Max(result.GetValueOrDefault(group), effect.Stacks);
@@ -337,7 +375,7 @@ public sealed partial class NetworkEngine
     {
         foreach (ClientSession peer in peers)
         {
-            RoleInfo role = roles.Get(peer);
+            RoleInfo role = roles.Peek(peer);
             if (EntityHandle(role) == handle && role.Hp > 0 && role.InstanceId == source.InstanceId &&
                 role.MapId == source.MapId &&
                 SceneOwnerActorId(role) == SceneOwnerActorId(source))
@@ -381,7 +419,7 @@ public sealed partial class NetworkEngine
             type is 8 or 18 && (!owned || target.Summon is null))
             return false;
         if (!friend && target.Session is ClientSession peer)
-            return CanAttackPlayer(source, roles.Get(peer));
+            return CanAttackPlayer(source, roles.Peek(peer));
         if (!friend && target.Summon is SkillSummonInfo summon)
         {
             RoleInfo? owner = roles.Find(summon.OwnerActorId);
@@ -502,7 +540,7 @@ public sealed partial class NetworkEngine
         await AdvanceRoleSkillFieldsOwnedAsync(session, roles.Peek(session), peers, now);
         await AdvanceAscensionRoadSkillsOwnedAsync(session, roles.Peek(session), peers, now);
         await AdvanceFlyingSwordsOwnedAsync(session, peers, now);
-        SkillContext state = MakeSkillContext(roles.Get(session), 10001, EntityHandle(role),
+        SkillContext state = MakeSkillContext(roles.Peek(session), 10001, EntityHandle(role),
             EntityHandle(role), role.X, role.Y, now, FindSkillTarget(role, EntityHandle(role), peers));
         SkillCastRuntime passive = new() { Context = state, Chain = new SkillExecution(0), RetainUntil = now };
         await TriggerSkillPassivesAsync(session, passive, state,
@@ -538,8 +576,9 @@ public sealed partial class NetworkEngine
             snapshot.Combat = role.Combat.Clone();
         }
         SkillTarget? target = FindSkillTarget(role, original.TargetHandle, peers);
+        // snapshot 已是本次刷新独占的副本，构造上下文时不再重复深克隆。
         return MakeSkillContext(snapshot, original.SkillId, original.SourceHandle, original.TargetHandle,
-            target?.X ?? original.TargetX, target?.Y ?? original.TargetY, now, target) with
+            target?.X ?? original.TargetX, target?.Y ?? original.TargetY, now, target, sourceOwned: true) with
         {
             LearnedSkillIds = summon is not null ? summon.LearnedSkills :
                 SkillHelper.AllSkillIds(role, config).ToHashSet(),
@@ -566,8 +605,15 @@ public sealed partial class NetworkEngine
             // 每个动作前只检查存活和当前事实，使用只读引用避免每个动作复制整份角色。
             if (runtime.Stopped || roles.Peek(owner).Hp <= 0)
                 break;
+            long refreshAt = Environment.TickCount64;
             context = RefreshSkillContext(context, roles.Peek(owner), peers, Environment.TickCount64);
+            long refreshMs = Environment.TickCount64 - refreshAt;
+            long actionAt = Environment.TickCount64;
             await ResolveSkillActionAsync(owner, runtime, context, action, peers, depth);
+            long actionMs = Environment.TickCount64 - actionAt;
+            if (refreshMs >= 150 || actionMs >= 150)
+                UIMessage.SendLogger($"施法动作 {actionMs}ms：{action.Kind} 刷新{refreshMs}ms " +
+                    $"skill={context.SkillId}。");
         }
     }
 
@@ -679,12 +725,12 @@ public sealed partial class NetworkEngine
         ISkillScript? script = SkillRegistry.Create(id, config);
         if (script is null)
             return;
-        JsonElement entry = config.Table("SkillsConfig").GetProperty(id.ToString());
+        JsonElement entry = config.Entry("SkillsConfig", id);
         if (CombatEffectHelper.Number(entry, "castType", 2) is 3 or 9 &&
             CombatEffectHelper.Number(entry, "targetType", 2) is 1 or 13 or 15)
             target = parent.SourceHandle;
         SkillContext child = parent with { SkillId = id, TargetHandle = target, Now = Environment.TickCount64 };
-        child = RefreshSkillContext(child, roles.Get(owner), peers, child.Now);
+        child = RefreshSkillContext(child, roles.Peek(owner), peers, child.Now);
         runtime.Scripts.Add((script, child));
         await ExecuteSkillActionsAsync(owner, runtime, child, script.Start(child), peers, depth);
     }
@@ -695,7 +741,7 @@ public sealed partial class NetworkEngine
     /// <returns>合法落点；无空格时拒绝本次施法。</returns>
     private (int X, int Y) FindSkillTeleportPosition(RoleInfo source, int x, int y, ClientSession[] peers)
     {
-        HashSet<(int, int)> occupied = peers.Select(peer => roles.Get(peer))
+        HashSet<(int, int)> occupied = peers.Select(peer => roles.Peek(peer))
             .Where(role => role.ActorId != source.ActorId && role.Hp > 0)
             .Select(role => (role.X, role.Y)).ToHashSet();
         if (monsters.TryGetValue((source.InstanceId, source.MapId, SceneOwnerActorId(source)), out List<MonsterInfo>? list))

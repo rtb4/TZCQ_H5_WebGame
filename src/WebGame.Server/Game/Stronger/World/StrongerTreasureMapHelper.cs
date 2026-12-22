@@ -20,11 +20,16 @@ internal static class StrongerTreasureMapHelper
         return document.RootElement.Clone();
     }
 
-    /// <summary>识别本批已确认的Fairyland地图，不开放52013以后的无关玩法。</summary>
+    /// <summary>识别本批已确认的Fairyland地图：轮回/血煞/幽冥九图与阴阳龙庭五层。</summary>
+    /// <remarks>
+    /// 52013~52017 是「阴阳龙庭」1~5层（FairylandFbConfig type4、mapId与fbId相同、门票10280盘古·神魂令），
+    /// UI入口是 FairylandNpcYyltWin，与原幽冥鬼域同一套50/1与1/68流程；此前白名单只到52012，
+    /// 点挑战直接报「该Fairyland地图不属于当前已接通范围」。
+    /// </remarks>
     /// <param name="config">固定客户端配置。</param><param name="instanceId">副本号。</param>
     /// <param name="sceneId">场景号。</param><returns>该目标是否属于本模块。</returns>
     internal static bool IsRecommendedFairylandMap(GameConfig config, int instanceId, int sceneId) =>
-        instanceId == sceneId && sceneId is >= 52001 and <= 52012 &&
+        instanceId == sceneId && sceneId is >= 52001 and <= 52017 &&
         config.Table("FairylandFbConfig").TryGetProperty(Id(sceneId), out JsonElement entry) &&
         CombatEffectHelper.Number(entry, "mapId") == sceneId;
 
@@ -129,13 +134,20 @@ internal static class StrongerTreasureMapHelper
             throw new GameplayException("该打宝玩法尚未开放。");
         if (role.Game.DragonDungeons.Active is not null)
             throw new GameplayException("请先结束当前个人副本。");
-        MapEntryHelper.ValidateDragonEntry(config, role, config.GetMap(sceneId, sceneId), conditionIndex);
+        // 52002/52008/52012由MapEntryHelper按本地公开图放行，但这里原先仍调用
+        // ValidateDragonEntry逐条核对原服高属性、图鉴与鬼域伏魔鼎30阶条件，
+        // 导致客户端目录canEnter=true后再次点“前往”仍报条件不足。本地公共图
+        // 不再重复原始多周门槛；仍保留系统开放、死亡、个人副本和后续次数校验。
+        bool localPublic = MapEntryHelper.IsLocalFairyland(sceneId, sceneId);
+        if (!localPublic)
+            MapEntryHelper.ValidateDragonEntry(config, role, config.GetMap(sceneId, sceneId), conditionIndex);
         if (role.MapId == sceneId && role.InstanceId == sceneId) return;
         // 已登记的计时资格允许从主城自由返回；首次深入仍须从明确前层进入。
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         bool returning = CombatEffectHelper.Number(rule, "entitlement", sceneId) == sceneId &&
             Time(role, "until:" + sceneId) > now;
-        if (!returning && rule.TryGetProperty("from", out JsonElement parents) &&
+        // 本地公共打宝图没有真实逐层实例链，原服from前置同样会让第二/三层永远无法直达。
+        if (!localPublic && !returning && rule.TryGetProperty("from", out JsonElement parents) &&
             (!parents.EnumerateArray().Any(value => value.GetInt32() == role.MapId) ||
              role.InstanceId != role.MapId || Deadline(role, role.MapId, now) <= now))
             throw new GameplayException("请先通过前一层的有效打宝入口。");
@@ -227,7 +239,7 @@ internal static class StrongerTreasureMapHelper
     /// <param name="sceneId">死亡实体场景。</param><param name="owner">死亡实体归属。</param>
     internal static void ApplyKill(RoleInfo role, int instanceId, int sceneId, long owner)
     {
-        if (instanceId != sceneId || sceneId is < 52001 or > 52012) return;
+        if (instanceId != sceneId || sceneId is < 52001 or > 52017) return;
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         if (role.InstanceId != instanceId || role.MapId != sceneId ||
             Deadline(role, sceneId, now) <= now ||
@@ -306,7 +318,7 @@ internal static class StrongerTreasureMapHelper
         if (map.InstanceDefinition.TryGetProperty("minMapShowIds", out JsonElement templates))
             foreach (JsonElement value in templates.EnumerateArray())
                 ids[value.GetInt32()] = (300, "InstanceConfig/" + sceneId + "/minMapShowIds");
-        foreach (JsonProperty property in config.Table("FairylandBossConfig").GetProperty("1").EnumerateObject())
+        foreach (JsonProperty property in config.Entry("FairylandBossConfig", 1).EnumerateObject())
         {
             JsonElement row = property.Value;
             if (!row.GetProperty("scene").EnumerateArray().Any(value => value[0].GetInt32() == sceneId &&

@@ -77,6 +77,18 @@ public sealed partial class NetworkEngine
                 position.GetArrayLength() == 2 && Math.Max(Math.Abs(role.X - position[0].GetInt32()), Math.Abs(role.Y - position[1].GetInt32())) <= 10;
         });
         if (!near) throw new GameplayException("角色不在国战图腾附近。");
+        // 皇帝雕像、战备物资是本服按任务引导坐标补出来的静态交互物，客户端点“膜拜/采集”时只会发这条空 PB；
+        // 不在这里补记一次触发事件，121 族日常任务（type119 → monster-kill）的进度就永远停在 0。
+        SceneInfo? scene = config.Maps.FirstOrDefault(map => map.InstanceId == role.InstanceId && map.SceneId == role.MapId);
+        MonsterSpawn? target = scene?.Spawns
+            .Where(spawn => spawn.Source.StartsWith("SystemTypeTaskConfig/121/", StringComparison.Ordinal) ||
+                spawn.Source.Contains("+country-war-align", StringComparison.Ordinal))
+            .Where(spawn => Math.Abs(spawn.X - role.X) <= 4 && Math.Abs(spawn.Y - role.Y) <= 4)
+            .OrderBy(spawn => Math.Abs(spawn.X - role.X) + Math.Abs(spawn.Y - role.Y))
+            .FirstOrDefault();
+        if (target != null)
+            GameplayEventHelper.OnEvent(role, config,
+                new GameplayEvent("monster-kill", target.MonsterId, 1, role.MapId, scene.InstanceType));
         return Task.CompletedTask;
     }
 

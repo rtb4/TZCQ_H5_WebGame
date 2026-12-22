@@ -11,10 +11,29 @@ public sealed partial class NetworkEngine
     /// <returns>原生27/110购买确认发送完成。</returns>
     private Task CheckFlyingSwordInvestmentAsync(ClientSession session, byte[] body)
     {
-        if (body.Length != 8 || BinaryPrimitives.ReadInt32LittleEndian(body) != 578)
-            throw new InvalidDataException("飞剑投资购买检查参数无效。");
+        if (body.Length != 8)
+            throw new InvalidDataException("投资购买检查参数无效。");
+        int activity = BinaryPrimitives.ReadInt32LittleEndian(body);
         int index = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         RoleInfo role = roles.Get(session);
+        // 1930星域特权投资与578飞剑投资同走type8的25/39购买检查，参数都是活动号*1000+档。
+        if (activity == StarryInvestmentHelper.Id)
+            return CheckRechargePurchaseAsync(session, new RechargeCheckRequest
+            {
+                PayId = StarryInvestmentHelper.PayId(role, config, index),
+                RechargeType = 1,
+                Param = StarryInvestmentHelper.Param(index)
+            });
+        // 武神特权投资(1810)同走type8的25/39购买检查：前三档各付各的 payId，第4档是 payId 367 合集档。
+        if (activity == WushenInvestmentHelper.Id)
+            return CheckRechargePurchaseAsync(session, new RechargeCheckRequest
+            {
+                PayId = WushenInvestmentHelper.PayId(config, index),
+                RechargeType = 1,
+                Param = WushenInvestmentHelper.Param(index)
+            });
+        if (activity != 578)
+            throw new InvalidDataException("投资购买检查参数无效。");
         return CheckRechargePurchaseAsync(session, new RechargeCheckRequest
         {
             PayId = FlyingSwordCommerceHelper.InvestmentPayId(role, config, index),

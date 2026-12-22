@@ -23,7 +23,7 @@ internal static class GameplayCalendarHelper
         {
             if (!rules.TryGetProperty(name, out JsonElement ids) || ids.ValueKind != JsonValueKind.Array ||
                 ids.EnumerateArray().Any(id => id.ValueKind != JsonValueKind.Number ||
-                    !id.TryGetInt32(out int value) || value <= 0))
+                    !id.TryInt32(out int value) || value <= 0))
                 throw new InvalidDataException($"全服日历例外清单 {name} 无效。");
         }
         return rules.Clone();

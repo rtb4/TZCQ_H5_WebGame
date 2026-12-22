@@ -10,6 +10,9 @@ public sealed partial class NetworkEngine
     {
         RegisterEmpty(27, 93, QueryFiveElementsGiftAsync);
         RegisterBinary(27, 91, BuyFiveElementsGiftAsync);
+        // 客户端「抽奖」大按钮走 27/92（GiftCC.sendFiveElementGiftLottery→sendInts(92,组号)），
+        // 27/109 是五行灵珠窗口的入口；两者语义都是抽一次，共用同一执行器。
+        RegisterBinary(27, 92, LotteryFiveElementsGiftAsync);
         RegisterBinary(27, 109, LotteryFiveElementsGiftAsync);
         RegisterBinary(27, 113, ClaimFiveElementsGiftExtraAsync);
     }

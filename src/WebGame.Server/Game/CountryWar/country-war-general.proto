@@ -1,0 +1,136 @@
+syntax = "proto2";
+package webgame;
+option csharp_namespace = "WebGame.Server.Protocol";
+// Fixed client CountryWarSys package 143, recruit/draw messages 1..6 and 万界争锋武将 messages 7..14.
+// Field numbers follow the client ProtoBuf classes (module 425935) one by one.
+
+message countryWarRewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+message countryWarKeyValueProto {
+  required int32 key = 1;
+  required int32 value = 2;
+}
+
+message countryWarKeyIntArrayProto {
+  required int32 key = 1;
+  repeated int32 array = 2;
+}
+
+message countryWarGeneralProto {
+  required int32 id = 1;
+  required int32 star = 2;
+  required int32 level = 3;
+  required int32 isGet = 4;
+}
+
+message countryWarDrawLogProto {
+  required int32 time = 1;
+  required string actorName = 2;
+  required int32 type = 3;
+  required int32 itemId = 4;
+  required int32 count = 5;
+}
+
+message c2sCountryWarDraw {
+  required int32 type = 1;
+  required int32 costType = 2;
+  required int32 count = 3;
+}
+message c2sCountryWarDrawReach {
+  required int32 type = 1;
+  required int32 index = 2;
+}
+message c2sCountryWarDrawReward {
+  required int32 type = 1;
+}
+message c2sCountryWarDrawPerosnLog {
+  required int32 type = 1;
+}
+message c2sCountryWarDrawServerLog {
+  required int32 type = 1;
+}
+message c2sCountryWarDrawJump {
+  required int32 type = 1;
+  required int32 state = 2;
+}
+
+message c2sCountryWarGeneralInfo {}
+message c2sCountryWarGeneralStar {
+  required int32 id = 1;
+  required int32 costType = 2;
+}
+message c2sCountyraWarGeneralLevel {
+  required int32 id = 1;
+}
+message c2sCountryWarGeneralReset {
+  required int32 id = 1;
+  required int32 resetType = 2;
+}
+message c2sCountryWarGeneralBattle {
+  required int32 pos = 1;
+  required int32 generalId = 2;
+}
+message c2sCountryWarGeneralSkill {
+  required int32 key = 1;
+  required int32 value = 2;
+}
+message c2sCountryWarGetActive {
+  required int32 id = 1;
+}
+
+message s2cCountryWarDrawResult {
+  required int32 type = 1;
+  required int32 count = 2;
+  repeated countryWarRewardProto rewards = 3;
+}
+message s2cCountryWarDrawInfo {
+  required int32 drawFlag = 1;
+  repeated countryWarKeyValueProto drawCount = 2;
+  repeated countryWarKeyIntArrayProto reachFlag = 3;
+  repeated countryWarKeyValueProto totalCount = 4;
+}
+message s2cCountryWarDrawPersonLog {
+  repeated countryWarDrawLogProto log = 1;
+}
+message s2cCountryWarDrawServerLog {
+  repeated countryWarDrawLogProto superLog = 1;
+  repeated countryWarDrawLogProto log = 2;
+}
+message s2cCountryWarDrawJump {
+  repeated countryWarKeyValueProto jumpState = 1;
+}
+
+message s2cCountryWarGeneralInfo {
+  required int32 storyId = 1;
+  required double totalPower = 2;
+  repeated countryWarGeneralProto general = 3;
+}
+message s2cCountryWarGeneralStar {
+  required int32 id = 1;
+  required int32 star = 2;
+  required int32 way = 3;
+}
+message s2cCountryWarGeneralLevel {
+  required int32 id = 1;
+  required int32 level = 2;
+}
+message s2cCountryWarGeneralSingle {
+  required countryWarGeneralProto general = 1;
+}
+message s2cCountryWarGeneralBattle {
+  repeated countryWarKeyValueProto battleList = 1;
+}
+message s2cCountryWarGeneralPower {
+  required int32 totalPower = 1;
+}
+message s2cCountryWarGeneralSkill {
+  repeated countryWarKeyValueProto skillList = 1;
+}
+message s2cCountryWarActiveReward {
+  required int32 id = 1;
+  required int32 isGet = 2;
+}

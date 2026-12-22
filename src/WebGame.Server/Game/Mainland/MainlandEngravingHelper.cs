@@ -26,7 +26,7 @@ internal static class MainlandEngravingHelper
                 !amounts.TryGetProperty(selected.Count.ToString(), out JsonElement ids) ||
                 !ids.EnumerateArray().Any(id => id.GetInt32() == selected.Id))
                 throw new GameplayException("刻印替代材料无效。");
-            int expectedType = config.Table("MoneyConfig").TryGetProperty(selected.Id.ToString(), out _) ? 0 : 1;
+            int expectedType = config.TryEntry("MoneyConfig", selected.Id, out _) ? 0 : 1;
             if (selected.Type != expectedType)
                 throw new GameplayException("刻印替代材料类型与固定配置不一致。");
             costs[index] = selected;
@@ -45,8 +45,8 @@ internal static class MainlandEngravingHelper
             int band = position <= 138 ? 10 : position <= 142 ? 20 : position <= 144 ? 30 : 40;
             perfect = band + Random.Shared.Next(1, 11);
         }
-        int attr = Weighted(config.Table("EquipEngravingAttrConfig").GetProperty(perfect.ToString()));
-        int skill = Weighted(config.Table("EquipEngravingSkillConfig").GetProperty(perfect.ToString()));
+        int attr = Weighted(config.Entry("EquipEngravingAttrConfig", perfect));
+        int skill = Weighted(config.Entry("EquipEngravingSkillConfig", perfect));
         role.Game.Counters[$"engraving:{position}:rand:perfect"] = perfect;
         role.Game.Counters[$"engraving:{position}:rand:attr"] = attr;
         role.Game.Counters[$"engraving:{position}:rand:skill"] = skill;
@@ -86,7 +86,7 @@ internal static class MainlandEngravingHelper
     {
         int perfect = Get(role, position, "perfect", pending), attr = Get(role, position, "attr", pending);
         if (perfect <= 0 || attr <= 0) yield break;
-        JsonElement row = config.Table("EquipEngravingAttrConfig").GetProperty(perfect.ToString()).GetProperty(attr.ToString());
+        JsonElement row = config.Entry("EquipEngravingAttrConfig", perfect).GetProperty(attr.ToString());
         int attack = role.Job == 1 ? 16 : role.Job == 2 ? 17 : 18;
         if (position >= 135)
         {
@@ -135,7 +135,7 @@ internal static class MainlandEngravingHelper
     public static IEnumerable<int> SkillIds(RoleInfo role, GameConfig config, int position)
     {
         if (Get(role, position, "perfect") <= 0 ||
-            !config.Table("EquipEngravingBaseConfig").TryGetProperty(position.ToString(), out _) ||
+            !config.TryEntry("EquipEngravingBaseConfig", position, out _) ||
             !role.Game.Items.Any(item => item.EquipSlot == position && item.Count == 1))
             yield break;
         JsonElement row = SkillRow(role, config, position);
@@ -187,7 +187,7 @@ internal static class MainlandEngravingHelper
     private static int Measure(RoleInfo role, GameConfig config, int position, string field)
     {
         int perfect = Get(role, position, "perfect"), attr = Get(role, position, "attr");
-        JsonElement attribute = config.Table("EquipEngravingAttrConfig").GetProperty(perfect.ToString())
+        JsonElement attribute = config.Entry("EquipEngravingAttrConfig", perfect)
             .GetProperty(attr.ToString());
         return Int(attribute, field) + Int(SkillRow(role, config, position), field);
     }
@@ -202,7 +202,7 @@ internal static class MainlandEngravingHelper
     /// <summary>取得当前继承的特效配置，空索引返回未定义。</summary><param name="role">角色。</param>
     /// <param name="config">配置。</param><param name="position">部位。</param><returns>特效行。</returns>
     private static JsonElement SkillRow(RoleInfo role, GameConfig config, int position) =>
-        config.Table("EquipEngravingSkillConfig").TryGetProperty(Get(role, position, "perfect").ToString(),
+        config.TryEntry("EquipEngravingSkillConfig", Get(role, position, "perfect"),
             out JsonElement branch) && branch.TryGetProperty(Get(role, position, "skill").ToString(),
             out JsonElement row) ? row : default;
 
@@ -228,7 +228,7 @@ internal static class MainlandEngravingHelper
     /// <returns>准确配置行。</returns>
     private static JsonElement RequireSlot(RoleInfo role, GameConfig config, int position)
     {
-        if (!config.Table("EquipEngravingBaseConfig").TryGetProperty(position.ToString(), out JsonElement row))
+        if (!config.TryEntry("EquipEngravingBaseConfig", position, out JsonElement row))
             throw new GameplayException("刻印部位无效。");
         if (!role.Game.OpenSystems.Contains(Int(row, "grpId") == 1 ? 700 : 714))
             throw new GameplayException("刻印系统尚未开放。");

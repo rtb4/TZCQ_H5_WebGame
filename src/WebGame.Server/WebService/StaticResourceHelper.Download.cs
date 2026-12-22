@@ -13,7 +13,9 @@ public sealed partial class StaticResourceHelper
     private readonly SemaphoreSlim[] downloadLocks = Enumerable.Range(0, 64).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
     private readonly Dictionary<string, long> downloadRetryAt = new(StringComparer.Ordinal);
     private readonly object downloadRetryLock = new();
-    private readonly SemaphoreSlim downloadSlots = new(4, 4);
+    // 地图切片与特效往往一次请求十几到几十个文件，四路并发会让进图明显卡顿；
+    // 提高到十二路仍受 MaxConnectionsPerServer 限制，不改变单文件正确性与去重。
+    private readonly SemaphoreSlim downloadSlots = new(12, 12);
     private readonly SemaphoreSlim downloadIndexGate = new(1, 1);
     private const long MaximumDownloadLength = 64L * 1024 * 1024;
 
@@ -27,14 +29,14 @@ public sealed partial class StaticResourceHelper
             AutomaticDecompression = DecompressionMethods.All,
             AllowAutoRedirect = false,
             UseCookies = false,
-            MaxConnectionsPerServer = 4
+            MaxConnectionsPerServer = 12
         }) { Timeout = Timeout.InfiniteTimeSpan };
         client.DefaultRequestHeaders.UserAgent.ParseAdd("WebGameServer/1.0");
         client.DefaultRequestHeaders.Referrer = new Uri(referer);
         return client;
     }
 
-    /// <summary>复用完整缓存，必要时合并同一路径的并发下载；失败后冷却一分钟。</summary>
+    /// <summary>复用完整缓存，必要时合并同一路径的并发下载；失败后冷却五秒。</summary>
     /// <param name="path">通过校验的 h32 路径。</param><param name="token">请求断开或宿主停止信号。</param>
     /// <returns>完整且已持久化的对象；禁用下载或补下载失败时返回空引用。</returns>
     private async Task<ResourceEntry?> ResolveMissingResourceAsync(string path, CancellationToken token)
@@ -90,7 +92,7 @@ public sealed partial class StaticResourceHelper
             {
                 RecordDownloadFailure(path);
                 string reason = ex is OperationCanceledException ? "下载超过 60 秒" : ex.Message;
-                UIMessage.SendLogger($"资源补下载失败：{path}，{reason}；一分钟后再次请求可重试。");
+                UIMessage.SendLogger($"资源补下载失败：{path}，{reason}；5 秒后再次请求可重试。");
                 return null;
             }
             finally
@@ -104,7 +106,7 @@ public sealed partial class StaticResourceHelper
         }
     }
 
-    /// <summary>检查一分钟失败冷却，并及时移除已经失效的路径记录。</summary>
+    /// <summary>检查五秒失败冷却，并及时移除已经失效的路径记录。</summary>
     /// <param name="path">受控静态路径。</param><returns>路径仍在冷却时返回 true。</returns>
     private bool IsDownloadCoolingDown(string path)
     {
@@ -130,7 +132,7 @@ public sealed partial class StaticResourceHelper
                 downloadRetryAt.Remove(expired);
             if (downloadRetryAt.Count >= MaximumDiagnosticPaths)
                 downloadRetryAt.Remove(downloadRetryAt.MinBy(pair => pair.Value).Key);
-            downloadRetryAt[path] = now + 60_000;
+            downloadRetryAt[path] = now + 5_000;
         }
     }
 

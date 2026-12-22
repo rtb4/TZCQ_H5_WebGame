@@ -14,7 +14,21 @@ public sealed partial class NetworkEngine
         RegisterBinary(127, 39, UpgradeDevourGrowthAsync);
         RegisterBinary(127, 7, UpgradeAtlasAsync);
         RegisterEmpty(127, 55, session => SendExtraRebirthAsync(session, roles.Get(session)));
+        RegisterEmpty(127, 60, session => SendWenYangCountAsync(session, roles.Get(session)));
     }
+
+    /// <summary>回复元婴温养当日已用次数；客户端用它算剩余次数，缺这一包会在打开面板时报协议未实现。</summary>
+    /// <param name="session">接收连接。</param><param name="role">权威角色快照。</param>
+    /// <returns>127/60 单int响应发送完成的任务。</returns>
+    private Task SendWenYangCountAsync(ClientSession session, RoleInfo role)
+    {
+        int day = (int)(DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 86_400);
+        int count = role.Game.Counters.GetValueOrDefault(WenYangCounterPrefix + day);
+        return SendAsync(session, 127, 60, Integers(count));
+    }
+
+    /// <summary>元婴温养当日次数计数键前缀，跨天自然失效。</summary>
+    private const string WenYangCounterPrefix = "wenyang:day:";
 
     /// <summary>执行图鉴C127/7三int升级；等级事实与材料消耗一并保存后返回原生五int。</summary>
     /// <param name="session">持账号门的当前会话。</param><param name="body">role/type/id三个小端int。</param>
@@ -139,7 +153,8 @@ public sealed partial class NetworkEngine
             }
         }
         else
-            throw new GameplayException("该成长分支尚未开放。");
+            // 带上type：客户端各成长面板同走127/2，日志里只有“尚未开放”时分不清是哪个分支。
+            throw new GameplayException($"该成长分支尚未开放（type={type}）。");
     }
 
     /// <summary>处理ZhouTianXingCC每次登录必发的免费首星初始化，重复请求仅恢复已保存等级。</summary>
@@ -147,7 +162,7 @@ public sealed partial class NetworkEngine
     /// <returns>首星事实保存及原生等级结果发送完成的任务；不推进其他星宿或赠送属性。</returns>
     private async Task InitializeAstrolabeAsync(ClientSession session)
     {
-        var levels = config.Table("LevelTemplate230").GetProperty("230").GetProperty("1");
+        var levels = config.Entry("LevelTemplate230", 230).GetProperty("1");
         var initial = levels.GetProperty("0");
         var unlocked = levels.GetProperty("1");
         // 登录自动调用仅承接固定配置中的无条件、无消耗、无经济奖励首星，不能变成付费分支的旁路。
@@ -224,13 +239,30 @@ public sealed partial class NetworkEngine
                 after.Game.RebirthLevel, 10000, 0, 10000));
         if (before.Game.ExtraRebirthLevel != after.Game.ExtraRebirthLevel)
             await SendExtraRebirthAsync(session, after);
-        bool growthChanged = !before.Game.Counters
-            .Where(pair => pair.Key.StartsWith("level-system:", StringComparison.Ordinal)).OrderBy(pair => pair.Key)
-            .SequenceEqual(after.Game.Counters.Where(pair =>
-                pair.Key.StartsWith("level-system:", StringComparison.Ordinal)).OrderBy(pair => pair.Key));
-        bool specialChanged = !PrivilegeHelper.SpecialAttributes(before, config).OrderBy(pair => pair.Key)
-            .SequenceEqual(PrivilegeHelper.SpecialAttributes(after, config).OrderBy(pair => pair.Key));
-        if (!growthChanged && !specialChanged)
+        // 成长计数用线性比对：旧写法对两侧 Counters 各做一次 Where+OrderBy+SequenceEqual，
+        // 每次击杀都要排序整份计数表（键数随游玩不断增长），击杀越频繁越拖时间。
+        bool growthChanged = false;
+        foreach ((string key, int value) in after.Game.Counters)
+            if (key.StartsWith("level-system:", StringComparison.Ordinal) &&
+                before.Game.Counters.GetValueOrDefault(key) != value)
+            {
+                growthChanged = true;
+                break;
+            }
+        if (!growthChanged)
+            foreach (string key in before.Game.Counters.Keys)
+                if (key.StartsWith("level-system:", StringComparison.Ordinal) &&
+                    !after.Game.Counters.ContainsKey(key))
+                {
+                    growthChanged = true;
+                    break;
+                }
+        // 已经确认成长变化就不必再算特殊属性：两者只用于决定是否下发差分。
+        bool specialChanged = false;
+        if (!growthChanged)
+            specialChanged = !PrivilegeHelper.SpecialAttributes(before, config).OrderBy(pair => pair.Key)
+                .SequenceEqual(PrivilegeHelper.SpecialAttributes(after, config).OrderBy(pair => pair.Key));
+        if (!specialChanged && !growthChanged)
             return;
         Dictionary<int, int[]> previous = LevelGrowthHelper.States(before, config);
         Dictionary<int, int[]> currentStates = LevelGrowthHelper.States(after, config);

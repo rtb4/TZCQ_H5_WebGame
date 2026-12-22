@@ -24,6 +24,29 @@ public sealed class RechargeInfo
     /// <summary>黄金购物日累计所属UTC+8日期，格式yyyyMMdd。</summary>
     public int GoldShoppingDayStamp;
 
+    /// <summary>开服活动"每日充值"(MultiDayRechargeConfig)当日累计所属UTC+8日期，格式yyyyMMdd。</summary>
+    public int MultiDayStamp;
+
+    /// <summary>本日累计充值额度(元宝，1元=1000元宝)，对应Recharge.postMuchDayRecReward的mRecNum。</summary>
+    public long MultiDayRecNum;
+
+    /// <summary>当前进行到的连充天数(1起)，对应mDayNum；领取一档后推进。</summary>
+    public int MultiDayNum;
+
+    /// <summary>当前连充档位是否已领取(0/1)，对应mReward。</summary>
+    public int MultiDayReward;
+
+    /// <summary>每日累充(RechargeDailyConfig)领取记录所属UTC+8日期，格式yyyyMMdd。</summary>
+    public int DayRechargeStamp;
+
+    /// <summary>今日各档位已领取次数；跨日清空，S27/82的getCount=已充达标次数-已领次数。</summary>
+    /// <remarks>旧字段DayRechargeClaimed(HashSet)已被本字典取代，Newtonsoft读取旧档时忽略未知成员。</remarks>
+    public Dictionary<int, int> DayRechargeClaimCount = [];
+
+    /// <summary>每日累充礼包历次累计领取次数，跨日不清零，对应「累计奖励」taskType91(341族)任务进度。</summary>
+    /// <remarks>旧档无此字段时由各日已领次数回填，保证已有领取事实不会让累计次数从零开始。</remarks>
+    public int DayRechargeClaimTotal;
+
     /// <summary>历次已确认游戏真充的累计额度，对应allRmbCard，不代表外部支付流水。</summary>
     public long TotalCardAmount;
 
@@ -32,6 +55,10 @@ public sealed class RechargeInfo
 
     /// <summary>日领与补领累计实际发放的福利充值卡总面值，单位为元，不计入真充。</summary>
     public long RealBackfillPaidAmount;
+
+    /// <summary>充值排行(type67)各期内的累计充值额度，键为活动号，单位为元的千倍。</summary>
+    /// <remarks>期次结束后不再增长，榜单与结算都以该账本为准，离线角色也能入榜。</remarks>
+    public Dictionary<int, long> PeriodRecharge = [];
 
     /// <summary>普通充值已完成首购的配置档位，永久保留，不随业务日重置。</summary>
     public HashSet<int> NormalFirstPurchases = [];
@@ -56,6 +83,9 @@ public sealed class RechargeInfo
         copy.NormalFirstPurchases = new HashSet<int>(NormalFirstPurchases);
         copy.GoldFirstPurchases = new HashSet<int>(GoldFirstPurchases);
         copy.NormalLimitGifts = NormalLimitGifts.ToDictionary(pair => pair.Key, pair => pair.Value.Clone());
+        copy.DayRechargeClaimCount = new Dictionary<int, int>(DayRechargeClaimCount);
+        copy.DayRechargeClaimTotal = DayRechargeClaimTotal;
+        copy.PeriodRecharge = new Dictionary<int, long>(PeriodRecharge);
         return copy;
     }
 
@@ -63,6 +93,13 @@ public sealed class RechargeInfo
     /// <exception cref="InvalidDataException">充值事实损坏。</exception>
     public void Validate()
     {
+        if (MultiDayStamp < 0 || MultiDayRecNum < 0 || MultiDayRecNum > BagHelper.MaximumExactInteger ||
+            MultiDayNum < 0 || MultiDayNum > 1000 || MultiDayReward is < 0 or > 1)
+            throw new InvalidDataException("角色多日充值活动事实无效。");
+        if (DayRechargeStamp < 0 || DayRechargeClaimCount is null ||
+            DayRechargeClaimCount.Any(pair => pair.Key <= 0 || pair.Key > 1000 || pair.Value < 0 ||
+                pair.Value > 100000) || DayRechargeClaimTotal < 0 || DayRechargeClaimTotal > 1000000)
+            throw new InvalidDataException("角色每日累充领取事实无效。");
         if (ItemDayStamp < 0 || CardDayStamp < 0 || GoldShoppingDayStamp < 0 || RealClaimDay < 0 ||
             RealBackfillPaidAmount < 0 || RealBackfillPaidAmount > BagHelper.MaximumExactInteger ||
             DayItemAmount < 0 || DayCardAmount < 0 || DayGoldShoppingAmount < 0 ||
@@ -74,6 +111,8 @@ public sealed class RechargeInfo
             throw new InvalidDataException("角色充值额度无效。");
         // 档位、限时和去重事实同样是经济凭据，损坏时不能当作尚未购买。
         if (NormalFirstPurchases is null || GoldFirstPurchases is null || NormalLimitGifts is null ||
+            PeriodRecharge is null ||
+            PeriodRecharge.Any(pair => pair.Key <= 0 || pair.Value < 0 || pair.Value > BagHelper.MaximumExactInteger) ||
             NormalFirstPurchases.Any(index => index is < 1 or > 6) ||
             GoldFirstPurchases.Any(index => index is < 1 or > 8) ||
             PurchaseSequence < 0 || PurchaseSequence > BagHelper.MaximumExactInteger ||

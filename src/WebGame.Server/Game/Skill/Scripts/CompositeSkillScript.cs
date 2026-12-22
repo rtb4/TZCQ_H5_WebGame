@@ -23,7 +23,7 @@ internal class CompositeSkillScript : ConfiguredSkillScript
         if (Started || Stopped)
             return [];
         Started = true;
-        JsonElement definition = context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString());
+        JsonElement definition = context.Config.Entry("SkillsConfig", context.SkillId);
         int[] configured = definition.GetProperty("otherSkills").EnumerateArray().Select(item => item.GetInt32()).ToArray();
         JsonElement args = definition.TryGetProperty("args", out JsonElement value) ? value : default;
         children = Int(args, "type", 1) == 2 ? configured : SelectBranch(context, configured);
@@ -60,7 +60,7 @@ internal class CompositeSkillScript : ConfiguredSkillScript
             return [configured[0]];
         foreach (int id in configured)
         {
-            JsonElement child = context.Config.Table("SkillsConfig").GetProperty(id.ToString());
+            JsonElement child = context.Config.Entry("SkillsConfig", id);
             if (!child.TryGetProperty("passive", out JsonElement condition))
                 return [id];
             int threshold = Int(condition, "s2", 1);

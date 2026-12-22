@@ -24,7 +24,7 @@ public sealed partial class NetworkEngine
             return "";
         if (visited.Count > 32)
             return "联合效果超过本地32项限制。";
-        if (!config.Table("EffectsConfig").TryGetProperty(id.ToString(), out JsonElement effect) ||
+        if (!config.TryEntry("EffectsConfig", id, out JsonElement effect) ||
             !effect.TryGetProperty("args", out JsonElement args) ||
             CombatEffectHelper.Number(effect, "duration") < 0 ||
             CombatEffectHelper.Number(effect, "interval") < 0)
@@ -45,8 +45,7 @@ public sealed partial class NetworkEngine
         if (type is not (0 or 1 or 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 13 or 14 or 15 or 16 or 17 or 19 or
             21 or 22 or 23 or 24 or 25 or 26 or 27 or 28 or 29 or 30 or 31 or 32 or 33))
             return $"效果{id}的类型{type}须由专属动作脚本执行。";
-        if (type == 22 && !config.Table("SkillsConfig").TryGetProperty(
-                CombatEffectHelper.Number(args, "a").ToString(), out _))
+        if (type == 22 && !config.TryEntry("SkillsConfig", CombatEffectHelper.Number(args, "a"), out _))
             return $"效果{id}的替换技能不存在。";
         IEnumerable<int> dependencies = LinkedCombatEffects(effect);
         // 命中标记的后续效果延迟执行，但能力检查仍须先保证其配置可用。
@@ -68,7 +67,7 @@ public sealed partial class NetworkEngine
     /// <returns>可在目标实例独立推进的效果。</returns>
     private CombatEffectInfo CreateCombatEffect(RoleInfo source, int skill, int id, long now, long sourceHandle = 0)
     {
-        JsonElement effect = config.Table("EffectsConfig").GetProperty(id.ToString());
+        JsonElement effect = config.Entry("EffectsConfig", id);
         JsonElement args = effect.GetProperty("args");
         int interval = CombatEffectInterval(effect);
         return new CombatEffectInfo
@@ -121,7 +120,7 @@ public sealed partial class NetworkEngine
     {
         // 诛仙伤害与标记继续结算，压制效果只对威望更低的玩家生效。
         if (id is >= 62001001 and <= 62001007 &&
-            !StrongerPkMechanicsHelper.CanZhuxianSuppress(source, roles.Get(session), config))
+            !StrongerPkMechanicsHelper.CanZhuxianSuppress(source, roles.Peek(session), config))
             return;
         await AddRoleEffectTreeAsync(session, source, skill, id, now, [], 0, sourceHandle,
             peers ?? CombatEffectParticipants(source, session), depth, origin);
@@ -188,7 +187,7 @@ public sealed partial class NetworkEngine
                             candidate.Combat.Effects.Remove(group);
                             continue;
                         }
-                        JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.Id.ToString());
+                        JsonElement definition = config.Entry("EffectsConfig", effect.Id);
                         int interval = CombatEffectInterval(definition);
                         int type = CombatEffectHelper.Number(definition, "type");
                         // 到期边界仍结算计划在有效期内的最后一次tick，不把十秒毒缩成九次。
@@ -242,22 +241,22 @@ public sealed partial class NetworkEngine
                 foreach (CombatEffectInfo effect in removed)
                     await BroadcastCombatAsync(after, 2, 3, RemoveCombatEffect(EntityHandle(after), effect.Id));
                 if (removed.Any(effect => CelestialDharmakayaCombatHelper.IsSkill(config, effect.Skill) &&
-                    CombatEffectHelper.Number(config.Table("EffectsConfig").GetProperty(effect.Id.ToString()), "type") == 26))
+                    CombatEffectHelper.Number(config.Entry("EffectsConfig", effect.Id), "type") == 26))
                     await SendCelestialFormStateAsync(session);
                 // 每项伤害和治疗保持效果顺序；已经死亡的目标不能被普通周期恢复重新拉起。
                 foreach ((CombatEffectInfo effect, decimal damage, decimal recovery, long hits) in changes)
                 {
-                    if (damage > 0 && roles.Get(session).Hp > 0)
+                    if (damage > 0 && roles.Peek(session).Hp > 0)
                     {
                         ClientSession sourceOwner = peers.FirstOrDefault(value =>
                             value.ActorId == effect.SourceActorId &&
                             value.AccountId == effect.SourceAccountId) ?? session;
-                        RoleInfo source = CombatEffectSource(effect, roles.Get(sourceOwner));
+                        RoleInfo source = CombatEffectSource(effect, roles.Peek(sourceOwner));
                         await SettleCombatEffectDamageOwnedAsync(sourceOwner, source,
                             new SkillTarget(EntityHandle(after), after.X, after.Y, Session: session),
                             effect, damage, peers, now, 0, hits);
                     }
-                    if (recovery > 0 && roles.Get(session).Hp > 0)
+                    if (recovery > 0 && roles.Peek(session).Hp > 0)
                     {
                         long healed = 0;
                         RoleInfo recovered = roles.Update(session, candidate =>
@@ -298,7 +297,7 @@ public sealed partial class NetworkEngine
     /// <returns>本技能目标效果广播任务。</returns>
     private async Task ApplyDirectMonsterEffectsAsync(RoleInfo source, MonsterInfo target, int skill, long now)
     {
-        JsonElement entry = config.Table("SkillsConfig").GetProperty(skill.ToString());
+        JsonElement entry = config.Entry("SkillsConfig", skill);
         if (!entry.TryGetProperty("tarEff", out JsonElement effects))
             return;
         foreach (JsonElement effect in effects.EnumerateArray())
@@ -328,14 +327,14 @@ public sealed partial class NetworkEngine
         {
             if (!accounts.TryGetValue(effect.SourceAccountId, out ClientSession? owner) ||
                 owner.ActorId != effect.SourceActorId || !IsCombatOwner(owner) ||
-                roles.Get(owner) is RoleInfo currentSource &&
+                roles.Peek(owner) is RoleInfo currentSource &&
                 (currentSource.InstanceId != monster.InstanceId || currentSource.MapId != monster.SceneId ||
                     SceneOwnerActorId(currentSource) != monster.SceneOwnerActorId))
             {
                 await scene.WaitAsync(monsterTimersStop.Token);
                 try
                 {
-                    JsonElement stale = config.Table("EffectsConfig").GetProperty(effect.Id.ToString());
+                    JsonElement stale = config.Entry("EffectsConfig", effect.Id);
                     int staleGroup = CombatEffectHelper.Number(stale, "group", effect.Id);
                     if (monster.Combat.Effects.TryGetValue(staleGroup, out CombatEffectInfo? current) &&
                         current.StartedAt == effect.StartedAt && current.SourceHandle == effect.SourceHandle)
@@ -356,7 +355,7 @@ public sealed partial class NetworkEngine
                     if (monster.Removed || liveSource.InstanceId != monster.InstanceId || liveSource.MapId != monster.SceneId ||
                         SceneOwnerActorId(liveSource) != monster.SceneOwnerActorId)
                         return;
-                    JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.Id.ToString());
+                    JsonElement definition = config.Entry("EffectsConfig", effect.Id);
                     int group = CombatEffectHelper.Number(definition, "group", effect.Id);
                     if (!monster.Combat.Effects.TryGetValue(group, out CombatEffectInfo? current) ||
                         current.StartedAt != effect.StartedAt || current.SourceHandle != effect.SourceHandle)

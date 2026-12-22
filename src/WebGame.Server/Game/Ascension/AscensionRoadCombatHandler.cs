@@ -19,7 +19,7 @@ public sealed partial class NetworkEngine
             return false;
         HashSet<int> granted = AscensionRoadHelper.SkillIds(role, config).ToHashSet();
         if (sourceHandle == 0 || sourceHandle == EntityHandle(role))
-            return granted.Contains(skill) && config.Table("SkillsConfig").TryGetProperty(skill.ToString(),
+            return granted.Contains(skill) && config.TryEntry("SkillsConfig", skill,
                 out JsonElement entry) && (CombatEffectHelper.Number(entry, "calcType", 1) == 16 ||
                     AscensionRoadSkillHelper.Kind(skill) > 0);
         if (skillFieldSources.TryGetValue(sourceHandle, out SkillFieldInfo? field))

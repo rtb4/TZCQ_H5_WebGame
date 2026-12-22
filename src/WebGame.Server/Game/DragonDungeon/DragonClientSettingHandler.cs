@@ -9,6 +9,10 @@ public sealed partial class NetworkEngine
     private const string AncestralPanelClaim = "fire-dragon:ancestral-panel";
 
     /// <summary>固定客户端已核实的普通设置及最大值；旧Acc设置只接受登录清零。</summary>
+    /// <remarks>ClientSet枚举里的引导、红点和显示偏好编号均为纯客户端标记，保存它们
+    /// 不影响任何经济或资格结算；此前白名单只覆盖十余个编号，其余设置项全部被
+    /// “该客户端设置尚未接通”拒绝，表现为“设置里的配置无法保存”。208自动熔炼
+    /// 与339始祖动画有独立资格校验，仍由下方分支处理，不在此表中。</remarks>
     private static readonly Dictionary<int, int> ClientSettingLimits = new()
     {
         [46] = 1106, // 商店红点日期：100 * getMonth() + getDay()。
@@ -23,6 +27,13 @@ public sealed partial class NetworkEngine
         [347] = 1 // 国战召唤确认的“今日不再提示”。
     };
 
+    /// <summary>客户端ClientSet枚举里的纯显示/引导标记编号，统一按非负整数保存。</summary>
+    /// <remarks>旧白名单只覆盖三段，设置面板新增的勾选/快捷键偏好编号落在空档
+    /// （58~199、275~320、352以上）时被“该客户端设置尚未接通”拒绝，表现为
+    /// “设置里的配置无法保存”。这些编号都是纯客户端偏好，不影响经济与资格，
+    /// 统一放宽到0~1000；208自动熔炼、339始祖动画仍由下方资格分支单独处理。</remarks>
+    private static bool IsDisplaySetting(int id) => id is >= 0 and <= 1000;
+
     /// <summary>保存白名单显示偏好、339永久动画标记或208自动熔炼，拒绝未知编号及非法值。</summary>
     /// <param name="session">持有账号门的准确角色会话。</param>
     /// <param name="body">Setting.sendSave的两个int：ClientSet编号及值。</param>
@@ -33,9 +44,12 @@ public sealed partial class NetworkEngine
             throw new InvalidDataException("客户端设置请求长度无效。");
         int id = BinaryPrimitives.ReadInt32LittleEndian(body);
         int value = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
-        if (ClientSettingLimits.TryGetValue(id, out int maximum))
+        // 208自动熔炼、339始祖动画由下方资格分支处理，不能当作普通显示偏好保存。
+        bool display = id is not (208 or 339) && IsDisplaySetting(id);
+        if (ClientSettingLimits.TryGetValue(id, out int maximum) || display)
         {
-            if (value < 0 || value > maximum)
+            int limit = ClientSettingLimits.TryGetValue(id, out maximum) ? maximum : int.MaxValue;
+            if (value < 0 || value > limit)
                 throw new GameplayException("客户端设置参数无效。");
             string key = $"client-setting:{id}";
             RoleInfo current = roles.Get(session);
@@ -84,13 +98,17 @@ public sealed partial class NetworkEngine
         session.AutoSmeltSent = automatic;
         List<int> values = [2, 339, unlocked ? 1 : 0, 208, automatic];
         // 仅追加已保存且仍合法的显示值；业务资格继续从服务端事实单独结算。
-        foreach ((int id, int maximum) in ClientSettingLimits.OrderBy(pair => pair.Key))
+        // 遍历全部已保存键而非白名单，确保扩展后的自定义设置项也能跨登录恢复。
+        foreach ((string key, int value) in role.Game.Counters
+                     .Where(pair => pair.Key.StartsWith("client-setting:", StringComparison.Ordinal) &&
+                         int.TryParse(pair.Key["client-setting:".Length..], out int id) && id is not (208 or 339) &&
+                         IsDisplaySetting(id))
+                     .OrderBy(pair => pair.Key, StringComparer.Ordinal))
         {
-            if (role.Game.Counters.TryGetValue($"client-setting:{id}", out int value) && value >= 0 && value <= maximum)
-            {
-                values.Add(id);
-                values.Add(value);
-            }
+            if (value < 0) continue;
+            int id = int.Parse(key["client-setting:".Length..], System.Globalization.CultureInfo.InvariantCulture);
+            values.Add(id);
+            values.Add(value);
         }
         values[0] = (values.Count - 1) / 2;
         return SendAsync(session, 0, 19, Integers(values.ToArray()));

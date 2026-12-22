@@ -146,7 +146,7 @@ internal static class MailHelper
     public static bool IsCountryWarItem(GameConfig config, int itemId) =>
         (itemId is >= 750001 and <= 750010 or >= 750012 and <= 750040 or 750047 or 750048 or
             >= 751001 and <= 751033 or >= 751101 and <= 751133) &&
-        config.Table("ItemConfig").TryGetProperty(itemId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        config.TryEntry("ItemConfig", itemId,
             out JsonElement row) && row.TryGetProperty("cwsItem", out JsonElement flag) && flag.GetInt32() == 1;
 
     /// <summary>读取固定客户端显示容量及单批领取上限，系统投递不因该显示值拒绝奖励。</summary>
@@ -183,8 +183,7 @@ internal static class MailHelper
             reward.Type == 1 && (reward.Id == 0 || reward.Count > int.MaxValue))
             throw new GameplayException("邮件附件资源无效。");
         if (reward.Type == 1) _ = BagHelper.ItemConfig(config, reward.Id);
-        else if (reward.Id != 0 && !config.Table("MoneyConfig").TryGetProperty(
-            reward.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), out _))
+        else if (reward.Id != 0 && !config.TryEntry("MoneyConfig", reward.Id, out _))
             throw new GameplayException("邮件货币附件配置不存在。");
     }
 

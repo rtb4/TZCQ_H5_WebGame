@@ -46,7 +46,7 @@ internal static class SkillRevHelper
             return true;
         if (rev.ValueKind != JsonValueKind.Object ||
             !rev.TryGetProperty("rate", out JsonElement probability) ||
-            probability.ValueKind != JsonValueKind.Number || !probability.TryGetInt32(out rate) ||
+            probability.ValueKind != JsonValueKind.Number || !probability.TryInt32(out rate) ||
             rate is < 0 or > 10000 ||
             !rev.TryGetProperty("attrs", out JsonElement attributes) ||
             attributes.ValueKind != JsonValueKind.Array)
@@ -58,14 +58,14 @@ internal static class SkillRevHelper
         {
             if (attribute.ValueKind != JsonValueKind.Object ||
                 !attribute.TryGetProperty("type", out JsonElement typeEntry) ||
-                typeEntry.ValueKind != JsonValueKind.Number || !typeEntry.TryGetInt32(out int type) ||
+                typeEntry.ValueKind != JsonValueKind.Number || !typeEntry.TryInt32(out int type) ||
                 !attribute.TryGetProperty("value", out JsonElement value) ||
                 value.ValueKind != JsonValueKind.Number)
                 return false;
             // AttrPowerConfig的1是当前魔法；只能即时回蓝，不能转成最大魔法或永久属性。
             if (type == 1)
             {
-                if (!value.TryGetInt64(out long recovery) || recovery < 0 ||
+                if (!value.TryInt64(out long recovery) || recovery < 0 ||
                     recovery > BagHelper.MaximumExactInteger - mp)
                     return false;
                 mp += recovery;
@@ -73,7 +73,7 @@ internal static class SkillRevHelper
             else if (type == 197)
             {
                 // valueType3按万分比展示；返回比例，由权威伤害入口决定切割资格和分段倍率。
-                if (!value.TryGetDouble(out double amount) || !double.IsFinite(amount) || amount < 0)
+                if (!value.TryDouble(out double amount) || !double.IsFinite(amount) || amount < 0)
                     return false;
                 cutting += amount / 10000d;
                 if (!double.IsFinite(cutting))

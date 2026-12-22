@@ -10,7 +10,7 @@ internal class TeleportSkillScript : ConfiguredSkillScript
         if (Started || Stopped)
             return [];
         Started = true;
-        int teleport = Int(context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString()), "teleport");
+        int teleport = Int(context.Config.Entry("SkillsConfig", context.SkillId), "teleport");
         return [new SkillAction { Kind = SkillActionKind.Teleport, SkillId = context.SkillId,
             TargetHandle = context.TargetHandle, X = context.TargetX, Y = context.TargetY,
             TeleportType = teleport }, Resolve(context)];

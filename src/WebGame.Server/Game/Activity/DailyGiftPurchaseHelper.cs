@@ -9,9 +9,69 @@ internal static class DailyGiftPurchaseHelper
     /// <summary>由财神日签入口1563指向、已核对同一礼包结构的活动编号。</summary>
     public static readonly int[] Ids = [173, 176, 177, 178, 179, 180, 181, 204, 376, 377, 378, 839, 840];
 
-    /// <summary>识别每日必买活动，不接受其他type65活动套用此固定结构。</summary>
-    /// <param name="id">活动编号。</param><returns>已核对的每日必买活动时为true。</returns>
-    public static bool IsSupported(int id) => Ids.Contains(id);
+    /// <summary>枚举配置里全部符合每日必买结构、但不在手写清单内的活动编号。</summary>
+    /// <param name="config">固定配置。</param><returns>升序活动编号。</returns>
+    public static int[] StructuralIds(GameConfig config)
+    {
+        List<int> ids = [];
+        JsonElement activityTable = config.Table("ActivityConfig");
+        foreach (JsonProperty activity in config.Table("ActivityType65Config").EnumerateObject())
+            if (int.TryParse(activity.Name, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) &&
+                !Ids.Contains(id) && IsSupported(config, id) &&
+                // 必须同时有 ActivityConfig 行：25/7 编码要读它的 activityType/时间窗，
+                // 只有礼包档位、没有活动行的编号进列表会在登录初始化里抛 KeyNotFound。
+                activityTable.TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out _))
+                ids.Add(id);
+        ids.Sort();
+        return ids.ToArray();
+    }
+
+    /// <summary>
+    /// 识别每日必买活动：ActivityType65Config 里同时带 dailyCnt、allPayId、allPayReward
+    /// 且每档都有 payId.1 的才是「每日必买」（四档日购+合集）。
+    /// 旧实现只认手写白名单 Ids，万兽荒原/庆典等后来新增的 510/1713/2400/2404/2467~2470/2574/2575
+    /// 这些同结构活动全部漏在名单外，面板能打开但四个档位一个都点不动、提示无可购买选项。
+    /// 373~375、603~605、633~635、663~665、1903 这类「一次性总购」没有 dailyCnt，
+    /// 结构判定会正常排除，不会把总购礼包当每日必买。
+    /// </summary>
+    /// <param name="config">固定配置。</param><param name="id">活动编号。</param>
+    /// <returns>已核对结构的每日必买活动时为true。</returns>
+    public static bool IsSupported(GameConfig config, int id)
+    {        if (id <= 0)
+            return false;
+        if (Ids.Contains(id))
+            return true;
+        if (!config.TryEntry("ActivityType65Config", id, out JsonElement activity) ||
+            activity.ValueKind != JsonValueKind.Object)
+            return false;
+        JsonProperty[] tiers = activity.EnumerateObject().ToArray();
+        // Rows() 依赖「恰好四档、index=1..4、dailyCnt=1、rewardLoop=1、无 preIndex/cond」，
+        // 结构判定必须与之等价，否则会把半结构活动放进白名单后在校验里抛错。
+        if (tiers.Length != 4)
+            return false;
+        for (int offset = 0; offset < tiers.Length; offset++)
+        {
+            JsonElement tier = tiers[offset].Value;
+            if (tier.ValueKind != JsonValueKind.Object ||
+                Int(tier, "index") != offset + 1 || Int(tier, "id") != id ||
+                Int(tier, "dailyCnt") != 1 || Int(tier, "rewardLoop") != 1 || Int(tier, "totalCnt") != 0 ||
+                tier.TryGetProperty("preIndex", out _) || tier.TryGetProperty("cond", out _) ||
+                !tier.TryGetProperty("payId", out JsonElement payId) ||
+                payId.ValueKind != JsonValueKind.Object ||
+                !payId.TryGetProperty("1", out JsonElement single) ||
+                single.ValueKind != JsonValueKind.Number || single.GetInt32() <= 0 ||
+                !tier.TryGetProperty("rewards", out JsonElement rewards) ||
+                rewards.ValueKind != JsonValueKind.Object)
+                return false;
+            if (offset == 0 &&
+                (!tier.TryGetProperty("allPayId", out JsonElement all) ||
+                 all.ValueKind != JsonValueKind.Number || all.GetInt32() <= 0 ||
+                 !tier.TryGetProperty("allPayReward", out JsonElement total) ||
+                 total.ValueKind != JsonValueKind.Array))
+                return false;
+        }
+        return true;
+    }
 
     /// <summary>从业务配置解析单档或合集的准确支付编号，零号档为128元合集。</summary>
     /// <param name="config">固定配置。</param><param name="id">活动编号。</param>
@@ -122,7 +182,7 @@ internal static class DailyGiftPurchaseHelper
     /// <param name="config">固定配置。</param><param name="id">活动编号。</param><returns>按真实档号排序的四档。</returns>
     private static JsonElement[] Rows(GameConfig config, int id)
     {
-        if (!IsSupported(id))
+        if (!IsSupported(config, id))
             throw new GameplayException("每日必买活动不存在。");
         JsonElement[] rows = RechargePurchaseHelper.Row(config, "ActivityType65Config", id)
             .EnumerateObject().Select(property => property.Value).OrderBy(row => Int(row, "index")).ToArray();

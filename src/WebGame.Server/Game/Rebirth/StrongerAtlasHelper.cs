@@ -16,7 +16,7 @@ internal static class StrongerAtlasHelper
     /// <param name="id">真实图鉴编号。</param><returns>激活或升级后的等级。</returns>
     internal static int Upgrade(RoleInfo role, GameConfig config, int id)
     {
-        if (!config.Table("TuJianConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out JsonElement levels))
+        if (!config.TryEntry("TuJianConfig", id, out JsonElement levels))
             throw new GameplayException("该图鉴尚未开放。");
         int currentLevel = Level(role, id);
         if (!levels.TryGetProperty(currentLevel.ToString(CultureInfo.InvariantCulture), out JsonElement current) ||

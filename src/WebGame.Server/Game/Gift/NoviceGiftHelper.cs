@@ -13,8 +13,7 @@ internal static class NoviceGiftHelper
     /// <param name="role">建角或登录初始化的独立角色。</param><param name="config">固定配置。</param>
     public static void Initialize(RoleInfo role, GameConfig config)
     {
-        JsonElement system = config.Table("OpenSystemConfig").GetProperty(
-            SystemId.ToString(CultureInfo.InvariantCulture));
+        JsonElement system = config.Entry("OpenSystemConfig", SystemId);
         if (role.Level >= system.GetProperty("openlevel").GetInt32())
             role.Game.OpenSystems.Add(SystemId);
     }

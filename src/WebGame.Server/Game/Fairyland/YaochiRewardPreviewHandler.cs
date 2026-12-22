@@ -86,11 +86,11 @@ public sealed partial class NetworkEngine
         result = null;
         if (reward.ValueKind != JsonValueKind.Object ||
             !reward.TryGetProperty("type", out JsonElement typeValue) || typeValue.ValueKind != JsonValueKind.Number ||
-            !typeValue.TryGetInt32(out int type) ||
+            !typeValue.TryInt32(out int type) ||
             !reward.TryGetProperty("id", out JsonElement idValue) || idValue.ValueKind != JsonValueKind.Number ||
-            !idValue.TryGetInt32(out int id) ||
+            !idValue.TryInt32(out int id) ||
             !reward.TryGetProperty("count", out JsonElement countValue) ||
-            countValue.ValueKind != JsonValueKind.Number || !countValue.TryGetInt32(out int count) ||
+            countValue.ValueKind != JsonValueKind.Number || !countValue.TryInt32(out int count) ||
             type is not (0 or 1) || id < 0 || type == 1 && id == 0 || count <= 0)
             return false;
         string table = type == 1 ? "ItemConfig" : "MoneyConfig";

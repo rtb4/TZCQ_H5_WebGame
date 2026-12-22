@@ -29,7 +29,7 @@ internal static class NewRoleHelper
             throw new InvalidDataException("新手物品只能在全新角色取得标识后初始化。");
 
         // 新角色容量服从当前固定客户端配置，旧角色存档不在此迁移。
-        role.Game.BagCapacity = config.Table("BagCapacityConfig").GetProperty("1").GetProperty("baseSize").GetInt32();
+        role.Game.BagCapacity = config.Entry("BagCapacityConfig", 1).GetProperty("baseSize").GetInt32();
 
         List<(ItemInfo Item, int Position)> equipment = [];
         HashSet<(int Bag, int Item)> entries = [];
@@ -43,7 +43,7 @@ internal static class NewRoleHelper
             int index = entry.GetProperty("index").GetInt32();
             int position = entry.GetProperty("equipSlot").GetInt32();
             int capacity = bag == 2
-                ? config.Table("BagCapacityConfig").GetProperty("2").GetProperty("baseSize").GetInt32()
+                ? config.Entry("BagCapacityConfig", 2).GetProperty("baseSize").GetInt32()
                 : role.Game.BagCapacity;
             // 当前实录每个配置只有一堆；不接受含糊的重复项或将快捷道具直接穿戴。
             if (!entries.Add((bag, itemId)) || count <= 0 || index < 1 || index > capacity ||

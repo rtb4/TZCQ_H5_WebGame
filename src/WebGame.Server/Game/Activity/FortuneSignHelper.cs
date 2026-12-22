@@ -23,9 +23,9 @@ internal static class FortuneSignHelper
     private static (JsonElement Prizes, JsonElement Draw) ReadRound(GameConfig config, int round)
     {
         if (round is < 1 or > 25 ||
-            !config.Table("ActivityType888Config").GetProperty("888").TryGetProperty(
+            !config.Entry("ActivityType888Config", 888).TryGetProperty(
                 round.ToString(CultureInfo.InvariantCulture), out JsonElement prizes) ||
-            !config.Table("ActivityType888_2Config").GetProperty("888").TryGetProperty(
+            !config.Entry("ActivityType888_2Config", 888).TryGetProperty(
                 round.ToString(CultureInfo.InvariantCulture), out JsonElement draw))
             throw new GameplayException("财神日签当前轮次配置不存在。");
         JsonElement[] rows = prizes.EnumerateObject().Select(pair => pair.Value)
@@ -57,7 +57,7 @@ internal static class FortuneSignHelper
             throw new InvalidDataException("财神日签领取索引或大奖选择超出当前配置。");
     }
 
-    /// <summary>按客户端字段次序编码配置编号、轮次、当天黄金购物额度和当前日使用位。</summary>
+    /// <summary>按客户端字段次序编码配置编号、轮次、当天真充额度和当前日使用位。</summary>
     /// <param name="role">角色状态。</param><param name="config">活动配置。</param>
     /// <param name="writer">目标协议写入器。</param>
     public static void WriteState(RoleInfo role, GameConfig config, GameByteWriter writer)
@@ -65,7 +65,10 @@ internal static class FortuneSignHelper
         FortuneSignStateInfo state = role.Game.FortuneSign;
         Validate(role, config);
         int today = CurrentDayStamp();
-        int recharge = checked((int)RechargeHelper.DayGoldShoppingAmount(role));
+        // 客户端 canReward 拿这个值比配置 recharge1/recharge2（今日真充门槛）。
+        // 旧实现发的是“黄金购物”额度，玩家只用充值卡充值而不做黄金购物时恒为 0，
+        // 客户端便判定不满足抽奖条件，表现为“财神日签无法领取第一层奖励”。
+        int recharge = checked((int)RechargeHelper.DayRealAmount(role));
         writer.Int(ActivityId);
         writer.Int(state.Round);
         writer.Int(state.SelectedBigAward);
@@ -83,7 +86,7 @@ internal static class FortuneSignHelper
     public static void SelectBigAward(RoleInfo role, GameConfig config, int selected)
     {
         ReadRound(config, role.Game.FortuneSign.Round);
-        int count = config.Table("ActivityType888_2Config").GetProperty("888")
+        int count = config.Entry("ActivityType888_2Config", 888)
             .GetProperty(role.Game.FortuneSign.Round.ToString(CultureInfo.InvariantCulture))
             .GetProperty("rewards").GetArrayLength();
         if (selected < 1 || selected > count)
@@ -133,10 +136,10 @@ internal static class FortuneSignHelper
             return [.. savedResult];
         }
 
-        long goldShopping = RechargeHelper.DayGoldShoppingAmount(role);
+        long realAmount = RechargeHelper.DayRealAmount(role);
         long threshold = draw.GetProperty(practical ? "recharge2" : "recharge1").GetInt64();
-        if (goldShopping < threshold)
-            throw new GameplayException("今日黄金购物金额未达到财神日签抽奖条件。");
+        if (realAmount < threshold)
+            throw new GameplayException("今日充值金额未达到财神日签抽奖条件。");
         if (state.AwardIndexes.Count >= 15)
             throw new GameplayException("请先刷新财神日签下一批奖励。");
 

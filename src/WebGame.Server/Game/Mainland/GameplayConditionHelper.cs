@@ -37,6 +37,21 @@ internal static class GameplayConditionHelper
             throw new GameplayException("尚未满足当前玩法的开放或前置条件。");
     }
 
+    /// <summary>判断条件组是否全部由已恢复的条件类型构成，未知类型不能被当成“已满足”。</summary>
+    /// <param name="conditions">固定客户端条件组。</param><returns>任意一项类型未知时为false。</returns>
+    public static bool TypesKnown(JsonElement conditions)
+    {
+        if (conditions.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return true;
+        if (conditions.ValueKind == JsonValueKind.Array)
+            return conditions.EnumerateArray().All(TypesKnown);
+        return conditions.ValueKind == JsonValueKind.Object && KnownTypes.Contains(Int(conditions, "type"));
+    }
+
+    /// <summary>与Check分支一一对应的已恢复MapEnterCondType集合。</summary>
+    private static readonly HashSet<int> KnownTypes =
+        [1, 3, 17, 18, 21, 26, 27, 28, 40, 42, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 57, 60, 65, 66, 67, 68, 71, 72, 74, 75];
+
     /// <summary>读取已经拥有真实来源的角色表现属性，不以固定大陆一代替进入事实。</summary>
     /// <param name="role">权威角色。</param><param name="id">EnProp编号。</param>
     /// <param name="config">装备表现查询使用的固定配置。</param>
@@ -47,8 +62,16 @@ internal static class GameplayConditionHelper
         33 => role.Game.RebirthLevel + role.Game.ExtraRebirthLevel,
         165 => Math.Max(1, role.Game.Counters.GetValueOrDefault("mainland:land")),
         46 => config is null ? 0 : EquippedRank(role, config, 10),
-        47 => config is null ? 0 : EquippedRank(role, config, 13),
+        // EnProp47=斗笠、48=盾牌，与EquipTypeConfig中的槽位14/13一致。
+        // 旧实现把47错连到盾牌槽13，导致佩戴高阶斗笠仍被判为未达淬炼门槛。
+        47 => config is null ? 0 : EquippedRank(role, config, 14),
+        48 => config is null ? 0 : EquippedRank(role, config, 13),
+        // 终极吞噬(154)四个分支按部位读取已穿戴品阶：50治疗宝珠120、51战鼓118、
+        // 52复活戒指117、53麻痹戒指119；缺一项会让对应分支永远报"条件尚未支持"。
         50 => config is null ? 0 : EquippedRank(role, config, 120),
+        51 => config is null ? 0 : EquippedRank(role, config, 118),
+        52 => config is null ? 0 : EquippedRank(role, config, 117),
+        53 => config is null ? 0 : EquippedRank(role, config, 119),
         214 => AscensionHelper.TotalLevel(role), 215 => AscensionHelper.BaseLevel(role),
         169 => role.Game.SubJob,
         171 => role.Level,
@@ -102,7 +125,17 @@ internal static class GameplayConditionHelper
         {
             // FuncEnterCC使用Actor.level，包含已同步的额外等级；真实等级条件另用EnProp171。
             case 1: return ExpHelper.DisplayLevel(role) >= required;
-            case 3: return role.PersonalOpenDay >= required;
+            // MapEnterCondType.openDay 在客户端读 GameServer.openDayAddOne（全服开服天数），
+            // 不是角色个人建角天数。旧实现按 PersonalOpenDay 判定，新建角色只有 1~2 天，
+            // 觉醒试炼/进阶(400057 燃火神殿、400060 炼魂堂、400063 熔岩之地)等
+            // cond=[{type:3,value:3}] 的任务与地图全被挡下，实机就是“能进图打怪但进度永远 0/2000”。
+            // 只改读 ServerOpenDay 仍不够：本服 OpenTime 是 2026-12-21，今天开服第 2 天，
+            // openDay3 的任务照样不分配，任务停在 0/2000 且点“前往”进图也不计数。
+            // 与 CompoundHelper 的 day 判定同口径：全部开放模式(OpenAllSystems=1)下不再按开服天数设卡。
+            case 3: return config.OpenAllSystems || config.ServerOpenDay >= required;
+            // MapEnterCondType.fury(17)：客户端读取主角色EnProp137，与已购狂暴档位比较。
+            // 用大于等于保证高等级已激活的角色仍能进入只要求低档位的地图。
+            case 17: return FuryHelper.Level(role) >= required;
             case 18: return EquippedRank(role, config, id) >= required;
             case 21:
             case 27:
@@ -139,7 +172,7 @@ internal static class GameplayConditionHelper
                         atlasId >= atlasRange[0].GetInt32() && atlasId <= atlasRange[1].GetInt32() &&
                         StrongerAtlasHelper.Level(role, atlasId) >= 0) >= required;
             case 45:
-                if (!config.Table("EquipTypeSuitConfig").TryGetProperty(id.ToString(), out JsonElement suit) ||
+                if (!config.TryEntry("EquipTypeSuitConfig", id, out JsonElement suit) ||
                     !suit.TryGetProperty("range", out JsonElement positions))
                     return false;
                 int[] slots = positions.EnumerateArray().Select(value => value.GetInt32()).ToArray();
@@ -155,9 +188,13 @@ internal static class GameplayConditionHelper
                 return sphereId > id || sphereId == id &&
                     role.Game.Counters.GetValueOrDefault("doom-sphere:level") >= Int(condition, "upLv");
             case 52: return DressHelper.IsActive(role, id);
+            // MapEnterCondType.passPrivilege：客户端遍历RechargeWelfareGiftConfig任一档getCnt>0，
+            // 对应"解锁通关特权或达到7大陆"的第二条进入路径与无限传送等特权入口。
+            case 53: return WelfareGiftHelper.Bought(role);
             case 54: return required == role.Job || required == role.Job * 100 + role.Game.SubJob;
             case 55:
-                return role.Game.Currencies.FirstOrDefault(value => value.Type == id)?.Amount >= required;
+                // 与客户端Currency.get一致：灵符33含流通灵符2、元宝1含流通元宝3。
+                return RewardHelper.Available(role, config, id) >= required;
             case 57: return role.Game.Counters.GetValueOrDefault("heaven-trial:level") >= required;
             case 60: return PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(id) >= required;
             case 65:
@@ -189,7 +226,7 @@ internal static class GameplayConditionHelper
     public static int EquippedRank(RoleInfo role, GameConfig config, int slot)
     {
         ItemInfo? item = role.Game.Items.FirstOrDefault(value => value.EquipSlot == slot);
-        return item is not null && config.Table("ItemConfig").TryGetProperty(item.ItemId.ToString(),
+        return item is not null && config.TryEntry("ItemConfig", item.ItemId,
             out JsonElement entry) ? Int(entry, "itemRank") : 0;
     }
 

@@ -20,8 +20,7 @@ public sealed partial class NetworkEngine
     {
         (int type, int index) = DragonTwoInts(body);
         if (type is not (1 or 2 or 3) ||
-            !config.Table("NewLeadBossConfig").TryGetProperty(
-                type.ToString(System.Globalization.CultureInfo.InvariantCulture), out JsonElement directory) ||
+            !config.TryEntry("NewLeadBossConfig", type, out JsonElement directory) ||
             !directory.TryGetProperty(index.ToString(System.Globalization.CultureInfo.InvariantCulture), out JsonElement entry))
             throw new GameplayException("BOSS查询类型或档位无效。");
         HashSet<int> bossIds = entry.GetProperty("bossId").EnumerateArray().Select(value => value.GetInt32()).ToHashSet();
@@ -89,15 +88,137 @@ public sealed partial class NetworkEngine
     private async Task QueryDragonMonsterCountsAsync(ClientSession session, byte[] body)
     {
         (int fbId, int sceneId) = DragonTwoInts(body);
+        // 修罗龙渊/阴阳龙庭/淬神龙城/镇狱龙殿/创世域/灭界域不是火龙副本，旧逻辑会回空包，
+        // 面板的「存活 x/4」恒为 0；这里按真实实体或本图刷新点统计每种怪物类型的存活数。
+        if (HighlandBossFamilyHelper.IsMap(fbId) && config.IsOpenMap(fbId, sceneId))
+        {
+            await SendHighlandFamilyMonsterCountsAsync(session, fbId, sceneId);
+            return;
+        }
+        // 圣体遗迹(26701~26708)、世界地图等公共图同样发S1/155；旧逻辑落到火龙快照直接返回空，
+        // 面板的「本服存活/跨服存活」恒为0。公共图按真实实体或本图刷新点统计每种类型的存活数。
+        if (!DragonDungeonHelper.IsMap(fbId, sceneId))
+        {
+            await SendPublicMapMonsterCountsAsync(session, fbId, sceneId);
+            return;
+        }
         List<DragonMonsterQueryInfo> list = await DragonMonsterSnapshotAsync(roles.Get(session), fbId, sceneId);
         var groups = list.Where(value => value.Hp > 0).GroupBy(value =>
-            config.Table("MonstersConfig").GetProperty(value.Spawn.MonsterId.ToString())
+            config.Entry("MonstersConfig", value.Spawn.MonsterId)
                 .GetProperty("type").GetInt32()).OrderBy(value => value.Key).ToArray();
         using GameByteWriter writer = new();
         writer.Int(fbId); writer.Int(sceneId); writer.Int(groups.Length);
         foreach (var group in groups) { writer.Int(group.Key); writer.Int(group.Count()); }
         await SendAsync(session, 1, 155, writer.ToArray());
     }
+
+    /// <summary>统计公共场景每种怪物类型的存活数量，供圣体遗迹等面板的「本服/跨服存活」显示。</summary>
+    /// <param name="session">持账号门的会话。</param><param name="fbId">副本号。</param><param name="sceneId">场景号。</param>
+    /// <returns>原生S1/155通知。</returns>
+    private async Task SendPublicMapMonsterCountsAsync(ClientSession session, int fbId, int sceneId)
+    {
+        Dictionary<int, int> counts = [];
+        if (config.IsOpenMap(fbId, sceneId))
+        {
+            SceneInfo map = config.GetMap(fbId, sceneId);
+            SemaphoreSlim gate = CombatGate(fbId, sceneId);
+            await gate.WaitAsync();
+            try
+            {
+                if (monsters.TryGetValue((fbId, sceneId, 0), out List<MonsterInfo>? active))
+                {
+                    // 场景已建实体：只数还活着、未被移除的。
+                    foreach (MonsterInfo monster in active)
+                    {
+                        if (monster.Removed || monster.Hp <= 0) continue;
+                        int type = MonsterType(monster.Spawn.MonsterId);
+                        counts[type] = counts.GetValueOrDefault(type) + 1;
+                    }
+                }
+                else
+                {
+                    // 还没人进图：按刷新点展开后的初始数量回包，与真正建实体共用同一份 MonsterSpawns。
+                    foreach (MonsterSpawn spawn in MonsterSpawns(fbId, sceneId, 0, map))
+                    {
+                        int type = MonsterType(spawn.MonsterId);
+                        counts[type] = counts.GetValueOrDefault(type) + Math.Max(1, spawn.Count);
+                    }
+                }
+            }
+            finally { gate.Release(); }
+        }
+        using GameByteWriter writer = new();
+        writer.Int(fbId); writer.Int(sceneId); writer.Int(counts.Count);
+        foreach ((int type, int count) in counts.OrderBy(value => value.Key))
+        {
+            writer.Int(type); writer.Int(count);
+        }
+        await SendAsync(session, 1, 155, writer.ToArray());
+    }
+
+    /// <summary>统计六族BOSS挑战图每种怪物类型的存活数量，未激活场景按本图刷新点汇总。</summary>
+    /// <remarks>
+    /// 客户端 postMonsterTypeNum 按「副本-场景 → {怪物类型: 数量}」装载，
+    /// 修罗龙渊面板把 mtBoss+mtLead 相加、淬神/镇狱按配置 monsterAliveInfo 的 type 逐项取数；
+    /// 因此这里必须按 MonstersConfig.type 分组，并把配置声明的类型补 0，面板才不会整块空白。
+    /// </remarks>
+    /// <param name="session">持账号门的会话。</param><param name="fbId">副本号。</param><param name="sceneId">场景号。</param>
+    /// <returns>原生S1/155通知。</returns>
+    private async Task SendHighlandFamilyMonsterCountsAsync(ClientSession session, int fbId, int sceneId)
+    {
+        Dictionary<int, int> counts = [];
+        SemaphoreSlim gate = CombatGate(fbId, sceneId);
+        await gate.WaitAsync();
+        try
+        {
+            if (monsters.TryGetValue((fbId, sceneId, 0), out List<MonsterInfo>? active))
+            {
+                foreach (MonsterInfo monster in active)
+                {
+                    if (monster.Removed || monster.Hp <= 0 ||
+                        !HighlandBossFamilyHelper.IsFamilyBoss(config, fbId, monster.Spawn.MonsterId))
+                        continue;
+                    int type = MonsterType(monster.Spawn.MonsterId);
+                    counts[type] = counts.GetValueOrDefault(type) + 1;
+                }
+            }
+            else
+            {
+                SceneInfo map = config.GetMap(fbId, sceneId);
+                foreach (MonsterSpawn spawn in MonsterSpawns(fbId, sceneId, 0, map))
+                {
+                    if (!HighlandBossFamilyHelper.IsFamilyBoss(config, fbId, spawn.MonsterId))
+                        continue;
+                    int type = MonsterType(spawn.MonsterId);
+                    counts[type] = counts.GetValueOrDefault(type) + spawn.Count;
+                }
+            }
+        }
+        finally { gate.Release(); }
+        // 配置里 monsterAliveInfo 写了几种类型就补几种，数量为 0 也要下发。
+        if (config.GetMap(fbId, sceneId).InstanceDefinition.TryGetProperty(
+                "monsterAliveInfo", out JsonElement aliveInfo) && aliveInfo.ValueKind == JsonValueKind.Array)
+            foreach (JsonElement item in aliveInfo.EnumerateArray())
+            {
+                int type = (int)CombatEffectHelper.Number(item, "type");
+                if (type > 0)
+                    counts.TryAdd(type, 0);
+            }
+        using GameByteWriter writer = new();
+        writer.Int(fbId); writer.Int(sceneId); writer.Int(counts.Count);
+        foreach ((int type, int count) in counts.OrderBy(value => value.Key))
+        {
+            writer.Int(type); writer.Int(count);
+        }
+        await SendAsync(session, 1, 155, writer.ToArray());
+    }
+
+    /// <summary>读取怪物模板的MonstersConfig.type，读不到时按普通BOSS类型10。</summary>
+    /// <param name="monsterId">怪物模板编号。</param><returns>客户端使用的怪物类型枚举值。</returns>
+    private int MonsterType(int monsterId) =>
+        config.TryEntry("MonstersConfig", monsterId, out JsonElement monster) &&
+        monster.TryGetProperty("type", out JsonElement type) && type.TryInt32(out int value)
+            ? value : 10;
 
     /// <summary>返回法象BOSS当前血量和有效仇恨所属角色。</summary>
     /// <param name="session">持账号门的查询者。</param><param name="body">sub3与档位。</param>
@@ -127,8 +248,11 @@ public sealed partial class NetworkEngine
     /// <param name="sceneId">场景号。</param><returns>不共享可变怪物字段的独立查询集合。</returns>
     private async Task<List<DragonMonsterQueryInfo>> DragonMonsterSnapshotAsync(RoleInfo role, int fbId, int sceneId)
     {
+        // 圣体遗迹、世界地图等公共场景的客户端会持续发1/93复生、1/155数量、1/177归属
+        // 通用查询；这些场景并非火龙副本，旧逻辑对未登记场景抛异常会在界面上刷屏弹窗。
+        // 通用查询对未登记场景返回空结果即可（无怪可查），真正火龙副本仍走下面的完整逻辑。
         if (!DragonDungeonHelper.IsMap(fbId, sceneId))
-            throw new GameplayException("该场景没有已接通的火龙副本查询。");
+            return [];
         long owner = 0;
         if (DragonDungeonHelper.IsPrivateMap(fbId, sceneId))
         {
@@ -156,8 +280,14 @@ public sealed partial class NetworkEngine
     /// <returns>原生状态同步任务。</returns>
     private async Task SendDragonDungeonStateAsync(ClientSession session, RoleInfo role)
     {
-        // BossRewardTimesData将count解释为剩余次数；不发送UI预览中的固定样本余额。
-        await SendAsync(session, 1, 94, Integers(7, DragonDungeonHelper.DharmaRemaining(role, config), 0));
+        // BossRewardTimesData=count 表示剩余次数，countTime 表示下次恢复的绝对秒。
+        // 旧实现只发一条 type7 且 countTime=0，五行地狱等面板的“(xx后恢复1次)”因此显示乱码。
+        // 这里统一结算并下发全量，客户端 1/92 会先清空再逐条装载。
+        RoleInfo times = await CommitGameplayAsync(session, candidate =>
+        {
+            BossRewardTimesHelper.Apply(candidate, config);
+        });
+        await SendAsync(session, 1, 92, BossRewardTimesHelper.ListBody(BossRewardTimesHelper.Apply(times, config)));
         DragonProtocol.s2cDragonSoulFbInfo result = new()
         {
             Count = DragonDungeonHelper.SoulRemaining(role, config)
@@ -182,7 +312,7 @@ public sealed partial class NetworkEngine
         List<DragonMonsterQueryInfo> list = await DragonMonsterSnapshotAsync(role, role.InstanceId, role.MapId);
         DragonProtocol.s2cDragonSoulFbMonsterCount result = new() { Layer = attempt.Index };
         foreach (var group in list.Where(value => value.Hp > 0).GroupBy(value =>
-                     config.Table("MonstersConfig").GetProperty(value.Spawn.MonsterId.ToString())
+                     config.Entry("MonstersConfig", value.Spawn.MonsterId)
                          .GetProperty("type").GetInt32()))
             result.MonsterCount.Add(new DragonProtocol.dungeonKeyValueProto { Key = group.Key, Value = group.Count() });
         await SendAsync(session, 50, 33, result.ToByteArray());
@@ -207,7 +337,7 @@ public sealed partial class NetworkEngine
                 Type = reward.Type, Id = reward.Id, Count = checked((int)reward.Count)
             });
         if (success)
-            foreach (var group in config.Table("DragonSoulFbBossConfig").GetProperty(layer.ToString())
+            foreach (var group in config.Entry("DragonSoulFbBossConfig", layer)
                          .EnumerateObject().GroupBy(value => value.Value.GetProperty("monsterId").GetInt32()))
                 result.Monsters.Add(new DragonProtocol.dungeonKeyValueProto { Key = group.Key, Value = group.Count() });
         return SendAsync(session, 50, 34, result.ToByteArray());

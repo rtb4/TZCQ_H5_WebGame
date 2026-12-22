@@ -23,13 +23,13 @@ internal static class RedPacketBossScoreHelper
     {
         Dictionary<(int Instance, int Scene, int Monster), int> result = [];
         // LeadFuBenPanel四页明确对应领主、至尊、火龙、剑神；group2是精英，不能算首领。
-        foreach (JsonProperty property in config.Table("NewLeadBossConfig").GetProperty("1").EnumerateObject())
+        foreach (JsonProperty property in config.Entry("NewLeadBossConfig", 1).EnumerateObject())
         {
             JsonElement row = property.Value;
             int score = row.GetProperty("pageIndex").GetInt32() switch { 0 => 10, 1 => 5, 2 => 20, 3 => 5, _ => 0 };
             if (score > 0) Add(result, row, score);
         }
-        foreach (JsonProperty property in config.Table("NewLeadBossConfig").GetProperty("3").EnumerateObject())
+        foreach (JsonProperty property in config.Entry("NewLeadBossConfig", 3).EnumerateObject())
             Add(result, property.Value, 100);
         foreach (JsonProperty group in config.Table("NewLeadDhramaBossConfig").EnumerateObject())
             foreach (JsonProperty property in group.Value.EnumerateObject())
@@ -55,8 +55,7 @@ internal static class RedPacketBossScoreHelper
                 SceneInfo map = config.GetMap(instance, scene);
                 foreach (MonsterSpawn spawn in map.Spawns)
                 {
-                    JsonElement monster = config.Table("MonstersConfig").GetProperty(
-                        spawn.MonsterId.ToString(CultureInfo.InvariantCulture));
+                    JsonElement monster = config.Entry("MonstersConfig", spawn.MonsterId);
                     // 瑶池小怪不按首领积分结算，仅接真实showHp首领模板。
                     if (monster.TryGetProperty("showHp", out JsonElement show) && show.GetInt32() == 1)
                         Set(result, (instance, scene, spawn.MonsterId), 30);

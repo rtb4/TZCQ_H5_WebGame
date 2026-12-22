@@ -27,8 +27,14 @@ public sealed partial class StaticResourceHelper
     private readonly Uri resourceBaseUri;
     private readonly string resourceBaseUrl;
     private int rejected;
+    // 客户端卡在“正在加载游戏地图”时服务端原先完全静默：404 不打日志、正常响应也不打，
+    // 无法判断是客户端没请求还是某个资源返回空。这里按路径去重记录一次 404，
+    // 让下次复现能直接看到卡在哪个文件。
+    private readonly ConcurrentDictionary<string, byte> loggedMissing = new(StringComparer.Ordinal);
     public int Count => entries.Count;
     public static string ResourceTablePath => Path.Combine(AppContext.BaseDirectory, "Data", "resource-table.json");
+    // 曾把主包换成打过 gainItemTap 补丁的对象，但客户端加载器会按版本清单校验主包，
+    // 换内容直接报“缺少或无法加载资源：/h32/1402/main.min.js”，已回滚为采集到的原始主包。
     public const string MainHash = "9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03";
 
     /// <summary>绑定资源目录，禁止服务任意磁盘路径。</summary>
@@ -40,7 +46,21 @@ public sealed partial class StaticResourceHelper
         objectRoot = Path.GetFullPath(Path.Combine(settings.CaptureRoot, "objects")) + Path.DirectorySeparatorChar;
         resourceBaseUri = settings.ResourceBaseUri;
         resourceBaseUrl = settings.ResourceBaseUrl.TrimEnd('/');
+        // 每 5 秒扫描一次在途静态请求，把超过 8 秒的挂起直接写进日志。
+        stuckWatchdog ??= new System.Threading.Timer(_ =>
+        {
+            try
+            {
+                LogStuckRequests();
+            }
+            catch (Exception ex) when (ex is IOException or ObjectDisposedException)
+            {
+            }
+        }, null, 5000, 5000);
     }
+
+    /// <summary>在途请求看门狗，全进程一份。</summary>
+    private static System.Threading.Timer? stuckWatchdog;
 
     /// <summary>加载主资源表并恢复未完成提交，不遍历历史会话。</summary>
     /// <exception cref="InvalidDataException">资源表无效或属于其他采集目录，须手动重新生成。</exception>
@@ -100,10 +120,27 @@ public sealed partial class StaticResourceHelper
             throw new InvalidDataException("服务端资源表格式损坏，请点击“重新生成资源表”。", exception);
         }
         if (table is null || table.FormatVersion != 1 || string.IsNullOrWhiteSpace(table.CaptureRoot) ||
-            !Path.TrimEndingDirectorySeparator(Path.GetFullPath(table.CaptureRoot)).Equals(
-                Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.CaptureRoot)), StringComparison.OrdinalIgnoreCase) ||
             table.Entries is null || table.Entries.Count == 0)
             throw new InvalidDataException("服务端资源表版本或采集目录不匹配，请点击“重新生成资源表”。");
+        // 整合包换机解压后采集目录必然变化（表里记的是打包机的绝对路径，对象路径本身是相对 objects 的）。
+        // 这里直接把目录改写成当前机器上的目录并回写，避免玩家还得手动点“重新生成资源表”。
+        string currentRoot = Path.GetFullPath(settings.CaptureRoot);
+        if (!Path.TrimEndingDirectorySeparator(Path.GetFullPath(table.CaptureRoot)).Equals(
+                Path.TrimEndingDirectorySeparator(currentRoot), StringComparison.OrdinalIgnoreCase))
+        {
+            UIMessage.SendUIMsg($"资源表采集目录已迁移：{table.CaptureRoot} → {currentRoot}（自动改写，对象路径不变）");
+            table = table with { CaptureRoot = currentRoot };
+            try
+            {
+                string relocated = ResourceTablePath + ".relocated";
+                File.WriteAllText(relocated, JsonSerializer.Serialize(table, TableOptions));
+                File.Move(relocated, ResourceTablePath, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                UIMessage.SendUIMsg($"资源表目录改写失败（本次运行仍按新目录读取）：{ex.Message}");
+            }
+        }
         foreach (ResourceTableEntry item in table.Entries)
         {
             // 生成表依旧不能公开任意文件；启动不扫描文件，首次请求时才检查正文。
@@ -125,7 +162,7 @@ public sealed partial class StaticResourceHelper
     {
         // 固定分析快照，避免主包和核心配置被后续线上版本替换。
         Pin("/h32/1402/1402.json", "31/31aba563e784320665532433282394234d6c6d1971c080c16a4d2b535c73b079.json");
-        Pin("/h32/1402/main.min.js", "95/" + MainHash + ".js");
+        Pin("/h32/1402/main.min.js", MainHash[..2] + "/" + MainHash + ".js");
         Pin("/h32/297/lib.min.js", "df/dfc551108779e205ae4bbfd2c13450ebaa3cc29490837232553bdc102bef2bc5.js");
         Pin("/h32/0/thm.min.js", "cc/ccad793aba6e17ca33ea3cb50d6ff3c7baa7d05ec0f1b4aaba93f008390543b2.js");
         Pin("/h32/1389/resource/default.res.json", "73/73e468fac028e538b63843d6a4abbe05bad151233bf34d5b45744f7f5eda619f.json");
@@ -152,9 +189,14 @@ public sealed partial class StaticResourceHelper
         string path = context.Request.Path.Value ?? "";
         if (!ValidPath(path))
         {
+            LogMissingOnce("静态资源拒绝（路径非法）：" + path);
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
+        // 进图卡在固定百分比时，日志里既没有 404 也没有下载记录，无法判断是不是某个请求永远不返回。
+        // 这里登记在途请求并由看门狗扫描超过 8 秒仍未完成的路径，卡住的文件会被直接点名。
+        string trace = path + "#" + Interlocked.Increment(ref requestSerial);
+        InFlight[trace] = (path, Stopwatch.GetTimestamp());
         try
         {
             entries.TryGetValue(path, out ResourceEntry? entry);
@@ -180,6 +222,7 @@ public sealed partial class StaticResourceHelper
                 entry = await ResolveMissingResourceAsync(path, cancel.Token);
                 if (entry is null)
                 {
+                    LogMissingOnce("静态资源404（补下载未成功）：" + path);
                     context.Response.StatusCode = StatusCodes.Status404NotFound;
                     return;
                 }
@@ -203,6 +246,37 @@ public sealed partial class StaticResourceHelper
                 context.Abort();
             else
                 context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        }
+        finally
+        {
+            InFlight.TryRemove(trace, out _);
+        }
+    }
+
+    /// <summary>在途静态请求登记表（键含序号，同一路径并发也各自独立）。</summary>
+    private static readonly ConcurrentDictionary<string, (string Path, long Started)> InFlight =
+        new(StringComparer.Ordinal);
+
+    /// <summary>在途请求序号，保证同一路径的多个并发请求可区分。</summary>
+    private static int requestSerial;
+
+    /// <summary>
+    /// 扫描超过 8 秒仍未完成的静态请求并点名。
+    /// 客户端“正在加载游戏地图”卡死时，这类挂起请求就是根因；正常静态响应都在毫秒级。
+    /// </summary>
+    public static void LogStuckRequests()
+    {
+        long now = Stopwatch.GetTimestamp();
+        double seconds = (double)now / Stopwatch.Frequency;
+        int logged = 0;
+        foreach (KeyValuePair<string, (string Path, long Started)> pair in InFlight)
+        {
+            double age = seconds - (double)pair.Value.Started / Stopwatch.Frequency;
+            if (age < 8)
+                continue;
+            UIMessage.SendLogger($"静态请求卡住 {age:F0} 秒：{pair.Value.Path}");
+            if (++logged >= 12)
+                break;
         }
     }
 
@@ -288,7 +362,7 @@ public sealed partial class StaticResourceHelper
     private static bool CompleteResponse(JsonElement response, long length)
     {
         if (length <= 0 || Text(response, "mimeType").StartsWith("text/html", StringComparison.OrdinalIgnoreCase) ||
-            !response.TryGetProperty("status", out JsonElement status) || !status.TryGetDouble(out double code))
+            !response.TryGetProperty("status", out JsonElement status) || !status.TryDouble(out double code))
             return false;
         if (code == 200)
             return true;
@@ -334,6 +408,15 @@ public sealed partial class StaticResourceHelper
         verified.TryAdd(stamp, 0);
     }
 
+    /// <summary>同一路径只记一次 404，避免客户端重试把日志刷满。</summary>
+    /// <param name="text">日志正文。</param>
+    private void LogMissingOnce(string text)
+    {
+        if (!loggedMissing.TryAdd(text, 0) || loggedMissing.Count > MaximumDiagnosticPaths)
+            return;
+        UIMessage.SendLogger(text);
+    }
+
     /// <summary>只允许游戏版本路径和采集器支持的静态扩展名。</summary>
     /// <param name="path">URL 路径。</param><returns>是否为受支持资源。</returns>
     private static bool ValidPath(string path)
@@ -360,6 +443,46 @@ public sealed partial class StaticResourceHelper
         ".css" => "text/css", ".wasm" => "application/wasm",
         ".woff" => "font/woff", ".woff2" => "font/woff2", _ => "application/octet-stream"
     };
+
+    /// <summary>后台预取一组确定会被面板展示的资源，避免玩家首次打开时被补下载卡住近十秒。</summary>
+    /// <param name="paths">已经过白名单校验的 h32 请求路径。</param>
+    /// <param name="token">宿主停止信号。</param>
+    /// <returns>全部路径处理完成的任务；单个失败只记日志，不影响其它资源。</returns>
+    public async Task PrefetchAsync(IEnumerable<string> paths, CancellationToken token)
+    {
+        if (!settings.AutoDownloadMissing)
+            return;
+        int fetched = 0, skipped = 0;
+        IReadOnlyList<string> targets = paths.Distinct(StringComparer.Ordinal).ToList();
+        UIMessage.SendLogger($"资源预取开始：{targets.Count:N0} 个路径。");
+        // 只开六路：既能在开服一两分钟内铺完面板资源，又不至于把官方站与本机带宽占满。
+        await Parallel.ForEachAsync(targets,
+            new ParallelOptions { MaxDegreeOfParallelism = 6, CancellationToken = token },
+            async (path, token) =>
+            {
+                if (entries.ContainsKey(path))
+                {
+                    Interlocked.Increment(ref skipped);
+                    return;
+                }
+                try
+                {
+                    if (await ResolveMissingResourceAsync(path, token).ConfigureAwait(false) is not null)
+                        Interlocked.Increment(ref fetched);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or IOException or
+                    UnauthorizedAccessException or InvalidDataException)
+                {
+                    // 预取只是把首次等待前移，失败仍然交给正常请求路径重试。
+                    UIMessage.SendLogger($"资源预取失败：{path}，{ex.GetType().Name}");
+                }
+            }).ConfigureAwait(false);
+        UIMessage.SendLogger($"资源预取完成：新增 {fetched:N0} 个，已有 {skipped:N0} 个。");
+    }
 
     /// <summary>读取可选字符串字段。</summary>
     /// <param name="element">JSON 对象。</param><param name="name">字段名。</param><returns>字符串或空串。</returns>

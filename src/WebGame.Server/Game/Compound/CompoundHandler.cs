@@ -30,16 +30,28 @@ public sealed partial class NetworkEngine
             request.Tab < 1 || request.Tab > int.MaxValue)
             throw new GameplayException("合成角色、费用或材料选择参数无效。");
         int tab = (int)request.Tab;
+        // 客户端合成按钮会在本地预检后静默丢弃请求，留一条入参日志才能区分“没发”与“发了被拒”。
+        UIMessage.SendLogger($"合成请求 type={request.Type} tab={tab} index={request.Index} " +
+            $"count={request.Count} currency={request.Currency} 选材={request.SelectCosts.Count} " +
+            $"补材={request.Supplement.Count}");
         Dictionary<int, int> selections = [];
+        List<RewardInfo> supplements = [];
         // 固定客户端选材只发送slot/index，不接受客户端指定UID、编号或数量覆盖配方。
         foreach (Protocol.mergeCommonProto selected in request.SelectCosts)
         {
+            // sendCompoundData 会把“补材映射”直接塞进selectCosts，只带id与count；
+            // 这类条目是玩家自选的替代材料，按补材处理，不能整包拒绝。
+            if (!selected.HasSlot && !selected.HasIndex && selected.HasId && selected.HasCount &&
+                !selected.HasUid && !selected.HasBagType && selected.Id > 0 && selected.Count > 0)
+            {
+                supplements.Add(new RewardInfo(1, selected.Id, selected.Count));
+                continue;
+            }
             if (!selected.HasSlot || !selected.HasIndex || selected.Slot < 1 || selected.Index < 1 ||
                 selected.HasId || selected.HasCount || selected.HasUid || selected.HasBagType ||
                 !selections.TryAdd(selected.Slot, selected.Index))
                 throw new GameplayException("合成材料选择字段或重复槽位无效。");
         }
-        List<RewardInfo> supplements = [];
         foreach (Protocol.awardItemProto selected in request.Supplement)
         {
             if (selected.HasUid || !selected.HasType || !selected.HasId || !selected.HasCount ||

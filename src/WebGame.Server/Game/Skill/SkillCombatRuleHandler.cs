@@ -16,7 +16,7 @@ public sealed partial class NetworkEngine
         RoleCombatState? state = SkillTargetCombatState(target);
         return state is null ? 0 : state.Effects.Values.Where(effect =>
             effect.ExpiresAt > now && CombatEffectHelper.HasParent(state, effect) &&
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry) &&
+            config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry) &&
             CombatEffectHelper.Number(entry, "group", effect.Id) == group).Sum(effect => effect.Stacks);
     }
 
@@ -35,7 +35,7 @@ public sealed partial class NetworkEngine
         long now = Environment.TickCount64;
         return state is not null && state.Effects.Values.Any(effect => effect.ExpiresAt > now &&
             CombatEffectHelper.HasParent(state, effect) &&
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry) &&
+            config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry) &&
             CombatEffectHelper.Number(entry, "type") == 4 &&
             entry.TryGetProperty("args", out JsonElement args) &&
             CombatEffectHelper.Number(args, "i", -1) == status);

@@ -51,9 +51,9 @@ public sealed partial class NetworkEngine
             if (useId == 0)
                 useId = ordinary.EnumerateArray().Select(value => value.GetInt32())
                     .First(id => !IsPassiveShortcutSkill(id));
-            JsonElement skill = config.Table("SkillsConfig").GetProperty(useId.ToString());
+            JsonElement skill = config.Entry("SkillsConfig", useId);
             if (skill.TryGetProperty("desc", out JsonElement description) &&
-                config.Table("SkillsDescConfig").TryGetProperty(description.GetInt32().ToString(),
+                config.TryEntry("SkillsDescConfig", description.GetInt32(),
                     out JsonElement displayed) && displayed.TryGetProperty("show", out JsonElement show) &&
                 show.GetInt32() == 0)
                 continue;
@@ -72,7 +72,7 @@ public sealed partial class NetworkEngine
     /// <param name="skillId">真实战斗技能编号。</param><returns>被动对象或非零被动标记存在时为true。</returns>
     private bool IsPassiveShortcutSkill(int skillId)
     {
-        JsonElement skill = config.Table("SkillsConfig").GetProperty(skillId.ToString());
+        JsonElement skill = config.Entry("SkillsConfig", skillId);
         return skill.TryGetProperty("passive", out JsonElement passive) &&
             passive.ValueKind is not (JsonValueKind.Null or JsonValueKind.False) &&
             (passive.ValueKind != JsonValueKind.Number || passive.GetDouble() != 0);

@@ -14,8 +14,7 @@ internal static class RedPacketHelper
         if (gameEvent.Kind != "monster-kill" || gameEvent.Count != 1 || gameEvent.Id <= 0 ||
             !role.Game.OpenSystems.Contains(Rule(config, "systemId")))
             return;
-        if (!config.Table("MonstersConfig").TryGetProperty(
-                gameEvent.Id.ToString(CultureInfo.InvariantCulture), out _))
+        if (!config.TryEntry("MonstersConfig", gameEvent.Id, out _))
             throw new InvalidDataException("刷怪红包收到不存在的怪物死亡事件。");
         Refresh(role, config);
         int chance = Rule(config, "killChanceBps");
@@ -61,7 +60,7 @@ internal static class RedPacketHelper
     {
         if (role.Game.RedPackets.Pending <= 0 ||
             !role.Game.OpenSystems.Contains(Rule(config, "systemId")) ||
-            PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(Rule(config, "autoPrivilege")) <= 0)
+            !HasAutoOpenPrivilege(role, config))
             return;
         // 整批在第二份快照试算；只允许明确的背包空间不足延后，配置错误仍必须暴露。
         RoleInfo trial = role.Clone();
@@ -69,6 +68,14 @@ internal static class RedPacketHelper
         catch (GameplayException ex) when (ex.Message == "背包空间不足。") { return; }
         role.Game = trial.Game;
     }
+
+    /// <summary>判断角色是否具备自动开红包能力：专属特权83，或仍在有效期内的智能辅助绑定。</summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置及自动开特权编号。</param>
+    /// <returns>可以自动开红包时为真。</returns>
+    private static bool HasAutoOpenPrivilege(RoleInfo role, GameConfig config) =>
+        PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(Rule(config, "autoPrivilege")) > 0 ||
+        // 已购买智能辅助(256/447)但当时未同时授予特权卡30的存量角色，按绑定有效期补齐同一能力。
+        AiAssistHelper.Bound(role);
 
     /// <summary>按同一奖励池开启指定待开红包，全部发物成功后才扣数量和写开奖回执。</summary>
     /// <param name="role">尚未保存的独立候选。</param><param name="config">固定道具、累计奖励与本地抽取规则。</param>
@@ -80,8 +87,7 @@ internal static class RedPacketHelper
         Refresh(role, config);
         if (mode is not (0 or 1) || count < 1 || count > Rule(config, "pendingCap"))
             throw new GameplayException("红包开启数量或方式无效。");
-        if (mode == 0 && PrivilegeHelper.SpecialAttributes(role, config)
-                .GetValueOrDefault(Rule(config, "autoPrivilege")) <= 0)
+        if (mode == 0 && !HasAutoOpenPrivilege(role, config))
             throw new GameplayException("尚未获得自动开启红包的特权。");
         RedPacketStateInfo state = role.Game.RedPackets;
         // 客户端收到旧S122后仍可能自动请求；已由服务端自动开空时只恢复权威状态。
@@ -173,7 +179,7 @@ internal static class RedPacketHelper
     /// <returns>原始配置中的奖励组。</returns>
     private static JsonElement Group(GameConfig config, int group)
     {
-        JsonElement entries = config.Table("BossRedPacketTotalConfig").GetProperty(group.ToString(CultureInfo.InvariantCulture));
+        JsonElement entries = config.Entry("BossRedPacketTotalConfig", group);
         if (entries.EnumerateObject().Count() != 6 ||
             entries.EnumerateObject().Any(entry => entry.Value.GetProperty("index2").GetInt32() is < 1 or > 6 ||
                 entry.Value.GetProperty("rewardIndex").GetInt32() != group))

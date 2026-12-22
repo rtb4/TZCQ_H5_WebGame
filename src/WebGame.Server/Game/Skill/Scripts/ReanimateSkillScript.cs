@@ -13,7 +13,7 @@ internal abstract class ReanimateSkillScript : ConfiguredSkillScript
         if (Started || Stopped)
             return [];
         Started = true;
-        var passive = context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString()).GetProperty("passive");
+        var passive = context.Config.Entry("SkillsConfig", context.SkillId).GetProperty("passive");
         int limit = Int(passive, "p4");
         // p4同时限定当前主人有效幽魂数量，击杀暴发不能无界生成实体。
         if (context.OwnedSummonCount >= limit)

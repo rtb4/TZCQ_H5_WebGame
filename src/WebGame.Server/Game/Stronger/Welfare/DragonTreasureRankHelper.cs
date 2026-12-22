@@ -35,7 +35,7 @@ internal static class DragonTreasureRankHelper
         IEnumerable<RoleInfo> roles, GameConfig config, int activityId, int day)
     {
         string key = Prefix + activityId + ":" + day;
-        JsonElement[] entries = config.Table("ActivityType4Config").GetProperty(activityId.ToString())
+        JsonElement[] entries = config.Entry("ActivityType4Config", activityId)
             .EnumerateObject().Select(property => property.Value)
             .OrderBy(rule => rule.GetProperty("ranking").GetInt32()).ToArray();
         var candidates = roles.Select(role => (
@@ -88,7 +88,7 @@ internal static class DragonTreasureRankHelper
         string claim = Prefix + activityId + ":" + day + ":settled";
         if (role.Game.Claims.Contains(claim)) return;
         var own = rows.FirstOrDefault(row => row.Role.ActorId == role.ActorId);
-        JsonElement special = config.Table("ActivityType4_1Config").GetProperty(activityId.ToString())
+        JsonElement special = config.Entry("ActivityType4_1Config", activityId)
             .GetProperty("specRank");
         int draws = role.Game.Counters.GetValueOrDefault(Prefix + activityId + ":" + day + ":draws");
         // 当前有效皮肤承诺满800次无视排名必得第一名奖励；同日只发较高的一份。
@@ -96,10 +96,14 @@ internal static class DragonTreasureRankHelper
             ? special.GetProperty("rank").GetInt32() : own.Rank;
         if (rewardRank > 0)
         {
-            JsonElement rule = config.Table("ActivityType4Config").GetProperty(activityId.ToString())
+            JsonElement rule = config.Entry("ActivityType4Config", activityId)
                 .GetProperty(rewardRank.ToString());
             RewardInfo[] rewards = RewardHelper.Read(rule.GetProperty("rewards"));
-            RewardHelper.Apply(role, config, rewards);
+            // 排行结算在登录/跨日后台触发，玩家当时背包可能已满；原来直接Apply到背包时
+            // 满包会抛“背包空间不足”并放弃该日奖励，表现为“排行奖励不发送邮件/收不到”。
+            // 改为系统邮件投递：投递键保证同一日只发一次，邮件附件允许溢出且不占背包。
+            MailHelper.Add(role, config, claim + ":mail", "龙宫秘宝排行奖励",
+                $"龙宫秘宝第{day}日排行第{rewardRank}名奖励", rewards);
         }
         role.Game.Claims.Add(claim);
     }

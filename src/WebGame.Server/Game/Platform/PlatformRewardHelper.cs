@@ -3,17 +3,17 @@ using System.Text.Json;
 
 namespace WebGame.Server;
 
-/// <summary>本服平台奖励保留10000级灵符与元宝两项，并新增300级礼包一项。</summary>
+/// <summary>本服平台奖励保留10000级灵符与元宝两项、300级礼包一项，并新增2000级灵符与元宝两项。</summary>
 internal static class PlatformRewardHelper
 {
-    /// <summary>三项本地奖励目录，货币编号沿用MoneyConfig的1元宝、33灵符，绑定黄金为物品270092。</summary>
+    /// <summary>五项本地奖励目录，货币编号沿用MoneyConfig的1元宝、33灵符，绑定黄金为物品270092。</summary>
     private static readonly JsonElement LocalEntries = CreateLocalEntries();
 
-    /// <summary>返回固定的三项目录，不再读取并校验客户端原211项平台配置。</summary>
-    /// <param name="config">固定客户端配置，保留签名以兼容现有调用点。</param><returns>三项本地奖励目录。</returns>
+    /// <summary>返回固定的五项目录，不再读取并校验客户端原211项平台配置。</summary>
+    /// <param name="config">固定客户端配置，保留签名以兼容现有调用点。</param><returns>五项本地奖励目录。</returns>
     public static JsonElement Entries(GameConfig config) => LocalEntries;
 
-    /// <summary>构造三项本地平台奖励，各可领取一次。</summary>
+    /// <summary>构造五项本地平台奖励，各可领取一次。</summary>
     /// <returns>克隆后的独立配置元素。</returns>
     private static JsonElement CreateLocalEntries()
     {
@@ -21,7 +21,9 @@ internal static class PlatformRewardHelper
             {
               "1": {"id":1,"type":1,"count":1,"level":10000,"rewards":[{"id":33,"type":0,"count":100000000}]},
               "2": {"id":2,"type":1,"count":1,"level":10000,"rewards":[{"id":1,"type":0,"count":5000000000}]},
-              "3": {"id":3,"type":1,"count":1,"level":300,"rewards":[{"id":33,"type":0,"count":1000000},{"id":1,"type":0,"count":100000000},{"id":270092,"type":1,"count":1000}]}
+              "3": {"id":3,"type":1,"count":1,"level":300,"rewards":[{"id":33,"type":0,"count":1000000},{"id":1,"type":0,"count":100000000},{"id":270092,"type":1,"count":1000}]},
+              "4": {"id":4,"type":1,"count":1,"level":2000,"rewards":[{"id":33,"type":0,"count":50000000}]},
+              "5": {"id":5,"type":1,"count":1,"level":2000,"rewards":[{"id":1,"type":0,"count":2000000000}]}
             }
             """);
         return document.RootElement.Clone();
@@ -46,7 +48,7 @@ internal static class PlatformRewardHelper
         JsonElement entries = Entries(config);
         if (id is < 1 or > 211 || !entries.TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out JsonElement entry))
             throw new GameplayException("平台奖励编号无效。");
-        // 300级礼包与10000级奖励共用同一领取流程，仅等级门槛不同。
+        // 300级礼包、2000级奖励与10000级奖励共用同一领取流程，仅等级门槛不同。
         int requiredLevel = entry.TryGetProperty("level", out JsonElement level) ? level.GetInt32() : 10000;
         if (ExpHelper.DisplayLevel(role) < requiredLevel)
             throw new GameplayException($"平台奖励需达到{requiredLevel}显示级后领取。");

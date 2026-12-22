@@ -46,15 +46,13 @@ internal static class ThanosSkillHelper
     /// <returns>技能存在、类型及所有引用均符合本模块已实现规则时为真。</returns>
     internal static bool ValidateSkillClosure(GameConfig config, int id)
     {
-        if (!IsSkill(id) || !config.Table("SkillsConfig").TryGetProperty(
-                id.ToString(CultureInfo.InvariantCulture), out JsonElement entry) ||
+        if (!IsSkill(id) || !config.TryEntry("SkillsConfig", id, out JsonElement entry) ||
             CombatEffectHelper.Number(entry, "calcType", -1) != 0)
             return false;
         foreach (string field in new[] { "selfEff", "tarEff", "otarEff" })
             if (entry.TryGetProperty(field, out JsonElement values))
                 foreach (JsonElement value in values.EnumerateArray())
-                    if (!config.Table("EffectsConfig").TryGetProperty(
-                            value.GetInt32().ToString(CultureInfo.InvariantCulture), out _))
+                    if (!config.TryEntry("EffectsConfig", value.GetInt32(), out _))
                         return false;
         return true;
     }
@@ -109,7 +107,7 @@ internal static class ThanosSkillHelper
     internal static double AttributeDelta(GameConfig config, CombatEffectInfo effect, double configured)
     {
         if (effect.Skill is >= 50021001 and <= 50021020 &&
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement definition) &&
+            config.TryEntry("EffectsConfig", effect.Id, out JsonElement definition) &&
             definition.TryGetProperty("args", out JsonElement args) &&
             CombatEffectHelper.Number(args, "d") == 76)
             return -(double)(UiRate(config, effect.Skill, @"降低其([0-9.]+)%移速") * 10000m);

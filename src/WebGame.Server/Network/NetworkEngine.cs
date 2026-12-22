@@ -64,6 +64,9 @@ public sealed partial class NetworkEngine
         }
         WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
         ClientSession session = new(socket);
+        // 客户端“正在加载游戏地图”或“选角常规错误”时，日志里既没有握手也没有收包，
+        // 无法区分是页面没连上来还是连上了不发包。这里把连接建立与握手完成各记一条。
+        UIMessage.SendLogger($"游戏连接打开：{context.Connection.RemoteIpAddress}:{context.Connection.RemotePort}");
         // 登记和停止快照共用短锁，避免升级完成的连接逃过关服等待。
         lock (admission)
         {
@@ -93,6 +96,8 @@ public sealed partial class NetworkEngine
 
             session.OutboundTask = ConsumeOutboundAsync(session);
             session.InboundTask = ConsumeInboundAsync(session);
+            UIMessage.SendLogger($"游戏连接握手完成：会话 {session.Id}，开始等待业务包。");
+            int received = 0;
             // 认证前限制空闲等待；入游后允许两个心跳周期以上的网络波动。
             while (!stopping && !session.Superseded)
             {
@@ -104,6 +109,9 @@ public sealed partial class NetworkEngine
                 if (session.LastSequence is uint previous && unchecked((int)(sequence - previous)) <= 0)
                     throw new InvalidDataException("客户端消息序号没有递增。");
                 session.LastSequence = sequence;
+                // 前 40 个业务包各记一条摘要：卡在进图/选角时能直接看出停在哪一步。
+                if (++received <= 40)
+                    UIMessage.SendLogger($"收包 {packet.SystemId}/{packet.MessageId}，{packet.Body.Length} 字节（第{received}包）。");
                 // 收包完成校验后再记录正文，窗口和文件共用同一脱敏入口。
                 if (ShowRecv)
                     LogPacket("接收", packet.SystemId, packet.MessageId, packet.Body);
@@ -283,6 +291,39 @@ public sealed partial class NetworkEngine
     /// <param name="accountId">账号主键。</param><returns>该账号稳定的串行门。</returns>
     private SemaphoreSlim AccountGate(int accountId) => accountGates.GetOrAdd(accountId, _ => new SemaphoreSlim(1, 1));
 
+    private static readonly object AccountGateProbeLock = new();
+    private static string accountGateHolder = "空闲";
+    private static long accountGateHeldSince;
+
+    /// <summary>记录账号门当前持有者，供「等门」日志把排队时间归因到具体请求或后台任务。</summary>
+    /// <param name="label">持有者标识，空串表示门已释放。</param>
+    private static void MarkAccountGateHolder(string label)
+    {
+        lock (AccountGateProbeLock)
+        {
+            accountGateHolder = label;
+            accountGateHeldSince = Environment.TickCount64;
+        }
+    }
+
+    /// <summary>读取账号门持有者描述，包含已持有时长。</summary>
+    /// <returns>可直接写入日志的持有者片段。</returns>
+    private static string DescribeAccountGateHolder()
+    {
+        lock (AccountGateProbeLock)
+            return accountGateHolder.Length == 0 ? "空闲" :
+                $"{accountGateHolder}（已持 {Environment.TickCount64 - accountGateHeldSince}ms）";
+    }
+
+    /// <summary>只清除自己标记的持有者，避免他人刚取得门时被旧持有者的释放擦掉。</summary>
+    /// <param name="label">调用方自己的持有者标识。</param>
+    private static void ClearAccountGateHolder(string label)
+    {
+        lock (AccountGateProbeLock)
+            if (accountGateHolder == label)
+                accountGateHolder = "";
+    }
+
     /// <summary>只接受当前账号所有者的已认证业务，并保持同账号执行顺序。</summary>
     /// <param name="session">请求会话。</param><param name="packet">已校验应用包。</param>
     /// <returns>业务处理完成的任务。</returns>
@@ -308,9 +349,27 @@ public sealed partial class NetworkEngine
                     return;
                 if (roles.IsFrozen(session))
                     throw new GameplayException("数据库提交结果尚未确认，请等待存档确认后重登。");
-                await handler.Handle(session, packet.Body);
+                // 自持门处理器（战斗/技能）在内部取账号门，这里只做归因标记，便于排查「等门」排队。
+                string selfLabel = $"{packet.SystemId}/{packet.MessageId}(自持门)";
+                long selfStartedAt = Environment.TickCount64;
+                MarkAccountGateHolder(selfLabel);
+                try
+                {
+                    await handler.Handle(session, packet.Body);
+                }
+                finally
+                {
+                    long selfMs = Environment.TickCount64 - selfStartedAt;
+                    if (selfMs >= 200)
+                        UIMessage.SendLogger($"自持门请求 {selfMs}ms：{packet.SystemId}/{packet.MessageId}。");
+                    ClearAccountGateHolder(selfLabel);
+                }
             }
-            catch (GameplayException ex) { await SendNoticeAsync(session, ex.Message); }
+            catch (GameplayException ex)
+            {
+                UIMessage.SendLogger($"请求被拒绝 {packet.SystemId}/{packet.MessageId}：{ex.Message}");
+                await SendNoticeAsync(session, ex.Message);
+            }
             catch (SaveUncertainException)
             {
                 await SendNoticeAsync(session, "数据库提交结果待确认，角色写入已暂停。");
@@ -318,14 +377,24 @@ public sealed partial class NetworkEngine
             catch (Exception ex) when (ex is not (OperationCanceledException or WebSocketException or
                 IOException or Google.Protobuf.InvalidProtocolBufferException))
             {
-                //UIMessage.SendLogger($"游戏请求 {packet.SystemId}/{packet.MessageId} 失败：{ex.GetType().Name}，{ex.Message}");
-                //await SendNoticeAsync(session, "请求处理失败，请稍后重试。");
+                // 未预期异常过去被静默吞掉，客户端点按钮后既没有提示也没有日志；留痕才能定位。
+                // 只打印异常类型与消息无法定位到具体配置节点，因此附带正文与最内层调用栈前几帧。
+                UIMessage.SendLogger($"请求处理失败 {packet.SystemId}/{packet.MessageId}：" +
+                    $"{ex.GetType().Name}，{ex.Message}；正文 " +
+                    (packet.Body.Length == 0 ? "[空]" :
+                        BitConverter.ToString(packet.Body, 0, Math.Min(packet.Body.Length, 48)).Replace('-', ' ')) +
+                    "；位置 " + StackHint(ex));
             }
             return;
         }
         // 等待账号门打开。
-        SemaphoreSlim gate = AccountGate(session.AccountId);
-        await gate.WaitAsync();
+        long dispatchStartedAt = Environment.TickCount64;
+        string waitedOn = DescribeAccountGateHolder();
+        SemaphoreSlim gate = AccountGate(session.AccountId);        await gate.WaitAsync();
+        long gateAcquiredAt = Environment.TickCount64;
+        string gateLabel = $"{packet.SystemId}/{packet.MessageId}";
+        MarkAccountGateHolder(gateLabel);
+        long movedAt = gateAcquiredAt;
         try
         {
             // 检查账号是否已被其他会话占用。
@@ -349,6 +418,7 @@ public sealed partial class NetworkEngine
                 }
                 // 处理前先把已开始的移动按已过时间结算到当前格，保证后续读到最新坐标。
                 AdvanceMovement(session);
+                movedAt = Environment.TickCount64;
             }
             if (handler is null)
                 LogUnsupported(session, packet);
@@ -360,6 +430,7 @@ public sealed partial class NetworkEngine
         }
         catch (GameplayException ex)
         {
+            UIMessage.SendLogger($"请求被拒绝 {packet.SystemId}/{packet.MessageId}：{ex.Message}");
             await SendNoticeAsync(session, ex.Message);
         }
         catch (SaveUncertainException)
@@ -367,17 +438,40 @@ public sealed partial class NetworkEngine
             await SendNoticeAsync(session, "数据库提交结果待确认，角色写入已暂停。");
         }
         catch (Exception ex) when (ex is not (OperationCanceledException or WebSocketException or
-            IOException or Google.Protobuf.InvalidProtocolBufferException))
+            IOException))
         {
-            // 协议解码在分发前完成；业务意外不应伪装成网络错误并整条断开。
-            //UIMessage.SendLogger($"游戏请求 {packet.SystemId}/{packet.MessageId} 失败：{ex.GetType().Name}，{ex.Message}");
-            //await SendNoticeAsync(session, "请求处理失败，请稍后重试。");
+            // 协议解码在分发前完成；解码失败过去被静默吞掉，客户端点按钮后既无提示也无日志，
+            // 现在连正文一起留痕，才能区分“报文格式不对”和“业务拒绝”。
+            UIMessage.SendLogger($"请求处理失败 {packet.SystemId}/{packet.MessageId}：" +
+                $"{ex.GetType().Name}，{ex.Message}；正文 " +
+                (packet.Body.Length == 0 ? "[空]" :
+                    BitConverter.ToString(packet.Body, 0, Math.Min(packet.Body.Length, 64)).Replace('-', ' ')));
         }
         finally
         {
+            // 账号门排队与单请求处理耗时分开记录，才能区分“被前一笔卡住”和“本笔自己慢”。
+            long finishedAt = Environment.TickCount64;
+            if (finishedAt - dispatchStartedAt >= 400)
+                UIMessage.SendLogger($"请求耗时 {finishedAt - dispatchStartedAt}ms：" +
+                    $"{packet.SystemId}/{packet.MessageId} 等门{gateAcquiredAt - dispatchStartedAt}ms " +
+                    $"移动{movedAt - gateAcquiredAt}ms 业务{finishedAt - movedAt}ms " +
+                    $"等待时持有者{waitedOn}");
             // 释放账号门，允许其他会话获取。
+            ClearAccountGateHolder(gateLabel);
             gate.Release();
         }
+    }
+
+    /// <summary>取异常调用栈前四帧的“方法（文件:行）”，用于在不打印整栈的前提下定位配置读取位置。</summary>
+    /// <param name="ex">未预期异常。</param><returns>可直接写入日志的单行片段。</returns>
+    private static string StackHint(Exception ex)
+    {
+        string stack = ex.StackTrace ?? "";
+        string[] frames = stack.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith("at ", StringComparison.Ordinal))
+            .Take(4).ToArray();
+        return frames.Length == 0 ? "无栈" : string.Join(" <- ", frames);
     }
 
     /// <summary>合并100毫秒内已生效的宝宝原地停止回报，保留首次停止及全部真实移动。</summary>

@@ -10,12 +10,14 @@
     const levelSubscribers = new Set();
     const original = Prototype.postPfActRewardInfo;
     let panel = null;
-    /// <summary>本服平台奖励固定三项：两项10000级奖励与一项300级礼包，各领一次。</summary>
+    /// <summary>本服平台奖励固定五项：两项10000级、一项300级礼包与两项2000级奖励，各领一次。</summary>
     const localRewards = [
         { id: 1, type: 1, count: 1, level: 10000, desc: "10000级可领：1亿灵符", rewards: [{ id: 33, type: 0, count: 100000000 }] },
         { id: 2, type: 1, count: 1, level: 10000, desc: "10000级可领：50亿元宝", rewards: [{ id: 1, type: 0, count: 5000000000 }] },
         { id: 3, type: 1, count: 1, level: 300, desc: "300级可领：100万非流通灵符、1亿元宝、绑定黄金×1000",
-            rewards: [{ id: 33, type: 0, count: 1000000 }, { id: 1, type: 0, count: 100000000 }, { id: 270092, type: 1, count: 1000 }] }
+            rewards: [{ id: 33, type: 0, count: 1000000 }, { id: 1, type: 0, count: 100000000 }, { id: 270092, type: 1, count: 1000 }] },
+        { id: 4, type: 1, count: 1, level: 2000, desc: "2000级可领：5000万灵符", rewards: [{ id: 33, type: 0, count: 50000000 }] },
+        { id: 5, type: 1, count: 1, level: 2000, desc: "2000级可领：20亿元宝", rewards: [{ id: 1, type: 0, count: 2000000000 }] }
     ];
 
     /// <summary>保留原生平台状态解码与post事件，随后通知当前打开的本地面板。</summary>
@@ -27,7 +29,7 @@
         const table = global.iConf && global.iConf.PlatformRewardsConfig;
         const entry = table && table[claimedId];
         const local = localRewards.find(item => item.id === claimedId);
-        // 原生结果弹窗只读取rewards；领取结果按本服两项目录临时替换，结束立即恢复原配置对象。
+        // 原生结果弹窗只读取rewards；领取结果按本服本地目录临时替换，结束立即恢复原配置对象。
         if (entry && local) table[claimedId] = Object.assign({}, entry, { rewards: local.rewards });
         let result;
         try { result = original.call(this, packet); }

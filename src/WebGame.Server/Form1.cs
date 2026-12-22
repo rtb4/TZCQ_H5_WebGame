@@ -40,6 +40,14 @@ public partial class Form1 : Form
         AddMsg("WebGame GameServer 1.0");
         AddMsg($"配置文件：{Path.Combine(AppContext.BaseDirectory, "config.ini")}");
         timer_State.Start();
+        // 单机整合包的启动脚本带 --autostart：窗口出现后自动点「启动服务」，
+        // 玩家解压后双击即开服，不需要再在窗口里找按钮。
+        if (Environment.GetCommandLineArgs()
+            .Any(argument => argument.Equals("--autostart", StringComparison.OrdinalIgnoreCase)))
+        {
+            AddMsg("收到 --autostart：窗口就绪后自动启动服务。");
+            BeginInvoke(new Action(() => button_StartService.PerformClick()));
+        }
     }
 
     /// <summary>

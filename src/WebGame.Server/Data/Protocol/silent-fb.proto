@@ -1,0 +1,49 @@
+syntax = "proto2";
+package webgame.silentfb;
+option csharp_namespace = "WebGame.Server.SilentFbProtocol";
+
+// 来源：固定主包内 clt2srv.s2cSilentFbInfo/s2cSilentFbResult/s2cSilentFbMonsterCount/
+// s2cSilentSweepResult与c2sSilentFbChallenge/c2sSilentFbSweep/c2sSilentRewardRecycles，
+// 系统号为PackageID.SilentFb=61。字段号逐条取自客户端静态描述，不按名称猜测。
+message keyValueProto {
+  optional int32 key = 1;
+  optional int32 value = 2;
+}
+message keyValueIntDouble {
+  optional int32 key = 1;
+  optional double value = 2;
+}
+message rewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+message c2sSilentFbChallenge {
+  optional int32 layer = 1;
+}
+message c2sSilentFbSweep {
+  optional int32 layer = 1;
+}
+message c2sSilentRewardRecycles {
+  repeated keyValueIntDouble recycles = 1;
+  repeated keyValueIntDouble smelts = 2;
+}
+message s2cSilentFbInfo {
+  optional int32 count = 1;
+  repeated keyValueProto challenge = 2;
+}
+message s2cSilentFbMonsterCount {
+  optional int32 monsterCount = 1;
+}
+message s2cSilentFbResult {
+  optional int32 success = 1;
+  optional int32 layer = 2;
+  repeated rewardProto rewards = 3;
+  repeated keyValueProto monsters = 4;
+}
+message s2cSilentSweepResult {
+  optional int32 layer = 1;
+  repeated keyValueIntDouble currency = 2;
+  repeated keyValueIntDouble items = 3;
+  repeated keyValueProto monsters = 4;
+}

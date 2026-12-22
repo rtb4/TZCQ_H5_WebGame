@@ -26,7 +26,8 @@ public sealed partial class NetworkEngine
     {
         int success = 0;
         RoleInfo after = await CommitGameplayAsync(session,
-            role => success = EquipEnhanceHelper.Upgrade(role, config, request.Pos, request.Protect));
+            role => success = EquipEnhanceHelper.Upgrade(role, config, request.Pos, request.Protect),
+            deferPersistence: true);
         await SendAsync(session, 53, 2, PacketHelper.Write(output =>
         {
             PacketHelper.Int(output, 1, request.Pos);
@@ -41,7 +42,8 @@ public sealed partial class NetworkEngine
     private async Task UpgradeEquipEnhanceSuitAsync(ClientSession session, EquipEnhanceSuitUpgrade request)
     {
         RoleInfo after = await CommitGameplayAsync(session,
-            role => EquipEnhanceHelper.UpgradeSuit(role, config));
+            role => EquipEnhanceHelper.UpgradeSuit(role, config),
+            deferPersistence: true);
         await SendAsync(session, 53, 3, PacketHelper.Write(output =>
             PacketHelper.Int(output, 1, EquipEnhanceHelper.SuitLevel(after))));
     }

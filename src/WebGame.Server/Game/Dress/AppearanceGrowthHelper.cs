@@ -62,8 +62,8 @@ internal static class AppearanceGrowthHelper
     /// <param name="index">旧模板条目索引或现代隔离索引。</param><returns>真实成长规则。</returns>
     public static JsonElement Rule(GameConfig config, int group, int index) =>
         index == int.MaxValue
-            ? config.Table("TaskTemplateAddUpConfig").GetProperty(group.ToString(CultureInfo.InvariantCulture))
-            : config.Table("TaskTemplateConfig").GetProperty(group.ToString(CultureInfo.InvariantCulture))
+            ? config.Entry("TaskTemplateAddUpConfig", group)
+            : config.Entry("TaskTemplateConfig", group)
                 .GetProperty(index.ToString(CultureInfo.InvariantCulture));
 
     /// <summary>兑换一层明确属性；同一候选保存后才发布，重复请求不能重复兑现。</summary>

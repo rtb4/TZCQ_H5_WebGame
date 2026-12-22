@@ -49,6 +49,10 @@ internal sealed class ClientSession
     /// <summary>已入图的副本、地图和个人归属组合，离场使用原归属撤销成员；公开地图归属为零。</summary>
     public (int InstanceId, int MapId, long OwnerActorId) SceneKey { get; set; }
     public long LastMoveAt { get; set; }
+    /// <summary>封神圣界通关后等待客户端结算窗口的截止时间；仅本连接有效。</summary>
+    public long SacredAutoExitAt { get; set; }
+    /// <summary>九重天劫成功或失败结算后等待客户端结算窗口的兜底退出截止时间；仅本连接有效。</summary>
+    public long MainlandTrialAutoExitAt { get; set; }
     public long LoginAt { get; set; }
     public string? PendingTicket { get; set; }
     public MovementState? Movement { get; set; }
@@ -69,6 +73,56 @@ internal sealed class ClientSession
     public int AutoRecycleSent { get; set; } = -1;
     /// <summary>本连接最近收到的有效自动熔炼模式，不额外创建业务计时器。</summary>
     public int AutoSmeltSent { get; set; } = -1;
+    /// <summary>
+    /// 神剑塔采集物(1/81)的延后下发时刻（Environment.TickCount64 毫秒）。
+    /// 客户端的 CollectionCC.initLogin 会先 clean 一次采集表，登录包最前面发的采集物会被清掉，
+    /// 必须等客户端初始化和入场完成后再补一包，否则塔上有怪却没有那把剑。
+    /// </summary>
+    public long SwordTowerCollectionPushAt { get; set; }
+
+    /// <summary>
+    /// 本连接最近一次下发的岁典夺宝通道开启态（1 在通道内、0 不在、-1 未发）。
+    /// 通道只在 16:00-16:30 与 21:00-21:30 开放，不补推的话登录跨过整点后
+    /// 客户端 getActFbOpen() 仍停在旧状态，按钮会一直弹「活动未开启」。
+    /// </summary>
+    public int ReliveChannelOpenSent { get; set; } = -1;
+
+    /// <summary>
+    /// 万界争锋城池采集物(1/81)的延后下发时刻（Environment.TickCount64 毫秒）与已下发场景键。
+    /// 城池里的战备物资、皇帝雕像必须走 CollectionCC 才是可点击的采集物，同理要等客户端初始化完成。
+    /// </summary>
+    public long CountryWarCollectionPushAt { get; set; }
+
+    /// <summary>最近一次已下发城池采集物的场景键（副本号×100000+场景号），换城或重进时重新下发。</summary>
+    public long CountryWarCollectionScene { get; set; }
+
+    /// <summary>
+    /// 腾龙遗迹活动状态(133/40)与场景(133/41)的延后补推时刻（Environment.TickCount64 毫秒）。
+    /// 客户端 WastelandAbyssCC 只注册不请求状态，登录包里那一包若早于模块就绪就丢了，
+    /// 「前往」会一直判“活动暂未开启”、连台子面板都打不开，因此入场后再补一包。
+    /// </summary>
+    public long WastelandStatePushAt { get; set; }
+
+    /// <summary>
+    /// 刺探情报状态(133/1)与区服列表(133/57)的延后补推时刻（Environment.TickCount64 毫秒）。
+    /// 客户端 KfAtkDefCC 只在登录时被动收包，这一包若早于模块就绪就丢了，
+    /// spyData 一直是 undefined，点“刺探情报员”打开的面板读不到数据、什么都不显示。
+    /// </summary>
+    public long CrossSpyStatePushAt { get; set; }
+
+    /// <summary>
+    /// 上古神龙/屠龙圣皇面板状态(133/76)的延后补推时刻（Environment.TickCount64 毫秒）。
+    /// 客户端 KFSlayDragonHolyPanel 完全被动收包，登录那一包若早于 KfAtkDefCC 就绪就丢了，
+    /// 面板五格会停在 initLogin 的空态（中间一直是“虚位以待”、没有最高伤害）。
+    /// </summary>
+    public long SlayDragonHolyPushAt { get; set; }
+
+    /// <summary>
+    /// 世界BOSS复生快照(80/169)的延后补推时刻（Environment.TickCount64 毫秒）。
+    /// 客户端 FbCC 只注册下行、从不请求，登录那一包若早于模块就绪就丢了，
+    /// 面板两行「复活倒计时」会一直停在皮肤默认文本 00:00:00。
+    /// </summary>
+    public long WorldBossStatePushAt { get; set; }
 
     /// <summary>绑定已由 HTTP 升级得到的 WebSocket。</summary>
     /// <param name="socket">当前连接专用的 WebSocket。</param>

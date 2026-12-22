@@ -2,6 +2,18 @@
     "use strict";
     if (global.localServerStage !== 2 || global.location.pathname !== "/game") return;
 
+    const powerLandCache = new WeakMap();
+    /// <summary>缓存不变配置的大陆编号，避免每次红点刷新都重新排序。</summary>
+    /// <param name="config">战力页配置。</param><returns>升序大陆编号。</returns>
+    function powerLands(config) {
+        let lands = powerLandCache.get(config);
+        if (!lands) {
+            lands = Object.keys(config).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+            powerLandCache.set(config, lands);
+        }
+        return lands;
+    }
+
     /// <summary>按配置大陆编号稳定筛选战力列表，避免把稀疏大陆号当数组下标。</summary>
     /// <param name="panel">固定版本战力页实例。</param>
     function updatePowerList(panel) {
@@ -10,7 +22,7 @@
         const mainRole = global.EntityManager.ins().getMainRole();
         if (!config || !panel.tab || !panel.list || !mainRole) return;
         const land = Number(mainRole.getProp(165));
-        const lands = Object.keys(config).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+        const lands = powerLands(config);
         const available = lands.filter(value => value <= land);
         const selectedLand = available[Math.min(panel.tab.selectedIndex || 0, Math.max(available.length - 1, 0))]
             ?? lands[0];
@@ -27,7 +39,7 @@
         const mainRole = global.EntityManager.ins().getMainRole();
         if (!config || !mainRole) return;
         const land = Number(mainRole.getProp(165));
-        const lands = Object.keys(config).map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+        const lands = powerLands(config);
         const available = lands.filter(value => value <= land);
         const shown = available.length ? available : lands.slice(0, 1);
         global.EuiUtils.setList(panel.tab, shown.map(value => "第" + value + "大陆"));
@@ -60,7 +72,7 @@
         this.lbMax.visible = false;
         this.btn.visible = true;
         dataChanged.apply(this, arguments);
-        const progress = levelProgress(this.data);
+        const progress = levelProgress(this.data, new WeakMap());
         if (progress) {
             this.bar.maximum = progress.maximum;
             this.bar.value = progress.current;
@@ -69,20 +81,52 @@
         }
     };
 
+    const limitCache = new WeakMap();
+    let progressSnapshot = new WeakMap();
+    /// <summary>校验并缓存成长目标；异常配置只跳过该条，不能中断整个红点刷新。</summary>
+    /// <param name="row">变强成长条目。</param><returns>合法目标数组或null。</returns>
+    function cachedLimits(row) {
+        if (limitCache.has(row)) return limitCache.get(row);
+        let limits = null;
+        if (Array.isArray(row.levelTypeLimit)) {
+            const valid = row.levelTypeLimit.filter(limit => Array.isArray(limit) && limit.length >= 3 &&
+                limit.every(value => typeof value === "number" && Number.isFinite(value)));
+            if (valid.length) limits = valid;
+        }
+        limitCache.set(row, limits);
+        return limits;
+    }
+
     /// <summary>根据条目中的准确type/id/目标计算进度，各部位封顶后相加，不能用单部位超额补另一部位。</summary>
     /// <param name="row">变强成长条目。</param><returns>成长进度，非等级条目返回null。</returns>
-    function levelProgress(row) {
-        if (!row || row.sysType !== undefined || row.levelTypeSuit !== undefined || !row.levelTypeLimit) return null;
+    function levelProgress(row, snapshot) {
+        if (!row || row.sysType !== undefined || row.levelTypeSuit !== undefined) return null;
+        const limits = cachedLimits(row);
+        if (!limits) return null;
+        const cache = snapshot || progressSnapshot;
+        if (cache.has(row)) return cache.get(row);
         let current = 0;
         let maximum = 0;
-        for (const limit of row.levelTypeLimit) {
+        for (const limit of limits) {
             const data = global.LevelTypeAttrSystem.ins().getData(0, limit[0], limit[1]);
             const goal = row.countActed === 1 ? 1 : limit[2];
-            const value = row.countActed === 1 ? Number(data.level > 0) : Math.max(0, data.level);
+            const value = data && row.countActed === 1 ? Number(data.level > 0) : Math.max(0, Number(data && data.level) || 0);
             maximum += goal;
             current += Math.min(goal, value);
         }
-        return { current, maximum, finished: maximum > 0 && current >= maximum };
+        const progress = { current, maximum, finished: maximum > 0 && current >= maximum };
+        cache.set(row, progress);
+        return progress;
+    }
+
+    /// <summary>每次成长事件只计算一次全部推荐目标，原生红点与黄色提示共享结果。</summary>
+    function refreshProgressSnapshot() {
+        progressSnapshot = new WeakMap();
+        const tables = global.iConf && global.iConf.BecomeStrongerPKConf;
+        if (!tables) return;
+        for (const tab of Object.keys(tables)) {
+            for (const row of Object.values(tables[tab] || {})) levelProgress(row, progressSnapshot);
+        }
     }
 
     const Red = global.BecomeStrongerRed && global.BecomeStrongerRed.prototype;
@@ -97,11 +141,18 @@
     const postUpdatePK = Red.postUpdatePK;
     /// <summary>在原生红点数据上清除推荐目标已达标条目，保留原有事件声明。</summary>
     Red.postUpdatePK = function () {
+        refreshProgressSnapshot();
         const result = postUpdatePK.apply(this, arguments);
-        for (const tab of Object.keys(global.iConf.BecomeStrongerPKConf)) {
-            for (const row of Object.values(global.iConf.BecomeStrongerPKConf[tab])) {
-                const progress = levelProgress(row);
-                if (progress && progress.finished && result[tab]) result[tab][row.index] = false;
+        // 原生 postUpdatePK 在部分登录时机返回 undefined，直接读 result[tab] 会抛
+        // Cannot read properties of undefined，导致整个变强界面刷新中断。
+        if (result && typeof result === "object") {
+            for (const tab of Object.keys(global.iConf.BecomeStrongerPKConf)) {
+                const rows = result[tab];
+                if (!rows || typeof rows !== "object") continue;
+                for (const row of Object.values(global.iConf.BecomeStrongerPKConf[tab] || {})) {
+                    const progress = levelProgress(row);
+                    if (progress && progress.finished) rows[row.index] = false;
+                }
             }
         }
         return result;

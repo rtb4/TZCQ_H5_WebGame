@@ -166,8 +166,7 @@ internal static class PermanentItemHelper
             throw new DuplicateItemException();
         if (OnceIds.Contains(id) && count != 1)
             throw new GameplayException("该永久能力只能单次使用，物品已保留。");
-        int limit = privilegeId > 0 && config.Table("TeQuanConfig").TryGetProperty(
-            privilegeId.ToString(CultureInfo.InvariantCulture), out JsonElement privilege)
+        int limit = privilegeId > 0 && config.TryEntry("TeQuanConfig", privilegeId, out JsonElement privilege)
                 ? CombatEffectHelper.Number(privilege, "effStackMax") : 0;
         int previous = privilegeId > 0 ? PermanentItemRuleHelper.Count(role, privilegeId) : 0;
         // 超过配置上限的部分统一按1万非流通灵符回收，已接受部分继续生效。
@@ -242,7 +241,9 @@ internal static class PermanentItemHelper
         }
         int potential = checked(PermanentItemRuleHelper.Count(role, 257) +
             PermanentItemRuleHelper.Count(role, 318) + PermanentItemRuleHelper.Count(role, 319));
-        if (potential > 0) result.Add(new(61, potential));
+        // 客户端对61号属性固定显示 smartFormat(value/100)，即协议值是点数的100倍；
+        // 直接写点数会被除成0.0x，面板就一直显示“潜能：0”。
+        if (potential > 0) result.Add(new(61, 100d * potential));
         // 全属性在当前UI语境为三攻、双防和生命；每满1000点衰减一半，不放大掉率或控制数值。
         for (int index = 0; index < potential; index++)
         {

@@ -125,6 +125,6 @@ internal static partial class CountryWarHelper
     public static int Int(JsonElement value, string key)
     {
         JsonElement field = Prop(value, key);
-        return field.ValueKind == JsonValueKind.Number && field.TryGetInt32(out int result) ? result : 0;
+        return field.ValueKind == JsonValueKind.Number && field.TryInt32(out int result) ? result : 0;
     }
 }

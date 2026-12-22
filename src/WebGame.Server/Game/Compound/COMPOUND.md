@@ -19,6 +19,7 @@
 | 109/1 | 199条天道神格升级配方 | 消耗旧神格、材料及货币，准确已穿戴材料直接升级 |
 | 110/1 | 1..10投入、11..14龙魂升级 | 投入先装备、再材料、最后货币；产物领取后可重置新一轮 |
 | 48/3 | 1、2九五至尊 | 大陆12前置；两条途径共用组2的一次次数 |
+| 48/1/1 | 点石成金 | 30个太初玄金(21102)合成秘籍(21114)；limitMerge=1，tab1其余条目(开山斧/城主玉玺)不开放 |
 | 19 | 4条盘古直接合成 | 原生完整材料同次扣除与发放 |
 | 39 | 23条焚天、灭世及关联进阶投入配方 | 按各配方准确投入，不能把展示列表当成本 |
 | 56、57、58 | 各1条神甲、仙环、西游关联最终产物 | 独立投入与当前轮次完成状态 |
@@ -217,3 +218,62 @@
 10. 39族关联进阶、85/1/4与88/1/22..83分别检查独立成本及投入，不能把攻略20条展示材料视作免费投入事实。
 
 代理未编译、启动、生成协议C#、运行测试或连接数据库；用户构建时由项目原有Protobuf生成流程更新C#。
+
+## 宝石合成（compType 8）
+
+- `ComposeTabConfig[7]`「宝石」= `compTypes [8]`，配方在 `ItemComposeCostConfig["8"][页][序号]`：
+  三颗同级宝石 + 通宝 → 一颗高一级宝石（固定 `giveItem`，无失败率）。
+- `CompoundHelper.Types` 此前漏 8，宝石合成与一键合成（同一 `C3/20` 协议，`count` 为次数，
+  上限 `ComposeBaseConfig.composeLimit`=200）都会命中“该合成系统尚未开放”。已补入 8。
+
+## [SS]龍御八荒·至尊龍靴合成「道具数量不足」（comType 70 / tab 14）
+
+### 现象
+`ItemComposeCostConfig[70][14][1]` 的合成预览显示两格材料都是 `[S]龍御八荒※至尊龍靴(633091)`、两格都绿「1/1」，点「合成」返回 `3/20 道具数量不足。`（日志：`合成请求 type=70 tab=14 index=1 count=1 currency=1 选材=0 补材=0` 紧跟 `请求被拒绝 3/20：道具数量不足。`）。
+
+### 根因
+- 配方本体就是「2 件 633091 → 633092」：第 2 阶起是 `[上一阶, 633091]`，即 **本体 + 底座**，首阶底座退化成本体同款，因此要 2 件，服务端判定数量本身没错。
+- 但**龙装不是独立穿上**，而是以 `ItemInfo.SuperiorEquipId` 挂在基础装备实例上。客户端 `CompoundCC.getCanCompoundNum` 的可用量 =
+  `iBag.getGoodsCount` (背包) + `getHaveCount` 的 `isWear` 加成 (同一件普通装备) + **`getSupMergeNumByItemId(id)`**（身上那件的 `superiorEquipId == id` 就加 1）。所以「身上一件 [S] 龙靴 + 背包一件 [S] 龙靴」在客户端就是 2/2，按钮可点。
+- `CompoundHelper.MergeEquipment` 只按 `item.ItemId == cost.Id` 找本体，龙装身上那件的 `ItemId` 是基础装备号、`SuperiorEquipId` 才是 633091，于是找不到本体，退化成“从背包扣 2 件”，背包只有 1 件 → 抛 `道具数量不足。`（`RewardHelper.Consume`）。
+
+### 改法（`Game/Compound/CompoundHelper.cs` `MergeEquipment`）
+1. 本体候选增加「已穿戴且 `SuperiorEquipId == 材料编号`」，并优先于背包件；仍保留 `ItemId` 同号 + 部位匹配与背包（1/8）两条原路径。
+2. 命中龙装本体时打 `superiorReplace` 标记：成功后只写 `replacement.SuperiorEquipId = outputId`，**不动 `ItemId`**，基础装备的强化/镶嵌等实例属性原样保留；并照常发 `item-gain` / `equip` 事件。
+3. 普通装备路径不变（`ItemId` 直接换配置）。
+
+### 结果
+- 身上 `[S]` 靴（`SuperiorEquipId=633091`）+ 背包 1 件 `633091` → 背包那件作底座扣掉，身上那件升为 `[SS]`（`SuperiorEquipId=633092`），`3/20` 回包 `worn=1`。
+- 第 2 阶起（`[633092] + [633091]`）同理：本体取身上 `[SS]`，底座从背包扣 `[S]`。
+- 只有 1 件（重背包或只身上）时依旧提示不足，这是配方 2 件的真实需求；此时预览两个格子其实指的是同一件，按 1/2 理解。
+
+## 「[光环]周天星环」无法合成（comType 48 / tab 3 / index 11）
+
+### 现象
+道具浮窗 `[碎片]周天星环(450112)` 写明「集齐10个可合成光环：周天星环」，角色背包已有 58 个碎片，合成面板点不动／列表里没有这一项。
+
+### 根因（两处，服务端 + 客户端同一条 day 门槛）
+- 唯一配方 `ItemComposeCostConfig[48][3][11]`：`costItem 450112×10` → `giveItem 382245`（SP级光环，`useType 37`、`ZhuangBanId[758]`），`day = 75`。
+- 服务端 `CompoundHelper.RequireRecipe` 原来直接 `config.ServerOpenDay < recipe.day` 抛「尚未达到该合成的开放条件。」；本服 `OpenTime 2026-10-25`，当天约第 57 天 < 75。
+- 客户端 `CompoundCC.getTypeSubDataArr` 用 `isMeetGoodShow` 过滤配方，其中 `GameServer.openDayAddOne < cfg.day` 直接把整行滤掉，面板里连「周天星环」都看不到，因此用户只看到「无法合成」而没有明确提示。
+- `day = 75` 的来历：`OpenSystemConfig[1029]「星空古路」`/`[1024]「神龙启示录-星空古路」` 都是 `openday 75`（`GainItemConfig[2216].sysId = 1029`）。本服 `OpenAllSystems=1` 已把这两个系统写进 `OpenSystems`（实测 `OpenSystems` 含 1024/1029），碎片也能从星空古路掉，只剩配方 day 还卡开服天数。
+
+### 改法
+1. `Game/Compound/CompoundHelper.cs` `RequireRecipe`：`OpenAllSystems` 为真时不再按开服天数卡配方 `day`；等级（`showLevel`/`showZs`）、`ComposeConfig.unlockCond`、`openCond`/`hideCond`/`limitMerge` 等条件保持原样。
+2. 新建 `WebRoot/compound-day-adapter.js`（`boot.js` 在 `slay-dragon-ui-adapter.js` 之后加载，`WebServiceEngine` 的 `/local/{file}` 白名单已加）：把 `iConf.ItemComposeCostConfig` 里 `day > 1` 与 `useServerDay` 清成 0，并包装 `CompoundCC.prototype.isMeetGoodShow` 在判定前丢掉 `day`/`useServerDay`（配置被冻结时仍生效）。
+
+### 结果
+材料够 10 个碎片时，装扮页 `[光环]周天星环` 正常出现、可点；`3/20` 由服务端扣 10 个 450112 并发 1 个 382245。
+
+## 配方引用「配置缺项编号」时不允许出现（物品表整段缺行的死配方）
+
+- 名单：`tables/ItemMissingConfig.json` 的 `ids`（843 个）= 官方 `gameConfig/ItemConfig.json` 1447 版里**没有物品行**、但仍被 `ItemComposeCostConfig` 引用的编号。
+  典型是 `4113xx~4117xx` 相生法器整族、`805xxx`、`39xxxx` 等后续档位内容；官方靠配方 `day=999` 把它们锁死。
+- 判定：`CompoundHelper.Referenced()` 在 `Recipes()`（3/26 列表）与 `RequireRecipe()`（提交合成、龙魂投入）两处执行；
+  `giveItem` 或任一 `costItem`（只算 type=1 物品行，33 灵符之类的货币不校验）命中名单 → 该配方视为未开放。
+- 为什么必须拦：`OpenAllSystems=1` 时 `RequireRecipe` 跳过配方 `day` 判定，这些死配方会露到面板上，
+  点合成时 `BagHelper.ItemConfig` 抛“物品配置不存在”，玩家看到的就是“点了必失败”。
+- 影响面（实测）：白名单 `Types` 内的族 0 条被拦；被拦的 820 条全部落在未开放的 10/11/12/13/14/16/17/25/26 族，
+  当前可玩内容零变化，等以后放开这些族时不会再有“点了报错”的配方。
+- 注意：本服 `decoded ItemConfig` 比官方 1447 少 158 行（`780xxx/690xxx` 等），这些编号官方有行，
+  因此**不能**用“本服 ItemConfig 缺行”来判断，必须用这份缺项名单。

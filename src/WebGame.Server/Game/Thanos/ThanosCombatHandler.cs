@@ -168,7 +168,7 @@ public sealed partial class NetworkEngine
             .OrderByDescending(effect => effect.StartedAt).FirstOrDefault();
         if (active is null || source is null)
             return false;
-        JsonElement definition = config.Table("EffectsConfig").GetProperty(active.Id.ToString());
+        JsonElement definition = config.Entry("EffectsConfig", active.Id);
         double loss = -CombatEffectHelper.Value(definition.GetProperty("args"), "c");
         root.MindMissed = RollCritical(loss);
         if (source.Session is ClientSession roleOwner)
@@ -201,7 +201,7 @@ public sealed partial class NetworkEngine
             return;
         if (!monsters.TryGetValue((role.InstanceId, role.MapId, SceneOwnerActorId(role)), out var list))
             return;
-        JsonElement entry = config.Table("SkillsConfig").GetProperty(context.SkillId.ToString());
+        JsonElement entry = config.Entry("SkillsConfig", context.SkillId);
         int radius = entry.GetProperty("affectRange").GetProperty("param")[0].GetInt32();
         MonsterInfo[] targets = list.Where(monster => !monster.Removed && !monster.Reserved && monster.Hp > 0 &&
                 Distance(role.X, role.Y, monster.Spawn.X, monster.Spawn.Y) <= radius)
@@ -237,7 +237,7 @@ public sealed partial class NetworkEngine
     {
         RoleInfo sourceRole = roles.Get(owner);
         SkillTarget? target = FindSkillTarget(sourceRole, action.TargetHandle, peers);
-        JsonElement entry = config.Table("SkillsConfig").GetProperty(context.SkillId.ToString());
+        JsonElement entry = config.Entry("SkillsConfig", context.SkillId);
         if (target is null || !IsLegalSkillTarget(context.Source, target, entry, context.SourceHandle))
             return;
         // 持续汲取逐跳复验当前坐标；怪物分支的敌友校验本身不会拦安全格。

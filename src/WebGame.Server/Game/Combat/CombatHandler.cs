@@ -22,6 +22,25 @@ public sealed partial class NetworkEngine
     private readonly string combatRunId = Guid.NewGuid().ToString("N");
     private long nextMonsterHandle = 1_000_000_000_000;
     private long nextGroundId;
+    // 战鼓/治疗宝珠高阶不掉验收探针，只打前若干条，验收完即可删除。
+    private int accessoryProbeLines;
+    // 火龙铭纹候选验收探针：确认未转职兜底与转职分支都能进候选表。
+    private int stigmaProbeLines;
+    // 创世域/灭界域(70001~70036)极品掉落验收探针：确认镇狱套装进表并真掉出来。
+    private int creationProbeLines;
+    /// <summary>西游界斗战神装验收诊断已写行数。</summary>
+    private int westJourneyProbeLines;
+    /// <summary>修罗战域共鸣材料验收诊断已写行数。</summary>
+    private int shuraRelicProbeLines;
+    /// <summary>天罚殿雷神之怒碎片(320002)验收诊断已写行数。</summary>
+    private int smiteFragmentProbeLines;
+    // 首饰候选在MonstersConfig.award里远少于武器铠甲戒指，族内选件需独立放大；
+    // 80阶及以上治疗宝珠/战鼓/首饰原本只按tierHigh的10%族门槛参与，额外补偿避免逐日后续高阶完全不掉。
+    // 战鼓/治疗宝珠现在按候选阶位无条件补齐（见GameConfig.CompleteEquipSets），每个阶位装备族里
+    // 都有这两件，族内权重只做小幅倾斜；原来是12/120，只在少数阶位出现时才需要那么大补偿，
+    // 补齐之后照旧会挤掉主装备与镯链靴腰。
+    private const double AccessoryWeightFactor = 2.0;
+    private const double HighAccessoryWeightFactor = 4.0;
 
     /// <summary>单进程场景怪物，死亡保留当前坐标，复生回到刷新原点并使用新一代结算号。</summary>
     private sealed class MonsterInfo
@@ -55,6 +74,8 @@ public sealed partial class NetworkEngine
         public GroundItemInfo? SettlementGoddessGround;
         /// <summary>本次死亡已抽定的官职再爆轮次；结果不明时随死亡预留保留，不重新掷点。</summary>
         public int SettlementOfficeDropRounds;
+        /// <summary>上古神龙血量 50% 的幸运ROLL点是否已触发；复生后清空以便下一轮再次触发。</summary>
+        public bool DragonHalfRolled;
         /// <summary>本次已提交飞剑秒杀是否获得398必双爆；不明死亡恢复沿用，不能重新判断。</summary>
         public bool SettlementFlyingSwordDoubleDrop;
         /// <summary>已预留死亡是否由飞剑秒杀造成，恢复时补发同一81/6提示。</summary>
@@ -98,6 +119,8 @@ public sealed partial class NetworkEngine
         /// <summary>与生成本物品的怪物一致的个人场景归属。</summary>
         public long SceneOwnerActorId;
         public int ItemId;
+        /// <summary>这一堆的件数；场景掉落协议没有数量字段，多件由服务端在拾取时一次入包。</summary>
+        public int Count = 1;
         /// <summary>玩家丢地保留整堆实例状态；怪物模板掉落保持null。</summary>
         public ItemInfo? Payload;
         /// <summary>尚未确认扣物的玩家地物不可同步或拾取；怪物地物默认已发布。</summary>
@@ -120,6 +143,8 @@ public sealed partial class NetworkEngine
         RegisterProtobuf(2, 1, Protocol.c2sUseSkill.Parser, AttackCombatAsync, ownsAccountLocks: true);
         RegisterBinary(1, 65, PickGroundItemsAsync);
         RegisterBinary(1, 69, ReviveInTownAsync);
+        // GuanqiaS1/74：客户端 UserFbCC.sendGetAscription(handle) 查询BOSS归属角色名。
+        RegisterBinary(1, 74, QueryAscriptionAsync);
     }
 
     /// <summary>接受固定客户端回城0及肉身原地1分支，消耗与生命恢复同候选保存。</summary>
@@ -235,26 +260,42 @@ public sealed partial class NetworkEngine
                     {
                         if (!candidate.Game.Claims.Add(item.SettlementClaim))
                             continue;
-                        // 实例类奖励按堆栈并入背包，避免逐个实例拆成多条普通物品。
-                        if (item.Payload is ItemInfo payload)
+                        int itemBefore = candidate.Game.Items.Count(value => value.ItemId == item.ItemId);
+                        try
                         {
-                            // 离线挂机使用独立容量，不与在线背包混用。
-                            if (session.IsOfflineRobot)
-                                OfflineHangupHelper.AddInstance(candidate, config, payload);
+                            // 实例类奖励按堆栈并入背包，避免逐个实例拆成多条普通物品。
+                            if (item.Payload is ItemInfo payload)
+                            {
+                                // 离线挂机使用独立容量，不与在线背包混用。
+                                if (session.IsOfflineRobot)
+                                    OfflineHangupHelper.AddInstance(candidate, config, payload);
+                                else
+                                    BagHelper.AddInstance(candidate, config, payload);
+                            }
                             else
-                                BagHelper.AddInstance(candidate, config, payload);
+                            {
+                                // 怪物掉落沿用模板奖励；玩家丢地则由payload保留完整堆栈状态。
+                                if (session.IsOfflineRobot)
+                                    OfflineHangupHelper.ApplyRewards(candidate, config,
+                                        [new RewardInfo(1, item.ItemId, item.Count)]);
+                                else
+                                    RewardHelper.Apply(candidate, config, [new RewardInfo(1, item.ItemId, item.Count)]);
+                                // 首获仅登记实际成功拾取的怪物产物，玩家丢地和普通发奖不能冒充掉落。
+                                GameplayEventHelper.OnEvent(candidate, config,
+                                    new GameplayEvent("monster-loot", item.ItemId, item.Count, item.SceneId));
+                            }
                         }
-                        else
+                        catch (Exception ex)
                         {
-                            // 怪物掉落沿用模板奖励；玩家丢地则由payload保留完整堆栈状态。
-                            if (session.IsOfflineRobot)
-                                OfflineHangupHelper.ApplyRewards(candidate, config, [new RewardInfo(1, item.ItemId, 1)]);
-                            else
-                                RewardHelper.Apply(candidate, config, [new RewardInfo(1, item.ItemId, 1)]);
-                            // 首获仅登记实际成功拾取的怪物产物，玩家丢地和普通发奖不能冒充掉落。
-                            GameplayEventHelper.OnEvent(candidate, config,
-                                new GameplayEvent("monster-loot", item.ItemId, 1, item.SceneId));
+                            // 拾取失败会让整笔回滚，必须留下物品与原因才能区分背包/配置/客户端三端问题。
+                            UIMessage.SendLogger($"拾取失败诊断：物品{item.ItemId} " +
+                                $"{ex.GetType().Name}：{ex.Message}");
+                            throw;
                         }
+                        // 图鉴卡一进背包就登记，之后不再重复掉落；拾取失败不登记，卡会重新进池。
+                        AtlasDropHelper.MarkOwned(candidate, item.ItemId);
+                        UIMessage.SendLogger($"拾取诊断：物品{item.ItemId} 背包条目{itemBefore}→" +
+                            $"{candidate.Game.Items.Count(value => value.ItemId == item.ItemId)}");
                     }
                 });
             }
@@ -360,8 +401,36 @@ public sealed partial class NetworkEngine
     /// <summary>根据刷新点自身周期生成复生时刻，零周期保留一次性死亡状态。</summary>
     /// <param name="monster">已完成死亡结算的怪物。</param><param name="now">单调毫秒时钟。</param>
     /// <returns>复生毫秒时刻；不复生返回零。</returns>
-    private static long RespawnTime(MonsterInfo monster, long now) =>
-        monster.Spawn.RespawnSeconds == 0 ? 0 : checked(now + monster.Spawn.RespawnSeconds * 1000L);
+    private static long RespawnTime(MonsterInfo monster, long now)
+    {
+        // 神龙禁地等按整点表复活（MonstersConfig.timePointStr「11,18点复活」），
+        // 不能用固定间隔，否则击杀后 60 秒就再刷，和面板/原服的整点时间对不上。
+        int[] clock = monster.Spawn.RespawnClockHours;
+        if (clock.Length > 0)
+            return checked(now + NextClockDelayMs(clock));
+        return monster.Spawn.RespawnSeconds == 0 ? 0 : checked(now + monster.Spawn.RespawnSeconds * 1000L);
+    }
+
+    /// <summary>计算距离下一个 UTC+8 整点复活时刻的毫秒数。</summary>
+    /// <param name="hours">整点小时表，如 [11, 18]。</param>
+    /// <returns>大于零的毫秒延迟。</returns>
+    private static long NextClockDelayMs(int[] hours)
+    {
+        DateTimeOffset now = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8));
+        DateTimeOffset next = DateTimeOffset.MaxValue;
+        foreach (int hour in hours.Where(value => value is >= 0 and <= 23))
+        {
+            DateTimeOffset candidate = new(now.Date.AddHours(hour), now.Offset);
+            if (candidate <= now)
+                candidate = candidate.AddDays(1);
+            if (candidate < next)
+                next = candidate;
+        }
+        if (next == DateTimeOffset.MaxValue)
+            return 0;
+        long delay = (long)(next - now).TotalMilliseconds;
+        return delay <= 0 ? 1000 : delay;
+    }
 
     /// <summary>只在角色待确认状态已经解除时返回权威缓存，防止把旧快照误判为回滚。</summary>
     /// <param name="actorId">结算发起角色。</param><returns>已经确认的状态，尚未确认时为空。</returns>
@@ -388,10 +457,19 @@ public sealed partial class NetworkEngine
         try
         {
             // 个人转职秘境没有公共怪物刷新依据，不能借同编号共享集合补发。
-            if (sceneOwner == 0 || DragonDungeonHelper.IsPrivateMap(role.InstanceId) ||
+            // 剑魂秘境是个人限时清怪副本，归属非零时也必须走本分支：否则既不建立整层实体，
+            // 也不下发0/4怪物快照，客户端进图后永远看不到怪（表现为“不刷怪”）。
+            if (sceneOwner == 0 || SilentFbHelper.IsMap(role.InstanceId, role.MapId) ||
+                DragonDungeonHelper.IsPrivateMap(role.InstanceId) ||
                 StrongerTreasureMapHelper.IsPrivateMap(role.InstanceId, role.MapId))
             {
                 EnsureMonsters(role.InstanceId, role.MapId, sceneOwner);
+                // 圣界守护者是一次挑战实体：空场后再次进入必须整组复活，
+                // 否则上一场被击杀的守护者会因respawn=0永久保持死亡。
+                if (HolyRealmMapHelper.IsMap(role.InstanceId, role.MapId) &&
+                    SceneGroup(role.InstanceId, role.MapId, sceneOwner).Members.Values
+                        .Count(value => value.Ready && !value.Superseded) <= 1)
+                    ResetHolyRealmGuardians(role.InstanceId, role.MapId, sceneOwner);
                 // 场景任务在最后一名玩家离开时退出；重入时即使怪物已存在也要重新唤醒。
                 StartMonsterTimer(role.InstanceId, role.MapId, sceneOwner);
                 // 入场者仅接收下面的完整快照，已有在线者仍接收本轮结算和复生增量。
@@ -480,7 +558,7 @@ public sealed partial class NetworkEngine
         double attackInterval = Math.Max(1, config.Combat.MonsterAttackIntervalMs);
         foreach (MonsterSpawn spawn in spawns)
         {
-            decimal hp = MonsterHelper.MaximumHp(config, spawn.MonsterId);
+            decimal hp = MonsterHelper.SpawnHp(config, map.InstanceId, map.SceneId, spawn.MonsterId);
             for (int index = 0; index < spawn.Count; index++)
             {
                 // 同点多个实体也使用独立稳定句柄和索引，死亡代次与墓碑不互相覆盖。
@@ -495,10 +573,62 @@ public sealed partial class NetworkEngine
         }
         if (!monsters.TryAdd(key, list))
             throw new InvalidOperationException("怪物场景重复创建。");
+        // 国战城池实属补种，进图时留一条实体计数，便于确认城里到底刷出了什么。
+        if (instanceId is >= 31401 and <= 31407)
+            UIMessage.SendLogger($"万界争锋城池入场：{instanceId}/{sceneId} 实体 {list.Count} 个，其中任务目标 " +
+                $"{list.Count(monster => monster.Spawn.Source.StartsWith("SystemTypeTaskConfig/121/", StringComparison.Ordinal) || monster.Spawn.Source.Contains("+country-war-align", StringComparison.Ordinal))} 个。");
+        // 轮回地狱/血煞魔狱/幽冥鬼域实机报「只有几只、还堆在一起」，进图打一行真实分布便于定位。
+        if (instanceId is >= 52001 and <= 52017)
+        {
+            int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+            foreach (MonsterInfo monster in list)
+            {
+                minX = Math.Min(minX, monster.Spawn.X); maxX = Math.Max(maxX, monster.Spawn.X);
+                minY = Math.Min(minY, monster.Spawn.Y); maxY = Math.Max(maxY, monster.Spawn.Y);
+            }
+            UIMessage.SendLogger($"转生野外图实体：{instanceId}/{sceneId} 归属={ownerActorId} 刷新点{spawns.Count} " +
+                $"实体{list.Count} 范围x{minX}~{maxX} y{minY}~{maxY} 可通行格{MonsterWarrantHelper.ReachableMapCells(map).Count}");
+        }
         // 每个副本场景只在首次激活提示一次，避免把缺少刷怪依据误认成模块未运行。
         if (list.Count == 0)
         {
             //UIMessage.SendUIMsg($"怪物场景 {instanceId}/{sceneId} 无可运行刷新依据，详见 Data/monster-coverage-report.json。");
+        }
+    }
+
+    /// <summary>把圣界守护者恢复到本次挑战的初始状态；调用方必须持有该场景战斗门。</summary>
+    /// <param name="instanceId">圣界副本编号。</param><param name="sceneId">圣界场景编号。</param>
+    /// <param name="ownerActorId">场景归属；圣界按公开场景承载为零。</param>
+    private void ResetHolyRealmGuardians(int instanceId, int sceneId, long ownerActorId)
+    {
+        if (!monsters.TryGetValue((instanceId, sceneId, ownerActorId), out List<MonsterInfo>? list))
+            return;
+        foreach (MonsterInfo monster in list)
+        {
+            // 上一场未拾取的地面奖励不再跨挑战保留，避免空场重入后继续占用落点。
+            foreach (GroundItemInfo item in monster.Drops.ToArray())
+                RemoveGroundItem(item.Uid);
+            monster.Drops.Clear();
+            monster.Generation = checked(monster.Generation + 1);
+            monster.Spawn = monster.HomeSpawn;
+            monster.HpMax = MonsterHelper.SpawnHp(config, instanceId, sceneId, monster.Spawn.MonsterId);
+            monster.Hp = monster.HpMax;
+            monster.RespawnAt = 0;
+            monster.Reserved = false;
+            monster.SettlementPreviousHp = 0;
+            monster.SettlementActorId = 0;
+            monster.SettlementClaim = "";
+            monster.SettlementGoddessGround = null;
+            monster.SettlementOfficeDropRounds = 0;
+            monster.SettlementFlyingSwordDoubleDrop = false;
+            monster.SettlementFlyingSwordInstantKill = false;
+            monster.TargetActorId = 0;
+            monster.TargetAccountId = 0;
+            monster.TargetEntityHandle = 0;
+            monster.Combat.Effects.Clear();
+            monster.Combat.ShieldSlows.Clear();
+            monster.HasCombatEffects = false;
+            ResetMonsterAoi(monster);
         }
     }
 
@@ -511,6 +641,17 @@ public sealed partial class NetworkEngine
             ? MonsterWarrantHelper.Spawns(config, map)
             : ownerActorId == 0 && CountryWarHelper.Cities(config, 1).Contains(instanceId)
             ? CountryWarSpawns(map)
+            // 福利BOSS是公共副本，按层配置生成一只归属型BOSS；没有刷新坐标来源时不能留空场景。
+            : ownerActorId == 0 && WelfareBossHelper.IsMap(config, instanceId, sceneId)
+            ? WelfareBossHelper.Spawns(config, map)
+            // 轮回地狱/血煞魔狱/幽冥鬼域(52001~52012)原先落到打宝图分支：该分支只按
+            // stronger-treasure-rules.json 的 localMonsters 取四只模板，再全部摆在同一个锚点，
+            // 玩家进图看到的就是“只有四只、还挤在一起”。这些图在配置期已按整图最大连通块
+            // 等距铺满密度种子(local-realm-density-seed)，命中时直接用场景全量刷新点，
+            // 打宝图的击杀计数与资格判定仍按原逻辑走。
+            : ownerActorId == 0 && map.Spawns.Count > 0 &&
+            map.Spawns.Any(spawn => spawn.SourceKind is "local-realm-density-seed" or "local-highland-family-seed")
+            ? map.Spawns
             : StrongerTreasureMapHelper.IsRecommendedFairylandMap(config, instanceId, sceneId) ||
             StrongerWorldMapHelper.IsMap(instanceId, sceneId) ||
             StrongerWorldMapHelper.IsJourney(instanceId, sceneId)
@@ -519,6 +660,24 @@ public sealed partial class NetworkEngine
             : DragonDungeonHelper.IsMap(instanceId, sceneId)
             ? DragonDungeonHelper.Spawns(config, instanceId, sceneId, ownerActorId,
                 ownerActorId == 0 ? null : roles.Find(ownerActorId))
+            // 剑魂秘境按层配置的固定坐标建立个人副本怪物。旧实现只在 ownerActorId!=0 时生成，
+            // 一旦挑战记录缺失（例如从传送分支直接进图，SceneOwnerActorId 退回0）服务端就建出
+            // 空场景，客户端却按本地配置显示满屏怪物，点上去 monster 为 null 被静默 return，
+            // 表现为“剑魂秘境打怪不掉血”。怪物只按场景键归属，不允许出现空刷怪场景。
+            : SilentFbHelper.IsMap(instanceId, sceneId)
+            ? SilentFbHelper.Spawns(config, map)
+            : Fight1V1ArenaHelper.IsArena(instanceId) ? Fight1V1ArenaHelper.Spawns(map)
+            // 五域争霸 31201~31205 在原服由跨服进程按轮次创建 BOSS，本服的怪物清单里没有这些图；
+            // 不进这里注入，客户端进图后满屏看不到 BOSS（存活列表也会一直是满场配置）。
+            : ownerActorId == 0 && FiveRegionHelper.IsMap(instanceId) ? FiveRegionHelper.Spawns(config, instanceId)
+            // 群雄逐鹿 173002 是四座城各由主宰镇守的攻城图，原服由跨服进程投放四只城主兽；
+            // 本服按 cityCentrePoints 与 fourCrossBoss 一一对应注入，不注入则进图后无可攻击目标。
+            : ownerActorId == 0 && ContendersRivalryHelper.IsBattle(instanceId)
+                ? ContendersRivalryHelper.Spawns(config)
+            // 岁典夺宝秘境 30000/30000 在原服是整区共享的抢宝图，本服配置表里没有它的刷新行，
+            // 不注入的话进图一只怪都没有，客户端却按 ReliveSysFbBase 画满八只 BOSS。
+            : ownerActorId == 0 && ReliveTreasureHelper.IsMap(instanceId, sceneId)
+                ? ReliveTreasureHelper.Spawns(config, map)
             : ownerActorId == 0 ? map.Spawns : [];
 
     /// <summary>按固定S1/93布局编码全场景存活与死亡BOSS墓碑状态。</summary>
@@ -598,6 +757,82 @@ public sealed partial class NetworkEngine
         return scene.Values.Select(value => (value.X, value.Y)).ToHashSet();
     }
 
+    /// <summary>本轮已命中的盒类掉落开盒：保留盒子自身爆率，落地物品换成人内容物。</summary>
+    /// <param name="owner">结算角色。</param>
+    /// <param name="selected">本轮已按各自族概率命中的候选。</param>
+    /// <returns>开盒后的地面掉落候选；解析失败的盒子原样保留。</returns>
+    private List<DropRuleHelper.DropCandidate> ExpandSelectedBoxes(RoleInfo owner,
+        List<DropRuleHelper.DropCandidate> selected)
+    {
+        List<DropRuleHelper.DropCandidate> result = [];
+        foreach (DropRuleHelper.DropCandidate candidate in selected)
+        {
+            if (!TryExpandGiftBox(owner, candidate.ItemId, candidate.Count, out RewardInfo[]? contents))
+            {
+                result.Add(candidate);
+                continue;
+            }
+            foreach (RewardInfo reward in contents!)
+                result.Add(new DropRuleHelper.DropCandidate(reward.Id, checked((int)reward.Count),
+                    "giftContent", 10000));
+        }
+        return result;
+    }
+
+    /// <summary>23阶复活戒指：创世域/灭界域面板列明但 award 缺失的饰品奖励。</summary>
+    private const int RealmRing23 = 204023;
+
+    /// <summary>掉落时要直接开出内容物的"自选箱"：useType=7，双击走自选界面，掉落里没有它们的候选。</summary>
+    /// <remarks>10743 SS级哪吒魔装自选箱、10769 天魔卍蚀刻自选箱、219021/219022/219024/219025/219026 魔装/神装任选。</remarks>
+    private static readonly HashSet<int> ChoiceDropBoxes =
+        [10743, 10769, 219021, 219022, 219024, 219025, 219026];
+
+    /// <summary>按双击开箱的同一套规则解析useType=1随机礼盒并抽一次。</summary>
+    /// <param name="owner">结算角色。</param>
+    /// <param name="itemId">候选道具编号。</param>
+    /// <param name="count">候选数量。</param>
+    /// <param name="contents">展开后的内容物；解析失败为空。</param>
+    /// <returns>确认是可直接展开的纯物品随机礼包时为真。</returns>
+    private bool TryExpandGiftBox(RoleInfo owner, int itemId, int count, out RewardInfo[]? contents)
+    {
+        contents = null;
+        // 大批量礼盒保持原样：一次掉几十份展开会把地物格挤爆。
+        if (count > 50)
+            return false;
+        JsonElement entry = BagHelper.ItemConfig(config, itemId);
+        RewardInfo[] rolled;
+        if (CombatEffectHelper.Number(entry, "useType") == 1)
+        {
+            // 随机礼包：与双击开箱同一套解析，解析不出完整规则就保留原盒。
+            if (!ItemGiftHelper.TryResolveRandom(config, owner, entry, out ItemRandomRule? rule, out _) ||
+                rule is null)
+                return false;
+            rolled = ItemGiftHelper.Roll(rule, count);
+        }
+        else if (ItemUseHelper.IsPreviewGiftBox(itemId) || ChoiceDropBoxes.Contains(itemId))
+        {
+            // 预览箱/自选箱（幽冥魔装、哪吒魔装、天魔蚀刻、斗战神装首饰、盘古神装、
+            // 10级·高级宝石、职业天赋丹…）：按 awardPreview 抽一件，与双击 UsePreviewGift 同口径。
+            if (!ItemGiftHelper.TryResolvePreview(config, entry, out ItemRandomRule? previewRule, out _) ||
+                previewRule is null)
+                return false;
+            rolled = ItemGiftHelper.Roll(previewRule, count);
+        }
+        else
+        {
+            return false;
+        }
+        // 礼包里只要含货币、零数量或未知道具就保留原盒：地面承载不了货币，也不能发不存在的物品。
+        if (rolled.Length == 0 ||
+            rolled.Any(value => value.Type != 1 || value.Id <= 0 || value.Count <= 0 ||
+                !config.TryEntry("ItemConfig", value.Id, out _)))
+            return false;
+        contents = rolled;
+        UIMessage.SendLogger("掉落开盒：角色" + owner.ActorId + " " + itemId + "×" + count + " → " +
+            string.Join(",", rolled.Select(value => value.Id + "×" + value.Count)));
+        return true;
+    }
+
     /// <summary>结算普通掉落与独立的瑶池单件必掉神女；双爆不复制神女。</summary>
     /// <param name="monster">刚确认死亡的怪物。</param><param name="owner">当前结算角色。</param>
     /// <param name="flyingSwordInstantKill">调用方已经确认具有398特权的飞剑秒杀。</param>
@@ -610,32 +845,119 @@ public sealed partial class NetworkEngine
             AscensionRoadHelper.IsMap(config, monster.InstanceId, monster.SceneId) ||
             monster.HomeSpawn.SourceKind == "country-war-config")
             return [];
+        // 上古神龙(39301~39305)的奖励改由 DemonsBossBaseConfig 的参与奖/排名奖/ROLL点结算，
+        // MonstersConfig.award 里的 10元充值卡、武穆兵书 不是面板上的奖励，不再落地。
+        if (SlayDragonFieldHelper.IsDragonBoss(monster.Spawn.MonsterId) &&
+            SlayDragonFieldHelper.IsDragonScene(monster.InstanceId, monster.SceneId))
+            return [];
         List<(int Item, int Count)> candidates = [];
         JsonElement template = config.Entry("MonstersConfig", monster.Spawn.MonsterId);
         if (template.TryGetProperty("award", out JsonElement awards) && awards.ValueKind == JsonValueKind.Array)
         {
             foreach (JsonElement reward in awards.EnumerateArray())
             {
-                // 嵌套候选、职业限制和必爆标记等语义未恢复时停用，不能在已提交死亡后抛错或猜概率。
-                if (reward.ValueKind != JsonValueKind.Object ||
-                    reward.EnumerateObject().Any(property => property.Name is not ("type" or "id" or "count")) ||
+                // 嵌套候选语义未恢复时停用；job/sex是已确认的整组职业筛选字段。
+                // 已放行：marker="exp_zhuanshuright"(西游界斗战神装专属归属，不改概率)、
+                // marker="bibao"(原服必爆标记，按本服要求一律当普通候选，由各自族概率掷)、
+                // bindType=0/1(拾取绑定，只影响物品绑定状态)、range=[a,b](数量在该区间内随机)。
+                // 仍整条停用：数字键嵌套候选。
+                bool knownAwardShape = reward.ValueKind == JsonValueKind.Object;
+                int rangeMin = 0;
+                int rangeMax = 0;
+                if (knownAwardShape)
+                {
+                    foreach (JsonProperty property in reward.EnumerateObject())
+                    {
+                        if (property.Name is "type" or "id" or "count" or "job" or "sex")
+                            continue;
+                        if (property.Name == "bindType")
+                        {
+                            if (property.Value.ValueKind != JsonValueKind.Number ||
+                                !property.Value.TryInt32(out int bindType) || bindType is not (0 or 1))
+                            {
+                                knownAwardShape = false;
+                                break;
+                            }
+                            continue;
+                        }
+                        if (property.Name == "range")
+                        {
+                            // 原服写法：count 写区间下限、range 写 [下限, 上限]，落地数量在区间内随机。
+                            if (property.Value.ValueKind != JsonValueKind.Array ||
+                                property.Value.GetArrayLength() != 2 ||
+                                !property.Value[0].TryInt32(out rangeMin) ||
+                                !property.Value[1].TryInt32(out rangeMax) ||
+                                rangeMin < 1 || rangeMax < rangeMin || rangeMax > 1000)
+                            {
+                                knownAwardShape = false;
+                                break;
+                            }
+                            continue;
+                        }
+                        if (property.Name == "marker" && property.Value.ValueKind == JsonValueKind.String &&
+                            property.Value.GetString() is "exp_zhuanshuright" or "bibao")
+                            continue;
+                        knownAwardShape = false;
+                        break;
+                    }
+                }
+                if (!knownAwardShape ||
                     !reward.TryGetProperty("type", out JsonElement type) || type.ValueKind != JsonValueKind.Number ||
-                    !type.TryGetInt32(out int rewardType) ||
-                    rewardType != 1 ||
+                    !type.TryInt32(out int rewardType) ||
+                    rewardType is not (0 or 1) ||
                     !reward.TryGetProperty("id", out JsonElement id) || id.ValueKind != JsonValueKind.Number ||
-                    !id.TryGetInt32(out int itemId) ||
+                    !id.TryInt32(out int itemId) ||
                     !reward.TryGetProperty("count", out JsonElement count) || count.ValueKind != JsonValueKind.Number ||
-                    !count.TryGetInt32(out int amount))
+                    !count.TryInt32(out int amount))
                 {
                     WarnDrop($"怪物 {monster.Spawn.MonsterId} 存在未确认语义的地面奖励候选，已停用该候选。");
                     continue;
                 }
+                // 带 range 的候选按区间掷一次数量；count 只是下限占位，不能当固定数量发。
+                if (rangeMax > 0)
+                    amount = Random.Shared.Next(rangeMin, rangeMax + 1);
+                int forJob = 0;
+                if (reward.TryGetProperty("job", out JsonElement job) &&
+                    (job.ValueKind != JsonValueKind.Number || !job.TryInt32(out forJob)))
+                {
+                    WarnDrop($"怪物 {monster.Spawn.MonsterId} 的掉落职业条件无效，已停用该候选。");
+                    continue;
+                }
+                int forSex = -1;
+                if (reward.TryGetProperty("sex", out JsonElement sex) &&
+                    (sex.ValueKind != JsonValueKind.Number || !sex.TryInt32(out forSex)))
+                {
+                    WarnDrop($"怪物 {monster.Spawn.MonsterId} 的掉落性别条件无效，已停用该候选。");
+                    continue;
+                }
+                // 客户端getRewardJobArr同时保留基础职业和当前转职，其他职业分支不能掉给本角色。
+                if (!DropRuleHelper.MatchesRole(owner, forJob, forSex))
+                {
+                    // 未转职角色(SubJob=0)没有分支，配置只列了职业*100+分支1~3，
+                    // 导致按分支发的技能纹章（瑶池圣地BOSS的火龙铭纹）一本都掉不出来。
+                    // 纹章孔760~779的铭纹按本职业第一分支兜底，其他职业分支保持原判定。
+                    bool stigmaFallback = forJob != 0 && owner.Game.SubJob == 0 &&
+                        forJob == owner.Job * 100 + 1 && (forSex < 0 || forSex == owner.Sex) &&
+                        DropRuleHelper.IsSkillStigma(config, itemId);
+                    if (!stigmaFallback)
+                        continue;
+                }
+                // type0 是货币/经验，不能落地成地物；由击杀结算的 CurrencyAwards 直接入账。
+                if (rewardType == 0)
+                    continue;
+                // 神剑塔：120003「神剑塔积分」是活动积分凭证，不是可拾取道具。原服按积分入账，
+                // 落到地面会被捡进背包（积分没涨、格子被占），这里直接拦掉，数量由 ApplyKill 计入积分。
+                if (itemId == SwordTowerHelper.ScoreItemId && SwordTowerHelper.IsMap(config, monster.InstanceId))
+                    continue;
                 candidates.Add((itemId, amount));
             }
         }
         // 额外掉落已在配置首次访问时按怪物编号索引，这里不再遍历整张附加表。
         foreach ((int item, int count) in config.ExtraDropsFor(monster.Spawn.MonsterId))
             candidates.Add((item, count));
+        // 原始 award 只列同套装备的部分部位时（尸王只有寒霜斩甲+破军盔戒），
+        // 补齐该套其余部位，否则镯/链/靴/腰这类部位在本地永远爆不出来。
+        candidates = [.. config.CompleteEquipSets(candidates)];
         int[] goddessGroup = YaochiFairylandHelper.GoddessDropGroup(config,
             monster.InstanceId, monster.SceneId, monster.Spawn.MonsterId);
         int goddessItem = 0;
@@ -650,6 +972,13 @@ public sealed partial class NetworkEngine
             // 神女离开普通概率池和所有追加轮次，水域宝石等其他奖励仍沿原规则处理。
             candidates.RemoveAll(candidate => YaochiFairylandHelper.GoddessPosition(config, candidate.Item) != 0);
         }
+        // 创世域/灭界域三十图(CreateAndDestroyWorldFbConfig)面板「挑战奖励」十项里有
+        // 「23阶复活戒指」，但该图 BOSS 的 MonstersConfig.award 十五项里没有这件，
+        // 实机就是面板写着、永远掉不出来；本地按面板口径补进掉落候选，走同一张稀有表。
+        if (monster.InstanceId is >= 70001 and <= 70036 &&
+            monster.Spawn.MonsterId is >= 272001 and <= 272036 &&
+            !candidates.Any(value => value.Item == RealmRing23))
+            candidates.Add((RealmRing23, 1));
         List<GroundItemInfo> results = [];
         long now = Environment.TickCount64;
         if (goddessItem != 0)
@@ -685,6 +1014,11 @@ public sealed partial class NetworkEngine
         int rounds = doubleAllowed && (flyingSwordInstantKill || monster.SettlementFlyingSwordDoubleDrop ||
             DropRuleHelper.Roll(repeatChance)) ? 2 : 1;
         int chanceMultiplier = FlyingSwordCombatHelper.DropMultiplier(owner, IsBossMonster(monster));
+        // 万兽秘卷倍率秘境(31001/31002/31003)按场景实例直接放大爆率：10/40/100倍，
+        // 与秘卷档位一一对应，离开该图即恢复常速，不需要额外的时效事实。
+        int wanBeastMultiplier = map.InstanceId switch { 31001 => 10, 31002 => 40, 31003 => 100, _ => 1 };
+        if (wanBeastMultiplier > 1)
+            chanceMultiplier = checked(chanceMultiplier * wanBeastMultiplier);
         monster.SettlementFlyingSwordDoubleDrop = false;
         monster.SettlementFlyingSwordInstantKill = false;
         // 官职额外轮次也必须受同一双爆范围约束，避免特殊副本被属性侧门绕过。
@@ -692,13 +1026,81 @@ public sealed partial class NetworkEngine
             rounds = Math.Min(2, rounds + Math.Clamp(monster.SettlementOfficeDropRounds, 0, 1));
         monster.SettlementOfficeDropRounds = 0;
         List<DropRuleHelper.DropCandidate> selectedDrops = [];
+        // 苍天神域族26701~26708在InstanceConfig里是type0公共图，野外口径下专属限定套装
+        // (quality6的苍天/先天/荒古/混沌霸装)按万分之一稀有档掷，实机只能看到常见装备。
+        // 这几张挑战图的掉落语义与副本一致，并入副本口径。
+        bool challengeDropMap = map.InstanceType is not (0 or 20) ||
+            map.InstanceId is (>= 26701 and <= 26708) ||
+            // 修罗龙渊/淬神龙城/镇狱龙殿在 InstanceConfig 里是 type0 公共图，但玩法上就是挑战副本：
+            // 面板「极品掉落」写的是盘古装/不朽装/神珍材料，野外口径按万分之一掷，实机等于不掉。
+            // 阴阳龙庭(18)与创世域/灭界域(59)本来就已按副本口径，这里把同族补齐。
+            HighlandBossFamilyHelper.IsMap(map.InstanceId) ||
+            // 修罗战域261401~261404(BossPlazeConfig类型6)也是挑战图：四只BOSS各自挂一件
+            // 修罗麻痹共鸣神珍材料(1111301~1111304)，野外口径会把它们压成稀有，实机等于不掉。
+            map.InstanceId is >= 261401 and <= 261404;
         // 神女已使用提交前预留点只落一件；普通奖励仍独立执行一至两轮。
         for (int round = 0; round < rounds; round++)
-            selectedDrops.AddRange(RollDropRound(candidates, owner, chanceMultiplier));
+            selectedDrops.AddRange(RollDropRound(candidates, owner, chanceMultiplier, challengeDropMap));
+        // 盒子（随机礼盒/预览箱/任选箱）在落地前开盒：盒子自己的爆率已经掷过，
+        // 这里只把地面显示的物品换成人内容物，不再掉盒子让玩家回背包双击。
+        selectedDrops = ExpandSelectedBoxes(owner, selectedDrops);
+        // 猎魔图鉴(354001~354112)在 MonstersConfig.award 里一条都没有，原服按 TuJianConfig
+        // 的 gainParam/desc1 从「N大陆以上怪物 / 瑶池圣地N层 / 盘古々XX / 封神试炼·X层」掉落，
+        // 这里按同一份配置补一次独立判定，命中后与装备同批落地。
+        foreach (int atlasItem in AtlasDropHelper.RollDrops(config, owner, monster.InstanceId,
+            monster.Spawn.MonsterId, IsBossMonster(monster)))
+            selectedDrops.Add(new DropRuleHelper.DropCandidate(atlasItem, 1, "atlas", 10000));
+        // 苍天神域族实机掉落验收用诊断：记录候选件数与最终命中，确认专属套装是否进表。
+        if (map.InstanceId is >= 26701 and <= 26708)
+            UIMessage.SendLogger($"苍天掉落诊断：实例{map.InstanceId} 怪{monster.Spawn.MonsterId} " +
+                $"副本口径={challengeDropMap} 候选{candidates.Count} " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
+        // 修罗战域专属奖励验收：四只BOSS各挂一件共鸣神珍材料(1111301~1111304)，记录候选与命中。
+        if (map.InstanceId == 261404 && Interlocked.Increment(ref shuraRelicProbeLines) <= 40)
+            UIMessage.SendLogger($"修罗战域掉落诊断：怪{monster.Spawn.MonsterId} 副本口径={challengeDropMap} " +
+                $"候选[{string.Join(',', candidates.Select(value => value.Item))}] " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
+        // 创世域/灭界域的极品落地验收：镇狱六件套必须是候选，且要能被真正选中。
+        if (map.InstanceId is >= 70001 and <= 70036 && Interlocked.Increment(ref creationProbeLines) <= 40)
+            UIMessage.SendLogger($"创世灭界掉落诊断：实例{map.InstanceId} 怪{monster.Spawn.MonsterId} " +
+                $"副本口径={challengeDropMap} 候选{candidates.Count}[{string.Join(',', candidates.Select(value => value.Item))}] " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
+        // 西游界九图(37001~37009)斗战神装验收：武器2090101只挂花果山、衣服2090102挂东海龙宫/花果山、
+        // 项链2090104挂东胜神州/东海龙宫/花果山(37006~37008为cross1跨服图)。记录候选与命中，
+        // 确认“装备进稀有表后是否被别的候选挤掉”。
+        if (map.InstanceId is >= 37001 and <= 37009 && Interlocked.Increment(ref westJourneyProbeLines) <= 40)
+            UIMessage.SendLogger($"西游掉落诊断：实例{map.InstanceId} 怪{monster.Spawn.MonsterId} " +
+                $"副本口径={challengeDropMap} 候选{candidates.Count}[{string.Join(',', candidates.Select(value => value.Item))}] " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
+        // 战鼓/治疗宝珠6阶以上「不掉」验收：候选里出现高阶战鼓/宝珠的怪物，记录一次候选与命中。
+        if (Interlocked.Increment(ref accessoryProbeLines) <= 60 &&
+            candidates.Any(value => value.Item is >= 205006 and <= 205099 or >= 207006 and <= 207099))
+            UIMessage.SendLogger($"战鼓宝珠诊断：怪{monster.Spawn.MonsterId} 实例{map.InstanceId} 副本口径={challengeDropMap} " +
+                $"候选{candidates.Count}[{string.Join(',', candidates.Select(value => value.Item))}] " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
+        // 火龙铭纹验收：候选里出现纹章(760~779)时记录职业分支与最终命中。
+        if (Interlocked.Increment(ref stigmaProbeLines) <= 40 &&
+            candidates.Any(value => DropRuleHelper.IsSkillStigma(config, value.Item)))
+            UIMessage.SendLogger($"火龙铭纹诊断：怪{monster.Spawn.MonsterId} 实例{map.InstanceId} " +
+                $"职业{owner.Job}/{owner.Game.SubJob} " +
+                $"候选[{string.Join(',', candidates.Select(value => value.Item))}] " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
+        // 天罚殿雷神之怒碎片(320002)「好像不掉」验收：BOSS(43101~43145)的 award 首项就是它，
+        // 之前按 common 族 × 品质6(0.08) × 属性惩罚(0.02) 只剩 0.16%，等同不掉；
+        // 已把 320002 登记为 materialDropItems(族门槛 100%)，这里记录候选与命中便于实机确认。
+        if (map.InstanceId is >= 405101 and <= 405145 &&
+            candidates.Any(value => value.Item == 320002) &&
+            Interlocked.Increment(ref smiteFragmentProbeLines) <= 60)
+            UIMessage.SendLogger($"天罚殿碎片诊断：实例{map.InstanceId} 怪{monster.Spawn.MonsterId} " +
+                $"副本口径={challengeDropMap} 候选[{string.Join(',', candidates.Select(value => value.Item))}] " +
+                $"命中[{string.Join(',', selectedDrops.Select(value => value.ItemId))}]");
         foreach (DropRuleHelper.DropCandidate candidate in selectedDrops)
         {
-            // sceneDropProto没有数量字段，每件独立落地；全部轮次共用枚举器，避免重叠落点。
-            for (int index = 0; index < candidate.Count; index++)
+            // 场景掉落协议没有数量字段，多件只能逐件落地；五行·圣魂石/混沌石原服按堆给，
+            // 这里合成一堆(20件)，由拾取事务一次入包，避免地上铺满几十个图标。
+            int stackSize = MaterialStackSize(map.InstanceId, candidate.ItemId);
+            int piles = stackSize > 1 ? 1 : candidate.Count;
+            for (int index = 0; index < piles; index++)
             {
                 if (!positions.MoveNext())
                 {
@@ -712,7 +1114,7 @@ public sealed partial class NetworkEngine
                     Uid = checked((int)Interlocked.Increment(ref nextGroundId)),
                     SceneId = monster.SceneId, InstanceId = monster.InstanceId,
                     SceneOwnerActorId = monster.SceneOwnerActorId,
-                    ItemId = candidate.ItemId, X = x, Y = y, ActorId = owner.ActorId,
+                    ItemId = candidate.ItemId, Count = stackSize, X = x, Y = y, ActorId = owner.ActorId,
                     ProtectUntil = now + config.Combat.DropProtectionSeconds * 1000L,
                     ExpireAt = now + config.Combat.DropLifetimeSeconds * 1000L
                 };
@@ -724,6 +1126,13 @@ public sealed partial class NetworkEngine
         }
         return results;
     }
+
+    /// <summary>五行·圣魂石/五行·混沌石在五行地狱与混沌之地的单堆件数。</summary>
+    /// <param name="instanceId">副本编号。</param><param name="itemId">物品编号。</param>
+    /// <returns>这两件材料在对应地图为20，其余一律1。</returns>
+    private static int MaterialStackSize(int instanceId, int itemId) =>
+        itemId is 10010 or 10011 &&
+        (ChaosLandHelper.IsMap(instanceId) || instanceId is >= 200101 and <= 200510) ? 20 : 1;
 
     /// <summary>仅在死亡明确未提交时释放瑶池占位，不影响已发布地物。</summary>
     /// <param name="monster">持所属场景门的死亡预留实例。</param>
@@ -739,19 +1148,35 @@ public sealed partial class NetworkEngine
     /// <param name="chanceMultiplier">昼夜奇遇对当前候选爆率的一次倍率。</param>
     /// <returns>本轮已命中的候选。</returns>
     private List<DropRuleHelper.DropCandidate> RollDropRound(
-        IReadOnlyList<(int Item, int Count)> candidates, RoleInfo owner, int chanceMultiplier = 1)
+        IReadOnlyList<(int Item, int Count)> candidates, RoleInfo owner, int chanceMultiplier = 1,
+        bool instanceMap = false)
     {
         Dictionary<string, List<DropRuleHelper.DropCandidate>> equipmentGroups = [];
+        // 记录候选装备的配置品质，供副本稀有表按最高档收窄候选。
+        Dictionary<int, int> qualities = [];
+        // 同一族内共用同一 marker 且至少三件的候选，是配置里写好的“整套部位表”
+        // （如五行地狱的 wx101 六部位、天罚殿的雷帝真言六部位），语义是随机掉其中一件，
+        // 而不是每件各自按千分之几掷点，否则这套装备在原服能掉、本地永远见不到。
+        Dictionary<string, (string Marker, bool Uniform, int Count)> groupSets = [];
+        // 同一 marker 在本次奖励表里出现几件；三件以上就是配置写好的整套部位表。
+        Dictionary<string, int> markerCounts = [];
         List<DropRuleHelper.DropCandidate> result = [];
         foreach ((int itemId, int count) in candidates)
         {
             if (count is < 1 or > 1000 ||
-                !config.Table("ItemConfig").TryGetProperty(itemId.ToString(), out JsonElement item))
+                !config.TryEntry("ItemConfig", itemId, out JsonElement item))
             {
-                WarnDrop($"掉落 {itemId} 停用：数量或物品配置无效。");
+                // 官方表也没有物品行的编号（ItemMissingConfig 名单，如五行神装 4113xx~4117xx 段）
+                // 是配置里遗留的死引用，本来就不该出货；静默跳过，不再按"停用"刷告警。
+                if (!config.IsMissingItem(itemId))
+                    WarnDrop($"掉落 {itemId} 停用：数量或物品配置无效。");
                 continue;
             }
             (string family, bool isEquipment) = DropRuleHelper.Classify(config, item, itemId);
+            // 副本内的 otherRare 原为1~10万分比，五行/天罚殿这类副本专属部件永远掉不出来；
+            // 副本场景改用 otherRareInstance 族门槛，野外图仍按原稀有度。
+            if (isEquipment && instanceMap && family == "otherRare")
+                family = "otherRareInstance";
             RewardInfo reward = new(1, itemId, count);
             double chance = Math.Clamp(DropRuleHelper.Chance(config, owner, reward, family, item) *
                 chanceMultiplier, 0, 10000);
@@ -762,19 +1187,107 @@ public sealed partial class NetworkEngine
                     result.Add(candidate);
                 continue;
             }
-            if (!equipmentGroups.TryGetValue(family, out List<DropRuleHelper.DropCandidate>? group))
-                equipmentGroups[family] = group = [];
+            // 记录配置品质，副本稀有表据此只保留本图最高档装备为候选。
+            qualities[itemId] = item.TryGetProperty("quality", out JsonElement qualityValue) &&
+                qualityValue.ValueKind == JsonValueKind.Number && qualityValue.TryInt32(out int qualityRank)
+                ? qualityRank
+                : 0;
+            // 首饰/特殊沉默虽然按独立族计算保底概率，但必须与主装备/普通沉默共用一次族抽取：
+            // 否则每轮会同时掷出一件主装备和一件首饰、或两份沉默装备，表现为装备掉得太多且重复。
+            // 首饰（项链/手镯/腰带/战靴/战鼓/治疗宝珠）原服候选远少于武器铠甲戒指：
+            // 复活戒指在怪物award里有536处而治疗宝珠仅16处，accLow并入tierLow后按等权加权会被
+            // 海量普通装备淹没；accHigh映射到tierHigh又只有10%族门槛，逐日之后的高阶首饰几乎不掉。
+            // 现将首饰高低族统一并入高门槛tierLow组，并在组内加权时放大首饰候选权重，
+            // 使这些部位稳定产出，同时仍与主装备共用一次抽取、不额外增加掉落件数。
+            string groupKey = family switch
+            {
+                "accLow" or "accHigh" => "tierLow", "silenceHigh" => "silence", _ => family
+            };
+            // 副本里同一只怪的稀有装备候选（庚金十层的斩神/拘灵/五行共12件）在原表是一张
+            // “随机掉其中一件”的部位表，但各件 marker 并不统一，按族分开掷会全部落空。
+            // 因此副本内所有非common装备合并为同一张表，每轮必出一件，权重仍按配置概率。
+            if (instanceMap && family != "common")
+                groupKey = "rareTable";
+            if (family is "accLow" or "accHigh")
+            {
+                // 只放大族内选件权重，不改写ChanceBps族门槛；否则会把本轮整体掉率错误放大。
+                double factor = family == "accHigh" ? HighAccessoryWeightFactor : AccessoryWeightFactor;
+                double weighted = Math.Max(1, candidate.ChanceBps * factor);
+                candidate = candidate with { WeightBps = double.IsFinite(weighted) ? weighted : 1 };
+            }
+            if (!equipmentGroups.TryGetValue(groupKey, out List<DropRuleHelper.DropCandidate>? group))
+                equipmentGroups[groupKey] = group = [];
+            // 记录族内 marker 一致性，供“整套部位表必出一件”的判定使用。
+            string marker = SetMarker(config, item);
+            if (marker.Length != 0)
+                markerCounts[marker] = markerCounts.GetValueOrDefault(marker) + 1;
+            if (groupSets.TryGetValue(groupKey, out (string Marker, bool Uniform, int Count) known))
+                groupSets[groupKey] = (known.Marker,
+                    known.Uniform && marker.Length != 0 && marker == known.Marker, known.Count + 1);
+            else
+                groupSets[groupKey] = (marker, marker.Length != 0, 1);
             group.Add(candidate);
         }
-        foreach (List<DropRuleHelper.DropCandidate> group in equipmentGroups.Values)
+        // 整套部位表的成员：marker一致且本次候选里三件以上。这类套装品质往往只有5
+        // （镇狱/生肖/神装※ 都是 q5），在副本稀有表按最高品质收窄时会被 quality6 的
+        // 图纸、龙血整表挤空，表现为面板写着极品装备、实机永远只掉图纸。
+        HashSet<int> setTableMembers = [.. candidates
+            .Where(value => config.TryEntry("ItemConfig", value.Item, out JsonElement entry) &&
+                SetMarker(config, entry) is string memberMarker && memberMarker.Length != 0 &&
+                markerCounts.GetValueOrDefault(memberMarker) >= 3)
+            .Select(value => value.Item)];
+        foreach ((string groupKey, List<DropRuleHelper.DropCandidate> entry) in equipmentGroups)
         {
+            List<DropRuleHelper.DropCandidate> group = entry;
+            // 副本稀有表里同族既有专属套装(quality6，如苍天霸装2130501)也有满地都是的
+            // 百来阶普通装备(quality5，1001221山缺仙王之类)。原按配置概率加权，专属被
+            // 普通装备按十倍概率淹没，实机表现就是"只掉剑甲和复活戒指"。
+            // 副本口径改为：以该表最高品质档为唯一候选并等权，保证本图专属装真的会掉；
+            // 全表同品质(如五行地狱整表都是五行装备)时行为不变。
+            if (groupKey == "rareTable" && group.Count > 1)
+            {
+                int topQuality = group.Max(value => qualities.GetValueOrDefault(value.ItemId));
+                if (topQuality >= 6)
+                {
+                    // 最高品质档加上整套部位表成员：图纸/材料不再把本图专属套装整表挤掉。
+                    // 复活戒指(204001~204025/204099)是面板列明的饰品奖励，品质只有5，
+                    // 在按最高档收窄时会被 quality6 整表剔除；这类单件部位按档外保留、权重仍为1。
+                    List<DropRuleHelper.DropCandidate> premium =
+                        group.Where(value => qualities.GetValueOrDefault(value.ItemId) >= topQuality ||
+                            setTableMembers.Contains(value.ItemId) ||
+                            value.ItemId is (>= 204001 and <= 204025) or 204099)
+                            .Select(value => value with { WeightBps = 1 }).ToList();
+                    if (premium.Count > 0)
+                        group = premium;
+                }
+            }
             // 族门槛只掷一次，命中后按具体候选的有效概率加权选取一个部位。
-            double familyChance = group.Max(value => value.ChanceBps);
+            bool setTable = groupKey == "rareTable" ||
+                (groupSets.TryGetValue(groupKey, out (string Marker, bool Uniform, int Count) set) &&
+                set.Uniform && set.Count >= 3);
+            double familyChance = setTable ? 10000 : group.Max(value => value.ChanceBps);
             if (DropRuleHelper.Roll(familyChance) &&
                 DropRuleHelper.ChooseWeighted(group) is DropRuleHelper.DropCandidate selected)
                 result.Add(selected);
         }
         return result;
+    }
+
+    /// <summary>读取物品配置里的套装标记，忽略随机箱标记，用于识别整套部位掉落表。</summary>
+    /// <param name="config">固定配置。</param><param name="item">物品描述。</param>
+    /// <returns>套装标记；没有可用标记时为空串。</returns>
+    private static string SetMarker(GameConfig config, JsonElement item)
+    {
+        if (!item.TryGetProperty("marker", out JsonElement markers) || markers.ValueKind != JsonValueKind.Array)
+            return string.Empty;
+        foreach (JsonElement marker in markers.EnumerateArray())
+        {
+            if (marker.ValueKind != JsonValueKind.String) continue;
+            string text = marker.GetString() ?? string.Empty;
+            if (text.Length == 0 || text is "suiji" or "随机") continue;
+            return text;
+        }
+        return string.Empty;
     }
 
     /// <summary>从死亡中心格向外枚举方形网格环，每个地图坐标至多返回一次。</summary>
@@ -847,10 +1360,18 @@ public sealed partial class NetworkEngine
 
     /// <summary>取得模板中显式给出的属性；未给出的防御按零处理。</summary>
     /// <param name="template">怪物模板。</param><param name="type">属性号。</param><returns>配置属性合计。</returns>
-    private static double MonsterAttribute(JsonElement template, int type) =>
-        template.GetProperty("attrs").EnumerateArray()
-            .Where(value => value.GetProperty("type").GetInt32() == type)
-            .Sum(value => value.GetProperty("value").GetDouble());
+    private static double MonsterAttribute(JsonElement template, int type)
+    {
+        // 模板缺attrs或单条属性不是对象时按零处理，不能让一只怪物的配置问题打断整个攻击包。
+        if (template.ValueKind != JsonValueKind.Object ||
+            !template.TryGetProperty("attrs", out JsonElement attrs) ||
+            attrs.ValueKind != JsonValueKind.Array)
+            return 0;
+        return attrs.EnumerateArray()
+            .Where(value => value.ValueKind == JsonValueKind.Object &&
+                CombatEffectHelper.Number(value, "type", -1) == type)
+            .Sum(value => CombatEffectHelper.Value(value, "value"));
+    }
 
     /// <summary>在角色面板的两个整数端点内等概率抽取攻击值，包含最低和最高值。</summary>
     /// <param name="minimum">RoleAttrHelper重算后的攻击下限。</param>

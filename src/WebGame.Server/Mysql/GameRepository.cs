@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -401,6 +402,26 @@ public sealed partial class GameRepository : IDisposable
                         SaveRoleOnConnection(connection, role);
                         results.Add((role, null));
                     }
+                    catch (Exception ex) when (IsConnectionFailure(ex))
+                    {
+                        // 整行UPDATE写的是同一份权威快照，天然幂等：
+                        // 传输层读超时/连接被重置时换一条新连接立刻重写一次，
+                        // 成功就不必把角色冻结到下一个周期（旧行为最多冻结 SaveIntervalSeconds）。
+                        try
+                        {
+                            WithConnection(retry =>
+                            {
+                                SaveRoleOnConnection(retry, role);
+                                return true;
+                            });
+                            results.Add((role, null));
+                            UIMessage.SendLogger($"存档重连重试成功：角色 {role.ActorId}。");
+                        }
+                        catch (Exception retryError)
+                        {
+                            results.Add((role, retryError));
+                        }
+                    }
                     catch (Exception ex)
                     {
                         results.Add((role, ex));
@@ -421,6 +442,21 @@ public sealed partial class GameRepository : IDisposable
         return results;
     }
 
+    /// <summary>判断异常是否为连接/传输层故障，可安全换连接重写同一份快照。</summary>
+    /// <param name="error">单角色写入抛出的异常。</param><returns>属于读超时、连接重置或MySQL连接错误时为true。</returns>
+    private static bool IsConnectionFailure(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+        {
+            if (current is System.IO.IOException or TimeoutException or System.Net.Sockets.SocketException)
+                return true;
+            if (current is MySqlException mysql &&
+                mysql.Number is 0 or 1040 or 1042 or 1047 or 1053 or 1152 or 1158 or 1159 or 1160 or 1161 or 2002 or 2003 or 2006 or 2013)
+                return true;
+        }
+        return false;
+    }
+
     /// <summary>单条参数化UPDATE同时保存基础字段与玩法JSON，余额也属于该JSON唯一来源。</summary>
     /// <param name="connection">当前批次租借的数据库连接。</param>
     /// <param name="role">经过账号串行门保护的独立角色快照。</param>
@@ -428,6 +464,7 @@ public sealed partial class GameRepository : IDisposable
     private void SaveRoleOnConnection(MySqlConnection connection, RoleInfo role,
         MySqlTransaction? transaction = null)
     {
+        long startedAt = Environment.TickCount64;
         ValidateOwner(role.AccountId, role.ServerId);
         if (role.Id <= 0 || role.ActorId != role.Id || role.Slot is < 0 or > 1 ||
             role.Level < 1 || role.MapId <= 0 || role.InstanceId <= 0 ||
@@ -441,12 +478,13 @@ public sealed partial class GameRepository : IDisposable
         role.Game.OfflineHangup.Validate(role, _config);
         MailHelper.Validate(role, _config);
         CountryWarPassHelper.Validate(role, _config);
+        long validatedAt = Environment.TickCount64;
         role.StateJson = SerializeGameState(role.Game);
+        long serializedAt = Environment.TickCount64;
         FieldInfo[] mutable = RoleFields.Where(field => field.Name is not nameof(RoleInfo.Id)
             and not nameof(RoleInfo.ActorId) and not nameof(RoleInfo.AccountId)
             and not nameof(RoleInfo.ServerId) and not nameof(RoleInfo.Slot)
-            and not nameof(RoleInfo.Name) and not nameof(RoleInfo.CreatedAt)).ToArray();
-        using var command = new MySqlCommand(
+            and not nameof(RoleInfo.Name) and not nameof(RoleInfo.CreatedAt)).ToArray();        using var command = new MySqlCommand(
             $"UPDATE `{RoleTable}` SET {string.Join(",", mutable.Select(field => $"`{field.Name}`=@{field.Name}"))} " +
             "WHERE `Id`=@Id AND `AccountId`=@AccountId AND `ServerId`=@ServerId AND `ActorId`=@ActorId",
             connection, transaction);
@@ -464,6 +502,14 @@ public sealed partial class GameRepository : IDisposable
         {
             // 自动提交UPDATE可能已落库但响应丢失，先冻结并重读，禁止直接重发经济候选。
             throw new SaveUncertainException(role, ex);
+        }
+        finally
+        {
+            // 存档长期持账号门时会堵住领奖/合成等请求；耗时超阈值时留分段证据。
+            long writtenAt = Environment.TickCount64;
+            if (writtenAt - validatedAt >= 300)
+                UIMessage.SendLogger($"存档分段 角色{role.ActorId}：校验{validatedAt - startedAt}ms " +
+                    $"序列化{serializedAt - validatedAt}ms 写库{writtenAt - serializedAt}ms");
         }
     }
 
@@ -547,7 +593,7 @@ public sealed partial class GameRepository : IDisposable
             state.Tasks is null || state.Claims is null || state.OpenSystems is null ||
             state.MedicineCooldownUntil is < 0 or > 253402300799999L ||
             state.CancelledSpecialAttributes is null || state.CancelledSpecialAttributes.Any(id => id != 528) ||
-            state.Counters is null || state.Privileges is null || state.Skills is null || state.Buffs is null ||
+            state.Counters is null || state.HotKeys is null || state.Privileges is null || state.Skills is null || state.Buffs is null ||
             state.Recharge is null || state.Activities is null || state.Collection is null || state.Sponsor is null ||
             state.RedPackets is null || state.RedPacketActivities is null || state.MarkSix is null ||
             state.FlippingFun is null || state.FlyingSword is null || state.FiveElementsGift is null ||
@@ -555,8 +601,10 @@ public sealed partial class GameRepository : IDisposable
             state.GrowthPills is null || state.PermanentItems is null || state.Dress is null ||
             state.Titles is null || state.DragonDungeons is null || state.AscensionRoad is null ||
             state.OfflineHangup is null || state.Mail is null || state.CountryWarPass is null ||
+            state.CrossBattlePass is null ||
             state.SubJob is < 0 or > 3 || state.PkMode is not (1 or 2) ||
             state.GrowthPills.Any(pair => pair.Key <= 0 || pair.Value <= 0) ||
+            state.HotKeys.Any(pair => pair.Key <= 0 || pair.Value is null || pair.Value.Length is 0 or > 128) ||
             state.Privileges.Any(pair => pair.Value is null || pair.Key != pair.Value.Id ||
                 pair.Key <= 0 || !double.IsFinite(pair.Value.EndTime) ||
                 pair.Value.EndTime <= 0 || pair.Value.Count < 0) ||
@@ -596,6 +644,9 @@ public sealed partial class GameRepository : IDisposable
         state.CountryWar.Validate();
         state.Mail.Validate();
         state.CountryWarPass.Validate();
+        state.CrossBattlePass.Validate();
+        state.HeavenTreasure.Validate();
+        state.BeastArea.Validate();
         BuffHelper.ValidateState(state);
     }
 
@@ -712,12 +763,16 @@ public sealed partial class GameRepository : IDisposable
             throw new InvalidDataException("角色身份存档无效。");
         if (string.IsNullOrWhiteSpace(role.StateJson))
             throw new InvalidDataException("角色JSON存档缺失，请手动清空旧表后重新启动。");
+        // 新版存档按GZ1前缀压缩后写入，旧行仍是明文JSON，统一在这里还原为完整玩法JSON。
+        role.StateJson = DecompressStateJson(role.StateJson);
         // 明确禁用类型名反序列化，存档内容只能恢复为声明的玩法模型。
         role.Game = JsonConvert.DeserializeObject<RoleGameState>(role.StateJson,
             new JsonSerializerSettings { TypeNameHandling = TypeNameHandling.None })
             ?? throw new InvalidDataException("角色玩法JSON为空。");
         ValidateGameState(role.Game);
         ValidateItemNamespace(role);
+        // 旧版本发奖不按 overlayCount 合堆，旧档里同编号材料会散成多条 Count=1；读取时先并堆再校验。
+        BagHelper.CompactStacks(role, _config);
         BagHelper.Validate(role, _config);
         role.Game.OfflineHangup.Validate(role, _config);
         MailHelper.Validate(role, _config);
@@ -732,7 +787,42 @@ public sealed partial class GameRepository : IDisposable
     private static void AddRoleParameters(MySqlCommand command, RoleInfo role, IEnumerable<FieldInfo> fields)
     {
         foreach (FieldInfo field in fields)
-            command.Parameters.AddWithValue($"@{field.Name}", field.GetValue(role) ?? DBNull.Value);
+        {
+            object? value = field.GetValue(role);
+            // 3MB明文JSON是周期存档持门的主要开销，写库边界压缩后仍保持内存中的原文快照。
+            if (field.Name == nameof(RoleInfo.StateJson) && value is string state && state.Length > 0)
+                value = CompressStateJson(state);
+            command.Parameters.AddWithValue($"@{field.Name}", value ?? DBNull.Value);
+        }
+    }
+
+    /// <summary>压缩存档前缀；有该前缀的列值按GZip+Base64还原，其余按旧版明文JSON读取。</summary>
+    private const string StateJsonPrefix = "GZ1:";
+
+    /// <summary>把完整玩法JSON压缩为适合单行UPDATE的ASCII文本。</summary>
+    /// <param name="json">内存中的完整玩法JSON。</param>
+    /// <returns>带GZ1前缀的GZip+Base64正文。</returns>
+    private static string CompressStateJson(string json)
+    {
+        byte[] raw = Encoding.UTF8.GetBytes(json);
+        using MemoryStream buffer = new();
+        using (GZipStream gzip = new(buffer, CompressionLevel.Fastest, true))
+            gzip.Write(raw, 0, raw.Length);
+        return StateJsonPrefix + Convert.ToBase64String(buffer.ToArray());
+    }
+
+    /// <summary>按前缀还原存档正文，兼容未压缩的历史角色行。</summary>
+    /// <param name="stored">数据库列中的存档文本。</param>
+    /// <returns>内存使用的完整玩法JSON。</returns>
+    private static string DecompressStateJson(string stored)
+    {
+        if (!stored.StartsWith(StateJsonPrefix, StringComparison.Ordinal))
+            return stored;
+        using MemoryStream buffer = new(Convert.FromBase64String(stored[StateJsonPrefix.Length..]));
+        using GZipStream gzip = new(buffer, CompressionMode.Decompress);
+        using MemoryStream output = new();
+        gzip.CopyTo(output);
+        return Encoding.UTF8.GetString(output.ToArray());
     }
 
     /// <summary>验证账号和区服边界，不接受客户端自行指定其他区服。</summary>

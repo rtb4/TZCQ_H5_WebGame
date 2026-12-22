@@ -147,7 +147,7 @@ internal static partial class CombatEffectHelper
         foreach (CombatEffectInfo effect in role.Combat.Effects.Values)
         {
             if (effect.ExpiresAt <= Environment.TickCount64 || !HasEquipmentSource(role, effect) ||
-                !config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry) ||
+                !config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry) ||
                 Number(entry, "type") is not (3 or 7 or 21 or 23 or 25 or 28 or 32) ||
                 !entry.TryGetProperty("args", out JsonElement args))
                 continue;
@@ -231,7 +231,7 @@ internal static partial class CombatEffectHelper
         damage -= decimal.Floor(damage * Math.Clamp(protection, 0, 1));
         // 无敌先统一判定，不能先消费较早施加的盾后才发现伤害应被完全阻止。
         if (state.Effects.Values.Any(effect => effect.ExpiresAt > now &&
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry) &&
+            config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry) &&
             Number(entry, "type") == 4 && entry.TryGetProperty("args", out JsonElement args) &&
             Number(args, "i", -1) is 0 or 60))
             return 0;
@@ -274,7 +274,7 @@ internal static partial class CombatEffectHelper
     {
         if (StrongerCombatHelper.Active(role, "control"))
             return false;
-        bool ignoreSilent = config.Table("SkillsConfig").TryGetProperty(skill.ToString(), out JsonElement skillEntry) &&
+        bool ignoreSilent = config.TryEntry("SkillsConfig", skill, out JsonElement skillEntry) &&
             Number(skillEntry, "ignoreSilent") == 1;
         if (HasStatus(role, config, 1, 9, 39, 53, 58, 62, 63, 69) ||
             !ignoreSilent && HasStatus(role, config, 19))
@@ -283,7 +283,7 @@ internal static partial class CombatEffectHelper
         {
             if (effect.ExpiresAt <= Environment.TickCount64)
                 continue;
-            JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.Id.ToString());
+            JsonElement definition = config.Entry("EffectsConfig", effect.Id);
             JsonElement args = definition.GetProperty("args");
             int type = Number(definition, "type");
             int limited = Number(args, "b", Number(args, "d"));
@@ -315,7 +315,7 @@ internal static partial class CombatEffectHelper
         {
             if (active.ExpiresAt <= Environment.TickCount64)
                 continue;
-            JsonElement definition = config.Table("EffectsConfig").GetProperty(active.Id.ToString());
+            JsonElement definition = config.Entry("EffectsConfig", active.Id);
             if (Number(definition, "type") != 24)
                 continue;
             JsonElement args = definition.GetProperty("args");
@@ -342,7 +342,7 @@ internal static partial class CombatEffectHelper
     /// <param name="states">待检查的状态编号。</param><returns>任一有效状态匹配时为真。</returns>
     public static bool HasStatus(RoleCombatState state, GameConfig config, params int[] states) =>
         state.Effects.Values.Any(effect => effect.ExpiresAt > Environment.TickCount64 &&
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry) &&
+            config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry) &&
             Number(entry, "type") == 4 && entry.TryGetProperty("args", out JsonElement args) &&
             states.Contains(Number(args, "i")));
 
@@ -364,16 +364,19 @@ internal static partial class CombatEffectHelper
     public static int Number(JsonElement entry, string name, int fallback = 0) =>
         entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(name, out JsonElement value) &&
         value.ValueKind == JsonValueKind.Number &&
-        value.TryGetInt32(out int number) ? number : fallback;
+        value.TryInt32(out int number) ? number : fallback;
 
     /// <summary>读取可选有限小数配置。</summary>
     /// <param name="entry">配置节点。</param><param name="name">字段名。</param>
-    /// <param name="fallback">缺省数值。</param><returns>有限值；非法数值明确拒绝。</returns>
+    /// <param name="fallback">缺省数值。</param>
+    /// <returns>有限值；字段缺失或不是数值（例如坐标数组、引用对象）时返回缺省值。</returns>
     public static double Value(JsonElement entry, string name, double fallback = 0)
     {
-        if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty(name, out JsonElement value))
+        // 真实配置中args的若干字段会写成数组（效果163010011的pos）或对象，
+        // 旧实现直接GetDouble会抛InvalidOperationException并整包中断2/1攻击结算，表现为自动打怪完全没反应。
+        if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty(name, out JsonElement value) ||
+            value.ValueKind != JsonValueKind.Number || !value.TryDouble(out double result))
             return fallback;
-        double result = value.GetDouble();
-        return double.IsFinite(result) ? result : throw new InvalidDataException("战斗配置包含非有限数值。");
+        return double.IsFinite(result) ? result : fallback;
     }
 }

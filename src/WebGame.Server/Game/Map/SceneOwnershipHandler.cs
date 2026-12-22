@@ -14,6 +14,9 @@ public sealed partial class NetworkEngine
         long dragon = DragonDungeonHelper.OwnerActorId(role);
         if (dragon != 0) return dragon;
         long treasure = StrongerTreasureMapHelper.OwnerActorId(role);
-        return treasure != 0 ? treasure : MainlandSupportHelper.OwnerActorId(role);
+        if (treasure != 0) return treasure;
+        // 剑魂秘境是限时清怪的个人副本，怪物与击杀进度只属于挑战者。
+        long silent = SilentFbOwnerActorId(role);
+        return silent != 0 ? silent : MainlandSupportHelper.OwnerActorId(role);
     }
 }

@@ -25,9 +25,13 @@ public sealed partial class NetworkEngine
             await AttackClientSkillSummonAsync(session, request);
             return;
         }
+        long probeStartedAt = Environment.TickCount64;
         // 群攻、子技能与后续段共用同一执行层，不能在旧单目标路径中额外扣血。
         await StartSkillExecutionAsync(session, request.Id, (long)request.TarHand,
             request.CurX, request.CurY, request.CenterX, request.CenterY);
+        long probeMs = Environment.TickCount64 - probeStartedAt;
+        if (probeMs >= 300)
+            UIMessage.SendLogger($"攻击执行 {probeMs}ms：skill={request.Id}。" );
     }
 
     /// <summary>仅从当前副本场景实体中解析角色目标句柄，不跨场景扫描角色缓存。</summary>
@@ -62,15 +66,28 @@ public sealed partial class NetworkEngine
         int range = CombatEffectHelper.Number(description, "castRange", 1);
         long now = Environment.TickCount64;
         SemaphoreSlim scene = CombatGate(role.InstanceId, role.MapId, SceneOwnerActorId(role));
+        long sceneWaitedAt = Environment.TickCount64;
         await scene.WaitAsync();
+        long sceneWaitMs = Environment.TickCount64 - sceneWaitedAt;
         try
         {
+            if (sceneWaitMs >= 300)
+                UIMessage.SendLogger($"等场景门 {sceneWaitMs}ms：{role.InstanceId}/{role.MapId} skill={skill}。");
             if (!IsCombatOwner(session))
                 return;
             EnsureMonsters(role.InstanceId, role.MapId, SceneOwnerActorId(role));
             MonsterInfo? monster = monsters[(role.InstanceId, role.MapId, SceneOwnerActorId(role))]
                 .FirstOrDefault(value => value.Handle == target);
-            if (monster is null || monster.Hp <= 0 || monster.Reserved)
+            if (monster is null)
+            {
+                // 客户端按本地配置显示的怪物句柄在服务端不存在时，旧实现静默 return，
+                // 玩家看到的就是“点了不掉血但也没有任何提示”。这里留下证据便于定位刷怪来源。
+                UIMessage.SendLogger($"攻击目标不存在：skill={skill} handle={target} " +
+                    $"场景={role.InstanceId}/{role.MapId} 归属={SceneOwnerActorId(role)} " +
+                    $"场景怪物数={monsters[(role.InstanceId, role.MapId, SceneOwnerActorId(role))].Count}");
+                return;
+            }
+            if (monster.Hp <= 0 || monster.Reserved)
                 return;
             bool defaultCenter = centerX == -1 && centerY == -1;
             if (Distance(role.X, role.Y, monster.Spawn.X, monster.Spawn.Y) > range ||
@@ -115,7 +132,7 @@ public sealed partial class NetworkEngine
                     critical, hitSkill, now, true);
                 if (actual <= 0)
                     continue;
-                RoleInfo current = roles.Get(session);
+                RoleInfo current = roles.Peek(session);
                 SkillTarget? skillTarget = hit.Hp > 0
                     ? new SkillTarget(hit.Handle, hit.Spawn.X, hit.Spawn.Y, Monster: hit) : null;
                 SkillContext eventContext = MakeSkillContext(current, hitSkill, EntityHandle(current),
@@ -164,6 +181,7 @@ public sealed partial class NetworkEngine
     {
         if (target.Removed || target.Hp <= 0 || target.Reserved)
             return 0;
+        long phaseAt = Environment.TickCount64;
         if (!await CanDamageCountryWarMonsterAsync(source, target))
             return 0;
         // 个人副本截止在唯一扣血入口裁决，避免死亡回调拒绝已经扣血的致命命中。
@@ -199,6 +217,7 @@ public sealed partial class NetworkEngine
             sourceHandle == 0 || sourceHandle == EntityHandle(source) ? roles.Find(source.ActorId) : null,
             null, config, target.Hp, target.HpMax,
             CombatEffectHelper.HasStatus(target.Combat, config, 1, 4, 9, 39, 52, 53, 63, 69));
+        ProbePhase(target.Handle, skill, "前段属性", ref phaseAt);
         if (exactPeriodic)
             cut = 0;
         if (!ascension && !exactPeriodic)
@@ -266,6 +285,7 @@ public sealed partial class NetworkEngine
             await BroadcastCombatAsync(source, 2, 1,
                 SkillResult(EntityHandle(source), target.Handle, 73001, -1, -1));
         }
+        ProbePhase(target.Handle, skill, "公式防御", ref phaseAt);
         decimal absorbed = Math.Max(0, shieldBefore - target.Combat.Effects.Values.Sum(value => value.Shield));
         decimal normal = Math.Min(target.Hp, Math.Min(Math.Max(0, damage), defended));
         decimal cutting = Math.Min(target.Hp - normal, Math.Max(0, defended - normal));
@@ -280,6 +300,12 @@ public sealed partial class NetworkEngine
         int doomExperience = 0;
         RoleInfo? beforeKill = null;
         RoleInfo? afterKill = null;
+        // 圣界守护者击杀进度先在候选上累计，服务端随后用S1/173推送新的(剩余,总数)。
+        (int Remainder, int Total)? sacredProgress = null;
+        // 神剑塔按层累计杀怪积分，提交后回推 51/3；客户端用该积分判定能否“下一层”。
+        int? swordTowerScore = null;
+        // 上古神龙按 DemonsBossBaseConfig 发的参与奖与排名奖，提交后随 133/58 弹结算窗。
+        List<RewardInfo>? slayDragonRewards = null;
         if (lethal)
         {
             int[] goddessDrops = YaochiFairylandHelper.GoddessDropGroup(config,
@@ -316,6 +342,9 @@ public sealed partial class NetworkEngine
             // 击杀进度统一在角色候选上推进；主角、飞剑、宝宝和附属实体共用同一入口。
             Action<RoleInfo> applyKillProgress = candidate =>
             {
+                if (HolyRealmMapHelper.IsMap(target.InstanceId, target.SceneId))
+                    sacredProgress = HolyRealmMapHelper.ApplyGuardianKill(candidate, config,
+                        target.InstanceId, target.Spawn.MonsterId);
                 if (goddessDrops.Length != 0)
                 {
                     // 本地规则：完整两阶候选等概率且只抽一次，与同一死亡事实一并进入候选。
@@ -333,6 +362,19 @@ public sealed partial class NetworkEngine
                 GameplayEventHelper.OnEvent(candidate, config,
                     new GameplayEvent("monster-kill", target.Spawn.MonsterId, 1, target.SceneId,
                         config.GetMap(target.InstanceId, target.SceneId).InstanceType));
+                // 天罚殿「BOSS归属」只算击杀者的归属：本服单队击杀即归属，按持久计数累计，
+                // 婴变主线 GodsTransformTaskConfig/100「获得天罚殿BOSS归属 (0/40)」读同一个数。
+                // 宝宝、飞剑、分身打死同记在出手角色身上，所以不比较出手实体。
+                if (SmiteTempleHelper.IsBossKill(config, target.SceneId, target.InstanceId,
+                        target.Spawn.MonsterId))
+                {
+                    candidate.Game.Counters[SmiteTempleHelper.BossOwnerKey] =
+                        SmiteTempleHelper.BossOwnerTotal(candidate) + 1;
+                    // 任务面板逐格读进度，击杀后立刻重算，免得切图回来还显示旧值。
+                    TaskHelper.Refresh(candidate, config);
+                    UIMessage.SendLogger($"天罚殿归属：{candidate.Name} 击杀 {target.Spawn.MonsterId}，" +
+                        $"累计 {SmiteTempleHelper.BossOwnerTotal(candidate)} 次");
+                }
                 if (swordExecute)
                 {
                     // 秒杀任务与398双爆事实只由该角色候选推进，结果不明时不重新抽奖励。
@@ -342,12 +384,49 @@ public sealed partial class NetworkEngine
                     target.SettlementFlyingSwordDoubleDrop =
                         FlyingSwordCombatHelper.HasPrivilege(candidate, 398);
                 }
+                // 怪物 award 里的 type0（元宝/经验等货币）原先被整条丢弃，表现为BOSS“掉落不正常”：
+                // 击杀结算里直接按原表入账，不做倍率与双爆放大（货币不是地面掉落）。
+                RewardInfo[] currencyAwards = DropRuleHelper.CurrencyAwards(config, target.Spawn.MonsterId, candidate);
+                if (currencyAwards.Length != 0)
+                    RewardHelper.Apply(candidate, config, currencyAwards);
+                // 瑶池圣地一层~三层的火龙铭纹是面板上的「归属奖励」，按职业只该给击杀者一本。
+                // 原来只把同一批编号当概率候选（quality4又压到极低），二层三层实机完全不掉；
+                // 这里按 BossPlazeConfig 的 belongAwardsShow 直接兑现本职业一本。
+                if (YaochiShrineHelper.IsMap(target.InstanceId, target.SceneId))
+                {
+                    RewardInfo[] belongAwards = YaochiShrineHelper.BelongAwards(config, target.InstanceId,
+                        target.SceneId, target.Spawn.MonsterId, candidate);
+                    if (belongAwards.Length != 0)
+                    {
+                        RewardHelper.Apply(candidate, config, belongAwards);
+                        // 面板「已获得」是角色级持久事实：领过就记住，重启进程也不会消失。
+                        MarkRuneLandGot(candidate, target.Spawn.MonsterId);
+                        UIMessage.SendLogger($"瑶池归属奖励：{candidate.Name} 击杀 {target.InstanceId}/" +
+                            $"{target.Spawn.MonsterId} 获得 " +
+                            string.Join(',', belongAwards.Select(value => $"{value.Id}x{value.Count}")));
+                    }
+                }
+                // 上古神龙(39301~39305)在屠龙战场/诸天战场是诸天主宰BOSS：击杀时战场内玩家必得
+                // 参与奖、伤害第一得排名奖。原先只走 MonstersConfig.award 的地面候选，实机表现为
+                // “掉的东西不对、参与奖与排名奖完全没发”。
+                if (SlayDragonFieldHelper.IsDragonBoss(target.Spawn.MonsterId) &&
+                    SlayDragonFieldHelper.IsDragonScene(target.InstanceId, target.SceneId))
+                {
+                    List<RewardInfo> granted = ApplySlayDragonKillRewards(candidate, target.Spawn.MonsterId);
+                    if (granted.Count != 0)
+                        slayDragonRewards = granted;
+                    // 归属与最高伤害记在圣皇面板(133/76)的账上：击杀者成为该龙归属者，
+                    // 打开「上古神龙」时中间不再显示“虚位以待”、最高伤害也不再是空的。
+                    RecordSlayDragonHolyKill(target.Spawn.MonsterId, candidate, target.HpMax);
+                }
                 // 吞噬按击杀者所属角色推进，主角、飞剑、宝宝和附属实体共用此入口。
                 doomExperience = MainlandSupportHelper.OnDoomMonsterKilled(candidate, config, target.SceneId);
                 // 副本进度进入角色候选；普通死亡不靠永久领取键去重，场景实体的预留保证只结算一次。
                 ApplyDragonDungeonMonsterKill(candidate, target);
                 ApplyAscensionRoadMonsterKill(candidate, target);
                 ApplyStrongerWorldMonsterKill(candidate, target);
+                // 剑魂秘境按层累计真实击杀，达标时通关奖励与死亡事实同次提交。
+                ApplySilentFbKill(candidate, target);
                 // 图腾归属与真实击杀同次保存，不能由客户端任务消息直接夺城。
                 CountryWarOnMonsterKilled(candidate, target.InstanceId, target.Spawn.MonsterId);
                 // 个人禁地按实际击杀提交次数，入场与失败退出不提前消耗。
@@ -361,6 +440,36 @@ public sealed partial class NetworkEngine
                     target.SettlementOfficeDropRounds =
                         DropRuleHelper.Roll(OfficeHelper.AdditionalDropChance(
                             candidate, config, StrengthMonsterType(target))) ? 1 : 0;
+                }
+                // 神剑塔：只在塔内累计，按当前层 killScore 加积分，和死亡事实同一次落库。
+                if (!session.IsOfflineRobot)
+                    swordTowerScore = SwordTowerHelper.ApplyKill(candidate, config, target.InstanceId,
+                            target.Spawn.MonsterId)
+                        ?? swordTowerScore;
+                // 沙城争霸：战场内击杀皇旗/弓箭守卫按 GuildCrossBaseConfig.monsterPoint 加积分。
+                if (!session.IsOfflineRobot)
+                    _ = ApplyGuildCrossBattleKill(candidate, config, target.InstanceId,
+                        target.Spawn.MonsterId);
+                // 龙渊会武：擂台主被打死立即记账，并在稍后主动推结果窗（不等客户端再点面板）。
+                if (!session.IsOfflineRobot && Fight1V1ArenaHelper.IsArena(target.InstanceId) &&
+                    target.Spawn.MonsterId == Fight1V1ArenaHelper.OpponentMonster)
+                {
+                    candidate.Game.Counters[Fight1V1ArenaHelper.OpponentDeadKey] = 1;
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            // 击杀提交与结算抢时序，隔两拍各推一次；结算本身按场次封盘，不会重复发奖。
+                            await Task.Delay(900);
+                            await SettleFight1V1Async(session, []);
+                            await Task.Delay(1700);
+                            await SettleFight1V1Async(session, []);
+                        }
+                        catch (Exception ex)
+                        {
+                            UIMessage.SendLogger($"龙渊会武：主动推结果失败 {ex.Message}");
+                        }
+                    });
                 }
             };
             try
@@ -425,18 +534,50 @@ public sealed partial class NetworkEngine
             }
             target.Reserved = false;
             target.SettlementPreviousHp = 0;
+            // 跨服推塔按真实击杀推进层数：只有本层副本的 BOSS 才触发，机器人不参与活动推进。
+            if (!session.IsOfflineRobot)
+            {
+                await PushTowerBossKilledAsync(session, target.InstanceId, target.Spawn.MonsterId);
+                // 腾龙遗迹同理：本台 BOSS 死亡才算占领，台子与积分随后回推。
+                await WastelandAbyssBossKilledAsync(session, target.InstanceId, target.Spawn.MonsterId);
+                // 武道之巅：记录该副本已通关台号并发放该台奖励。
+                await WarGodPeakFbBossKilledAsync(session, target.InstanceId, target.Spawn.MonsterId);
+                // 五域争霸：场内 BOSS 死亡即按 points1 记分并发 bigReward，随后推击杀结算弹窗。
+                await FiveRegionBossKilledAsync(session, target.InstanceId, target.Spawn.MonsterId);
+                // 群雄逐鹿：四座城的主宰死亡即夺城，记入侵积分并发夺城奖励。
+                await ContendersRivalryBossKilledAsync(session, target.InstanceId, target.Spawn.MonsterId);
+                // 神剑塔：积分落库后再回推 51/3，客户端才会飘“获得积分：N”并更新下一层判定。
+                if (swordTowerScore is int towerScore)
+                    await SendSwordTowerScoreAsync(session, towerScore);
+                // 武神殿·个人：集结地里的陪练机器人死亡即累加击杀，3 杀判本轮获胜。
+                await SingleValhallaBotDefeatedAsync(session, target.InstanceId, target.SceneId, target.Spawn.MonsterId);
+            }
         }
         else if (countryWarTotem)
         {
             // 非致命攻击也属于真实参与和图腾任务，必须保存后才确认这一击。
             await CommitGameplayAsync(session, candidate => ApplyCountryWarStatueHit(candidate, target));
         }
+        ProbePhase(target.Handle, skill, "击杀提交", ref phaseAt);
         target.Hp = lethal ? 0 : target.Hp - normal - cutting;
+        // 上古神龙血量首次跌到 50% 时的幸运ROLL点（MonstersHpAwardConfig box / rawardShow4），
+        // 每只龙只触发一次；原服在战场内玩家间随机一人，本服单角色直接发给本次伤害来源。
+        if (!target.DragonHalfRolled && SlayDragonFieldHelper.IsDragonBoss(target.Spawn.MonsterId) &&
+            SlayDragonFieldHelper.IsDragonScene(target.InstanceId, target.SceneId) &&
+            hpBeforeHit * 2 > target.HpMax && target.Hp * 2 <= target.HpMax)
+        {
+            target.DragonHalfRolled = true;
+            await SlayDragonHalfRollAsync(session, target);
+        }
+        // 镇魔塔的区服榜是“伤害排行”，按真实命中伤害记账（只统计塔内怪物）。
+        AccumulatePushTowerHurt(source.ActorId, (double)(normal + cutting), target.InstanceId);
         RefreshMonsterThreat(target, source, sourceHandle, now);
         List<GroundItemInfo> drops = [];
         if (target.Hp <= 0)
         {
             target.RespawnAt = RespawnTime(target, now);
+            // 世界BOSS死亡即把新的复生时刻推给所有在线玩家，面板开着也能立刻改成倒计时。
+            await WorldBossReviveChangedAsync(target.InstanceId, target.SceneId, target.Spawn.MonsterId);
             target.TargetActorId = 0;
             target.TargetAccountId = 0;
             target.TargetEntityHandle = 0;
@@ -452,6 +593,7 @@ public sealed partial class NetworkEngine
             await ApplyAttackPassivesAsync(session, source, target, now);
             await ApplyDirectMonsterEffectsAsync(source, target, skill, now);
         }
+        ProbePhase(target.Handle, skill, "掉落生成", ref phaseAt);
         long visualSource = sourceHandle == 0 ? EntityHandle(source) : sourceHandle;
         if (!lethal && normal > 0)
         {
@@ -470,6 +612,19 @@ public sealed partial class NetworkEngine
         // 击杀事实已经提交；先让本次伤害到达客户端，再通知活动、飞剑经验和任务等角色差分。
         if (beforeKill is not null && afterKill is not null)
             await NotifyCommittedGameplayAsync(session, beforeKill, afterKill);
+        // 上古神龙的参与奖/排名奖已在击杀候选里入账，这里补推屠龙结算窗。
+        if (slayDragonRewards is { Count: > 0 } dragonRewards)
+            await SendSlayDragonResultAsync(session, target.Spawn.MonsterId, dragonRewards);
+        // 击杀神龙后立刻刷新圣皇面板(133/76)：归属者与最高伤害都要在下次打开面板前到位。
+        // 本次结算全程持有该场景的战斗门(187001/26001/0)，而 SendSlayDragonHolyStateAsync
+        // 自己也要取同一把非重入门：原先这里再取一次就是自我死锁，攻击请求永不返回、
+        // 账号门与场景门被永久占住，客户端就停在最后一帧血量(约5%)再也打不动。
+        // 因此这里把“已持门”显式告诉它，跳过重复取门。
+        if (SlayDragonFieldHelper.IsDragonBoss(target.Spawn.MonsterId) &&
+            SlayDragonFieldHelper.IsDragonScene(target.InstanceId, target.SceneId))
+            await SendSlayDragonHolyStateAsync(session,
+                sceneGateHeld: target.InstanceId == 187001 && target.SceneId == 26001 &&
+                    target.SceneOwnerActorId == 0);
         foreach (GroundItemInfo[] batch in drops.Chunk(128))
             await BroadcastCombatAsync(source, 1, 72, DropState(batch));
         if (target.Hp <= 0)
@@ -483,13 +638,44 @@ public sealed partial class NetworkEngine
             if (doomExperience > 0)
                 await SendDoomMonsterDropAsync(session, roles.Peek(session), doomExperience,
                     target.Spawn.X, target.Spawn.Y);
+            // 推送圣界守护进度条，杀一只守护者即刷新“已击杀/总数”，不再卡在旧值。
+            // 异界征途导航栏同样读S1/173；击杀本层怪物后立刻刷新"剩余怪物数量"与层数。
+            if (StrongerWorldMapHelper.IsJourney(target.InstanceId, target.SceneId))
+            {
+                (int journeyRemainder, int journeyTotal) = StrongerWorldMapHelper.JourneyProgress(
+                    roles.Peek(session), config, target.InstanceId, target.SceneId);
+                if (journeyTotal > 0)
+                    await SendAsync(session, 1, 173,
+                        Integers(target.InstanceId, journeyRemainder, journeyTotal));
+            }
+            if (sacredProgress is not null)
+            {
+                await SendAsync(session, 1, 173,
+                    Integers(target.InstanceId, sacredProgress.Value.Remainder, sacredProgress.Value.Total));
+                // 十只守护者全灭即发放通关奖励并下发63/3结算包（leftCount=0），
+                // 客户端据此自动弹 SacredFbResultWin 通关窗口，不再"打完BOSS不通关"。
+                if (sacredProgress.Value.Remainder == 0)
+                    await SettleSacredFbAsync(session, target.InstanceId, sacredProgress.Value.Total);
+            }
             if (countryWarTotem)
                 await ReviveCountryWarTotemAsync(target);
             await PublishBossSceneStateAsync(target);
         }
         await ReflectMonsterSkillDamageAsync(session, source, target, sourceHandle, skill,
             decimal.Floor((normal + cutting + absorbed) * reflection), now, peers, depth);
+        ProbePhase(target.Handle, skill, "收尾通知", ref phaseAt);
         return normal + cutting;
+    }
+
+    /// <summary>分段打印本次命中各阶段耗时，用于定位打怪期间的卡顿来源。</summary>
+    /// <param name="handle">受击实体句柄。</param><param name="skill">命中技能号。</param>
+    /// <param name="label">阶段名称。</param><param name="since">上一阶段时间戳，输出后前移。</param>
+    private static void ProbePhase(long handle, int skill, string label, ref long since)
+    {
+        long now = Environment.TickCount64;
+        if (now - since >= 120)
+            UIMessage.SendLogger($"命中阶段 {label} {now - since}ms：handle={handle} skill={skill}。");
+        since = now;
     }
 
     /// <summary>只接受配置中存在且没有被动声明的主动伤害段，持续效果必须显式保持不具备斩杀资格。</summary>
@@ -517,7 +703,18 @@ public sealed partial class NetworkEngine
     private JsonElement GetExecutableSkill(RoleInfo role, int skill)
     {
         if (!SkillHelper.SkillIds(role, config).Contains(skill))
+        {
+            // 打不动怪时客户端只弹一句提示，服务端日志必须留下技能号、地图与飞升之路授权集合，
+            // 否则无法判断是客户端发了未授予的临时技能，还是关卡挑战已失效。
+            int[] granted = AscensionRoadHelper.SkillIds(role, config);
+            UIMessage.SendLogger($"技能拒绝：skill={skill} 角色={role.Name} " +
+                $"场景={role.InstanceId}/{role.MapId} " +
+                $"飞升之路={AscensionRoadHelper.IsMap(config, role.InstanceId, role.MapId)} " +
+                $"挑战={(role.Game.AscensionRoad.Challenge is null ? "无" : "有")} " +
+                $"关卡技能=[{string.Join(',', granted)}] " +
+                $"已学数={SkillHelper.SkillIds(role, config).Length}");
             throw new GameplayException("技能尚未学习或其战斗机制尚未接通。");
+        }
         if (!config.TryEntry("SkillsConfig", skill, out JsonElement entry) ||
             !IsExecutableCombatSkill(entry))
             throw new GameplayException("该技能包含尚未接通的持续效果或特殊实体机制。");
@@ -573,7 +770,7 @@ public sealed partial class NetworkEngine
         !entry.TryGetProperty("castCost", out JsonElement cost) ||
         cost.ValueKind == JsonValueKind.Object &&
         cost.TryGetProperty("value", out JsonElement value) && value.ValueKind == JsonValueKind.Number &&
-        value.TryGetInt32(out int amount) && amount == 0;
+        value.TryInt32(out int amount) && amount == 0;
 
     /// <summary>按自身目标技能配置消费冷却并施加已确认Buff，不把自施法误作PK。</summary>
     /// <param name="session">持有自身账号门及当前场景门的会话。</param>
@@ -694,7 +891,10 @@ public sealed partial class NetworkEngine
     private List<(MonsterInfo Target, decimal Damage, bool Critical, decimal Cut, int Skill)>
         CalculateMonsterHits(RoleInfo role, MonsterInfo monster, JsonElement skill, int skillId)
     {
-        JsonElement args = skill.GetProperty("args");
+        // 纯效果技能（calcType=0，如82070000/82130000）没有args，硬取会抛KeyNotFoundException；
+        // 这里返回空集由调用方按“无直伤”返回，避免一个技能把整次攻击请求打成失败。
+        if (!skill.TryGetProperty("args", out JsonElement args) || args.ValueKind != JsonValueKind.Object)
+            return [];
         int attackType = CombatEffectHelper.Number(args, "attr", role.Job switch
         {
             1 => 4, 2 => 6, _ => 8
@@ -770,7 +970,8 @@ public sealed partial class NetworkEngine
         long now = Environment.TickCount64;
         if (!TryUseCombatCooldown(sourceSession, source, skillConfig, description, skill, now))
             return;
-        JsonElement args = skillConfig.GetProperty("args");
+        JsonElement args = skillConfig.TryGetProperty("args", out JsonElement playerArgs) &&
+            playerArgs.ValueKind == JsonValueKind.Object ? playerArgs : default;
         int attackType = CombatEffectHelper.Number(args, "attr", source.Job switch
         {
             1 => 4, 2 => 6, _ => 8
@@ -807,7 +1008,7 @@ public sealed partial class NetworkEngine
         // 旧单目标入口也进入唯一扣血结算，避免绕过护盾、创灭和复活来源。
         await SettleRoleSkillDamageAsync(sourceSession, targetSession, runtime, context, skill,
             result, critical, peers, 0, false);
-        RoleInfo updatedTarget = roles.Get(targetSession);
+        RoleInfo updatedTarget = roles.Peek(targetSession);
         await BroadcastCombatAsync(source, 2, 1,
             SkillResult(EntityHandle(source), EntityHandle(updatedTarget), skill, centerX, centerY));
         if (updatedTarget.Hp > 0)
@@ -910,7 +1111,9 @@ public sealed partial class NetworkEngine
             parameters.GetArrayLength() == 0)
             yield break;
         int type = CombatEffectHelper.Number(area, "type");
-        int radius = parameters[0].GetInt32();
+        // param必须是数值数组；对象或数组嵌套时只有主目标有效，不能因坐标参数形态异常中断整次攻击。
+        if (parameters[0].ValueKind != JsonValueKind.Number || !parameters[0].TryInt32(out int radius))
+            yield break;
         int centerX = CombatEffectHelper.Number(area, "center") == 1 ? primary.Spawn.X : source.X;
         int centerY = CombatEffectHelper.Number(area, "center") == 1 ? primary.Spawn.Y : source.Y;
         int count = 1;

@@ -15,6 +15,54 @@ public sealed partial class NetworkEngine
         RegisterBinary(3, 8, UseItemByIdAsync);
         RegisterBinary(3, 14, UseItemByUidAsync);
         RegisterBinary(3, 18, UseOptionalGiftAsync);
+        RegisterBinary(3, 37, MoveBagToMainAsync);
+    }
+
+    /// <summary>把专用容器（目前是荒古背包16）的物品整包搬进主背包。</summary>
+    /// <remarks>
+    /// 客户端一律以 sendInts(37, bagType) 发「一键取出」，正文只有一个 int32 容器号。
+    /// 只放行荒古16：其余专用容器（13 龙神、14 珍宝、17 武神、19 万界、21 符文）
+    /// 的面板只读自己的容器号，搬到主包会让物品在对应面板里消失。
+    /// </remarks>
+    /// <param name="session">已持有账号门的入游会话。</param><param name="body">仅一个容器号。</param>
+    /// <returns>提交与两个容器的全量同步完成的任务。</returns>
+    private async Task MoveBagToMainAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("一键取出请求长度无效。");
+        int bag = BinaryPrimitives.ReadInt32LittleEndian(body);
+        if (bag != 16)
+            throw new GameplayException("该背包不支持一键取出。");
+        RoleInfo before = roles.Get(session);
+        int moved = 0;
+        RoleInfo after = await CommitGameplayAsync(session, role => moved = BagHelper.MoveBagToMain(role, config, bag));
+        if (moved == 0)
+            throw new GameplayException("主背包空间不足，请先清理背包。");
+        UIMessage.SendLogger($"3/37 一键取出：容器{bag} → 主包 {moved} 件");
+        await SendItemChangesAsync(session, before, after);
+        await SendBagAsync(session, after, bag);
+        await SendBagAsync(session, after, 1);
+    }
+
+    /// <summary>把历史上已消耗的【背包+1页】永久折算成真实页数，只折算一次。</summary>
+    /// <remarks>旧分支只写特权24、不改BagCapacity，现场表现就是用完页数不变；这里按特权次数补页。</remarks>
+    /// <param name="role">登录提交中的角色候选。</param>
+    private void NormalizeBagPageLogin(RoleInfo role)
+    {
+        const string key = "bagpage:legacy24";
+        if (role.Game.Counters.GetValueOrDefault(key) != 0)
+            return;
+        const int privilege = 24;
+        int used = role.Game.Privileges.TryGetValue(privilege, out PrivilegeInfo? state) &&
+            PrivilegeHelper.IsActive(state) ? Math.Min(Math.Max(state.Count, 1), 20) : 0;
+        int baseSize = config.Entry("BagCapacityConfig", 1)
+            .GetProperty("baseSize").GetInt32();
+        if (used > 0 && role.Game.BagCapacity == baseSize)
+        {
+            BagHelper.ExpandPages(role, config, used);
+            UIMessage.SendLogger($"背包页数补算：角色{role.ActorId} 特权24×{used} → 容量{role.Game.BagCapacity}");
+        }
+        role.Game.Counters[key] = 1;
     }
 
     /// <summary>按客户端BagType查询容器；未开放容器与官方一致返回空背包，未知编号只登记一次。</summary>
@@ -52,18 +100,26 @@ public sealed partial class NetworkEngine
         int count = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(12));
         if (bag is not (1 or 8))
             throw new GameplayException("当前只支持主背包或乾坤袋物品销毁，物品已保留。");
-        ItemInfo? item = roles.Get(session).Game.Items.FirstOrDefault(value => value.Uid == uid &&
+        RoleInfo before = roles.Get(session);
+        ItemInfo? item = before.Game.Items.FirstOrDefault(value => value.Uid == uid &&
             value.BagType == bag && value.EquipSlot < 0);
         if (item is null)
             throw new GameplayException("物品不存在，物品已保留。");
         JsonElement description = config.Table("ItemDescConfig").GetProperty(
             BagHelper.ItemConfig(config, item.ItemId).GetProperty("descIndex").GetInt32()
                 .ToString(CultureInfo.InvariantCulture));
-        // 缺少交易/销毁规则时保留物品，不能把漏配解释为允许销毁。
-        if (!description.TryGetProperty("deal", out JsonElement options) ||
-            options.ValueKind != JsonValueKind.Array)
-            throw new GameplayException("物品丢弃规则缺失，物品已保留。");
-        bool canDeal = options.EnumerateArray().Any(value => value.GetInt32() == 1);
+        // 客户端dragDropOut先拒绝TYPE_74，再拒绝"不可交易且禁止销毁"，最后才判安全区；
+        // 此处必须同序补齐，否则deal=[7]的绑定装备与TYPE_74物品可绕过界面向服务端直接丢弃。
+        if (description.GetProperty("type").GetInt32() == 74)
+            throw new GameplayException("该物品不可丢弃。");
+        (bool canDeal, bool cannotDestroy) = DealOptions(description);
+        if (!canDeal && cannotDestroy)
+            throw new GameplayException("该物品不可销毁。");
+        JsonElement area = config.GetMap(before.InstanceId, before.MapId).Area;
+        if (area.TryGetProperty("safeArea", out JsonElement safeArea) &&
+            safeArea.EnumerateArray().Any(point => point.GetProperty("posX").GetInt32() == before.X &&
+                point.GetProperty("posY").GetInt32() == before.Y))
+            throw new GameplayException("安全区域内不能丢弃物品。");
         if (canDeal && !item.Bind)
             await DropPlayerItemAsync(session, bag, uid, count);
         else
@@ -84,6 +140,24 @@ public sealed partial class NetworkEngine
         // 微信/快捷容器只允许主背包或乾坤袋，其他附加参数仍拒绝；具体容器由统一扣物校验。
         if (argument is not (0 or 1 or 8))
             throw new GameplayException("当前只支持主角色使用道具。");
+        // 乾坤袋里双击数量大于一或带 rmb 的道具时，客户端数量窗把容器写死成主背包一，
+        // 服务端按一找不到实例就整单拒绝（表现为“双击没反应”）；这里在指定容器确无该物品时
+        // 回落到主包/乾坤袋/万界的真实归属容器，扣物仍走统一校验。
+        if (argument is 1 or 8)
+        {
+            RoleInfo current = roles.Get(session);
+            bool exists = current.Game.Items.Any(item => item.ItemId == itemId && item.EquipSlot < 0 && item.BagType == argument);
+            if (!exists)
+            {
+                ItemInfo? actual = current.Game.Items.FirstOrDefault(item =>
+                    item.ItemId == itemId && item.EquipSlot < 0 && item.BagType is 1 or 8 or 19);
+                if (actual is not null)
+                {
+                    UIMessage.SendLogger($"3/8 容器回落：itemId={itemId} 请求容器={argument} 实际容器={actual.BagType} count={count}");
+                    argument = actual.BagType;
+                }
+            }
+        }
         await UseConfiguredItemAsync(session, new ItemUseRequest(itemId, count, BagType: argument), 0);
     }
 
@@ -100,12 +174,21 @@ public sealed partial class NetworkEngine
         int roleId = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(20));
         int bag = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(24));
         int remaining = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(28));
-        if (argument != 0 || roleId != 0 || bag is not (1 or 2 or 8) || remaining is < 0 or > 10000)
+        // 19 是万界争锋背包：万界道具双击/快捷使用时客户端带的就是容器19。
+        if (argument != 0 || roleId != 0 || bag is not (1 or 2 or 8 or 19) || remaining is < 0 or > 10000)
+        {
+            UIMessage.SendLogger($"3/14 实例使用被拒：uid={uid} argument={argument} roleId={roleId} bag={bag} remaining={remaining}");
             throw new GameplayException("当前道具使用参数尚未支持。");
+        }
         ItemInfo? item = roles.Get(session).Game.Items.FirstOrDefault(item => item.Uid == uid &&
             item.BagType == bag && item.EquipSlot < 0);
         if (item is null)
+        {
+            // 快捷使用/背包双击带的是实例号，存档里没有同号实例时客户端只见“无反应”，
+            // 把 uid 与容器落日志，才能区分是客户端缓存过期还是服务端丢件。
+            UIMessage.SendLogger($"3/14 实例不存在：uid={uid} bag={bag} count={count}");
             throw new GameplayException("对应容器中不存在该物品，物品已保留。");
+        }
         await UseConfiguredItemAsync(session, new ItemUseRequest(item.ItemId, count, uid, bag), remaining);
     }
 
@@ -144,9 +227,27 @@ public sealed partial class NetworkEngine
             await UseTravelItemAsync(session, request);
             return;
         }
+        // 万兽秘卷没有useType/jumpUse，客户端只发使用包，切图必须由服务端完成。
+        if (IsBeastScroll(request.ItemId))
+        {
+            if (request.Selection != 0)
+                throw new GameplayException("万兽秘卷不支持自选，物品已保留。");
+            await UseBeastScrollAsync(session, request);
+            return;
+        }
         RoleInfo before = roles.Get(session);
         ItemUseResult? result = null;
         await CommitGameplayAsync(session, role => result = itemUses.Use(role, request));
+        // 【背包+1页】永久只改容量，没有奖励窗；不补发3/12客户端页签永远停在旧页数。
+        if (result is not null && request.ItemId == ItemUseHelper.BagPageItemId)
+            await SendAsync(session, 3, 12, Integers(1, roles.Get(session).Game.BagCapacity));
+        // 整套法身道具（221x0）会把六个部位各升一级并激活法身，客户端 faShenMap 只在登录或
+        // 重开面板时拉取 145/1，不主动补发就会一直显示“未激活”。
+        if (result is not null && CelestialDharmakayaHelper.ItemFaShenId(config, request.ItemId) > 0)
+            await SendCelestialDharmakayaAsync(session, roles.Get(session));
+        // 福利BOSS次数徽帜没有奖励窗，必须主动重发1/168，客户端剩余次数才会即时+1。
+        if (request.ItemId == WelfareBossHelper.CountItemId)
+            await SendWelfareBossStateAsync(session);
         // 原生直升结果独立于普通奖励窗；保存成功后，即使没有资源奖励也必须通知。
         if (request.ItemId is 21154 or 21305)
         {
@@ -190,11 +291,8 @@ public sealed partial class NetworkEngine
             throw new GameplayException("物品说明配置缺失，物品已保留。");
         if (description.GetProperty("type").GetInt32() == 74)
             throw new GameplayException("该物品不可丢弃。");
-        if (!description.TryGetProperty("deal", out JsonElement options) ||
-            options.ValueKind != JsonValueKind.Array)
-            throw new GameplayException("物品销毁规则缺失，物品已保留。");
-        bool canDeal = options.EnumerateArray().Any(value => value.GetInt32() == 1);
-        if (!canDeal && options.EnumerateArray().Any(value => value.GetInt32() == 7))
+        (bool canDeal, bool cannotDestroy) = DealOptions(description);
+        if (!canDeal && cannotDestroy)
             throw new GameplayException("该物品不可销毁。");
 
         // 客户端安全区来自区域配置逐格登记，不能根据地图名称或副本类型扩大范围。
@@ -204,6 +302,27 @@ public sealed partial class NetworkEngine
                 point.GetProperty("posY").GetInt32() == role.Y))
             throw new GameplayException("安全区域内不能丢弃物品。");
         BagHelper.Remove(role, uid, count);
+    }
+
+    /// <summary>按客户端DealCC语义读取交易与禁止销毁标记；缺少deal时不限制销毁。</summary>
+    /// <param name="description">ItemDescConfig物品描述。</param>
+    /// <returns>可交易和明确禁止销毁两个独立事实。</returns>
+    private static (bool CanTrade, bool CannotDestroy) DealOptions(JsonElement description)
+    {
+        if (!description.TryGetProperty("deal", out JsonElement options) ||
+            options.ValueKind != JsonValueKind.Array)
+            return (false, false);
+        bool canTrade = false, cannotDestroy = false;
+        foreach (JsonElement option in options.EnumerateArray())
+        {
+            if (option.ValueKind != JsonValueKind.Number || !option.TryInt32(out int value))
+                continue;
+            if (value == 1)
+                canTrade = true;
+            else if (value == 7)
+                cannotDestroy = true;
+        }
+        return (canTrade, cannotDestroy);
     }
 
     /// <summary>读取客户端double实例编号，拒绝舍入、负数和非有限数。</summary>
@@ -222,7 +341,14 @@ public sealed partial class NetworkEngine
     /// <returns>全部背包发送完成的任务。</returns>
     private async Task SendInventoryAsync(ClientSession session, RoleInfo role)
     {
-        foreach (int bag in new[] { 1, 2, 3, 8, 12, 18 })
+        // 17 是武神装备专属容器：客户端武神降临的“专属打造/一键打造”只读这一格。
+        // 16 是荒古背包（BagType.ReXueLottery）：荒古宝阁抽到的圣装只在这一页签可见。
+        // 13 是龙神背包（BagType.DragonSon）：九转龙神面甲/首饰只在这一页签可见。
+        // 14 是龙神珍宝袋（BagType.DragonSonInlay）：镶嵌列表只读这一容器，不发就整页空白。
+        // 19 是万界争锋背包（BagType.CountryWar）：客户端 CountryWarBagShowPanel 只读
+        // getFillVirtualDataArr(19,0,1,240)，不下发就整页空白。
+        // 21 是飞升符文背包（BagType.RuneAscension）：符文面板只读这一容器。
+        foreach (int bag in new[] { 1, 2, 3, 8, 12, 13, 14, 15, 16, 17, 18, 19, 21 })
             await SendBagAsync(session, role, bag);
     }
 

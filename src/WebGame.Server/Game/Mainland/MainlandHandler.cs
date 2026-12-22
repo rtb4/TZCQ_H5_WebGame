@@ -23,6 +23,8 @@ public sealed partial class NetworkEngine
         RegisterBinary(66, 9, ChooseMainlandAsync);
         RegisterBinary(66, 10, ClaimMainlandChoiceAsync);
         RegisterEmpty(66, 11, OpenMainlandTogetherAsync);
+        RegisterEmpty(80, 203, CompleteHellBodyAsync);
+        RegisterBinary(80, 204, PutHellBodyAsync);
     }
 
     /// <summary>在账号门之后持公共门，预留后保存扣材；明确失败撤销，不明结果保留恢复凭据。</summary>
@@ -43,7 +45,7 @@ public sealed partial class NetworkEngine
             {
                 if (request.Count < 0)
                     throw new GameplayException("龙柱贡献数量不能为负数。");
-                if (!config.Table("LandPreheatRewardConfig").TryGetProperty(request.Id.ToString(),
+                if (!config.TryEntry("LandPreheatRewardConfig", request.Id,
                     out System.Text.Json.JsonElement row))
                     throw new GameplayException("龙柱编号无效。");
                 if (!role.Game.OpenSystems.Contains(1063))
@@ -72,7 +74,7 @@ public sealed partial class NetworkEngine
                                 .Select(value => new RewardInfo(value.Type, value.Id,
                                     checked(value.Count * operation.Count))).ToArray();
                             RewardHelper.Consume(candidate, config, costs);
-                        }, operation.Key);
+                        }, operation.Key, deferPersistence: false);
                     }
                     catch
                     {
@@ -95,7 +97,7 @@ public sealed partial class NetworkEngine
                         throw new GameplayException("该龙柱尚未唤醒。");
                     await CommitGameplayAsync(session, candidate =>
                         RewardHelper.Apply(candidate, config, RewardHelper.Read(row.GetProperty("rewards"))),
-                        $"mainland:pillar-reward:{request.Id}");
+                        $"mainland:pillar-reward:{request.Id}", deferPersistence: false);
                 }
             }
         }
@@ -189,8 +191,53 @@ public sealed partial class NetworkEngine
         await SendAsync(session, 66, 8, Integers(role.Game.Counters.GetValueOrDefault("mainland:body-progress")));
     }
 
-    /// <summary>选择创世或灭界并返回已保存选择。</summary>
-    /// <param name="session">会话。</param><param name="body">choice。</param><returns>66/9。</returns>
+    /// <summary>停靠客户端原生80/204材料提交：protobuf单字段pos，成功后回推80/203全量状态。</summary>
+    /// <param name="session">准确会话。</param><param name="body">protobuf正文。</param>
+    /// <returns>提交后的镇狱神躯状态。</returns>
+    private async Task PutHellBodyAsync(ClientSession session, byte[] body)
+    {
+        int index = ReadProtoFirstInt(body);
+        RoleInfo role = await CommitGameplayAsync(session,
+            candidate => HellDivineBodyHelper.Submit(candidate, config, index));
+        await SendAsync(session, 80, 203, HellDivineBodyHelper.StateBody(role, config));
+    }
+
+    /// <summary>停靠客户端原生80/203完成请求，材料齐备后解锁镇狱神躯并回推状态。</summary>
+    /// <param name="session">准确会话。</param><returns>完成后的镇狱神躯状态。</returns>
+    private async Task CompleteHellBodyAsync(ClientSession session)
+    {
+        RoleInfo role = await CommitGameplayAsync(session,
+            candidate => HellDivineBodyHelper.Complete(candidate, config));
+        await SendAsync(session, 80, 203, HellDivineBodyHelper.StateBody(role, config));
+    }
+
+    /// <summary>读取protobuf首字段varint，跳过字段标签后取值。</summary>
+    /// <param name="body">原始正文。</param><returns>字段值；空正文为零。</returns>
+    private static int ReadProtoFirstInt(byte[] body)
+    {
+        int position = 0;
+        ReadProtoVarint(body, ref position);
+        return (int)ReadProtoVarint(body, ref position);
+    }
+
+    /// <summary>按protobuf变长整数读取一个值。</summary>
+    /// <param name="body">原始正文。</param><param name="position">读取位置。</param><returns>已解码值。</returns>
+    private static long ReadProtoVarint(byte[] body, ref int position)
+    {
+        long value = 0;
+        int shift = 0;
+        while (position < body.Length && shift < 64)
+        {
+            byte current = body[position++];
+            value |= (long)(current & 0x7F) << shift;
+            if ((current & 0x80) == 0)
+                break;
+            shift += 7;
+        }
+        return value;
+    }
+
+    /// <summary>选择创世或灭界并返回已保存选择。</summary>    /// <param name="session">会话。</param><param name="body">choice。</param><returns>66/9。</returns>
     private async Task ChooseMainlandAsync(ClientSession session, byte[] body)
     {
         int choice = ReadMainlandInt(body);
@@ -239,6 +286,8 @@ public sealed partial class NetworkEngine
         await SendDoomAsync(session, role);
         await SendMainlandEngravingAsync(session, role);
         await SendCreationEquipmentAsync(session, role);
+        // 镇狱神躯与等级同一登录序列下发，避免客户端首开面板读到空档位。
+        await SendAsync(session, 80, 203, HellDivineBodyHelper.StateBody(role, config));
     }
 
     /// <summary>统一提交后同步变化的配方、特殊进度与吞噬法宝，晋级专属回执由请求处理器发送。</summary>

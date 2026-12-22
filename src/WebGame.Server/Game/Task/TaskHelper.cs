@@ -24,7 +24,12 @@ public static class TaskHelper
             else if (definition.Executable && IsAssigned(role, config, definition))
             {
                 // 等级和穿戴数量来自当前权威事实，不能用事件次数代替绝对条件。
-                if (definition.EventKind == "level")
+                if (definition.EventKind == "daily-recharge-claim")
+                {
+                    // 累计领取次数是跨日绝对值；旧档无持久计数时用今日各档已领次数回填，避免从零开始。
+                    task.Progress = Math.Min(definition.Target, DailyRechargeClaimTotal(role));
+                }
+                else if (definition.EventKind == "level")
                     task.Progress = Math.Min(definition.Target, role.Level);
                 else if (definition.EventKind == "novice-gift")
                     task.Progress = Math.Min(definition.Target, NoviceGiftHelper.ClaimedCount(role, config));
@@ -34,22 +39,294 @@ public static class TaskHelper
                 else if (definition.EventKind == "equip")
                     task.Progress = Math.Min(definition.Target, role.Game.Items.Count(item =>
                         item.EquipSlot >= 0 && definition.EventIds.Contains(item.ItemId)));
+                else if (definition.EventKind == "draw-count")
+                    // 神龙启示录「剑神密藏抽奖N次」：读剑神密藏累计抽奖数，百连一次按100计，
+                    // 不用事件逐次累加以免因为单包/百连发包差异虚增或漏计。
+                    task.Progress = Math.Min(definition.Target, DivineBlessingHelper.Read(role, "total"));
+                else if (definition.EventKind == "suit-wear")
+                    // 「穿戴N件生肖/哪吒装备」：param 是套装id*1000+阶，按当前穿戴的该套槽位中
+                    // 达到对应阶的件数计算；同一 param 取最高可满足门槛。
+                    task.Progress = Math.Min(definition.Target, SuitWearCount(role, config, definition.EventIds));
+                else if (definition.EventKind is "loong-item-gain" or "craft-count")
+                    // 「获得1件剑仙/剑神装备」「合成N次指定神装」：按当前持有或已穿戴的指定装备件数，
+                    // 合成成功即持有产物，绝对值语义也不会因为重复领取而虚增。
+                    task.Progress = Math.Min(definition.Target, OwnedItemCount(role, definition.EventIds));
                 else if (definition.EventKind == "mainland-special")
-                    task.Progress = MainlandHelper.TaskProgress(role, config, definition.Chapter);
+                    task.Progress = MainlandHelper.TaskProgress(role, config, definition.Chapter,
+                        definition.Target);
                 else if (definition.EventKind == "mainland-enter")
+                {
                     task.Progress = Math.Min(definition.Target, role.Game.Counters.GetValueOrDefault(
                         $"mainland:entered:{definition.Id}"));
+                    // 进入大陆任务既没有奖励也没有领取界面，客户端 OpenSystem.checkSysTaskLimit
+                    // 要求 isReceive(2)；停在“已完成未领取(1)”会让沉默秘境等入口永久提示
+                    // “进入第N大陆开启”，点剑魂秘境直接返回、连窗口都打不开。
+                    if (task.Progress >= definition.Target)
+                    {
+                        task.State = 2;
+                        role.Game.Claims.Add(ClaimKey(definition));
+                    }
+                }
                 else if (definition.EventKind == "country-war-login")
                     task.Progress = Math.Min(definition.Target, TaskConfigCache.Int(definition.Raw, "reset") == 1
                         ? role.Game.CountryWarPass.LoginDays.Contains(CountryWarPassHelper.CurrentDay()) ? 1 : 0
                         : role.Game.CountryWarPass.LoginDays.Count);
+                else if (definition.EventKind == "battlepass-login")
+                {
+                    // “今日登录游戏”只有国战赛期才会写LoginDays，本服常年无赛期，
+                    // 用当日戳+当日完成标记代替：跨日自动重新置为可完成，同一天不会重复计。
+                    int today = CountryWarPassHelper.CurrentDay();
+                    if (role.Game.Counters.GetValueOrDefault("battlepass:login:day") != today)
+                    {
+                        role.Game.Counters["battlepass:login:day"] = today;
+                        role.Game.Counters["battlepass:login:done"] = 1;
+                    }
+                    task.Progress = Math.Min(definition.Target,
+                        role.Game.Counters.GetValueOrDefault("battlepass:login:done"));
+                }
+                else if (definition.EventKind == "loong-chapter")
+                    // 神龙启示录章节奖励的进度是本章已领取任务数，不能靠事件累加。
+                    task.Progress = Math.Min(definition.Target, LoongChapterDone(role, catalog, definition));
+                else if (definition.EventKind == "system-fact")
+                    // 神龙启示录里“按当前状态取值”的任务（砸金猪、五绝、仙阶、称号、占卜、成长总等级），
+                    // 全部走 TaskFactHelper 一处取值，事件不再累加。
+                    task.Progress = Math.Min(definition.Target,
+                        TaskFactHelper.Value(role, config, definition.Type, definition.EventIds, definition.Target));
+                else if (definition.EventKind == "map-enter-times")
+                    // 「参与N次某活动」按持久进图次数累计，跨日不清零。
+                    task.Progress = Math.Min(definition.Target, definition.EventIds.Sum(id =>
+                        role.Game.Counters.GetValueOrDefault($"map-enter:times:{id}")));
+                else if (definition.EventKind == "spy-total")
+                    task.Progress = Math.Min(definition.Target,
+                        role.Game.Counters.GetValueOrDefault("spy:total"));
+                else if (definition.EventKind == "seek-total")
+                    task.Progress = Math.Min(definition.Target,
+                        role.Game.Counters.GetValueOrDefault("seek:total"));
+                else if (definition.EventKind == "growth-level-sum")
+                    // 394类任务读param所指成长分支的当前等级和；升级事件只刷新事实，
+                    // 不在这里累加，否则重复领取或事件重放会把进度虚增。
+                    task.Progress = Math.Min(definition.Target,
+                        definition.EventIds.Sum(id => LevelGrowthHelper.LevelOfParam(role, id)));
+                else if (definition.EventKind == "growth-level-count")
+                    // 26/398类「激活N个/N阶」：进度是param门槛下达标的分支个数，
+                    // 不是分支等级之和（求和会永远停在第一条分支的等级）。
+                    task.Progress = Math.Min(definition.Target,
+                        definition.EventIds.Sum(id => LevelGrowthHelper.CountReached(role, config, id)));
+                else if (definition.EventKind == "leidi-thunder")
+                    // 「任意神雷达到N重/N级」：param 是重数门槛，按已达标的系别个数计，
+                    // 目标为1时即“任意一系达标”，不是把九系重数相加。
+                    task.Progress = Math.Min(definition.Target,
+                        definition.EventIds.Count(id => LevelGrowthHelper.ThunderReached(role, config, id)));
+                else if (definition.EventKind == "leidi-cultivation")
+                    // 「雷帝修为达到20重」：九系重数按配置折算的属性690之和。
+                    task.Progress = Math.Min(definition.Target, LevelGrowthHelper.Cultivation(role, config));
+                else if (definition.EventKind == "smite-owner")
+                {
+                    // 天罚殿归属累计：本服按成功进入一次计，持久累计不受跨日清零影响。
+                    // 当日已扣次或已领悬赏都证明进过，旧档没有累计计数时至少回填到1。
+                    int entries = role.Game.Counters.GetValueOrDefault(SmiteTempleHelper.TotalKey);
+                    if (SmiteTempleHelper.Used(role) > 0 || SmiteTempleHelper.BountyState(role) == 1)
+                        entries = Math.Max(entries, 1);
+                    task.Progress = Math.Min(definition.Target, entries);
+                }
+                else if (definition.EventKind == "smite-bounty")
+                {
+                    // 悬赏领取累计；当日已领状态下至少按一次回填，兼容旧档没有累计计数的历史领取。
+                    int claims = role.Game.Counters.GetValueOrDefault(SmiteTempleHelper.BountyTotalKey);
+                    if (SmiteTempleHelper.BountyState(role) == 1) claims = Math.Max(claims, 1);
+                    task.Progress = Math.Min(definition.Target, claims);
+                }
+                else if (definition.EventKind == "boss-owner")
+                {
+                    // 婴变主线「获得天罚殿BOSS归属 (0/40)」：按真实击杀归属的持久累计取值。
+                    // 旧实现只认事件、没有生产方，任务永远停在 0/40。
+                    task.Progress = Math.Min(definition.Target, SmiteTempleHelper.BossOwnerTotal(role));
+                }
+                else if (definition.EventKind == "map-enter")
+                {
+                    // 「进入N次指定副本」按真实进图事实回填：任务接入前就进过的图、以及进图后重登，
+                    // 都不会再显示 0/1（如神龙启示录“进入1次盘古-轮回地狱”）。
+                    if (definition.EventIds.Length == 0)
+                        // 跨服战令里“参与/参加一次”的任务没有固定副本号，按当日真实切图次数回填。
+                        task.Progress = Math.Min(definition.Target, role.Game.Counters.GetValueOrDefault(
+                            $"map-enter:any:{ItemUseCountHelper.CurrentDay()}"));
+                    else
+                    {
+                        int visited = definition.EventIds.Count(id =>
+                            role.Game.Counters.GetValueOrDefault($"map-enter:{id}") > 0);
+                        if (visited > 0 || definition.EventIds.Contains(role.InstanceId))
+                            task.Progress = Math.Min(definition.Target, Math.Max(1, visited));
+                    }
+                }
+                else if (definition.EventKind == "battlepass-spy")
+                    // 「屠龙战场刺探情报N次」按当日已刺探次数，绝对值语义。
+                    task.Progress = Math.Min(definition.Target, role.Game.Counters.GetValueOrDefault(
+                        $"spy:done:{ItemUseCountHelper.CurrentDay()}"));
+                else if (definition.EventKind == "battlepass-mine")
+                    // 「参与次元矿脉挖矿N次」直接用49/8已经下发的今日采矿次数。
+                    task.Progress = Math.Min(definition.Target, OreHireHelper.Used(role));
+                else if (definition.EventKind == "battlepass-seek-map")
+                    // 「使用N次寻龙宝图」按当日成功消耗宝图的次数。
+                    task.Progress = Math.Min(definition.Target, role.Game.Counters.GetValueOrDefault(
+                        $"seek:map:{ItemUseCountHelper.CurrentDay()}"));
+                else if (definition.EventKind == "battlepass-dragon-owner")
+                    // 「获得N次圣龙归属」按当日击杀上古神龙并结算归属档的次数。
+                    task.Progress = Math.Min(definition.Target, role.Game.Counters.GetValueOrDefault(
+                        $"dragon:owner:{ItemUseCountHelper.CurrentDay()}"));
+                else if (definition.EventKind == "country-war-general-level")
+                    // 「战将等级累计N级」是当前已拥有武将的等级合计（param=generalType 1/2/3），
+                    // 属绝对值语义，不能按升级事件次数累加。
+                    task.Progress = Math.Min(definition.Target,
+                        CountryWarGeneralHelper.TotalLevel(role, config, definition.EventIds));
+                else if (definition.EventKind == "country-war-general-star")
+                    // 「战将星级累计N星」同理取已拥有武将星级合计。
+                    task.Progress = Math.Min(definition.Target,
+                        CountryWarGeneralHelper.TotalStar(role, config, definition.EventIds));
                 else if (definition.EventKind == "country-war-real-recharge")
                     task.Progress = (int)Math.Min(definition.Target, Math.Max(0,
                         role.Game.Recharge.TotalCardAmount - role.Game.CountryWarPass.RealRechargeAtStart));
-                task.State = task.Progress >= definition.Target ? 1 : 0;
+                // 「立即完成」用材料跳过的任务进度是持久事实，不能被按事实重算（BOSS归属、进图计数等）改回去。
+                if (role.Game.Counters.GetValueOrDefault("task:skip:" + definition.Key) == 1)
+                    task.Progress = definition.Target;
+                // 进入大陆任务在上面已直接置为已领取，不能被“可领取(1)”覆盖回未领取状态。
+                if (definition.EventKind != "mainland-enter")
+                    task.State = task.Progress >= definition.Target ? 1 : 0;
+                // 纯门槛任务（taskLimit 引用、没有奖励与领取界面）达标即记已领取：
+                // 客户端 isSysOpen 与 OpenSystem 的 taskLimit 只认“已领(2)”，停在(1)会让
+                // 1120飞升之路这类入口永久锁死，已装备神魂元婴/原初核心的角色也看不到它开。
+                if (definition.AutoReceived && task.State == 1)
+                {
+                    role.Game.Claims.Add(ClaimKey(definition));
+                    task.State = 2;
+                }
             }
+            else if (definition.EventKind == "daily-recharge-claim")
+            {
+                // 累计领取次数是全服统计事实，不只是解锁资格：未解锁的后续档位也必须带真实累计值。
+                // 每日充值面板的“累充次数”直接读该族最后一档的 value，缺值就恒显示0。
+                task.Progress = Math.Min(definition.Target, DailyRechargeClaimTotal(role));
+                task.State = 0;
+            }
+            if (definition.Group is 99 or 100 && definition.EventKind == "map-enter" && TaskLogChanged(role, definition, task))
+                UIMessage.SendLogger($"神龙进图任务 {definition.Key}：可执行={definition.Executable} " +
+                    $"阻塞={definition.Blockers.Count} 可接={IsAssigned(role, config, definition)} " +
+                    $"进图计数={definition.EventIds.Sum(id => role.Game.Counters.GetValueOrDefault($"map-enter:{id}"))} " +
+                    $"当前实例={role.InstanceId} 进度={task.Progress}/{definition.Target} 状态={task.State}");
+            // 九霄雷帝章节（99/9）的雷帝重数、雷帝修为、天罚殿归属/悬赏是零散事实，
+            // 留一条可核对日志，避免再次出现“改了但界面仍0/N”时无从判断。
+            if (definition.Group is 99 or 100 && definition.EventKind is
+                "leidi-thunder" or "leidi-cultivation" or "smite-owner" or "smite-bounty"
+                && TaskLogChanged(role, definition, task))
+                UIMessage.SendLogger($"雷帝章节任务 {definition.Key}：{definition.EventKind} " +
+                    $"可执行={definition.Executable} 可接={IsAssigned(role, config, definition)} " +
+                    $"参数={string.Join("|", definition.EventIds)} 进度={task.Progress}/{definition.Target} " +
+                    $"状态={task.State}");
+            if (definition.EventKind == "boss-owner" && TaskLogChanged(role, definition, task))
+                UIMessage.SendLogger($"天罚殿归属任务 {definition.Key}：可接={IsAssigned(role, config, definition)} " +
+                    $"归属累计={SmiteTempleHelper.BossOwnerTotal(role)} 进度={task.Progress}/{definition.Target} " +
+                    $"状态={task.State}");
+            if (definition.Group is 99 or 100 && definition.EventKind == "growth-level-count"
+                && TaskLogChanged(role, definition, task))
+                UIMessage.SendLogger($"成长计数任务 {definition.Key}：可执行={definition.Executable} " +
+                    $"可接={IsAssigned(role, config, definition)} 参数={string.Join("|", definition.EventIds)} " +
+                    $"进度={task.Progress}/{definition.Target} 状态={task.State}");
         }
     }
+
+    /// <summary>
+    /// 上面的逐条核对日志只在进度/状态真的变了时输出。
+    /// 任务刷新是每次击杀整表重算，逐条无条件打印会让一天日志涨到几十万行（2026-12-22 实测 75MB、
+    /// 单类 30 万行），日志队列写不过来会持续吃内存并反过来拖慢战斗，表现为“越打越卡”。
+    /// </summary>
+    /// <param name="role">当前角色。</param><param name="definition">任务定义。</param><param name="task">任务当前进度与状态。</param>
+    /// <returns>本次刷新是否需要打印该条核对日志。</returns>
+    private static bool TaskLogChanged(RoleInfo role, TaskDefinition definition, TaskInfo task)
+    {
+        string key = role.ActorId.ToString("X", System.Globalization.CultureInfo.InvariantCulture) + "|" + definition.Key;
+        (int Progress, int State) current = (task.Progress, task.State);
+        if (taskLogSeen.TryGetValue(key, out (int Progress, int State) seen) && seen == current)
+            return false;
+        taskLogSeen[key] = current;
+        return true;
+    }
+
+    /// <summary>每个角色的每条任务上次打印核对日志时的进度与状态。</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (int Progress, int State)>
+        taskLogSeen = new();
+
+    /// <summary>
+    /// 累计领取每日累充礼包次数；账本尚未补记时用当日各档已领次数作下限。
+    /// </summary>
+    /// <param name="role">候选或已提交角色。</param><returns>跨日累计领取次数。</returns>
+    private static int DailyRechargeClaimTotal(RoleInfo role)
+    {
+        RechargeInfo state = role.Game.Recharge;
+        int total = Math.Max(0, state.DayRechargeClaimTotal);
+        // 跨日后当日计数尚未清空时不能计入，否则同一天会被反复累加成两倍。
+        if (state.DayRechargeStamp == RechargeHelper.DayStamp())
+            total = Math.Max(total, state.DayRechargeClaimCount.Values.Sum());
+        return total;
+    }
+
+    /// <summary>按当前穿戴统计指定套装达到目标阶的件数。</summary>
+    /// <param name="role">当前角色事实。</param><param name="config">固定配置。</param>
+    /// <param name="suitParams">套装条件列表，每个为套装id*1000+阶（9001=生肖9的1阶）。</param>
+    /// <returns>满足任一条件的穿戴件数（去重按槽位）。</returns>
+    private static int SuitWearCount(RoleInfo role, GameConfig config, int[] suitParams)
+    {
+        var wanted = suitParams.Select(p => (Suit: p / 1000, Level: p % 1000))
+            .Where(p => p.Suit > 0).ToArray();
+        if (wanted.Length == 0) return 0;
+        var suitTable = config.Table("EquipTypeSuitConfig");
+        var levelTable = config.Table("EquipTypeSuitLevelConfig");
+        int total = 0;
+        foreach (var group in wanted.GroupBy(p => p.Suit))
+        {
+            string key = group.Key.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (!suitTable.TryGetProperty(key, out JsonElement suit)) continue;
+            int[] slots = suit.GetProperty("range").EnumerateArray().Select(v => v.GetInt32()).ToArray();
+            int needLevel = group.Max(p => p.Level);
+            if (!levelTable.TryGetProperty(key, out JsonElement levels))
+            {
+                // 盘古72（血煞鼎/轮回戒）与顺天91（盘古装备2/4/5阶）在本地配置里没有档位表，
+                // 旧实现直接跳过，导致“穿戴N件X阶盘古”恒为0。这两套的槽位是独占的，
+                // 退化为“该槽位内穿戴件数中装备品阶itemRank达到目标阶的件数”，
+                // 与 EquipSuitHelper.Active 读 itemRank 判阶同口径。
+                total += role.Game.Items.Count(item => item.EquipSlot >= 0 && slots.Contains(item.EquipSlot) &&
+                    CombatEffectHelper.Number(BagHelper.ItemConfig(config, item.ItemId), "itemRank") >= needLevel);
+                continue;
+            }
+            // 目标阶对应的装备编号集合：从档位表里取 level>=needLevel 的行所列装备。
+            // 这些任务名为"穿戴N件X级生肖/哪吒装备"，计的是穿戴件数，不要求整套已激活。
+            var qualifying = new HashSet<int>();
+            foreach (JsonElement tab in levels.EnumerateObject().Select(p => p.Value))
+                foreach (JsonElement row in tab.EnumerateObject().Select(p => p.Value))
+                {
+                    int level = row.TryGetProperty("level", out var lv) ? lv.GetInt32() : 0;
+                    if (level < needLevel) continue;
+                    if (row.TryGetProperty("equipSuitIdArr", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                        foreach (var v in arr.EnumerateArray()) qualifying.Add(v.GetInt32());
+                }
+            total += role.Game.Items.Count(item => item.EquipSlot >= 0 && slots.Contains(item.EquipSlot) &&
+                (qualifying.Count == 0 || qualifying.Contains(item.ItemId)));
+        }
+        return total;
+    }
+
+    /// <summary>按当前持有或穿戴统计指定装备编号的件数。</summary>
+    /// <param name="role">当前角色事实。</param><param name="itemIds">装备编号列表。</param>
+    /// <returns>匹配的装备实例数。</returns>
+    private static int OwnedItemCount(RoleInfo role, int[] itemIds) =>
+        itemIds.Length == 0 ? 0 : role.Game.Items.Count(item => itemIds.Contains(item.ItemId));
+
+    /// <summary>统计神龙启示录同一章内已经领取的任务数，作为章节奖励进度。</summary>
+    /// <param name="role">角色领取事实。</param><param name="catalog">任务目录。</param>
+    /// <param name="definition">当前章节奖励任务。</param>
+    /// <returns>本章除章节奖励自身外已领取的任务数量。</returns>
+    private static int LoongChapterDone(RoleInfo role, TaskConfigCache catalog, TaskDefinition definition) =>
+        catalog.RuntimeTasks.Count(task => task.Family == "system" &&
+            task.Group == definition.Group && task.Index == definition.Index && task.Type != 11 &&
+            role.Game.Claims.Contains(ClaimKey(task)));
 
     /// <summary>按任务族、条件和显式章节关系分发事件，未来任务不能提前累计。</summary>
     /// <param name="role">事务候选角色。</param><param name="config">固定配置快照。</param>
@@ -61,28 +338,98 @@ public static class TaskHelper
         Refresh(role, config);
         TaskConfigCache catalog = TaskConfigCache.For(config);
         int chapter = CurrentChapter(role, catalog);
-        foreach (TaskDefinition definition in catalog.RuntimeTasks)
+        if (gameEvent.Id is >= 784005 and <= 784007)
         {
-            if (!definition.Executable || definition.EventKind != gameEvent.Kind ||
-                !IsAssigned(role, config, definition) ||
+            foreach (TaskDefinition probeDefinition in catalog.RuntimeTasks.Where(definition =>
+                definition.Raw.TryGetProperty("taskType", out JsonElement probeType) &&
+                probeType.ValueKind == JsonValueKind.Number && probeType.GetInt32() == 121))
+            {
+                TaskInfo? probeTask = role.Game.Tasks.GetValueOrDefault(probeDefinition.Key);
+                UIMessage.SendLogger($"国战任务诊断 {gameEvent.Kind}/{gameEvent.Id}：{probeDefinition.Key} 可执行={probeDefinition.Executable} " +
+                    $"事件类型={probeDefinition.EventKind} 事件号={string.Join("|", probeDefinition.EventIds)} " +
+                    $"地图={string.Join("|", probeDefinition.EventMaps)} 已接={IsAssigned(role, config, probeDefinition)} " +
+                    $"有记录={probeTask != null} 状态={probeTask?.State.ToString() ?? "-"} 进度={probeTask?.Progress.ToString() ?? "-"}/{probeDefinition.Target}");
+            }
+        }
+        // 只遍历同类事件的任务：索引在 TaskConfigCache 构造期建好（Executable 且 EventKind 相同），
+        // 旧写法每次击杀把所有族的数千条任务都重判一遍可执行与事件类型。
+        foreach (TaskDefinition definition in catalog.RuntimeTasksOf(gameEvent.Kind))
+        {
+            if (!IsAssigned(role, config, definition) ||
                 !role.Game.Tasks.TryGetValue(definition.Key, out TaskInfo? task) || task.State != 0)
                 continue;
-            if (definition.Family == "main" &&
-                (definition.Chapter != chapter ||
-                    definition.EventMaps.Length > 0 && !definition.EventMaps.Contains(gameEvent.MapId)))
+            // 章节次序只约束主线；EventMaps 是所有族的真实场景限定，
+            // 神龙启示录(99/100)的 type 68“指定地图杀怪”全靠它，
+            // 只对 main 生效时这些任务会被标为可执行却永不推进。
+            // 职业试炼(燃火神殿400057/炼魂堂400060/熔岩之地400063，sysId=695)同为
+            // “在指定地图杀怪”主线：Refresh 只按 sysId/cond 分配任务，没有章节门控，
+            // 但这里要求 Chapter==CurrentChapter（觉醒成长线 support6 的章节由其它任务推进，
+            // 与试炼章节16常不一致），于是任务被分配却永远不计数。
+            // 带 EventMaps 的杀怪任务以真实场景为强约束，不会误计其它主线，故一并跳过章节门控。
+            bool mapScopedKill = definition.EventKind == "monster-kill" && definition.EventMaps.Length > 0;
+            if (definition.Family == "main" && definition.Chapter != chapter && !mapScopedKill)
+                continue;
+            if (definition.EventMaps.Length > 0 && !definition.EventMaps.Contains(gameEvent.MapId))
                 continue;
             if (definition.EventKind == "world-chat" && gameEvent.Id != 7)
                 continue;
-            if (definition.EventKind is "level" or "equip" or "recharge-first-tiers")
+            // 绝对值类任务（等级/穿戴/首充/累充领取次数/章节奖励）由Refresh从持久事实计算，事件不再重复累加。
+            if (definition.EventKind is "level" or "equip" or "recharge-first-tiers" or
+                "daily-recharge-claim" or "loong-chapter" or "draw-count" or "suit-wear" or
+                "loong-item-gain" or "craft-count" or "leidi-thunder" or "leidi-cultivation" or
+                "smite-owner" or "smite-bounty" or "boss-owner" or "system-fact" or "map-enter-times" or
+                "spy-total" or "seek-total")
                 continue;
             if (definition.EventIds.Length > 0 && !definition.EventIds.Contains(gameEvent.Id))
                 continue;
             // 饱和目标后只改变内存快照；发奖必须另走领取事务。
             task.Progress = (int)Math.Min(definition.Target, Math.Min(int.MaxValue,
                 (long)task.Progress + Math.Min(gameEvent.Count, int.MaxValue)));
-            if (task.Progress >= definition.Target)
-                task.State = 1;
+            if (task.Progress < definition.Target)
+                continue;
+            // 进入大陆任务无奖励无领取界面，必须当场进入已领取，否则同一次切图后
+            // 客户端仍判 isReceive=false，沉默秘境入口继续被本地条件拦下。
+            task.State = definition.EventKind == "mainland-enter" ? 2 : 1;
+            if (definition.EventKind == "mainland-enter")
+                role.Game.Claims.Add(ClaimKey(definition));
         }
+    }
+
+    /// <summary>
+    /// 按客户端sendFinishByCost(9/74)用配置材料直接完成主线任务。
+    /// 仅当任务真实存在于GodsTransformTaskConfig且配置了cost时放行，
+    /// 消耗与完成事实必须在同一候选内提交，重复请求不会二次扣材料。
+    /// </summary>
+    /// <param name="role">事务候选角色。</param><param name="config">固定配置。</param>
+    /// <param name="id">客户端传入的主线任务实际编号。</param>
+    internal static void FinishByCost(RoleInfo role, GameConfig config, int id)
+    {
+        TaskConfigCache catalog = TaskConfigCache.For(config);
+        if (!catalog.MainTasks.TryGetValue(id, out TaskDefinition? definition) ||
+            definition.Variant != "h5" || definition.Source != "GodsTransformTaskConfig")
+            throw new GameplayException("该任务未配置材料跳过。");
+        if (!definition.Raw.TryGetProperty("cost", out JsonElement costs) ||
+            costs.ValueKind != JsonValueKind.Array || costs.GetArrayLength() == 0)
+            throw new GameplayException("该任务未配置材料跳过。");
+        Refresh(role, config);
+        if (role.Game.Claims.Contains(ClaimKey(definition)))
+            return;
+        if (!IsAssigned(role, config, definition) ||
+            !role.Game.Tasks.TryGetValue(definition.Key, out TaskInfo? task))
+            throw new GameplayException("任务前置尚未开放。");
+        if (task.State == 2 || task.Progress >= definition.Target && task.State == 1)
+            return;
+        // 与客户端 JobMainTaskItem 的材料足够判断同口径：先完整校验，再实际扣除。
+        RewardHelper.Consume(role, config, RewardHelper.Read(costs));
+        // 进度由持久事实重算的任务（BOSS归属、进图计数等）必须在同一候选里留下跳过标记，
+        // 否则扣完材料后下一次刷新又按事实回到原进度，表现为“扣了道具没完成”。
+        role.Game.Counters["task:skip:" + definition.Key] = 1;
+        task.Progress = definition.Target;
+        task.State = 1;
+        UIMessage.SendLogger($"立即完成 {definition.Key}：已扣材料 " +
+            string.Join("/", costs.EnumerateArray().Select(cost =>
+                CombatEffectHelper.Number(cost, "id") + "×" + CombatEffectHelper.Number(cost, "count"))) +
+            $"，进度置 {definition.Target}，进入待领取。");
     }
 
     /// <summary>校验并领取单项任务奖励；重复请求由同一持久领取键保护。</summary>
@@ -138,8 +485,11 @@ public static class TaskHelper
             string field = CountryWarPassHelper.IsTaskGroup(group)
                 ? CountryWarPassHelper.TaskRewardField(role, config, definition.Raw) : "awardList";
             RewardInfo[] rewards = Rewards(definition.Raw, field, role);
-            RewardHelper.Apply(role, config, CountryWarPassHelper.IsTaskGroup(group)
-                ? CountryWarPassHelper.RouteTaskRewards(role, config, group, rewards) : rewards);
+            // 跨服战令taskType 120的任务奖励里100024只转成战令经验，不进背包。
+            RewardInfo[] routed = CountryWarPassHelper.IsTaskGroup(group)
+                ? CountryWarPassHelper.RouteTaskRewards(role, config, group, rewards) : rewards;
+            RewardHelper.Apply(role, config,
+                CrossBattlePassHelper.RouteTaskRewards(role, config, group, routed));
         }
         role.Game.Claims.Add(ClaimKey(definition));
         task.State = 2;
@@ -171,7 +521,7 @@ public static class TaskHelper
                 previous.Raw.TryGetProperty("nextId", out JsonElement next) &&
                 next.ValueKind == JsonValueKind.Array &&
                 next.EnumerateArray().Any(value => value.ValueKind == JsonValueKind.Number &&
-                    value.TryGetInt32(out int id) && id == definition.Id) &&
+                    value.TryInt32(out int id) && id == definition.Id) &&
                 role.Game.Claims.Contains(ClaimKey(previous)));
         }
         if (definition.Family != "system")
@@ -271,8 +621,11 @@ public static class TaskHelper
                     return 0;
                 if (!role.Game.Claims.Contains(ChapterClaimKey(chapterId, false)))
                     return chapterId;
+                // 已领取章节视为已经通过合成门槛：旧存档在试炼合成(type223~225)尚未接通时
+                // 领过章节奖励却没有合成事实，若继续按 merge 阻塞会让 CurrentChapter 恒为 0，
+                // 表现为“所有章节任务杀怪都不计数”（觉醒试炼600只怪即属此类）。
                 if (!MergeFinished(role, chapter))
-                    return 0;
+                    continue;
             }
             // 客户端即使遇到空奖励也会单独请求领取，不能自动跳过其领取事实。
             if (!role.Game.Claims.Contains(ChapterClaimKey(supportId, true)))
@@ -329,11 +682,11 @@ public static class TaskHelper
                 continue;
             if (reward.ValueKind != JsonValueKind.Object ||
                 !reward.TryGetProperty("type", out JsonElement type) ||
-                type.ValueKind != JsonValueKind.Number || !type.TryGetInt32(out int kind) ||
+                type.ValueKind != JsonValueKind.Number || !type.TryInt32(out int kind) ||
                 !reward.TryGetProperty("id", out JsonElement item) ||
-                item.ValueKind != JsonValueKind.Number || !item.TryGetInt32(out int id) ||
+                item.ValueKind != JsonValueKind.Number || !item.TryInt32(out int id) ||
                 !reward.TryGetProperty("count", out JsonElement count) ||
-                count.ValueKind != JsonValueKind.Number || !count.TryGetInt64(out long amount) ||
+                count.ValueKind != JsonValueKind.Number || !count.TryInt64(out long amount) ||
                 kind is not (0 or 1) || id < 0 || amount <= 0)
                 throw new GameplayException("奖励包含尚未支持或无效的类型，未发放任何部分奖励。");
             result.Add(new RewardInfo(kind, id, amount));

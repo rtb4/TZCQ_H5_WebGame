@@ -36,9 +36,12 @@ namespace WebGame.Server
         // 表创建完成标记（性能优化：避免重复创建表结构）
         private static readonly ConcurrentDictionary<string, bool> _tableCreatedCache = new();
 
+        // 已核验的父键索引缓存：静态结构的元数据无需每次开服重复查询 information_schema。
+        private static readonly ConcurrentDictionary<string, bool> _foreignKeyIndexCache = new();
+
         // 对象构造函数委托缓存（泛型版本）
         private static readonly ConcurrentDictionary<Type, Delegate> _constructorCache = new();
-        private const int MAX_BATCH_SIZE = 50; // 每批最多50条
+        private const int MAX_BATCH_SIZE = 400; // 每批最多400条；单条语句提交开销远大于行本身
         
         /// <summary>
         /// SQL 模板结构
@@ -211,10 +214,14 @@ namespace WebGame.Server
             if (list == null || list.Count == 0)
             {
                 // List为空时递归删除所有旧列表项，避免多层嵌套数据残留
-                string queryIdsSql = $"SELECT Id FROM {nestedTableName} WHERE {tableName}_Id = {mainId}";
-                foreach (int idToDelete in Mysql.Query<int>(queryIdsSql))
+                List<int> staleIds = Mysql.Query<int>(
+                    $"SELECT Id FROM {nestedTableName} WHERE {tableName}_Id = {mainId}").Where(id => id > 0).ToList();
+                if (staleIds.Count != 0)
                 {
-                    DeleteEntityCascade(nestedTableName, elementType, idToDelete);
+                    DeleteEntityCascadeIds(nestedTableName, elementType, staleIds);
+                    lock (GetTableLock(nestedTableName))
+                        foreach (string inClause in IdInClauses(staleIds))
+                            Mysql.RunSQL($"DELETE FROM {nestedTableName} WHERE Id IN ({inClause})");
                 }
                 return;
             }
@@ -244,11 +251,10 @@ namespace WebGame.Server
                 var idsToDelete = dbIds.Except(currentIds).Where(id => id > 0).ToList();
                 if (idsToDelete.Count != 0)
                 {
-                    //删除旧列表项前先递归清理其子表，避免多层嵌套数据残留
-                    foreach (int idToDelete in idsToDelete)
-                    {
-                        DeleteEntityCascade(nestedTableName, elementType, idToDelete);
-                    }
+                    //删除旧列表项前先按集合清理其子表，避免多层嵌套数据残留
+                    DeleteEntityCascadeIds(nestedTableName, elementType, idsToDelete);
+                    foreach (string inClause in IdInClauses(idsToDelete))
+                        Mysql.RunSQL($"DELETE FROM {nestedTableName} WHERE Id IN ({inClause})");
                 }
             }
             
@@ -352,20 +358,114 @@ namespace WebGame.Server
             //当前元素包含下一层结构时，在父级编号回填后继续递归保存。
             if (nestedFields.Length != 0)
             {
-                foreach (var (item, _) in items)
+                foreach (FieldInfo subMember in nestedFields)
                 {
-                    int currentId = GetObjectId(item);
-                    //父级记录保存失败时不能继续写入失去归属的子结构。
-                    if (currentId <= 0)
-                    {
+                    //全新编号的子表可以跨父级合成多值插入，避免每个父行单独往返。
+                    if (TryBatchInsertChildrenAcrossParents(items, nestedTableName, subMember))
                         continue;
-                    }
-                    foreach (FieldInfo subMember in nestedFields)
+                    foreach (var (item, _) in items)
                     {
+                        int currentId = GetObjectId(item);
+                        //父级记录保存失败时不能继续写入失去归属的子结构。
+                        if (currentId <= 0)
+                        {
+                            continue;
+                        }
                         HandleNestedStructureOptimized(item, nestedTableName, currentId, subMember);
                     }
                 }
             }
+        }
+
+        /// <summary>把本层所有父行的全新子实体合成多值插入，并回填数据库编号。</summary>
+        /// <param name="items">已取得编号的父行。</param>
+        /// <param name="parentTableName">父表名称。</param>
+        /// <param name="member">嵌套子字段。</param>
+        /// <returns>存在尚未持久化的子实体并已完成批量写入时返回 true。</returns>
+        private static bool TryBatchInsertChildrenAcrossParents(List<(object item, int id)> items,
+            string parentTableName, FieldInfo member)
+        {
+            bool isList = IsListType(member.FieldType);
+            Type childType = isList ? member.FieldType.GetGenericArguments()[0] : member.FieldType;
+            List<(object Item, int ParentId)> children = [];
+            HashSet<object> seen = new(ObjectReferenceComparer.Instance);
+            List<int> parentIds = [];
+            foreach (var (item, _) in items)
+            {
+                int parentId = GetObjectId(item);
+                //父级编号缺失时退回逐行流程，不写入失去归属的子结构。
+                if (parentId <= 0) return false;
+                parentIds.Add(parentId);
+                if (!isList)
+                {
+                    object? child = member.GetValue(item);
+                    //空子实体或已落库子实体都交回原流程处理更新与撤销。
+                    if (child is null || GetObjectId(child) > 0) return false;
+                    children.Add((child, parentId));
+                    continue;
+                }
+                if (member.GetValue(item) is not IEnumerable list) return false;
+                foreach (object? child in list)
+                {
+                    //已落库子实体需要逐行比对撤销，交回原流程。
+                    if (child is null || GetObjectId(child) > 0) return false;
+                    //同一实例重复出现时只写入一次，与逐行流程口径一致。
+                    if (!seen.Add(child)) continue;
+                    children.Add((child, parentId));
+                }
+            }
+            if (children.Count == 0) return false;
+            string childTableName = $"{parentTableName}_{member.Name}";
+            FieldInfo[] childFields = GetTypeFields(childType);
+            SqlTemplate template = GetOrCreateSqlTemplate(childType, childTableName, childFields, parentTableName, true);
+            //与其他保存流程共用同一子表锁，自增编号回填口径保持一致。
+            lock (GetTableLock(childTableName))
+            {
+                for (int offset = 0; offset < children.Count; offset += MAX_BATCH_SIZE)
+                {
+                    List<(object Item, int ParentId)> batch = children.GetRange(offset,
+                        Math.Min(MAX_BATCH_SIZE, children.Count - offset));
+                    string valueClauses = string.Join(", ", batch.Select(entry =>
+                        GenerateInsertValueClause(entry.Item, template, parentTableName, entry.ParentId)));
+                    if (!Mysql.RunBatchInsert(template.InsertTemplate + valueClauses, batch.Count,
+                            out long firstInsertedId, out long autoIncrementStep))
+                        throw new InvalidOperationException($"子表 {childTableName} 批量插入失败。");
+                    for (int index = 0; index < batch.Count; index++)
+                    {
+                        long insertedId = firstInsertedId + index * autoIncrementStep;
+                        if (insertedId <= 0 || insertedId > int.MaxValue)
+                            throw new InvalidOperationException($"子表 {childTableName} 未取得有效编号。");
+                        SetFieldValue_Int(batch[index].Item, "Id", (int)insertedId);
+                    }
+                }
+            }
+            //列表子表要撤掉父行下不属于本轮的旧子行，避免再次保存残留重复项。
+            if (isList)
+            {
+                HashSet<int> kept = children.Select(entry => GetObjectId(entry.Item)).ToHashSet();
+                foreach (string parents in IdInClauses(parentIds))
+                {
+                    List<int> stale = Mysql.Query<int>(
+                            $"SELECT Id FROM {childTableName} WHERE {parentTableName}_Id IN ({parents})")
+                        .Where(id => id > 0 && !kept.Contains(id)).ToList();
+                    if (stale.Count == 0) continue;
+                    DeleteEntityCascadeIds(childTableName, childType, stale);
+                    lock (GetTableLock(childTableName))
+                        foreach (string inClause in IdInClauses(stale))
+                            Mysql.RunSQL($"DELETE FROM {childTableName} WHERE Id IN ({inClause})");
+                }
+            }
+            //更深层子结构在该子实体取得编号后继续递归保存。
+            var deeperFields = childFields.Where(f => !IsSimpleType(f.FieldType)).ToArray();
+            if (deeperFields.Length != 0)
+                foreach (var (child, _) in children)
+                {
+                    int childId = GetObjectId(child);
+                    if (childId <= 0) continue;
+                    foreach (FieldInfo deeper in deeperFields)
+                        HandleNestedStructureOptimized(child, childTableName, childId, deeper);
+                }
+            return true;
         }
 
         /// <summary>
@@ -630,12 +730,12 @@ namespace WebGame.Server
                         // 构建字段列表（使用缓存的字段信息，已过滤 IgnoreFieldMysql）
                         var fieldList = fields
                             .Where(p => p.Name != "Id" && IsSimpleType(p.FieldType))
-                            .Select(p => $"{p.Name} {GetMySqlType(p.FieldType)}");
+                            .Select(p => $"`{p.Name}` {GetMySqlType(p.FieldType)}");
 
                         // 如果存在父表字段，添加用于存储主表ID的字段
                         if (parentFieldName != null)
                         {
-                            fieldList = fieldList.Append($"{parentFieldName}_Id INT");
+                            fieldList = fieldList.Append($"`{parentFieldName}_Id` INT");
                             fieldList = fieldList.Append($"INDEX (`{parentFieldName}_Id`)");
                         }
 
@@ -644,7 +744,8 @@ namespace WebGame.Server
                             string.Join(", ", fieldList) +
                             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
                         Mysql.RunSQL(createTableSql);
-                        tableState = Mysql.CheckTable(currentTableName);
+                        Mysql.MarkTableExists(currentTableName);
+                        tableState = 2;
                     }
                     else
                     {
@@ -786,8 +887,13 @@ namespace WebGame.Server
         /// <returns>索引已经存在或创建成功时返回 true。</returns>
         private static bool EnsureForeignKeyIndex(string tableName, string foreignKeyName)
         {
+            string cacheKey = MySqlConnectionPool.CurrentDatabaseCacheKey + "|" + tableName + "|" + foreignKeyName;
+            if (_foreignKeyIndexCache.TryGetValue(cacheKey, out bool cached) && cached)
+                return true;
             lock (GetTableLock(tableName))
             {
+                if (_foreignKeyIndexCache.TryGetValue(cacheKey, out cached) && cached)
+                    return true;
                 string escapedTableName = tableName.Replace("'", "''");
                 string escapedForeignKeyName = foreignKeyName.Replace("'", "''");
                 string countSql = "SELECT COUNT(*) FROM information_schema.STATISTICS " +
@@ -811,7 +917,9 @@ namespace WebGame.Server
                     }
                     indexCounts = Mysql.Query<int>(countSql);
                 }
-                return indexCounts != null && indexCounts.Count > 0 && indexCounts[0] > 0;
+                bool ready = indexCounts != null && indexCounts.Count > 0 && indexCounts[0] > 0;
+                if (ready) _foreignKeyIndexCache[cacheKey] = true;
+                return ready;
             }
         }
 
@@ -853,7 +961,7 @@ namespace WebGame.Server
                 ).ToArray();
                 
                 // 生成列名列表
-                string columns = string.Join(", ", validFields.Select(f => f.Name));
+                string columns = string.Join(", ", validFields.Select(f => $"`{f.Name}`"));
                 
                 // 生成 INSERT 模板
                 string insertTemplate;
@@ -929,7 +1037,7 @@ namespace WebGame.Server
             {
                 var getter = _fieldGetterCache.GetOrAdd(field, f => (o) => f.GetValue(o));
                 var value = getter(obj);
-                setClauses.Add($"{field.Name} = {ConvertToSqlValue(value)}");
+                setClauses.Add($"`{field.Name}` = {ConvertToSqlValue(value)}");
             }
             
             string setClause = string.Join(", ", setClauses);
@@ -1042,7 +1150,9 @@ namespace WebGame.Server
                 Type t when t == typeof(decimal) => "DECIMAL(18,4)",
                 Type t when t == typeof(uint) => "INT UNSIGNED",
                 Type t when t == typeof(ulong) => "BIGINT UNSIGNED",
-                Type t when t == typeof(string) => "VARCHAR(255)",
+                // 字符串统一按 MEDIUMTEXT 建列：行会成员JSON、各类状态快照都会超过255字符，
+                // 旧的 VARCHAR(255) 会让第二次写入直接报 Data too long。
+                Type t when t == typeof(string) => "MEDIUMTEXT",
                 Type t when t == typeof(byte[]) => "BLOB",
                 Type t when t == typeof(DateTime) => "DATETIME",
                 Type t when t == typeof(bool) => "TINYINT(1)",
@@ -1373,54 +1483,60 @@ namespace WebGame.Server
         /// </summary>
         private static void DeleteEntityCascade(string tableName, Type type, int parentId)
         {
-            // 获取所有嵌套字段
-            var nestedMembers = GetTypeFields(type).Where(m => !IsSimpleType(m.FieldType)).ToList();
-            
-            // 第一步：递归删除所有子嵌套（深度优先，从叶子节点开始）
-            foreach (var member in nestedMembers)
-            {
-                string nestedTableName = $"{tableName}_{member.Name}";
-                string foreignKeyField = $"{tableName}_Id";
-                
-                Type elementType = IsListType(member.FieldType)
-                    ? member.FieldType.GetGenericArguments()[0]
-                    : member.FieldType;
-                
-                // 检查子嵌套是否还有更深层次的嵌套
-                var subNestedFields = GetTypeFields(elementType).Where(f => !IsSimpleType(f.FieldType)).ToList();
-                
-                if (subNestedFields.Count != 0)
-                {
-                    // 有子嵌套，需要递归处理
-                    // 批量获取所有子记录的ID
-                    string query = $"SELECT Id FROM {nestedTableName} WHERE {foreignKeyField} = {parentId}";
-                    var childIds = Mysql.Query<int>(query).ToList();
-                    
-                    // 递归删除每个子记录的嵌套数据
-                    foreach (var childId in childIds)
-                    {
-                        DeleteEntityCascade(nestedTableName, elementType, childId);
-                    }
-                }
-                
-                // 🔒 DELETE 操作加表锁：保护批量删除的原子性
-                lock (GetTableLock(nestedTableName))
-                {
-                    // 批量删除当前层级的所有子记录
-                    string deleteQuery = $"DELETE FROM {nestedTableName} WHERE {foreignKeyField} = {parentId}";
-                    //UIMessage.SendUIMsg($"DeleteEntityCascade deleteQuery: {deleteQuery}");
-                    Mysql.RunSQL(deleteQuery);
-                }
-            }
-            
+            if (parentId <= 0) return;
+            // 孙级清理按父级集合一次完成，避免每个子行单独往返。
+            DeleteEntityCascadeIds(tableName, type, [parentId]);
             // 🔒 DELETE 操作加表锁：保护主表删除的原子性
             lock (GetTableLock(tableName))
             {
                 // 第二步：删除当前记录（所有子记录已被删除）
                 string deleteMainQuery = $"DELETE FROM {tableName} WHERE Id = {parentId}";
-                //UIMessage.SendUIMsg($"DeleteEntityCascade deleteMainQuery: {deleteMainQuery}");
                 Mysql.RunSQL(deleteMainQuery);
             }
+        }
+
+        /// <summary>按父级编号集合批量清理全部下级实体，减少逐行往返。</summary>
+        /// <param name="tableName">当前层父表名称。</param>
+        /// <param name="type">当前层实体类型。</param>
+        /// <param name="parentIds">待清理的父级编号集合。</param>
+        private static void DeleteEntityCascadeIds(string tableName, Type type, List<int> parentIds)
+        {
+            if (parentIds.Count == 0) return;
+            string foreignKeyField = $"{tableName}_Id";
+            var nestedMembers = GetTypeFields(type).Where(m => !IsSimpleType(m.FieldType)).ToList();
+            foreach (var member in nestedMembers)
+            {
+                string nestedTableName = $"{tableName}_{member.Name}";
+                Type elementType = IsListType(member.FieldType)
+                    ? member.FieldType.GetGenericArguments()[0]
+                    : member.FieldType;
+                var subNestedFields = GetTypeFields(elementType).Where(f => !IsSimpleType(f.FieldType)).ToList();
+                if (subNestedFields.Count != 0)
+                {
+                    // 有更深层时先取出本层全部子编号，再按集合递归下钻。
+                    List<int> childIds = [];
+                    foreach (string inClause in IdInClauses(parentIds))
+                        childIds.AddRange(Mysql.Query<int>(
+                            $"SELECT Id FROM {nestedTableName} WHERE {foreignKeyField} IN ({inClause})"));
+                    DeleteEntityCascadeIds(nestedTableName, elementType, childIds);
+                }
+                // 🔒 DELETE 操作加表锁：保护批量删除的原子性
+                lock (GetTableLock(nestedTableName))
+                {
+                    foreach (string inClause in IdInClauses(parentIds))
+                        Mysql.RunSQL($"DELETE FROM {nestedTableName} WHERE {foreignKeyField} IN ({inClause})");
+                }
+            }
+        }
+
+        /// <summary>把编号集合切成可直接放进IN条件的片段。</summary>
+        /// <param name="ids">待删除编号。</param>
+        /// <returns>每段不超过一千个编号的十进制片段。</returns>
+        private static IEnumerable<string> IdInClauses(List<int> ids)
+        {
+            const int size = 1000;
+            for (int offset = 0; offset < ids.Count; offset += size)
+                yield return string.Join(',', ids.GetRange(offset, Math.Min(size, ids.Count - offset)));
         }
 
         /// <summary>

@@ -15,13 +15,18 @@ internal static class DivineBlessingHelper
         daily && role.Game.Counters.GetValueOrDefault(Prefix + "day") != ItemUseCountHelper.CurrentDay()
             ? 0 : Math.Max(0, role.Game.Counters.GetValueOrDefault(Prefix + key));
 
+    /// <summary>旧存档没有百连开关时默认开放，显式关闭后仍尊重玩家选择。</summary>
+    /// <param name="role">角色事实。</param><returns>是否显示百连入口。</returns>
+    internal static bool HundredEnabled(RoleInfo role) =>
+        !role.Game.Counters.TryGetValue(Prefix + "hundred", out int enabled) || enabled != 0;
+
     /// <summary>按付款来源逐抽核实分档费用，并在同一候选内结算保底、倍率及抽奖积分。</summary>
     /// <param name="role">未发布的角色快照。</param><param name="config">固定配置。</param>
-    /// <param name="payType">1为天命卷，2为绑定灵符。</param><param name="count">单抽或十抽。</param>
+    /// <param name="payType">1为天命卷，2为绑定灵符。</param><param name="count">单抽、十抽或百抽。</param>
     /// <returns>展示奖励和对应倍率特效编号。</returns>
     internal static (RewardInfo[] Rewards, int[] DropIds) Draw(RoleInfo role, GameConfig config, int payType, int count)
     {
-        if (payType is not (1 or 2) || count is not (1 or 10))
+        if (payType is not (1 or 2) || count is not (1 or 10 or 100))
             throw new GameplayException("天命赐福抽取方式无效。");
         NormalizeDay(role);
         int today = Read(role, "today", true);
@@ -33,10 +38,10 @@ internal static class DivineBlessingHelper
         int lingfu = Read(role, "lingfu", true);
         JsonElement[] tiers = config.Table("FateBlessingSystemConfig").EnumerateObject().Select(p => p.Value)
             .OrderBy(p => p.GetProperty("count").GetInt32()).ToArray();
-        JsonElement pool = config.Table("LotteryTreasureConfig").GetProperty("38").GetProperty("1");
+        JsonElement pool = config.Entry("LotteryTreasureConfig", 38).GetProperty("1");
         for (int i = 0; i < count; i++)
         {
-            // 逐次找档位，十抽跨越100/300次边界时不能沿用整批的旧价格。
+            // 逐次找档位，十抽/百抽跨越100/300次边界时不能沿用整批的旧价格。
             JsonElement tier = tiers.Last(p => p.GetProperty("count").GetInt32() <= lingfu + 1);
             JsonElement cost = tier.GetProperty(payType == 1 ? "cost" : "costTemp");
             RewardHelper.Consume(role, config, [ReadReward(cost)]);
@@ -69,7 +74,7 @@ internal static class DivineBlessingHelper
     /// <param name="role">独立角色快照。</param><param name="config">固定配置。</param><param name="index">真实阶段编号。</param>
     internal static void Claim(RoleInfo role, GameConfig config, int index)
     {
-        if (index is < 1 or > 31 || !config.Table("FateBlessingReachConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+        if (index is < 1 or > 31 || !config.TryEntry("FateBlessingReachConfig", index, out JsonElement rule))
             throw new GameplayException("天命赐福阶段不存在。");
         int bit = 1 << (index - 1);
         int mask = Read(role, "reward");
@@ -84,7 +89,7 @@ internal static class DivineBlessingHelper
     /// <param name="index">商品配置编号。</param><param name="count">本次购买数量。</param>
     internal static void Exchange(RoleInfo role, GameConfig config, int index, int count)
     {
-        if (count is < 1 or > 9999 || !config.Table("FateBlessingPointConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+        if (count is < 1 or > 9999 || !config.TryEntry("FateBlessingPointConfig", index, out JsonElement rule))
             throw new GameplayException("天命兑换商品或数量无效。");
         NormalizeDay(role);
         int used = Bought(role, rule);

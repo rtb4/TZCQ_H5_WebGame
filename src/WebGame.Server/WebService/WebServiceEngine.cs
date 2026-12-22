@@ -13,6 +13,7 @@ public sealed class WebServiceEngine : IDisposable
     private readonly StaticResourceHelper resources;
     private readonly NetworkEngine network;
     private readonly LoginTicketHelper tickets;
+    private readonly GameConfig config;
     private readonly object[] mapCatalog;
     private readonly int[] combatSkills;
     private readonly object loginRateLock = new();
@@ -40,6 +41,7 @@ public sealed class WebServiceEngine : IDisposable
         NetworkEngine network, LoginTicketHelper tickets, GameConfig config)
     {
         this.settings = settings;
+        this.config = config;
         this.repository = repository;
         this.resources = resources;
         this.network = network;
@@ -121,18 +123,30 @@ public sealed class WebServiceEngine : IDisposable
                 "autoplay-adapter.js" or "boss-map-adapter.js" or "platform-rewards-adapter.js" or
                 "calendar-adapter.js" or "stronger-world-adapter.js" or "astrolabe-adapter.js" or
                 "ascension-road-adapter.js" or "recharge-adapter.js" or
-                "strength-sweep-adapter.js" or "redpacket-activities-adapter.js" => LocalFile(file, "application/javascript"),
+                "strength-sweep-adapter.js" or "redpacket-activities-adapter.js" or
+                "compound-diag-adapter.js" or "sword-wall-adapter.js" or
+                "compound-wear-adapter.js" or "gift-entry-adapter.js" or "rank-icon-adapter.js" or
+                "slay-dragon-ui-adapter.js" or "wargod-panel-adapter.js" or
+                "compound-day-adapter.js" or "wushen-open-adapter.js" or
+                "wushen-summon-card-adapter.js" or "activity-day-reset-adapter.js" => LocalFile(file, "application/javascript"),
+            // 排行按钮底板：客户端图集 iconSeet9 里没有 main_web_rank，底板与铭文由本地这张 62x27 贴图提供。
+            "rank-btn.png" => LocalFile(file, "image/png"),
             _ => Results.NotFound()
         });
         app.MapGet("/api/client-settings", () => Results.Json(new
         {
             settings.ServerId, settings.ServerName, settings.Port, version = 1402,
             resourceRoot = "/h32/", expiresIn = 300, maps = mapCatalog, combatSkills,
+            // 条件 type3「开服天数」在客户端与服务端必须同一口径，这里下发全服开服天数。
+            serverOpenDay = config.ServerOpenDay,
             // 这里只提供玩法归属清单；两种日期分别由游戏0/23和本地254/1下发。
             serverCalendarRules = GameplayCalendarHelper.Rules
         }));
         // 客户端 PfActivity 明确遍历 data；空数组表示没有开放的平台活动。
         app.MapGet("/api/platform-config", () => Results.Json(new { data = Array.Empty<object>() }));
+        // 客户端按钮预检回传：合成/镶嵌在本地就被拦下时没有协议可查，必须由页面把
+        // 判定结果写进同一份日志，才能区分“没发”和“发了被拒”。
+        app.MapPost("/api/client-diag", ClientDiagAsync);
         app.MapPost("/api/login", LoginAsync);
         app.MapMethods("/h32/{**path}", ["GET", "HEAD"],
             async (HttpContext context) =>
@@ -143,6 +157,53 @@ public sealed class WebServiceEngine : IDisposable
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return;
                 }
+                // 客户端把图集帧名当页面相对地址申请：iconSeet9_json.main_web_rank 这条纹理
+                // 本地图集根本没有，纯 404 会在控制台留红字。排行按钮底板早就由
+                // rank-icon-adapter 重画成 /local/rank-btn.png，这里直接回同一张本地贴图。
+                string requested = context.Request.RouteValues["path"] as string ?? "";
+                if (requested.EndsWith("iconSeet9_json.main_web_rank", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Response.ContentType = "image/png";
+                    await context.Response.SendFileAsync(
+                        Path.Combine(AppContext.BaseDirectory, "WebRoot", "rank-btn.png"));
+                    return;
+                }
+                await resources.ServeAsync(context, resourceToken);
+            });
+        // 散图直链：客户端把 RES_DIR("res/")+文件名 当页面相对地址交给 RES.getResByUrl，
+        // 例如登仙台层页签的头像 res/monsterHead/monhead5013.png。采集索引里这些散图全在
+        // 0 版本目录，没有 /res/** 路由时一律 404，Image 取不到纹理就只剩黑圆。
+        // 这里转成 /h32/0/res/** 复用同一套静态资源管线；地图图集同理走 /map/**。
+        foreach (string prefix in new[] { "res", "map" })
+        {
+            string fixedPrefix = prefix;
+            app.MapMethods("/" + fixedPrefix + "/{**file}", ["GET", "HEAD"],
+                async (HttpContext context) =>
+                {
+                    if (!IsSameOriginResource(context))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                        return;
+                    }
+                    string file = context.Request.RouteValues["file"] as string ?? "";
+                    context.Request.Path = new PathString("/h32/0/" + fixedPrefix + "/" + file);
+                    await resources.ServeAsync(context, resourceToken);
+                });
+        }
+        // 皮肤脚本：CustomWinConf.script 写的是 code/module/<name>_code.js，客户端用
+        // RES.getResByUrl 按页面相对地址申请，路径不带版本号；之前这里一律 404，
+        // 导致 loadCode 抛错、面板保留基类逻辑（充值「豪礼」页签拿不到 type=2 就崩）。
+        // 采集索引里这些脚本都落在 0 版本目录，转成 /h32/0/ 复用同一套静态资源管线。
+        app.MapMethods("/code/module/{**file}", ["GET", "HEAD"],
+            async (HttpContext context) =>
+            {
+                if (!IsSameOriginResource(context))
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return;
+                }
+                string file = context.Request.RouteValues["file"] as string ?? "";
+                context.Request.Path = new PathString("/h32/0/code/module/" + file);
                 await resources.ServeAsync(context, resourceToken);
             });
     }
@@ -219,7 +280,7 @@ public sealed class WebServiceEngine : IDisposable
             await context.Response.WriteAsJsonAsync(new
             {
                 ok = true, account = result.AccountKey, ticket = token,
-                serverId = settings.ServerId, expiresAt = DateTimeOffset.UtcNow.AddMinutes(5)
+                serverId = settings.ServerId, expiresAt = DateTimeOffset.UtcNow.Add(LoginTicketHelper.Lifetime)
             }, context.RequestAborted);
         }
         catch (Exception ex) when (ex is ArgumentException or UnauthorizedAccessException)
@@ -300,6 +361,26 @@ public sealed class WebServiceEngine : IDisposable
             ok = false,
             message = $"登录请求过于频繁，请{retryAfter}秒后重试。"
         }, context.RequestAborted);
+    }
+
+    /// <summary>接收本地页面回传的按钮预检诊断，只写日志不改角色状态。</summary>
+    /// <param name="context">同源 JSON 请求，正文为诊断文本。</param>
+    /// <returns>记录完成的任务。</returns>
+    private static async Task ClientDiagAsync(HttpContext context)
+    {
+        // 诊断正文不含账号凭据；只拒绝显式跨源，缺省来源头的同机请求放行以保证能落日志。
+        string origin = context.Request.Headers.Origin.ToString();
+        if (origin.Length > 0 && !IsSameOrigin(context, origin) ||
+            context.Request.ContentLength is > 4096)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+        using StreamReader reader = new(context.Request.Body, System.Text.Encoding.UTF8);
+        string text = (await reader.ReadToEndAsync(context.RequestAborted)).Trim();
+        if (text.Length > 0)
+            UIMessage.SendLogger("客户端预检：" + (text.Length > 400 ? text[..400] : text));
+        context.Response.StatusCode = StatusCodes.Status204NoContent;
     }
 
     /// <summary>只允许服务器预先选定的 WebRoot 文件。</summary>

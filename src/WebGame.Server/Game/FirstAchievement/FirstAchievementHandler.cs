@@ -99,33 +99,18 @@ public sealed partial class NetworkEngine
     private async Task SendFirstAchievementWorldAsync(ClientSession session, int id, int type, int system,
         bool broadcast = false)
     {
-        byte[] payload;
+        FirstAchievementWinnerInfo[] entries;
         await firstAchievementGate.WaitAsync().ConfigureAwait(false);
         try
         {
             FirstAchievementPublicInfo state = FirstAchievementStore().Read();
             // 未确认预留不进入目录；其他目标仍可查询已经发布的归属快照。
-            var entries = state.Winners.ToList().Where(entry =>
+            entries = state.Winners.ToList().Where(entry =>
                 entry.ActivityId == id &&
                 FirstAchievementHelper.Entries(config, id).TryGetProperty(
                     entry.ObjectId.ToString(CultureInfo.InvariantCulture), out JsonElement rule) &&
                 rule.GetProperty("type").GetInt32() == type &&
                 rule.GetProperty("system").GetInt32() == system).OrderBy(entry => entry.ObjectId).ToArray();
-            using GameByteWriter writer = new();
-            writer.Int(0);
-            writer.Int(type);
-            writer.Int(id);
-            writer.Int(system);
-            writer.Int(entries.Length);
-            foreach (FirstAchievementWinnerInfo entry in entries)
-            {
-                writer.Int(entry.ObjectId);
-                writer.Double(entry.ActorId);
-                // 75配置只有个人reward，赢家展示不能产生第二份本服可领奖励。
-                writer.Int(id == 75 || entry.Claimed ? 1 : 0);
-                writer.String(entry.Name);
-            }
-            payload = writer.ToArray();
         }
         finally { firstAchievementGate.Release(); }
         // 正文在共享门内形成快照，实际广播时不持竞争门、不获取其他账号门。
@@ -134,8 +119,10 @@ public sealed partial class NetworkEngine
         {
             try
             {
-                if (!recipient.Superseded)
-                    await SendAsync(recipient, 25, 27, payload);
+                if (recipient.Superseded) continue;
+                // 领取位必须按收件人自己的角色计算，公共归属只决定赢家名字。
+                byte[] payload = WorldPayload(entries, id, type, system, roles.Find(recipient.ActorId));
+                await SendAsync(recipient, 25, 27, payload);
             }
             catch (Exception error) when (broadcast &&
                 (error is WebSocketException or OperationCanceledException or IOException))
@@ -143,6 +130,29 @@ public sealed partial class NetworkEngine
                 UIMessage.SendLogger($"首位目录接收方已断开：{recipient.ActorId}，{error.GetType().Name}");
             }
         }
+    }
+
+    /// <summary>按查看角色真实可领状态生成25/27目录正文，0为可领取、1为已领或不可领。</summary>
+    /// <param name="entries">已发布的公共归属快照。</param><param name="id">活动号。</param>
+    /// <param name="type">配置首杀1或首获2。</param><param name="system">配置系统分类。</param>
+    /// <param name="viewer">收件角色，离线为空。</param><returns>可直接发送的正文。</returns>
+    private static byte[] WorldPayload(FirstAchievementWinnerInfo[] entries, int id, int type, int system,
+        RoleInfo? viewer)
+    {
+        using GameByteWriter writer = new();
+        writer.Int(0);
+        writer.Int(type);
+        writer.Int(id);
+        writer.Int(system);
+        writer.Int(entries.Length);
+        foreach (FirstAchievementWinnerInfo entry in entries)
+        {
+            writer.Int(entry.ObjectId);
+            writer.Double(entry.ActorId);
+            writer.Int(FirstAchievementHelper.CanClaim(viewer, id, entry.ObjectId) ? 0 : 1);
+            writer.String(entry.Name);
+        }
+        return writer.ToArray();
     }
 
     /// <summary>保存成功后先广播新首位S25/31，再发送全量S25/27归属和领奖状态。</summary>
@@ -197,22 +207,22 @@ public sealed partial class NetworkEngine
     private async Task BroadcastFirstAchievementWinnerAsync(RoleInfo winner, int id, int target, int type,
         int system, bool claimed)
     {
-        using GameByteWriter writer = new();
-        writer.Int(target);
-        writer.Int(type);
-        writer.Int(id);
-        writer.Int(system);
-        writer.Int(type);
-        writer.Double(winner.ActorId);
-        writer.Int(id == 75 || claimed ? 1 : 0);
-        writer.String(winner.Name);
-        byte[] payload = writer.ToArray();
         foreach (ClientSession recipient in ChatRecipients())
         {
             try
             {
-                if (!recipient.Superseded)
-                    await SendAsync(recipient, 25, 31, payload);
+                if (recipient.Superseded) continue;
+                using GameByteWriter writer = new();
+                writer.Int(target);
+                writer.Int(type);
+                writer.Int(id);
+                writer.Int(system);
+                writer.Int(type);
+                writer.Double(winner.ActorId);
+                // 领取位按收件人自己的角色计算，避免把别人的领取事实当成自己的。
+                writer.Int(FirstAchievementHelper.CanClaim(roles.Find(recipient.ActorId), id, target) ? 0 : 1);
+                writer.String(winner.Name);
+                await SendAsync(recipient, 25, 31, writer.ToArray());
             }
             catch (Exception error) when (error is WebSocketException or OperationCanceledException or IOException)
             {

@@ -1,18 +1,26 @@
 using System.Collections;
 using System.Globalization;
+using System.IO.Compression;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace WebGame.Server;
 
-/// <summary>复用实体工具保存公共关联图；调用方持玩法公共门，本类不获取账号门。</summary>
+/// <summary>
+/// 以单行压缩快照保存公共关联图；调用方持玩法公共门，本类不获取账号门。
+/// 图正文压缩进一行，发布仍先用摘要读回核验再切换单行发布指针，旧快照发布成功后才回收。
+/// </summary>
 /// <typeparam name="T">具有公开字段、嵌套子类型和ListSafe成员的公共根实体。</typeparam>
 internal sealed class PublicStateStore<T> where T : PublicStateInfo, new()
 {
+    private const string SnapshotTable = "PublicStateSnapshot";
     private readonly int serverId;
     private PublicStateCommitInfo? current;
     private volatile bool unavailable;
+    private bool snapshotTableEnsured;
+    /// <summary>当前发布指针是否已经指向单行快照，旧多表图编号不能用于回收快照行。</summary>
+    private bool currentBacked;
 
     /// <summary>绑定区服，构造时不读写数据库。</summary>
     /// <param name="serverId">配置指定的单服编号。</param>
@@ -30,12 +38,13 @@ internal sealed class PublicStateStore<T> where T : PublicStateInfo, new()
             throw new InvalidOperationException($"公共实体 {typeof(T).Name} 提交待确认，请恢复数据库连接后重新开服。");
     }
 
-    /// <summary>按发布指针一次查回完整关联图，只有严格确认无发布记录才初始化。</summary>
+    /// <summary>按发布指针读回快照并校验摘要，只有严格确认无发布记录才初始化。</summary>
     /// <param name="createDefault">首次创建时生成主键均为零的默认实体图。</param>
     /// <returns>已经发布的完整公共实体。</returns>
     public T Load(Func<T> createDefault)
     {
         EnsureAvailable();
+        EnsureSnapshotTable();
         PublicStateCommitInfo? head = QueryHead();
         if (head is null)
         {
@@ -45,42 +54,64 @@ internal sealed class PublicStateStore<T> where T : PublicStateInfo, new()
             Save(initial);
             return initial;
         }
-        T graph = MysqlHelpers.QueryEntity<T>("`Id`=" + Number(head.SnapshotId), true).SingleOrDefault() ??
-            throw new InvalidDataException($"公共实体 {typeof(T).Name} 已发布关联图缺失。");
-        if (graph.ServerId != serverId || graph.CommitKey != head.CommitKey ||
-            Convert.ToHexString(Digest(graph)) != head.GraphHash)
-            throw new InvalidDataException($"公共实体 {typeof(T).Name} 发布凭据不匹配。");
+        string? payload = ReadSnapshot(head.SnapshotId);
+        if (payload is null)
+        {
+            //旧版多表关联图迁移：严格校验原图后立即按单行快照重新发布。
+            T legacy = MysqlHelpers.QueryEntity<T>("`Id`=" + Number(head.SnapshotId), true).SingleOrDefault() ??
+                throw new InvalidDataException($"公共实体 {typeof(T).Name} 已发布关联图缺失。");
+            Verify(head, legacy);
+            //迁移时必须沿用原指针行编号，否则会插入第二条发布记录。
+            current = head;
+            Save(legacy);
+            return legacy;
+        }
+        T graph = Decode(payload);
+        Verify(head, graph);
         current = head;
+        currentBacked = true;
         return graph;
     }
 
-    /// <summary>先保存全新关联图并读回核验，再以简单实体发布指针，避免部分子表成为权威。</summary>
-    /// <param name="candidate">所有数据库主键均为零的独立候选，业务字段已经验证。</param>
+    /// <summary>先保存全新单行快照并读回核验，再以简单实体发布指针，避免未核验正文成为权威。</summary>
+    /// <param name="candidate">业务字段已经验证的独立候选。</param>
     public void Save(T candidate)
     {
         EnsureAvailable();
-        ValidateNewGraph(candidate);
+        EnsureSnapshotTable();
+        long startedAt = Environment.TickCount64;
+        long mark = startedAt;
+        List<string> profile = [];
+        void Lap(string name) { long now = Environment.TickCount64; profile.Add(name + (now - mark)); mark = now; }
         candidate.ServerId = serverId;
         candidate.CommitKey = Guid.NewGuid().ToString("N");
         byte[] expected = Digest(candidate);
+        string encoded = Encode(candidate);
+        Lap("摘要");
+        int snapshotId = 0;
         Exception? failure = null;
-        try { MysqlHelpers.SaveEntity(candidate); }
+        try { snapshotId = InsertSnapshot(encoded, Convert.ToHexString(expected), candidate.CommitKey); }
         catch (Exception ex) { failure = ex; }
-        // SaveEntity跨子表不构成事务。独立新图失败只产生未发布草稿，原权威图保持完整。
-        T? confirmed = MysqlHelpers.QueryEntity<T>(
-            "`ServerId`=" + Number(serverId) + " AND `CommitKey`='" + candidate.CommitKey + "'", true)
-            .SingleOrDefault();
-        if (confirmed is null || !Digest(confirmed).SequenceEqual(expected))
+        Lap("写新图");
+        //单行快照失败只留下未发布草稿，原权威快照保持完整。
+        if (snapshotId <= 0)
             throw new InvalidOperationException($"公共实体 {typeof(T).Name} 关联图保存不完整，未发布。", failure);
+        string? readBack = null;
+        try { readBack = ReadSnapshot(snapshotId); }
+        catch (Exception ex) { failure = ex; }
+        if (readBack is null || !Digest(Decode(readBack)).SequenceEqual(expected))
+            throw new InvalidOperationException($"公共实体 {typeof(T).Name} 关联图保存不完整，未发布。", failure);
+        Lap("读回核验");
         PublicStateCommitInfo next = new()
         {
-            Id = current?.Id ?? 0, ServerId = serverId, StateKind = typeof(T).Name,
-            SnapshotId = confirmed.Id, CommitKey = confirmed.CommitKey,
+            Id = current?.Id ?? QueryHead()?.Id ?? 0, ServerId = serverId, StateKind = typeof(T).Name,
+            SnapshotId = snapshotId, CommitKey = candidate.CommitKey,
             GraphHash = Convert.ToHexString(expected)
         };
         failure = null;
         try { MysqlHelpers.SaveEntity(next); }
         catch (Exception ex) { failure = ex; }
+        Lap("写发布指针");
         PublicStateCommitInfo? published;
         try { published = QueryHead(); }
         catch (Exception ex)
@@ -89,6 +120,7 @@ internal sealed class PublicStateStore<T> where T : PublicStateInfo, new()
             unavailable = true;
             throw new InvalidOperationException($"公共实体 {typeof(T).Name} 发布结果无法确认。", ex);
         }
+        Lap("读回指针");
         if (published is null || published.SnapshotId != next.SnapshotId ||
             published.CommitKey != next.CommitKey || published.GraphHash != next.GraphHash)
         {
@@ -97,10 +129,72 @@ internal sealed class PublicStateStore<T> where T : PublicStateInfo, new()
             throw new InvalidOperationException($"公共实体 {typeof(T).Name} 发布未能确认。", failure);
         }
         int prior = current?.SnapshotId ?? 0;
+        bool priorBacked = currentBacked;
         current = published;
-        // 发布完成后旧图才允许级联回收；清理失败不会使新权威图失效。
-        if (prior > 0 && prior != published.SnapshotId)
-            MysqlHelpers.DeleteEntity(new T { Id = prior });
+        currentBacked = true;
+        // 发布完成后旧快照才允许回收；清理失败不会使新权威快照失效。
+        if (priorBacked && prior > 0 && prior != published.SnapshotId)
+            DeleteSnapshot(prior);
+        Lap("清理旧图");
+        long totalMs = Environment.TickCount64 - startedAt;
+        if (totalMs >= 100)
+            UIMessage.SendLogger($"公共图保存 {totalMs}ms：{typeof(T).Name} " + string.Join(' ', profile));
+    }
+
+    /// <summary>确认回读图的归属和摘要与发布指针完全一致。</summary>
+    /// <param name="head">已发布的单行指针。</param>
+    /// <param name="graph">由指针读回并解码的完整关联图。</param>
+    private void Verify(PublicStateCommitInfo head, T graph)
+    {
+        if (graph.ServerId != serverId || graph.CommitKey != head.CommitKey ||
+            Convert.ToHexString(Digest(graph)) != head.GraphHash)
+            throw new InvalidDataException($"公共实体 {typeof(T).Name} 发布凭据不匹配。");
+    }
+
+    /// <summary>首次使用时建立单行快照表；已存在时不改结构。</summary>
+    private void EnsureSnapshotTable()
+    {
+        if (snapshotTableEnsured) return;
+        Mysql.RunSQL("CREATE TABLE IF NOT EXISTS `" + SnapshotTable + "` (" +
+                     "`Id` INT NOT NULL AUTO_INCREMENT,`ServerId` INT NOT NULL," +
+                     "`StateKind` VARCHAR(64) NOT NULL,`CommitKey` VARCHAR(64) NOT NULL," +
+                     "`GraphHash` CHAR(64) NOT NULL,`Payload` MEDIUMTEXT NOT NULL," +
+                     "PRIMARY KEY (`Id`),KEY `IX_ServerKind` (`ServerId`,`StateKind`)" +
+                     ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        snapshotTableEnsured = true;
+    }
+
+    /// <summary>写入一行全新快照并返回其编号，正文为压缩后的图结构。</summary>
+    /// <param name="payload">压缩并编码的图正文。</param>
+    /// <param name="graphHash">候选图摘要。</param>
+    /// <param name="commitKey">本次提交凭据。</param>
+    /// <returns>新快照的主键。</returns>
+    private int InsertSnapshot(string payload, string graphHash, string commitKey)
+    {
+        string sql = "INSERT INTO `" + SnapshotTable +
+                     "` (`ServerId`,`StateKind`,`CommitKey`,`GraphHash`,`Payload`) VALUES (" +
+                     Number(serverId) + ",'" + MysqlHelpers.EscapeSqlString(typeof(T).Name) + "','" +
+                     MysqlHelpers.EscapeSqlString(commitKey) + "','" + graphHash + "','" + payload + "')";
+        return Mysql.RunSQL(sql, true);
+    }
+
+    /// <summary>按主键读回一行快照正文。</summary>
+    /// <param name="snapshotId">快照主键。</param>
+    /// <returns>压缩并编码的图正文；不存在返回 null。</returns>
+    private string? ReadSnapshot(int snapshotId)
+    {
+        List<string> rows = Mysql.Query<string>(
+            "SELECT `Payload` FROM `" + SnapshotTable + "` WHERE `Id`=" + Number(snapshotId));
+        return rows.Count == 1 ? rows[0] : null;
+    }
+
+    /// <summary>按主键回收已失去发布指针的旧快照。</summary>
+    /// <param name="snapshotId">旧快照主键。</param>
+    private void DeleteSnapshot(int snapshotId)
+    {
+        if (!Mysql.ExecuteNonQuery("DELETE FROM `" + SnapshotTable + "` WHERE `Id`=" + Number(snapshotId) +
+                                   " AND `StateKind`='" + MysqlHelpers.EscapeSqlString(typeof(T).Name) + "'"))
+            UIMessage.SendLogger($"公共图清理未执行：{typeof(T).Name} 旧快照 {snapshotId}");
     }
 
     /// <summary>严格按受控区服和固定实体名查询发布指针，不拼接客户端文本。</summary>
@@ -120,26 +214,98 @@ internal sealed class PublicStateStore<T> where T : PublicStateInfo, new()
         return head;
     }
 
-    /// <summary>确认关联图全新且没有复用已发布子行，避免候选写入修改旧权威快照。</summary>
-    /// <param name="value">待保存的根或关联子对象。</param>
-    private static void ValidateNewGraph(object? value)
+    /// <summary>把完整关联图编码为压缩正文；主键不进入正文，读回后按业务字段重建。</summary>
+    /// <param name="value">待保存的根实体。</param>
+    /// <returns>Base64正文。</returns>
+    private static string Encode(T value)
     {
-        if (value is null || value is string || value.GetType().IsValueType) return;
-        if (value is IEnumerable list)
+        using MemoryStream buffer = new();
+        using (GZipStream gzip = new(buffer, CompressionLevel.Fastest, true))
+        using (BinaryWriter writer = new(gzip, Encoding.UTF8, true))
+            WriteValue(writer, value);
+        return Convert.ToBase64String(buffer.ToArray());
+    }
+
+    /// <summary>按字段类型逐层写出图正文，集合保持原有顺序。</summary>
+    /// <param name="writer">目标写入器。</param>
+    /// <param name="value">当前节点。</param>
+    private static void WriteValue(BinaryWriter writer, object? value)
+    {
+        switch (value)
         {
-            foreach (object? item in list) ValidateNewGraph(item);
-            return;
+            case null:
+                writer.Write((byte)0);
+                return;
+            case string text:
+                writer.Write((byte)1);
+                writer.Write(text);
+                return;
+            case bool flag:
+                writer.Write((byte)2);
+                writer.Write(flag);
+                return;
+            case int number:
+                writer.Write((byte)3);
+                writer.Write(number);
+                return;
+            case long ticks:
+                writer.Write((byte)4);
+                writer.Write(ticks);
+                return;
+            case IEnumerable list:
+                List<object?> items = list.Cast<object?>().ToList();
+                writer.Write((byte)5);
+                writer.Write(items.Count);
+                foreach (object? item in items) WriteValue(writer, item);
+                return;
+            default:
+                writer.Write((byte)6);
+                foreach (FieldInfo field in StoredFields(value.GetType()).Where(field => field.Name != "Id"))
+                    WriteValue(writer, field.GetValue(value));
+                return;
         }
-        foreach (FieldInfo field in StoredFields(value.GetType()))
+    }
+
+    /// <summary>按目标类型重建图正文，未写出的主键保持零。</summary>
+    /// <param name="payload">Base64正文。</param>
+    /// <returns>重建的完整关联图。</returns>
+    private static T Decode(string payload)
+    {
+        using MemoryStream buffer = new(Convert.FromBase64String(payload), false);
+        using GZipStream gzip = new(buffer, CompressionMode.Decompress);
+        using BinaryReader reader = new(gzip, Encoding.UTF8, true);
+        return (T)ReadValue(reader, typeof(T))!;
+    }
+
+    /// <summary>按声明类型读取一层图正文。</summary>
+    /// <param name="reader">图正文读取器。</param>
+    /// <param name="type">当前节点的声明类型。</param>
+    /// <returns>重建的节点；正文标记空值时为 null。</returns>
+    private static object? ReadValue(BinaryReader reader, Type type)
+    {
+        byte tag = reader.ReadByte();
+        if (tag == 0) return null;
+        if (type == typeof(string)) return reader.ReadString();
+        if (type == typeof(bool)) return reader.ReadBoolean();
+        if (type == typeof(int)) return reader.ReadInt32();
+        if (type == typeof(long)) return reader.ReadInt64();
+        if (tag == 5 && type.IsGenericType && typeof(IList).IsAssignableFrom(type))
         {
-            object? item = field.GetValue(value);
-            if (field.Name == "Id")
-            {
-                if (item is not int id || id != 0)
-                    throw new InvalidOperationException("公共候选必须重建独立的关联实体编号。");
-            }
-            else ValidateNewGraph(item);
+            int count = reader.ReadInt32();
+            Type elementType = type.GetGenericArguments()[0];
+            IList container = (IList)Activator.CreateInstance(type)!;
+            for (int index = 0; index < count; index++)
+                container.Add(ReadValue(reader, elementType));
+            return container;
         }
+        object instance = Activator.CreateInstance(type)!;
+        foreach (FieldInfo field in StoredFields(type).Where(field => field.Name != "Id"))
+        {
+            object? item = ReadValue(reader, field.FieldType);
+            //未写出的可空成员保持默认值。
+            if (item is not null) field.SetValue(instance, item);
+        }
+        return instance;
     }
 
     /// <summary>对已映射字段计算结构摘要，忽略数据库主键；列表顺序由显式Sequence字段承载。</summary>

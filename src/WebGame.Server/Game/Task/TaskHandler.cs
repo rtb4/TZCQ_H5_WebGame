@@ -8,6 +8,24 @@ public sealed partial class NetworkEngine
 {
     private readonly ConditionalWeakTable<ClientSession, TaskSendState> taskSendStates = new();
 
+    /// <summary>
+    /// 客户端从不请求、但面板直接读取的系统任务族。
+    /// </summary>
+    /// <remarks>
+    /// `UserTask.initLogin` 只用 9/31 请求0组，其余族靠 `getTaskByType` 就地按配置生成
+    /// 默认 value=0 的条目且不会补发请求。每日充值面板的“累计奖励”正是
+    /// `SystemTypeTaskConfig[91][1]`（MiscConfig.dayRecharge=[91,1]），因此服务端必须主动
+    /// 推送该族，否则进度恒显示0、奖励也永远不会变成可领取。
+    /// 92族是“进入第N大陆”的里程碑任务，`OpenSystem.checkSysTaskLimit` 用它判定
+    /// 沉默秘境(741)等入口是否开放；不主动下发时客户端拿到的是 value/state 全 0 的
+    /// 占位数据，即使服务端已置为已领取，点剑魂秘境仍只弹“进入第10大陆开启沉默秘境”。
+    /// 神龙启示录的99/100族同样只由 `LoongTheRevelationCC.getStageCfg` 按配置就地取值，
+    /// 客户端从不请求这两族；不整族下发时14章页签的进度与可领取状态恒为0。
+    /// 95族是十倍充值六档首购奖励（包含12036影魅之刃），RechargePanel同样直读本地配置生成条目，
+    /// 不主动下发时进度与领取状态恒为0，六档首购完成后也不会出现领奖入口。
+    /// </remarks>
+    private static readonly int[] AlwaysSystemGroups = [91, 92, 95, 99, 100, 120, 121, 122];
+
     /// <summary>保存当前连接最后成功发送的任务快照，不混入角色持久状态。</summary>
     private sealed class TaskSendState
     {
@@ -15,6 +33,8 @@ public sealed partial class NetworkEngine
         public string ChapterSignature = "";
         public Dictionary<string, (int Progress, int State)> Values = [];
         public HashSet<int> SystemGroups = [];
+        /// <summary>已发过完整9/31列表的族；其余只需按差异发9/33。</summary>
+        public HashSet<int> FullGroups = [];
     }
 
     /// <summary>逐项注册有完整业务依据的任务协议，未支持任务继续由公共入口诊断。</summary>
@@ -27,6 +47,20 @@ public sealed partial class NetworkEngine
         RegisterBinary(9, 70, HandleMainChapterRewardAsync);
         RegisterBinary(9, 74, HandleTaskSkipAsync);
         RegisterBinary(9, 75, HandleMainSupportRewardAsync);
+        RegisterBinary(9, 76, HandleOpenLoongViewAsync);
+    }
+
+    /// <summary>
+    /// 神龙启示录追踪条的“里程碑视图”开关(9/76)：客户端点开追踪条时请求，
+    /// 只有回 1 才按当前最高章节算百分比，否则整条恒显示“里程碑已开启”且没有进度。
+    /// </summary>
+    /// <param name="session">已持账号门的当前连接。</param><param name="body">客户端请求的一个int。</param>
+    /// <returns>该视图开关状态的发送完成任务。</returns>
+    private async Task HandleOpenLoongViewAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("神龙启示录视图请求长度无效。");
+        await SendAsync(session, 9, 76, Integers(1));
     }
 
     /// <summary>处理9/31系统任务列表请求，保留零组的真实初始化含义。</summary>
@@ -37,8 +71,7 @@ public sealed partial class NetworkEngine
         if (body.Length != 4)
             throw new InvalidDataException("系统任务列表参数长度无效。");
         int group = BinaryPrimitives.ReadInt32LittleEndian(body);
-        if (group < 0 || group != 0 && !config.Table("SystemTypeTaskConfig")
-            .TryGetProperty(group.ToString(), out _))
+        if (group < 0 || group != 0 && !config.TryEntry("SystemTypeTaskConfig", group, out _))
             throw new GameplayException("系统任务分组不存在。");
         TaskDefinition[] supported = TaskConfigCache.For(config).RuntimeTasks
             .Where(task => task.Family == "system" && task.Group == group).ToArray();
@@ -127,14 +160,16 @@ public sealed partial class NetworkEngine
             TaskHelper.ClaimKey(task));
     }
 
-    /// <summary>处理9/74材料跳过请求，仅提示尚未开放，不伪造消耗或成功。</summary>
+    /// <summary>处理9/74材料跳过请求：按 GodsTransformTaskConfig.cost 真实扣材料并完成任务。</summary>
     /// <param name="session">已持账号门的当前连接。</param><param name="body">四字节目标任务编号。</param>
-    /// <returns>未开放提示发送完成的任务。</returns>
-    private Task HandleTaskSkipAsync(ClientSession session, byte[] body)
+    /// <returns>材料扣除与任务完成已提交的任务。</returns>
+    private async Task HandleTaskSkipAsync(ClientSession session, byte[] body)
     {
         if (body.Length != 4)
             throw new InvalidDataException("任务跳过参数长度无效。");
-        return SendNoticeAsync(session, "该任务暂未接入消耗材料跳过。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
+        await CommitGameplayAsync(session, role => TaskHelper.FinishByCost(role, config, id));
+        await SendTasksAsync(session, roles.Get(session));
     }
 
     /// <summary>首次发送完整列表，后续以真实单项更新同步；章节领取变化重新发送完整数组。</summary>
@@ -144,6 +179,9 @@ public sealed partial class NetworkEngine
     {
         TaskConfigCache catalog = TaskConfigCache.For(config);
         TaskSendState sent = taskSendStates.GetValue(session, _ => new());
+        // 面板直读的族与客户端主动请求的族一样，先登记再排发完整列表。
+        foreach (int group in AlwaysSystemGroups)
+            sent.SystemGroups.Add(group);
         Dictionary<string, (int Progress, int State)> values = new(StringComparer.Ordinal);
         foreach (TaskDefinition definition in catalog.RuntimeTasks)
         {
@@ -210,10 +248,17 @@ public sealed partial class NetworkEngine
                 await SendAsync(session, 9, 7, writer.ToArray());
             }
         }
+        // 面板直读的族先补一次完整9/31（客户端不会自己请求），之后由下面的增量分支维护。
+        foreach (int group in sent.SystemGroups.Where(group => !sent.FullGroups.Contains(group)).ToArray())
+        {
+            await SendSystemTasksAsync(session, role, group);
+            sent.FullGroups.Add(group);
+        }
         // 只向请求过该系统族列表的连接发送其增量，不让未知玩法被任务通知隐式分配。
         foreach (TaskDefinition definition in catalog.RuntimeTasks.Where(task =>
             task.Family == "system" && sent.SystemGroups.Contains(task.Group) &&
-            (TaskHelper.IsAssigned(role, config, task) || values[task.Key].State == 2)))
+            (AlwaysSystemGroups.Contains(task.Group) ||
+                TaskHelper.IsAssigned(role, config, task) || values[task.Key].State == 2)))
         {
             if (sent.Values.TryGetValue(definition.Key, out var previous) && previous == values[definition.Key])
                 continue;
@@ -228,7 +273,8 @@ public sealed partial class NetworkEngine
             return definition.Family == "main" || definition.Family == "achievement" &&
                 (TaskHelper.IsAssigned(role, config, definition) || pair.Value.State >= 2) ||
                 definition.Family == "system" && sent.SystemGroups.Contains(definition.Group) &&
-                (TaskHelper.IsAssigned(role, config, definition) || pair.Value.State == 2);
+                (AlwaysSystemGroups.Contains(definition.Group) ||
+                    TaskHelper.IsAssigned(role, config, definition) || pair.Value.State == 2);
         }).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         sent.ChapterSignature = signature;
         sent.Initialized = true;
@@ -240,9 +286,12 @@ public sealed partial class NetworkEngine
     /// <returns>该族列表发送完成的任务。</returns>
     private async Task SendSystemTasksAsync(ClientSession session, RoleInfo role, int group)
     {
+        // 面板直读的族必须整族下发：客户端从配置生成236档并读取最后一档的 value 作为显示值，
+        // 只给已解锁档位会让最后一档保持0，进度条和“累充次数”永远不动。
+        bool always = AlwaysSystemGroups.Contains(group);
         TaskDefinition[] definitions = TaskConfigCache.For(config).RuntimeTasks.Where(task =>
             task.Family == "system" && task.Group == group &&
-            (TaskHelper.IsAssigned(role, config, task) ||
+            (always || TaskHelper.IsAssigned(role, config, task) ||
                 role.Game.Claims.Contains(TaskHelper.ClaimKey(task)))).ToArray();
         using GameByteWriter writer = new();
         writer.Int(group);
@@ -254,12 +303,20 @@ public sealed partial class NetworkEngine
             WriteSystemTask(writer, definition, (task?.Progress ?? 0, task?.State ?? 0), false);
         }
         await SendAsync(session, 9, 31, writer.ToArray());
+        if (group is 121 or 122)
+            UIMessage.SendLogger($"9/31 任务族 {group}：下发 {definitions.Length} 条，" +
+                string.Join("；", definitions.Take(6).Select(definition =>
+                {
+                    TaskInfo? sample = role.Game.Tasks.GetValueOrDefault(definition.Key);
+                    return $"{definition.Index}/{definition.Id}={sample?.Progress.ToString() ?? "-"}/{definition.Target}";
+                })));
         TaskSendState sent = taskSendStates.GetValue(session, _ => new());
         foreach (TaskDefinition definition in definitions)
         {
             TaskInfo? task = role.Game.Tasks.GetValueOrDefault(definition.Key);
             sent.Values[definition.Key] = (task?.Progress ?? 0, task?.State ?? 0);
         }
+        sent.FullGroups.Add(group);
     }
 
     /// <summary>编码 TypeTaskData 的复合键和 double 进度；全量列表外层已包含 taskType。</summary>

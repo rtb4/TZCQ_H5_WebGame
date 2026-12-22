@@ -14,9 +14,13 @@ internal static class StrongerActivityHelper
     /// <returns>当前可见且可操作。</returns>
     internal static bool IsOpen(RoleInfo role, GameConfig config, int id)
     {
-        if (!Ids.Contains(id) || !config.Table("ActivityConfig").TryGetProperty(id.ToString(), out JsonElement rule) ||
+        if (!Ids.Contains(id) || !config.TryEntry("ActivityConfig", id, out JsonElement rule) ||
             !role.Game.OpenSystems.Contains(rule.GetProperty("openLevel").GetInt32())) return false;
-        // 两份金猪分别对应前期与18日档；1311组为另一运营入口，不挤占46的独立事实。
+        // 配置中1311/1312/1313与46/47/48共用同一组按钮皮肤、排序和面板：
+        // 两组同时下发会让客户端渲染两个“龙宫探宝”和两个“每日排行”。
+        // 本地存档与既有进度均在46/47/48上，故131x只作为备用编号保留，不向客户端开放。
+        if (id is 1311 or 1312 or 1313) return false;
+        // 两份金猪分别对应前期与18日档，按个人开服日二选一，避免同时显示两个入口。
         if (id == 42 && role.PersonalOpenDay >= 19 || id == 43 && role.PersonalOpenDay < 19) return false;
         string start = rule.GetProperty("startTime").GetString() ?? "0-0:0";
         return int.TryParse(start.Split('-')[0], out int offset) && role.PersonalOpenDay > offset;
@@ -39,16 +43,19 @@ internal static class StrongerActivityHelper
 
     /// <summary>跨日统一清层数、金猪位置及龙鳞罗盘，保留永久兑换事实。</summary>
     /// <param name="role">未发布候选。</param>
-    internal static void NormalizeDay(RoleInfo role)
+    /// <returns>本次确实删除了零点失效的龙鳞罗盘时为真，调用方需补一次背包差分。</returns>
+    internal static bool NormalizeDay(RoleInfo role)
     {
         int previous = role.Game.Counters.GetValueOrDefault(Prefix + "day");
         int day = ItemUseCountHelper.CurrentDay();
-        if (previous == day) return;
+        if (previous == day) return false;
         foreach (string key in role.Game.Counters.Keys.Where(k => k.StartsWith(Prefix, StringComparison.Ordinal)).ToArray())
             role.Game.Counters.Remove(key);
         // 首次接入不清空当天获得的罗盘；真正跨日才兑现UI的到零点失效。
-        if (previous != 0) role.Game.Items.RemoveAll(i => i.ItemId == 360000 && i.EquipSlot < 0);
+        int removed = previous != 0
+            ? role.Game.Items.RemoveAll(i => i.ItemId == 360000 && i.EquipSlot < 0) : 0;
         role.Game.Counters[Prefix + "day"] = day;
+        return removed > 0;
     }
 
     /// <summary>消费当前步锤数后抽取尚未出现的奖励，类别概率按UI归一。</summary>
@@ -61,7 +68,7 @@ internal static class StrongerActivityHelper
         int times = Read(role, id + ":times");
         if (id is not (42 or 43) || box is < 1 or > 12 || times >= 12 || Read(role, id + ":box:" + box) != 0)
             throw new GameplayException("该金猪位置已打开或今日十二次已经抽完。");
-        JsonElement rule = config.Table("ActivityType54Config").GetProperty(id.ToString()).GetProperty("1")
+        JsonElement rule = config.Entry("ActivityType54Config", id).GetProperty("1")
             .GetProperty((times + 1).ToString());
         RewardHelper.Consume(role, config, RewardHelper.Read(rule.GetProperty("cost")));
         JsonElement[] prizes = rule.GetProperty("reward").EnumerateArray().ToArray();
@@ -88,12 +95,13 @@ internal static class StrongerActivityHelper
     /// <summary>扣一次罗盘后按UI分类抽取；缺失层奖数量采用明确记录的本服逐层数值。</summary>
     /// <param name="role">独立角色快照。</param><param name="config">固定配置。</param>
     /// <param name="id">46或1311。</param><param name="box">本层未打开格子。</param>
-    internal static void DrawDragon(RoleInfo role, GameConfig config, int id, int box)
+    /// <returns>本次跨日清除了零点失效罗盘时为真，调用方需向客户端补背包差分。</returns>
+    internal static bool DrawDragon(RoleInfo role, GameConfig config, int id, int box)
     {
         RequireOpen(role, config, id);
-        NormalizeDay(role);
+        bool compassExpired = NormalizeDay(role);
         if (id is not (46 or 1311)) throw new GameplayException("龙宫活动编号无效。");
-        JsonElement rule = config.Table("ActivityType64_1Config").GetProperty(id.ToString());
+        JsonElement rule = config.Entry("ActivityType64_1Config", id);
         int boxes = rule.GetProperty("rewardCnt").GetInt32();
         if (box < 1 || box > boxes || Read(role, id + ":box:" + box + ":id") != 0)
             throw new GameplayException("龙宫格子不存在或已打开。");
@@ -124,6 +132,7 @@ internal static class StrongerActivityHelper
         role.Game.Counters[Prefix + id + ":times"] = checked(Read(role, id + ":times") + 1);
         // 将已支付抽取的层数和次数同时归档到独立排行事实，跨日清理只影响面板状态。
         DragonTreasureRankHelper.RecordDraw(role, id == 46 ? 48 : 1313, id);
+        return compassExpired;
     }
 
     /// <summary>只清当前龙宫盘面；层数、已付费次数、历史排行及领奖事实均保留。</summary>
@@ -144,7 +153,7 @@ internal static class StrongerActivityHelper
     {
         RequireOpen(role, config, id);
         NormalizeDay(role);
-        if (id is not (47 or 1312) || !config.Table("ActivityType7Config").GetProperty(id.ToString())
+        if (id is not (47 or 1312) || !config.Entry("ActivityType7Config", id)
             .TryGetProperty(index.ToString(), out JsonElement rule)) throw new GameplayException("龙宫目标不存在。");
         int source = rule.GetProperty("param").GetInt32();
         if (Read(role, source + ":layer") < rule.GetProperty("target").GetInt32() || Read(role, id + ":claim:" + index) != 0)
@@ -187,7 +196,7 @@ internal static class StrongerActivityHelper
         }
         if (id is 47 or 1312)
         {
-            JsonElement[] rules = config.Table("ActivityType7Config").GetProperty(id.ToString()).EnumerateObject()
+            JsonElement[] rules = config.Entry("ActivityType7Config", id).EnumerateObject()
                 .Select(p => p.Value).OrderBy(p => p.GetProperty("index").GetInt32()).ToArray();
             data.Int(0); data.Int(rules.Length);
             foreach (JsonElement rule in rules)
@@ -203,7 +212,7 @@ internal static class StrongerActivityHelper
         }
         if (id == 50)
         {
-            JsonElement[] rules = config.Table("ActivityType43Config").GetProperty("50").EnumerateObject().Select(p => p.Value).ToArray();
+            JsonElement[] rules = config.Entry("ActivityType43Config", 50).EnumerateObject().Select(p => p.Value).ToArray();
             data.Int(rules.Length);
             foreach (JsonElement rule in rules)
             {

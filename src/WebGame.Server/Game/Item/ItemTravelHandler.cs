@@ -93,7 +93,7 @@ internal static class ItemTravelHelper
         SceneInfo source = config.GetMap(role.InstanceId, role.MapId);
         string restriction = random ? "transferLimit" : "backCityLimit";
         if (source.Definition.TryGetProperty(restriction, out JsonElement limit) &&
-            (limit.ValueKind != JsonValueKind.Number || !limit.TryGetInt32(out int forbidden) ||
+            (limit.ValueKind != JsonValueKind.Number || !limit.TryInt32(out int forbidden) ||
              forbidden != 0))
             throw new GameplayException(random ? "当前地图禁止随机传送。" : "当前地图禁止使用回城石。");
 
@@ -127,7 +127,7 @@ internal static class ItemTravelHelper
     /// <param name="config">固定SceneBaseConfig对象。</param><param name="field">已确认的四个字段之一。</param>
     /// <param name="itemId">待使用的道具编号。</param><returns>配置字段恰好指向该道具时返回true。</returns>
     private static bool IsConfiguredItem(JsonElement config, string field, int itemId) =>
-        config.TryGetProperty(field, out JsonElement value) && value.TryGetInt32(out int id) && id == itemId;
+        config.TryGetProperty(field, out JsonElement value) && value.TryInt32(out int id) && id == itemId;
 
     /// <summary>在实际地图边界内抽取不同的可通行格，设工作量上限，失败不代用阻挡或越界坐标。</summary>
     /// <param name="map">当前场景共享的只读阻挡。</param><param name="currentX">当前横坐标。</param>

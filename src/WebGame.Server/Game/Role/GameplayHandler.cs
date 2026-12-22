@@ -13,14 +13,16 @@ public sealed partial class NetworkEngine
     /// <param name="deferPersistence">先发布为待保存缓存并由周期批量存档；存在共享提交预留时自动保持同步保存。</param>
     /// <returns>已发布的角色快照；重复操作返回当前状态，延迟分支由周期存档落库。</returns>
     private async Task<RoleInfo> CommitGameplayAsync(ClientSession session, Action<RoleInfo> change,
-        string? operationKey = null, bool notify = true, bool deferPersistence = false)
+        string? operationKey = null, bool notify = true, bool deferPersistence = true)
     {
+        long commitStartedAt = Environment.TickCount64;
         if (stopping || session.Superseded || session.ActorId == 0 ||
             !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || owner != session)
             throw new GameplayException("当前连接不能操作角色。");
         if (roles.IsFrozen(session))
             throw new GameplayException("数据库提交待确认，角色写入暂时关闭；请使用保存角色重试确认。");
         RoleInfo before = roles.Get(session);
+        long copiedAt = Environment.TickCount64;
         // 公共首位预留须先按权威角色确认，不能被后续候选覆盖提交凭据。
         await PrepareFirstAchievementChangeAsync(before);
         // 新局或其它经济操作前先确认既有中奖，避免覆盖角色上的公共提交凭据。
@@ -33,6 +35,7 @@ public sealed partial class NetworkEngine
         await PrepareMarkSixChangeAsync(candidate);
         // 先冻结边界及清理旧季实例，业务入口不能在延迟投递间隙消费过期材料。
         await PrepareCountryWarChangeAsync(candidate);
+        long preparedAt = Environment.TickCount64;
         // 先按变更前的奇遇及分钟游标结算修炼，重置、换装和新奇遇不能追溯改写离线收益。
         FlyingSwordAdventureHelper.AdvanceOffline(candidate, config);
         change(candidate);
@@ -41,10 +44,14 @@ public sealed partial class NetworkEngine
         GameplayEventHelper.Refresh(candidate, config);
         // 本次升级产生的等级奇遇奖励一并兑现；已推进的修炼游标不会重复计算。
         FlyingSwordAdventureHelper.AdvanceOffline(candidate, config);
+        long changedAt = Environment.TickCount64;
         // 特权自动开红包只在即将写角色行的独立候选中结算，不能由普通状态刷新触发。
         RedPacketHelper.ProcessAutoOpen(candidate, config);
         FlyingSwordHelper.ProcessPending(candidate, config);
+        FlyingSwordHelper.PushGuildBall(candidate, config, guildStore);
+        long recalcAt = Environment.TickCount64;
         RoleAttrHelper.Recalculate(candidate, config);
+        long recalcMs = Environment.TickCount64 - recalcAt;
         // 首次攻击门槛使用本次最终面板，不能落后一笔操作才显示可领取。
         FlyingSwordAdventureHelper.Refresh(candidate, config);
         if ((long)candidate.Level + candidate.Game.ExtraLevel > (long)before.Level + before.Game.ExtraLevel)
@@ -87,8 +94,11 @@ public sealed partial class NetworkEngine
             finally { await MarkSixReleaseAsync(markSixReservation); }
             throw;
         }
-        // 普通死亡只更新脏角色缓存；任何全服预留均保持同步提交，避免提前发布未落库的公共事实。
-        if (deferPersistence && firstReservation.Key.Length == 0 && !warReservation.Held &&
+        // 普通死亡只更新脏角色缓存；首杀/六合彩/翻牌的公共预留必须先落库再发布，保持同步提交。
+        // 国战预留不再写公共账本（只在门内内存发布，边界轮次统一落库），所以它不再强制同步保存；
+        // 保留同步保存会让每一次修炼/强化都多等 300ms 的整行 UPDATE，打怪时更容易排成队。
+        long branchAt = Environment.TickCount64;
+        if (deferPersistence && firstReservation.Key.Length == 0 &&
             markSixReservation.Key.Length == 0 &&
             flippingFunReservation.Key.Length == 0)
         {
@@ -108,20 +118,44 @@ public sealed partial class NetworkEngine
                 throw;
             }
             // 首杀首获公共赢家仍保持待确认，SaveRoleBatch在角色行落库后再发布公共目录。
+            // 国战预留必须在这里发布并释放竞争门：它只更新门内内存投影，不写库，可与延迟保存共存。
+            long publishAt = Environment.TickCount64;
+            CountryWarPublish(warReservation, candidate);
+            long notifyAt = Environment.TickCount64;
             if (notify)
                 await NotifyCommittedGameplayAsync(session, before, candidate);
-            return candidate.Clone();
+            long dirtyMs = Environment.TickCount64 - commitStartedAt;
+            if (dirtyMs >= 150)
+                UIMessage.SendLogger($"提交耗时 {dirtyMs}ms：内存延迟保存 读档{copiedAt - commitStartedAt}ms " +
+                    $"变更预留{branchAt - copiedAt}ms 其中重算{recalcMs}ms 发布{notifyAt - publishAt}ms " +
+                    $"通知{Environment.TickCount64 - notifyAt}ms。");
+            long copyBackAt = Environment.TickCount64;
+            RoleInfo result = candidate.Clone();
+            if (Environment.TickCount64 - copyBackAt >= 60)
+                UIMessage.SendLogger($"提交回传克隆 {Environment.TickCount64 - copyBackAt}ms。");
+            return result;
         }
         // 仅同步事务需要持久领取键供提交结果不明时恢复；普通死亡不累积永久键。
         if (operationKey is not null)
             candidate.Game.Claims.Add(operationKey);
+        long reservedAt = Environment.TickCount64;
         try
         {
             // 共享玩法提交门可能补齐阵营等候选事实，写入前再次核对派生状态和容器约束。
             GameplayEventHelper.Refresh(candidate, config);
             RoleAttrHelper.Recalculate(candidate, config);
+            long computedAt = Environment.TickCount64;
             // 玩法对象序列化到RoleInfo.StateJson，与基础字段使用同一条UPDATE保存。
             await Task.Run(() => repository.SaveRole(candidate)).ConfigureAwait(false);
+            long savedMs = Environment.TickCount64 - computedAt;
+            long totalMs = Environment.TickCount64 - commitStartedAt;
+            if (totalMs >= 400)
+                UIMessage.SendLogger($"提交耗时 {totalMs}ms：同步保存 读档{copiedAt - commitStartedAt}ms " +
+                    $"预留{reservedAt - copiedAt}ms（准备{preparedAt - copiedAt}ms 变更{changedAt - preparedAt}ms " +
+                    $"重算{recalcMs}ms 玩法预留{reservedAt - changedAt}ms）" +
+                    $"计算{computedAt - reservedAt}ms 落库{savedMs}ms " +
+                    $"[首杀={firstReservation.Key.Length > 0} 国战={warReservation.Held} " +
+                    $"六合彩={markSixReservation.Key.Length > 0} 翻牌={flippingFunReservation.Key.Length > 0}]");
         }
         catch (SaveUncertainException ex)
         {
@@ -158,11 +192,23 @@ public sealed partial class NetworkEngine
         }
         try
         {
-            await FirstAchievementPublishAsync(firstReservation, candidate);
-            CountryWarPublish(warReservation, candidate);
-            await MarkSixPublishAsync(markSixReservation, candidate);
-            await FlippingFunPublishAsync(flippingFunReservation, candidate);
-            roles.Publish(session, candidate);
+            long publishStartedAt = Environment.TickCount64;
+            await Timed("首杀发布", () => FirstAchievementPublishAsync(firstReservation, candidate));
+            await Timed("国战发布", () =>
+            {
+                CountryWarPublish(warReservation, candidate);
+                return Task.CompletedTask;
+            });
+            await Timed("六合彩发布", () => MarkSixPublishAsync(markSixReservation, candidate));
+            await Timed("翻牌发布", () => FlippingFunPublishAsync(flippingFunReservation, candidate));
+            await Timed("缓存发布", () =>
+            {
+                roles.Publish(session, candidate);
+                return Task.CompletedTask;
+            });
+            long publishMs = Environment.TickCount64 - publishStartedAt;
+            if (publishMs >= 400)
+                UIMessage.SendLogger($"发布耗时 {publishMs}ms：共享事实发布合计。");
         }
         catch (Exception ex)
         {
@@ -178,6 +224,9 @@ public sealed partial class NetworkEngine
         // 切图时由EnterScene发送新实体，避免对已删除实体推属性。
         if (notify)
             await NotifyCommittedGameplayAsync(session, before, candidate);
+        long notifiedMs = Environment.TickCount64 - commitStartedAt;
+        if (notifiedMs >= 400)
+            UIMessage.SendLogger($"提交含通知 {notifiedMs}ms：同步保存与通知合计。");
         return candidate.Clone();
     }
 
@@ -203,6 +252,8 @@ public sealed partial class NetworkEngine
         // 红包自动开启与飞剑自动领取是特权行为，击杀路径也必须即时结算。
         RedPacketHelper.ProcessAutoOpen(candidate, config);
         FlyingSwordHelper.ProcessPending(candidate, config);
+        // 行会共享球按阈值并入行会行：每杀一只写一次会和公共图慢写一样拖慢击杀。
+        FlyingSwordHelper.PushGuildBall(candidate, config, guildStore);
         // 击杀奖励可能跨级；升级必须立即刷新系统和面板，不能等到周期存档。
         if ((long)candidate.Level + candidate.Game.ExtraLevel > (long)before.Level + before.Game.ExtraLevel)
         {
@@ -270,17 +321,65 @@ public sealed partial class NetworkEngine
         await BroadcastSceneAsync(session, 0, 24, entity);
     }
 
+    /// <summary>通知链路逐步耗时只在当前调用流内累积，不跨并发请求共享。</summary>
+    private readonly AsyncLocal<List<(string Name, long Cost)>?> notifyTrace = new();
+
+    /// <summary>时间型诊断：单独记录耗时超过阈值的通知步骤，定位点击后长时间无响应的具体环节。</summary>
+    /// <param name="name">步骤名。</param><param name="step">实际通知动作。</param>
+    /// <returns>步骤完成的任务。</returns>
+    private async Task Timed(string name, Func<Task> step)
+    {
+        long startedAt = Environment.TickCount64;
+        try
+        {
+            await step();
+        }
+        finally
+        {
+            long cost = Environment.TickCount64 - startedAt;
+            notifyTrace.Value?.Add((name, cost));
+            if (cost >= 60)
+                UIMessage.SendLogger($"通知耗时 {cost}ms：{name}");
+        }
+    }
+
+    /// <summary>记录整条通知链路总耗时与最慢步骤，用于判断是否被线程池排队拖慢。</summary>
+    /// <param name="session">当前在线角色会话。</param><param name="before">提交前快照。</param>
+    /// <param name="after">已提交快照。</param><returns>通知完成的任务。</returns>
+    private async Task NotifyGameplayAsync(ClientSession session, RoleInfo before, RoleInfo after)
+    {
+        List<(string Name, long Cost)> trace = new();
+        notifyTrace.Value = trace;
+        long startedAt = Environment.TickCount64;
+        try
+        {
+            await NotifyGameplayCoreAsync(session, before, after);
+        }
+        finally
+        {
+            long total = Environment.TickCount64 - startedAt;
+            if (total >= 400)
+            {
+                string detail = string.Join("，", trace.OrderByDescending(item => item.Cost).Take(6)
+                    .Select(item => $"{item.Name} {item.Cost}ms"));
+                ThreadPool.GetAvailableThreads(out int workerFree, out _);
+                UIMessage.SendLogger($"通知合计 {total}ms：步骤{trace.Count}，最慢 {detail}" +
+                    $"（线程池 线程{ThreadPool.ThreadCount} 排队{ThreadPool.PendingWorkItemCount} 空闲{workerFree}）");
+            }
+        }
+    }
+
     /// <summary>在已提交状态上按背包、装备、表现、属性、经验和任务顺序通知。</summary>
     /// <param name="session">当前在线角色。</param><param name="before">提交前快照。</param>
     /// <param name="after">已提交快照。</param><returns>全部通知完成。</returns>
-    private async Task NotifyGameplayAsync(ClientSession session, RoleInfo before, RoleInfo after)
+    private async Task NotifyGameplayCoreAsync(ClientSession session, RoleInfo before, RoleInfo after)
     {
-        await SendStorageChangesAsync(session, before, after);
-        await SendItemChangesAsync(session, before, after);
+        await Timed("StorageChanges", () => SendStorageChangesAsync(session, before, after));
+        await Timed("ItemChanges", () => SendItemChangesAsync(session, before, after));
         if (PkFactHelper.Value(before) != PkFactHelper.Value(after) ||
             PkFactHelper.Color(before) != PkFactHelper.Color(after))
             await SendPkFactsAsync(session, after);
-        await SendEquipmentChangesAsync(session, before, after);
+        await Timed("EquipmentChanges", () => SendEquipmentChangesAsync(session, before, after));
         // 装备和任务门槛可撤销入口；原生全量状态同时清除客户端已经失效的系统。
         if (before.Game.OpenSystems.Except(after.Game.OpenSystems).Any())
             await SendAsync(session, 0, 68, Integers(new[] { after.Game.OpenSystems.Count }
@@ -293,46 +392,49 @@ public sealed partial class NetworkEngine
                 await SendAsync(session, 0, 40, Integers(system));
             await SendAsync(session, 0, 83, Integers(system));
         }
-        await SendDressChangesAsync(session, before, after);
-        await SendTitleChangesAsync(session, before, after);
-        await SendPrivilegeChangesAsync(session, before, after);
-        await SendRecycleChangesAsync(session, before, after);
-        await SendSmeltChangesAsync(session, before, after);
-        await SendShopChangesAsync(session, before, after);
-        await SendAutoPlayChangesAsync(session, before, after);
-        await SendFirstAchievementChangesAsync(session, before, after);
-        await SendCountryWarChangesAsync(session, before, after);
-        await SendCountryWarPassChangesAsync(session, before, after);
-        await SendMailChangesAsync(session, before, after);
+        await Timed("DressChanges", () => SendDressChangesAsync(session, before, after));
+        await Timed("TitleChanges", () => SendTitleChangesAsync(session, before, after));
+        await Timed("PrivilegeChanges", () => SendPrivilegeChangesAsync(session, before, after));
+        await Timed("RecycleChanges", () => SendRecycleChangesAsync(session, before, after));
+        await Timed("SmeltChanges", () => SendSmeltChangesAsync(session, before, after));
+        await Timed("ShopChanges", () => SendShopChangesAsync(session, before, after));
+        await Timed("AutoPlayChanges", () => SendAutoPlayChangesAsync(session, before, after));
+        await Timed("FirstAchievementChanges", () => SendFirstAchievementChangesAsync(session, before, after));
+        await Timed("CountryWarChanges", () => SendCountryWarChangesAsync(session, before, after));
+        await Timed("CountryWarPassChanges", () => SendCountryWarPassChangesAsync(session, before, after));
+        await Timed("CrossBattlePassChanges", () => SendCrossBattlePassChangesAsync(session, before, after));
+        await Timed("MailChanges", () => SendMailChangesAsync(session, before, after));
         // 平台本地门槛采用真实显示等级，跨过1000时即时刷新可领取资格。
         if (ExpHelper.DisplayLevel(before) < 1000 && ExpHelper.DisplayLevel(after) >= 1000)
             await SendPlatformRewardsAsync(session, after);
         // 客户端先切换job/subJob，再按复合职业解析技能全量，不能沿用旧分支图标和说明。
-        await SendChangeJobChangesAsync(session, before, after);
-        await SendSkillChangesAsync(session, before, after);
-        await SendRebirthChangesAsync(session, before, after);
-        await SendAscensionChangesAsync(session, before, after);
-        await SendStrongerWelfareChangesAsync(session, before, after);
-        await SendTaoistDemonChangesAsync(session, before, after);
-        await SendStrongerGrowthChangesAsync(session, before, after);
-        await SendEquipEnhanceChangesAsync(session, before, after);
-        await SendStrongerTreasureChangesAsync(session, before, after);
-        await SendRechargeChangesAsync(session, before, after);
-        await SendItemUseCountChangesAsync(session, before, after);
-        await SendActivityChangesAsync(session, before, after);
-        await SendRedPacketActivityChangesAsync(session, before, after);
-        await SendRedPacketChangesAsync(session, before, after);
-        await SendFlyingSwordChangesAsync(session, before, after);
-        await SendMarkSixChangesAsync(session, before, after);
-        await SendStrongerActivityChangesAsync(session, before, after);
-        await SendCollectionChangesAsync(session, before, after);
-        await SendSponsorChangesAsync(session, before, after);
-        await SendCompoundChangesAsync(session, before, after);
-        await SendAstrolabeChangesAsync(session, before, after);
-        await SendSwordWallChangesAsync(session, before, after);
-        await SendOfficeChangesAsync(session, before, after);
-        await SendBladeChangesAsync(session, before, after);
-        await SendMainlandChangesAsync(session, before, after);
+        await Timed("ChangeJobChanges", () => SendChangeJobChangesAsync(session, before, after));
+        await Timed("SkillChanges", () => SendSkillChangesAsync(session, before, after));
+        await Timed("RebirthChanges", () => SendRebirthChangesAsync(session, before, after));
+        await Timed("DragonSoulChanges", () => SendDragonSoulChangesAsync(session, before, after));
+        await Timed("AscensionChanges", () => SendAscensionChangesAsync(session, before, after));
+        await Timed("StrongerWelfareChanges", () => SendStrongerWelfareChangesAsync(session, before, after));
+        await Timed("TaoistDemonChanges", () => SendTaoistDemonChangesAsync(session, before, after));
+        await Timed("StrongerGrowthChanges", () => SendStrongerGrowthChangesAsync(session, before, after));
+        await Timed("EquipEnhanceChanges", () => SendEquipEnhanceChangesAsync(session, before, after));
+        await Timed("StrongerTreasureChanges", () => SendStrongerTreasureChangesAsync(session, before, after));
+        await Timed("RechargeChanges", () => SendRechargeChangesAsync(session, before, after));
+        await Timed("ItemUseCountChanges", () => SendItemUseCountChangesAsync(session, before, after));
+        await Timed("ActivityChanges", () => SendActivityChangesAsync(session, before, after));
+        await Timed("RedPacketActivityChanges", () => SendRedPacketActivityChangesAsync(session, before, after));
+        await Timed("RedPacketChanges", () => SendRedPacketChangesAsync(session, before, after));
+        await Timed("FlyingSwordChanges", () => SendFlyingSwordChangesAsync(session, before, after));
+        await Timed("MarkSixChanges", () => SendMarkSixChangesAsync(session, before, after));
+        await Timed("StrongerActivityChanges", () => SendStrongerActivityChangesAsync(session, before, after));
+        await Timed("CollectionChanges", () => SendCollectionChangesAsync(session, before, after));
+        await Timed("SponsorChanges", () => SendSponsorChangesAsync(session, before, after));
+        await Timed("ChampionGiftChanges", () => SendChampionGiftChangesAsync(session, before, after));
+        await Timed("CompoundChanges", () => SendCompoundChangesAsync(session, before, after));
+        await Timed("AstrolabeChanges", () => SendAstrolabeChangesAsync(session, before, after));
+        await Timed("SwordWallChanges", () => SendSwordWallChangesAsync(session, before, after));
+        await Timed("OfficeChanges", () => SendOfficeChangesAsync(session, before, after));
+        await Timed("BladeChanges", () => SendBladeChangesAsync(session, before, after));
+        await Timed("MainlandChanges", () => SendMainlandChangesAsync(session, before, after));
         if (before.Game.DragonDungeons.Day != after.Game.DragonDungeons.Day ||
             before.Game.DragonDungeons.DharmaUsed != after.Game.DragonDungeons.DharmaUsed ||
             before.Game.DragonDungeons.SoulUsed != after.Game.DragonDungeons.SoulUsed ||
@@ -376,7 +478,7 @@ public sealed partial class NetworkEngine
         if (!before.Game.Currencies.OrderBy(item => item.Type).Select(item => (item.Type, item.Amount))
                 .SequenceEqual(after.Game.Currencies.OrderBy(item => item.Type).Select(item => (item.Type, item.Amount))))
             await SendAsync(session, 0, 41, CurrencyState(after));
-        await SendExperienceChangesAsync(session, before, after);
+        await Timed("ExperienceChanges", () => SendExperienceChangesAsync(session, before, after));
         // 0/7已让客户端_level递增并派发postLevelChange；再发0/1让postInit兜底刷新主界面与转生按钮内的等级文本。
         if (ExpHelper.DisplayLevel(before) != ExpHelper.DisplayLevel(after))
         {
@@ -452,7 +554,7 @@ public sealed partial class NetworkEngine
         // ItemDescConfig：desc1的pos[0]为武器，desc3的pos[2]为衣服，slot1是头盔。
         foreach (ItemInfo item in role.Game.Items.Where(item => item.EquipSlot is 0 or 1 or 2))
         {
-            if (!config.Table("EquipConfig").TryGetProperty(item.ItemId.ToString(), out var entry) ||
+            if (!config.TryEntry("EquipConfig", item.ItemId, out var entry) ||
                 !entry.TryGetProperty("appearanceId", out var appearance))
                 continue;
             if (item.EquipSlot == 0) weapon = appearance.GetInt32();
@@ -478,7 +580,21 @@ public sealed partial class NetworkEngine
             (212, LevelGrowthHelper.Level(role, 257, 1)), (213, LevelGrowthHelper.Level(role, 257, 2)),
             (33, checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel)),
             (46, GameplayConditionHelper.Appearance(role, 46, config)),
-            (165, GameplayConditionHelper.Appearance(role, 165)), (169, role.Game.SubJob)
+            // 斗笠/盾牌淬炼(LevelTemplate153)的客户端 checkPropLimit 直接读EnProp47/48；
+            // 不下发时恒为0，即使穿戴高阶斗盾仍提示"需要50阶"。
+            (47, GameplayConditionHelper.Appearance(role, 47, config)),
+            (48, GameplayConditionHelper.Appearance(role, 48, config)),
+            // 终极吞噬(LevelTemplate154)四个分支的按钮显示走客户端 checkPropLimit，
+            // 直接读主角色EnProp 50治疗宝珠/51战鼓/52复活戒指/53麻痹戒指的已穿戴阶数。
+            // 不下发这四项，客户端恒读0，ui.btn.visible永远为false，表现为"没有吞噬按钮"。
+            (50, GameplayConditionHelper.Appearance(role, 50, config)),
+            (51, GameplayConditionHelper.Appearance(role, 51, config)),
+            (52, GameplayConditionHelper.Appearance(role, 52, config)),
+            (53, GameplayConditionHelper.Appearance(role, 53, config)),
+            (165, GameplayConditionHelper.Appearance(role, 165)), (169, role.Game.SubJob),
+            // EnProp137 是客户端 MapEnterCondType.fury 读取的狂暴之力档位，也是狂暴特效开关；
+            // 必须由0/42表现属性下发，否则激活后地图条件仍按零档拒绝进入。
+            (137, FuryHelper.Level(role))
         }.ToDictionary(pair => pair.Type, pair => pair.Value);
         // 只取当前幻化，不将衣柜里每件激活外形同时下发给同一个实体。
         foreach ((int type, double value) in DressHelper.GetAppearance(role, config))

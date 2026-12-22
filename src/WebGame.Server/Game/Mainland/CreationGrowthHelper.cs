@@ -41,8 +41,7 @@ internal static class CreationGrowthHelper
         JsonElement current = LevelGrowthHelper.Current(role, config, type, id);
         int position = TaskConfigCache.Int(current, "posLimit");
         return IsBranchUnlocked(role, EquipBranch(config, type, id)) &&
-            config.Table("DualWorldEquipPosConfig").TryGetProperty(
-                position.ToString(CultureInfo.InvariantCulture), out JsonElement slot) &&
+            config.TryEntry("DualWorldEquipPosConfig", position, out JsonElement slot) &&
             role.Game.Items.Any(item => item.EquipSlot == position && item.Count == 1 &&
                 item.ItemId == TaskConfigCache.Int(slot, "equipItemId"));
     }

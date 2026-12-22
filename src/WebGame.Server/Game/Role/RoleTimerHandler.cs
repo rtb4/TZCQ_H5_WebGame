@@ -64,6 +64,9 @@ public sealed partial class NetworkEngine
                     long startedAt = Environment.TickCount64;
                     // 每个玩家始终只有一个回调等待账号门，不堆积并发玩法任务。
                     await gate.WaitAsync(session.InputStop.Token);
+                    long heldAt = Environment.TickCount64;
+                    string tickLabel = $"时钟{session.ActorId}";
+                    MarkAccountGateHolder(tickLabel);
                     try
                     {
                         if (stopping || session.InputStop.IsCancellationRequested || session.Superseded ||
@@ -91,7 +94,14 @@ public sealed partial class NetworkEngine
                         retryTicks = 50;
                         UIMessage.SendLogger($"角色 {session.ActorId} 周期业务暂缓50次回调：{ex.GetType().Name}，{ex.Message}");
                     }
-                    finally { gate.Release(); }
+                    finally
+                    {
+                        long heldMs = Environment.TickCount64 - heldAt;
+                        if (heldMs >= 200)
+                            UIMessage.SendLogger($"时钟回调持门 {heldMs}ms：角色{session.ActorId}。");
+                        ClearAccountGateHolder(tickLabel);
+                        gate.Release();
+                    }
                     if (Environment.TickCount64 - startedAt >= 100)
                     {
                         // 长回调期间只会合并一个待处理tick，在账号门外丢弃它，不立即补发泡点。
@@ -137,9 +147,27 @@ public sealed partial class NetworkEngine
         await RefreshRoleBuffsAsync(session);
         await TickStrongerCombatAsync(session, Environment.TickCount64);
         await AdvanceDragonDungeonAsync(session);
+        // 神剑塔采集物(1/81)要等客户端登录清理与入场之后才能发，借角色时钟延后一次。
+        await AdvanceSwordTowerCollectionAsync(session);
+        // 岁典夺宝通道（16:00-16:30 / 21:00-21:30）状态只在 125/1 里下发，
+        // 不在开启瞬间补推的话，跨过整点后「进入秘境」仍弹「活动未开启」。
+        await AdvanceReliveTreasureChannelAsync(session);
+        // 万界争锋城池的战备物资/皇帝雕像没有客户端交互入口，走进 2 格即按到位结算。
+        await AdvanceCountryWarCityTouchAsync(session);
+        // 腾龙遗迹(133/40)同理：登录包里丢了就恒判“活动暂未开启”，入场后再补一包。
+        await AdvanceWastelandStateAsync(session);
+        // 刺探情报(133/1)同理：登录包里丢了就点不出面板。
+        await AdvanceCrossSpyStateAsync(session);
+        // 上古神龙/屠龙圣皇面板(133/76)同理：登录包里丢了，面板五格就停在空态。
+        await AdvanceSlayDragonHolyStateAsync(session);
+        // 世界BOSS(80/169)同理：登录包里丢了，面板倒计时就停在 00:00:00。
+        await AdvanceWorldBossStateAsync(session);
+        await AdvanceSacredAutoExitAsync(session);
+        await AdvanceSilentFbAsync(session);
         await AdvanceStrongerTreasureAsync(session);
         await AdvanceAscensionRoadAsync(session);
         await AdvanceMainlandTrialAsync(session);
+        await AdvanceMainlandTrialAutoExitAsync(session);
         // 采样只读当前生命，不复制整份角色。
         SampleThanosHealth(session, roles.Peek(session), Environment.TickCount64);
         if (stopping || session.InputStop.IsCancellationRequested || !session.Ready)
@@ -154,6 +182,7 @@ public sealed partial class NetworkEngine
             await RecoverRoleVitalsAsync(session);
             // 背包不足的历史排行奖励每分钟重试，避免在每次物品差分内重入结算门。
             await SettleDragonTreasureRanksAsync(session);
+            await SettleActivityType67RanksAsync(session);
         }
         // 回血通知失败可能已经关闭连接，不能继续提交该玩家本秒的泡点。
         if (session.RoleTimerTicks % 10 == 0 && !stopping && !session.InputStop.IsCancellationRequested)
@@ -169,6 +198,35 @@ public sealed partial class NetworkEngine
                 await SendAsync(session, 3, 10, Integers(enabled));
                 session.AutoRecycleSent = enabled;
             }
+            // 服务端兜底：原生客户端只在背包接近满时才提交自动回收（RecycleCC.checkItemChange
+            // 判定 getSurplusCount <= BagBaseConfig.enoughCount，乾坤袋则是剩余不足两成）。
+            // 兜底同样按这个时机走：否则勾选后秒级立刻清空，打怪刚捡到的材料当场消失。
+            if (session.AutoRecycleSent == 1 && !session.IsOfflineRobot &&
+                RecycleHelper.BagNearlyFull(automationRole, config) &&
+                RecycleHelper.HasAutoRecycleCandidate(automationRole, config))
+            {
+                // notify 必须为真：自动回收会同时删垃圾、发回收奖励，
+                // 只发 3/10、3/11 两张偏好包而不同步物品/货币差分时，
+                // 客户端既看不到奖励入包，也会继续把已消失的实例反复提交成“回收物品不存在”。
+                RoleInfo recycled = await CommitGameplayAsync(session,
+                    candidate =>
+                    {
+                        int count = RecycleHelper.AutoRecycleBackpack(candidate, config);
+                        if (count > 0)
+                            UIMessage.SendLogger($"自动回收兜底：本轮回收入 {count} 个实例。");
+                    }, notify: true);
+                if (!ReferenceEquals(recycled, automationRole))
+                    await SendRecycleChangesAsync(session, automationRole, recycled);
+            }
+            // 服务端兜底：原生自动装备只在获得新装备的短时间窗口内触发，登录后背包遗留的
+            // 项链、手镯、腰带、戒指、靴及复活/麻痹/治疗宝珠/战鼓等特装不会被补穿。
+            // 按客户端同一autowear事实主动穿戴，差分同步沿用普通提交事务。
+            if (!session.IsOfflineRobot && EquipHelper.HasAutoEquipCandidate(automationRole, config))
+                await CommitGameplayAsync(session, candidate => EquipHelper.AutoEquipBackpack(candidate, config));
+            // 矿洞按 OreHarvestConfig 周期自动累计灵符；客户端 mineTime 不发包轮询，
+            // 由所属角色时钟每10秒推送一次权威状态，刷新收入与储存倒计时。
+            if (!session.IsOfflineRobot && session.RoleTimerTicks % 100 == 0)
+                await SendMineStateAsync(session, automationRole);
             if (session.AutoSmeltSent != EffectiveAutoSmelt(automationRole))
                 await SendDragonClientSettingStateAsync(session, automationRole);
             await AdvanceFlyingSwordTimerAsync(session);
@@ -183,6 +241,9 @@ public sealed partial class NetworkEngine
                 await SendItemUseCountsAsync(session, role);
             }
             await AdvanceExperienceAsync(session);
+            // 群雄逐鹿据点按坐标判定站位并累计占领时长，不依赖客户端 31/9 上报的成功率。
+            if (!session.IsOfflineRobot)
+                await AdvanceContendersOccupationAsync(session);
             // 离线战斗沿普通经验规则推进，但不制造真人在线时长及登录活动收益。
             if (!session.IsOfflineRobot)
             {

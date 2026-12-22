@@ -3,7 +3,9 @@
   "localRuleSources": {
     "BecomeStrongerPKConf.sysParam487": {
       "behavior": "真实玩家主动命中满血目标时追加目标最大生命15%；反射和持续伤害不触发。",
-      "monsterTypes": [1],
+      "monsterTypes": [
+        1
+      ],
       "source": "UI说明：对玩家以及部分BOSS生效；配置未列出BOSS编号。",
       "localApproximation": "仅MonstersConfig.type=1；未经原服实测。"
     },
@@ -13,38 +15,847 @@
     }
   },
   "rules": {
-    "MonsterAttackIntervalMs": 1500, "DefenseFactor": 0.5, "MinimumDamage": 1,
-    "DropLifetimeSeconds": 120, "DropProtectionSeconds": 60, "PickDistance": 2, "ReviveWaitSeconds": 3
+    "MonsterAttackIntervalMs": 1500,
+    "DefenseFactor": 0.5,
+    "MinimumDamage": 1,
+    "DropLifetimeSeconds": 120,
+    "DropProtectionSeconds": 60,
+    "PickDistance": 2,
+    "ReviveWaitSeconds": 3,
+    "YaochiBossHpPercent": 10
   },
   "dropRules": {
     "playerBonusSaturationBps": 20000,
-    "playerBonusMaximumMultiplier": 3.0,
+    "playerBonusMaximumMultiplier": 3,
     "families": {
-      "common": { "baseBps": 10000, "maximumBps": 10000 },
-      "tierLow": { "baseBps": 10000, "maximumBps": 10000 },
-      "tierHigh": { "baseBps": 1000, "maximumBps": 10000 },
-      "silence": { "baseBps": 500, "maximumBps": 1500 },
-      "swordImmortal": { "baseBps": 100, "maximumBps": 500 },
-      "swordGod": { "baseBps": 10, "maximumBps": 50 },
-      "pangu": { "baseBps": 2, "maximumBps": 20 },
-      "celestialDao": { "baseBps": 1, "maximumBps": 10 },
-      "asuraDao": { "baseBps": 1, "maximumBps": 10 },
-      "beastDao": { "baseBps": 1, "maximumBps": 10 },
-      "ascension": { "baseBps": 2, "maximumBps": 20 },
-      "dragonGod": { "baseBps": 1, "maximumBps": 10 },
-      "limited": { "baseBps": 1, "maximumBps": 10 },
-      "otherRare": { "baseBps": 1, "maximumBps": 10 }
+      "common": {
+        "baseBps": 10000,
+        "maximumBps": 10000
+      },
+      "tierLow": {
+        "baseBps": 10000,
+        "maximumBps": 10000
+      },
+      "tierHigh": {
+        "baseBps": 1000,
+        "maximumBps": 10000
+      },
+      "silence": {
+        "baseBps": 500,
+        "maximumBps": 1500
+      },
+      "silenceHigh": {
+        "baseBps": 300,
+        "maximumBps": 1200
+      },
+      "swordImmortal": {
+        "baseBps": 100,
+        "maximumBps": 500
+      },
+      "swordGod": {
+        "baseBps": 10,
+        "maximumBps": 50
+      },
+      "pangu": {
+        "baseBps": 2,
+        "maximumBps": 20
+      },
+      "celestialDao": {
+        "baseBps": 1,
+        "maximumBps": 10
+      },
+      "asuraDao": {
+        "baseBps": 1,
+        "maximumBps": 10
+      },
+      "beastDao": {
+        "baseBps": 1,
+        "maximumBps": 10
+      },
+      "ascension": {
+        "baseBps": 2,
+        "maximumBps": 20
+      },
+      "dragonGod": {
+        "baseBps": 1,
+        "maximumBps": 10
+      },
+      "limited": {
+        "baseBps": 1,
+        "maximumBps": 10
+      },
+      "otherRare": {
+        "baseBps": 1,
+        "maximumBps": 10
+      },
+      "otherRareInstance": {
+        "baseBps": 2000,
+        "maximumBps": 10000
+      },
+      "material": {
+        "baseBps": 10000,
+        "maximumBps": 10000
+      }
     },
+    "materialDropItems": [
+      10010,
+      10011,
+      1111301,
+      1111302,
+      1111303,
+      1111304,
+      320002
+    ],
     "allowedMonsterIds": [],
     "deniedInstanceIds": [],
-    "fireDragonTokens": [ "火龙", "fire-dragon" ],
-    "instanceNameDenyTokens": [ "剑气城", "轮回", "秘境", "试炼", "挑战", "国战", "龙殿" ],
-    "deniedMapNameTokens": [ "swordwall", "countrywar" ]
+    "fireDragonTokens": [
+      "火龙",
+      "fire-dragon"
+    ],
+    "instanceNameDenyTokens": [
+      "剑气城",
+      "轮回",
+      "秘境",
+      "试炼",
+      "挑战",
+      "国战",
+      "龙殿"
+    ],
+    "deniedMapNameTokens": [
+      "swordwall",
+      "countrywar"
+    ]
   },
   "extraDropCandidates": [
     {
-      "monster": 101001, "item": 612012, "count": 1,
+      "monster": 101001,
+      "item": 612012,
+      "count": 1,
       "source": "session-20261122-192801-dc137c20:8683,8686,8801,8812,8821,8851；候选有实录，概率按用户本地规则"
+    },
+    {
+      "monster": 281101,
+      "item": 2030101,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281101,
+      "item": 2030102,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281101,
+      "item": 2030103,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281111,
+      "item": 2030104,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281111,
+      "item": 2030105,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281111,
+      "item": 2030106,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281121,
+      "item": 2030107,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281121,
+      "item": 2030108,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281121,
+      "item": 2030109,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281131,
+      "item": 2030110,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默焚天套在原始award中完全缺失"
+    },
+    {
+      "monster": 281131,
+      "item": 2030111,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默灭世套在原始award中完全缺失"
+    },
+    {
+      "monster": 281131,
+      "item": 2030112,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默灭世套在原始award中完全缺失"
+    },
+    {
+      "monster": 281131,
+      "item": 2030113,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默神灭套在原始award中完全缺失"
+    },
+    {
+      "monster": 281601,
+      "item": 2030101,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281601,
+      "item": 2030104,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281601,
+      "item": 2030107,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281601,
+      "item": 2030110,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281605,
+      "item": 2030102,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281605,
+      "item": 2030105,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281605,
+      "item": 2030108,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281605,
+      "item": 2030111,
+      "count": 1,
+      "source": "剑神沉默BOSS补候选：特殊沉默套装跨BOSS可产出"
+    },
+    {
+      "monster": 281301,
+      "item": 2050107,
+      "count": 1,
+      "source": "剑神九天帝尊剑在原始award中完全缺失，补到剑位BOSS"
+    },
+    {
+      "monster": 281331,
+      "item": 2050107,
+      "count": 1,
+      "source": "剑神九天帝尊剑在原始award中完全缺失，补到剑位BOSS"
+    },
+    {
+      "monster": 281101,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281111,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281121,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281131,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281201,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281211,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281221,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281231,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281301,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281311,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281321,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281331,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281401,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281411,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281421,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281431,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281501,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281511,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281521,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281531,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281601,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281701,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281711,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281721,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281605,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281801,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281811,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281821,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281609,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281901,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281911,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281921,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281613,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 282001,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 282011,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 282021,
+      "item": 72008,
+      "count": 1,
+      "source": "LandPreheatRewardConfig/1：前往讨伐剑神BOSS有概率掉落天创龙印；FunctionCardConfig/99999列入剑神BOSS"
+    },
+    {
+      "monster": 281101,
+      "item": 205020,
+      "count": 1,
+      "source": "四大特装·高阶战鼓补候选：20阶及以上战鼓原本只有百倍秘境41001(需充100元)一个产出源，普通图完全打不到"
+    },
+    {
+      "monster": 281101,
+      "item": 207020,
+      "count": 1,
+      "source": "四大特装·高阶治疗宝珠补候选：20阶及以上宝珠原本只有百倍秘境41001(需充100元)一个产出源"
+    },
+    {
+      "monster": 281111,
+      "item": 205021,
+      "count": 1,
+      "source": "四大特装·高阶战鼓补候选：21阶战鼓在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281111,
+      "item": 207021,
+      "count": 1,
+      "source": "四大特装·高阶治疗宝珠补候选：21阶宝珠在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281121,
+      "item": 205022,
+      "count": 1,
+      "source": "四大特装·高阶战鼓补候选：22阶战鼓在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281121,
+      "item": 207022,
+      "count": 1,
+      "source": "四大特装·高阶治疗宝珠补候选：22阶宝珠在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281131,
+      "item": 205023,
+      "count": 1,
+      "source": "四大特装·高阶战鼓补候选：23阶战鼓在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281131,
+      "item": 207023,
+      "count": 1,
+      "source": "四大特装·高阶治疗宝珠补候选：23阶宝珠在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281601,
+      "item": 205024,
+      "count": 1,
+      "source": "四大特装·高阶战鼓补候选：24阶战鼓在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281601,
+      "item": 207024,
+      "count": 1,
+      "source": "四大特装·高阶治疗宝珠补候选：24阶宝珠在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281605,
+      "item": 205025,
+      "count": 1,
+      "source": "四大特装·高阶战鼓补候选：25阶战鼓在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 281605,
+      "item": 207025,
+      "count": 1,
+      "source": "四大特装·高阶治疗宝珠补候选：25阶宝珠在任何怪物award中都没有产出源"
+    },
+    {
+      "monster": 280001,
+      "item": 2010102,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280001,
+      "item": 2010202,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280001,
+      "item": 2010302,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280001,
+      "item": 2010402,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280001,
+      "item": 2010502,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280001,
+      "item": 2010602,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280002,
+      "item": 2010102,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280002,
+      "item": 2010202,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280002,
+      "item": 2010302,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280002,
+      "item": 2010402,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280002,
+      "item": 2010502,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 280002,
+      "item": 2010602,
+      "count": 1,
+      "source": "镇狱龙殿 HellDivineFbConfig[drops] 列出的盘古装备在 MonstersConfig.award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272001,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272002,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272003,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272004,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272005,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272006,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272007,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272008,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272009,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272010,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272011,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272012,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272013,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272014,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272015,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272016,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272017,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272018,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272019,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272020,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272021,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272022,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272023,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272024,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272025,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272026,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272027,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272028,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272029,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272030,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272031,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272032,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272033,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272034,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272035,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
+    },
+    {
+      "monster": 272036,
+      "item": 204023,
+      "count": 1,
+      "source": "创世域/灭界域 CreateAndDestroyWorldFbConfig.showRewards 列出的23阶复活戒指在 award 中缺失，按面板极品掉落补候选"
     }
-  ]
+  ],
+  "atlasDropRules": {
+    "note": "猎魔图鉴在 MonstersConfig.award 中没有任何来源。权威口径是 TuJianConfig[id][0].gainParam[2] 指向的 GainItemConfig：gainWay=[7,\"LeadBoss2Panel\",0,N] 即「N阶以上领主BOSS掉落」，gainWay=[7,\"LeadFuBenPanel\",layer,index] 为指定领主BOSS，gainWay=[7,9,layer] 为瑶池圣地分层；desc1 的「N大陆以上怪物」只是客户端展示文案。领主BOSS 阶数取 NewLeadBossConfig 的 tagLevel。leadBossChanceBps 按条目逐条判定，命中后与其装备掉落同批落地；只认 400001~400200 各大陆BOSS图里的「N阶『领主』BOSS」(120101~120186)；至尊BOSS、火龙BOSS、法象BOSS与稀有/普通怪一律不掉，单次击杀最多 1 张。",
+    "leadBossChanceBps": 10000,
+    "chanceBps": 100,
+    "bossChanceBps": 500,
+    "sceneChanceBps": 150,
+    "sceneBossChanceBps": 800,
+    "suitAtlasChanceBps": 500,
+    "suitAtlasBossChanceBps": 3000
+  }
 }

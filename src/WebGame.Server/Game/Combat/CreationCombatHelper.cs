@@ -12,12 +12,16 @@ internal static class CreationCombatHelper
 
     /// <summary>分别计算创世及灭界分量，专属伤害不享受普通伤害的融合减免。</summary>
     /// <param name="source">真实来源。</param><param name="target">目标面板。</param>
+    /// <param name="useUnchosenBranches">未做创世/灭界选择时是否允许两条分支都参与；
+    /// 飞升之路不经过大陆选择流程，不能因此恒零伤害。</param>
     /// <returns>两个独立向下取整后的分量。</returns>
-    internal static (decimal Create, decimal Destroy) Damage(RoleInfo source, IReadOnlyDictionary<int, double> target)
+    internal static (decimal Create, decimal Destroy) Damage(RoleInfo source,
+        IReadOnlyDictionary<int, double> target, bool useUnchosenBranches = false)
     {
-        decimal create = CreationGrowthHelper.IsBranchUnlocked(source, 1)
+        bool unchosen = useUnchosenBranches && source.Game.Counters.GetValueOrDefault("mainland:choice") == 0;
+        decimal create = unchosen || CreationGrowthHelper.IsBranchUnlocked(source, 1)
             ? Component(source.Game.Attributes, target, 868, 870, 872, 874, 878, 880) : 0;
-        decimal destroy = CreationGrowthHelper.IsBranchUnlocked(source, 2)
+        decimal destroy = unchosen || CreationGrowthHelper.IsBranchUnlocked(source, 2)
             ? Component(source.Game.Attributes, target, 869, 871, 873, 875, 879, 881) : 0;
         return (create, destroy);
     }

@@ -12,11 +12,18 @@ public sealed partial class NetworkEngine
         int[] values = StrongerInts(body, 2);
         // 统一榜单门跨越存档发布，零点结算不能漏掉已经开始的旧日抽取。
         await dragonTreasureRankGate.WaitAsync(session.InputStop.Token);
+        bool compassExpired = false;
         try
         {
-            await CommitGameplayAsync(session, role => StrongerActivityHelper.DrawDragon(role, config, values[0], values[1]));
+            await CommitGameplayAsync(session, role => compassExpired =
+                StrongerActivityHelper.DrawDragon(role, config, values[0], values[1]));
         }
         finally { dragonTreasureRankGate.Release(); }
+        // 零点清理跨日会把龙鳞罗盘从存档删掉，但原生增量同步只跟随本次抽取；
+        // 不补一次整袋差分，客户端会继续显示昨天的罗盘数量并误报“道具数量不足”。
+        if (compassExpired)
+            foreach (int bag in new[] { 1, 2, 8 })
+                await SendBagAsync(session, roles.Get(session), bag);
     }
 
     /// <summary>配置没有手动免费换轮，十二次抽完仅允许等待每日零点刷新。</summary>
@@ -62,7 +69,7 @@ public sealed partial class NetworkEngine
         {
             StrongerActivityHelper.RequireOpen(role, config, 50);
             StrongerActivityHelper.NormalizeDay(role);
-            if (count is < 1 or > 9999 || !config.Table("ActivityType43Config").GetProperty("50")
+            if (count is < 1 or > 9999 || !config.Entry("ActivityType43Config", 50)
                 .TryGetProperty(index.ToString(), out JsonElement rule)) throw new GameplayException("龙宫兑换商品无效。");
             if (rule.TryGetProperty("showC", out JsonElement conditions) &&
                 !GameplayConditionHelper.Satisfied(role, config, conditions)) throw new GameplayException("龙宫商品条件尚未满足。");

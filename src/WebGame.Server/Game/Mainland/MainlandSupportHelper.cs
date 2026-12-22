@@ -58,7 +58,7 @@ internal static class MainlandSupportHelper
         double power = source.GetValueOrDefault(798);
         if (power <= 0) return 1;
         double difference = power - target.GetValueOrDefault(798);
-        foreach (JsonProperty property in config.Table("MathlogFix").GetProperty("798").EnumerateObject())
+        foreach (JsonProperty property in config.Entry("MathlogFix", 798).EnumerateObject())
         {
             JsonElement row = property.Value, range = row.GetProperty("range");
             if (difference >= range[0].GetDouble() && difference <= range[1].GetDouble())
@@ -72,7 +72,7 @@ internal static class MainlandSupportHelper
     public static void UpgradeFive(RoleInfo role, GameConfig config, int index)
     {
         int level = role.Game.Counters.GetValueOrDefault($"five-supreme:{index}");
-        if (!config.Table("FiveSupremeLevelConfig").TryGetProperty(index.ToString(), out JsonElement levels) ||
+        if (!config.TryEntry("FiveSupremeLevelConfig", index, out JsonElement levels) ||
             !levels.TryGetProperty((level + 1).ToString(), out JsonElement next))
             throw new GameplayException("五绝位置无效或已满级。");
         RewardHelper.Consume(role, config, RewardHelper.Read(next.GetProperty("costs")));
@@ -109,7 +109,7 @@ internal static class MainlandSupportHelper
     /// <param name="role">候选角色。</param><param name="config">配置。</param><param name="index">套装。</param>
     public static void ClaimFive(RoleInfo role, GameConfig config, int index)
     {
-        if (!config.Table("FiveSupremeSuitConfig").TryGetProperty(index.ToString(), out JsonElement suit) ||
+        if (!config.TryEntry("FiveSupremeSuitConfig", index, out JsonElement suit) ||
             !suit.TryGetProperty("rewards", out JsonElement rewards) ||
             config.Table("FiveSupremeLevelConfig").EnumerateObject().Any(branch =>
                 role.Game.Counters.GetValueOrDefault($"five-supreme:max:{branch.Name}") < Int(suit, "needLv")))
@@ -128,7 +128,7 @@ internal static class MainlandSupportHelper
         if (id == 2 && (!role.Game.OpenSystems.Contains(1065) ||
             role.Game.Counters.GetValueOrDefault("doom-sphere:level") < 30))
             throw new GameplayException("起源古器尚未开放或伏魔鼎未达到30阶。");
-        JsonElement row = config.Table("DevourExpUnlockConfig").GetProperty(id.ToString());
+        JsonElement row = config.Entry("DevourExpUnlockConfig", id);
         RewardHelper.Consume(role, config, RewardHelper.Read(row.GetProperty("cost")));
         role.Game.Counters["doom-sphere:id"] = id;
         role.Game.Counters["doom-sphere:level"] = 1;
@@ -147,7 +147,7 @@ internal static class MainlandSupportHelper
         int id = argument.GetInt32();
         int itemId = id == 1 ? 21136 : id == 2 ? 21301 : 0;
         if (itemId == 0 || Int(entry, "id") != itemId ||
-            !config.Table("DevourExpLevelConfig").TryGetProperty(id.ToString(), out _) ||
+            !config.TryEntry("DevourExpLevelConfig", id, out _) ||
             role.Game.Counters.GetValueOrDefault("doom-sphere:id") >= id)
             throw new GameplayException("该法宝已经激活或激活参数无效。");
         if (!role.Game.OpenSystems.Contains(id == 1 ? 708 : 1065))
@@ -166,7 +166,7 @@ internal static class MainlandSupportHelper
     {
         int id = role.Game.Counters.GetValueOrDefault("doom-sphere:id");
         int level = role.Game.Counters.GetValueOrDefault("doom-sphere:level");
-        if (id <= 0 || !config.Table("DevourExpLevelConfig").TryGetProperty(id.ToString(), out JsonElement rows) ||
+        if (id <= 0 || !config.TryEntry("DevourExpLevelConfig", id, out JsonElement rows) ||
             !rows.TryGetProperty(level.ToString(), out JsonElement row) ||
             !rows.TryGetProperty((level + 1).ToString(), out _))
             throw new GameplayException("鬼域伏魔鼎尚未激活或已经满阶。");
@@ -185,11 +185,11 @@ internal static class MainlandSupportHelper
         int level = role.Game.Counters.GetValueOrDefault("doom-sphere:level");
         if (id <= 0 || count <= 0)
             throw new GameplayException("请先激活鬼域伏魔鼎。");
-        JsonElement row = config.Table("DevourExpLevelConfig").GetProperty(id.ToString()).GetProperty(level.ToString());
+        JsonElement row = config.Entry("DevourExpLevelConfig", id).GetProperty(level.ToString());
         JsonElement argument = entry.GetProperty("useArg");
         if (argument.ValueKind != JsonValueKind.Array || argument.GetArrayLength() != 1 ||
             Int(entry, "useType") != 3 || Int(argument[0], "type") != 0 ||
-            Int(argument[0], "id") != Int(config.Table("DevourExpConfig").GetProperty(id.ToString()), "currency") ||
+            Int(argument[0], "id") != Int(config.Entry("DevourExpConfig", id), "currency") ||
             Int(argument[0], "count") <= 0)
             throw new GameplayException("该吞噬经验道具参数无效。");
         int current = role.Game.Counters.GetValueOrDefault("doom-sphere:exp");
@@ -226,8 +226,8 @@ internal static class MainlandSupportHelper
     {
         int id = role.Game.Counters.GetValueOrDefault("doom-sphere:id");
         if (id <= 0) return 0;
-        JsonElement levels = config.Table("DevourExpLevelConfig").GetProperty(id.ToString());
-        int special = Int(config.Table("DevourExpConfig").GetProperty(id.ToString()), "limitSpecAttr");
+        JsonElement levels = config.Entry("DevourExpLevelConfig", id);
+        int special = Int(config.Entry("DevourExpConfig", id), "limitSpecAttr");
         int limit = PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(special);
         int level = role.Game.Counters.GetValueOrDefault("doom-sphere:level");
         if (limit > 0)
@@ -244,7 +244,7 @@ internal static class MainlandSupportHelper
         if (!(id == 1 && sceneId is >= 52010 and <= 52012 ||
               id == 2 && sceneId is >= 52013 and <= 52017))
             return 0;
-        int special = Int(config.Table("DevourExpConfig").GetProperty(id.ToString()), "addSpecAttr");
+        int special = Int(config.Entry("DevourExpConfig", id), "addSpecAttr");
         int bonus = PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(special);
         // 本地规则：固定客户端没有每只邪灵数量表，UI每吞噬一个邪灵按一次死亡给1点基础经验。
         int amount = checked(1 + Math.Max(0, bonus) / 10000);
@@ -271,7 +271,7 @@ internal static class MainlandSupportHelper
             RewardHelper.Apply(role, config, RewardHelper.Read(argument.GetProperty("rewards")));
             return;
         }
-        JsonElement target = config.Table("DevourExpLevelConfig").GetProperty(id.ToString())
+        JsonElement target = config.Entry("DevourExpLevelConfig", id)
             .GetProperty(maximum.ToString());
         role.Game.Counters["doom-sphere:level"] = maximum;
         // 卡片addAttr为直升后的展示镜像，实际属性由新层和累计吞噬经验恢复。
@@ -284,11 +284,18 @@ internal static class MainlandSupportHelper
     /// <returns>投资包已开放。</returns>
     public static bool InvestmentUnlocked(RoleInfo role, GameConfig config, int id)
     {
-        if (!config.Table("LandMainlineInvestGiftConfig").TryGetProperty(id.ToString(), out JsonElement gift))
+        if (!config.TryEntry("LandMainlineInvestGiftConfig", id, out JsonElement gift))
             return false;
         int pillar = Int(gift, "preheatId");
-        return role.Game.Claims.Contains("task:AchievementTaskConfig/300003") &&
-            Enumerable.Range(1, Math.Max(0, pillar - 1)).All(value => MainlandHelper.IsPillarFinished(config, value));
+        // 300003 在原服是“预热引导”成就，但客户端固定配置的 AchievementTaskConfig 只有 1~162，
+        // 根本不存在 300003 这一条，Claims 永远拿不到该键，冲刺投资对所有角色恒为未解锁；
+        // 客户端 onBuy 在 isUnlocked 为假时直接 return，按钮点了毫无反应（表现为“无法购买”）。
+        // 因此只在配置确实存在该成就条目时才把它当条件，否则只按预热柱子进度判定。
+        if (config.TryEntry("AchievementTaskConfig", 300003, out _) &&
+            !role.Game.Claims.Contains("task:AchievementTaskConfig/300003"))
+            return false;
+        return Enumerable.Range(1, Math.Max(0, pillar - 1))
+            .All(value => MainlandHelper.IsPillarFinished(config, value));
     }
 
     /// <summary>按真正登录过的上海日期累计开放投资包登录天数，离线自然日不算登录次数。</summary>
@@ -314,7 +321,7 @@ internal static class MainlandSupportHelper
     public static void ClaimInvestment(RoleInfo role, GameConfig config, int id, int index)
     {
         if (!InvestmentUnlocked(role, config, id) ||
-            !config.Table("LandMainlineInvestConfig").TryGetProperty(id.ToString(), out JsonElement rows) ||
+            !config.TryEntry("LandMainlineInvestConfig", id, out JsonElement rows) ||
             !rows.TryGetProperty(index.ToString(), out JsonElement row) ||
             role.Game.Counters.GetValueOrDefault($"mainland:login-count:{id}") < Int(row, "target"))
             throw new GameplayException("投资任务尚未开放或登录天数不足。");
@@ -332,8 +339,7 @@ internal static class MainlandSupportHelper
     public static IEnumerable<KeyValuePair<int, double>> Attributes(RoleInfo role, GameConfig config)
     {
         int trialLevel = role.Game.Counters.GetValueOrDefault("heaven-trial:level");
-        if (trialLevel > 0 && config.Table("HeavenTribulationConfig")
-                .TryGetProperty(trialLevel.ToString(), out JsonElement trial))
+        if (trialLevel > 0 && config.TryEntry("HeavenTribulationConfig", trialLevel, out JsonElement trial))
             foreach (var attribute in ReadAttributes(role, trial.GetProperty("attr")))
                 yield return attribute;
         foreach (JsonProperty branch in config.Table("FiveSupremeLevelConfig").EnumerateObject())
@@ -354,7 +360,7 @@ internal static class MainlandSupportHelper
         int current = role.Game.Counters.GetValueOrDefault("doom-sphere:level");
         if (id > 0 && current > 0)
         {
-            JsonElement row = config.Table("DevourExpLevelConfig").GetProperty(id.ToString())
+            JsonElement row = config.Entry("DevourExpLevelConfig", id)
                 .GetProperty(current.ToString());
             foreach (var attribute in ReadAttributes(role, row.GetProperty("attrs")))
                 yield return attribute;

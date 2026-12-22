@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
+using Google.Protobuf;
 
 namespace WebGame.Server;
 
@@ -36,6 +37,62 @@ public sealed partial class NetworkEngine
     {
         RegisterProtobuf(0, 11, Protocol.c2sEntityMove.Parser, MoveAsync);
         RegisterBinary(1, 68, EnterMapAsync);
+        // 自动打怪寻路：客户端 AiMgr 用 S1/63 拉下一个落点，缺了它自动战斗不会移动。
+        RegisterAutoPathHandlers();
+    }
+
+    /// <summary>
+    /// 走进地图传送格（S1/67）：按 TransferConf 的「当前副本/场景/门号」找唯一目标并落点。
+    /// 沙城 206001 的三个城门格靠它进皇宫 210010/206002，皇宫里的 1/2/3 号门再送回沙城。
+    /// </summary>
+    /// <param name="session">当前会话。</param>
+    /// <param name="body">S1/67 正文，小端 int doorId。</param>
+    /// <returns>传送完成的任务。</returns>
+    private async Task StepTransferAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length < 4)
+            return;
+        int door = BitConverter.ToInt32(body, 0);
+        RoleInfo role = roles.Get(session);
+        SceneInfo source = config.GetMap(role.InstanceId, role.MapId);
+        if (role.Hp <= 0)
+            throw new GameplayException("死亡状态不能使用传送门。");
+        if (!source.Area.TryGetProperty("translator", out JsonElement doors) ||
+            doors.ValueKind != JsonValueKind.Array)
+            throw new GameplayException("该地图没有传送门。");
+        JsonElement point = doors.EnumerateArray()
+            .FirstOrDefault(value => value.GetProperty("id").GetInt32() == door);
+        if (point.ValueKind != JsonValueKind.Object ||
+            Math.Max(Math.Abs(role.X - point.GetProperty("posX").GetInt32()),
+                Math.Abs(role.Y - point.GetProperty("posY").GetInt32())) > 2)
+            throw new GameplayException("请先走到地图内的真实传送门。");
+        if (!config.TryEntry("TransferConf", role.InstanceId, out JsonElement instance) ||
+            !instance.TryGetProperty(role.MapId.ToString(), out JsonElement scene) ||
+            !scene.TryGetProperty(door.ToString(), out JsonElement entry) ||
+            !entry.TryGetProperty("trans", out JsonElement targets) || targets.ValueKind != JsonValueKind.Array)
+            throw new GameplayException("该传送门尚未接通。");
+        // 单区里同一门只接一个目标，多目标任务按原版做选择，这里只取唯一一条。
+        JsonElement target = targets.EnumerateArray().FirstOrDefault();
+        if (target.ValueKind != JsonValueKind.Object)
+            throw new GameplayException("该传送门缺少明确目标。");
+        int fbId = target.GetProperty("fbId").GetInt32();
+        int sceneId = target.GetProperty("sceneId").GetInt32();
+        SceneInfo destination = config.GetMap(fbId, sceneId);
+        int x;
+        int y;
+        if (target.TryGetProperty("x", out JsonElement px) && target.TryGetProperty("y", out JsonElement py))
+        {
+            x = px.GetInt32();
+            y = py.GetInt32();
+        }
+        else
+        {
+            (x, y) = MapEntryHelper.RandomEntry(destination);
+        }
+        if (!destination.IsWalkable(x, y))
+            (x, y) = MapEntryHelper.RandomEntry(destination);
+        UIMessage.SendLogger($"传送门 {role.InstanceId}/{role.MapId} 门{door} → {fbId}/{sceneId} {x},{y}。");
+        await TransferSceneAsync(session, destination, false, (x, y));
     }
 
     /// <summary>按国战配置落点转移，并把冷却等事实与位置同次保存。</summary>
@@ -50,7 +107,7 @@ public sealed partial class NetworkEngine
             throw new GameplayException("角色死亡后不能使用国战传送。");
         if (!CountryWarHelper.Cities(config, CountryWarHelper.Current(before, config).Story).Contains(instanceId))
             throw new GameplayException("目标不是当前剧本的国战地图。");
-        JsonElement instance = config.Table("InstanceConfig").GetProperty(instanceId.ToString());
+        JsonElement instance = config.Entry("InstanceConfig", instanceId);
         SceneInfo target = config.GetMap(instanceId, instance.GetProperty("scenes")[0].GetInt32());
         ValidateCountryWarEntry(before, target);
         if (!target.IsWalkable(x, y))
@@ -64,6 +121,8 @@ public sealed partial class NetworkEngine
     private async Task EnterSceneAsync(ClientSession session, RoleInfo role)
     {
         SceneInfo map = config.GetMap(role.InstanceId, role.MapId);
+        // 万兽荒原倍率秘境的 BOSS 按“有人进图”存活：进图前先刷新，保证这一趟必有一只满血BOSS。
+        await RefreshWildBeastBossAsync(role);
         long ownerActorId = SceneOwnerActorId(role);
         SceneState group = SceneGroup(role.InstanceId, role.MapId, ownerActorId);
         await group.Gate.WaitAsync();
@@ -83,6 +142,22 @@ public sealed partial class NetworkEngine
             await SendAsync(session, 0, 4, EntityState(role));
             // 入图后同步已到访大陆列表：客户端据此识别“大陆首次进入”，避免每次入图都改走大陆引导NPC。
             await SendAsync(session, 58, 12, VisitedLandState(role));
+            // 圣界守护进度条读S1/173的remainderCount/allCount；服务端此前从未下发，
+            // 客户端NavSacredFbView一直显示进入前的旧值（如固定5/10），杀怪后也不刷新。
+            // 每次进入圣界重置本次进度并下发0/总数，后续击杀由战斗结算实时推送。
+            if (HolyRealmMapHelper.IsMap(role.InstanceId, role.MapId))
+            {
+                await SendSacredGuardianProgressAsync(session, role);
+                // 次数与首通标记：SacredFbCC 的 regPb(1) 只认服务端主动下发的 S63/1，
+                // 入图后立即重推，面板「剩余次数」与首次挑战标记才是刚扣过的真实值。
+                await SendAsync(session, 63, 1, SacredFbHelper.Info(role, config).ToByteArray());
+            }
+            // 副本倒计时：圣界按 SacredCondConfig 固定30分钟，其余副本按 InstanceConfig.remainTime。
+            int remainSeconds = FbRemainSeconds(role.InstanceId);
+            if (remainSeconds <= 0 && HolyRealmMapHelper.IsMap(role.InstanceId, role.MapId))
+                remainSeconds = 30 * 60;
+            if (remainSeconds > 0)
+                await SendFbTimeAsync(session, role.InstanceId, remainSeconds);
             // 之后任一发送失败都必须通过离场清理已通知的玩家，避免半入场留下幽灵实体。
             // 记住实际入场的归属，后续角色位置变更不能让离场清理落到新场景。
             session.SceneKey = (role.InstanceId, role.MapId, ownerActorId);
@@ -113,6 +188,8 @@ public sealed partial class NetworkEngine
             await Task.WhenAll(others.Select(item => SendPeerAsync(item.Peer, 0, 4, state)));
         }
         finally { group.Gate.Release(); }
+        // 镇魔塔：一个 fbId 被多层的层号共用，进图前把这一层的怪对齐成当前层那一只 BOSS。
+        AlignPushTowerLayerSpawn(role);
         // 场景门与战斗门不嵌套，避免新入场和死亡结算互相等待。
         await SendCombatSceneAsync(session, role);
         await RecordMainlandEntranceAsync(session, role);
@@ -370,13 +447,35 @@ public sealed partial class NetworkEngine
         int scene = BinaryPrimitives.ReadInt32LittleEndian(body.Span[4..]);
         int npc = BinaryPrimitives.ReadInt32LittleEndian(body.Span[8..]);
         int condition = BinaryPrimitives.ReadInt32LittleEndian(body.Span[12..]);
+        // 剑气长城在客户端有本地资格预检，点“进入”可能根本不到服务端；记录到达事实才能区分两端。
+        if (SwordWallHelper.IsMap(instance, scene))
+        {
+            RoleInfo peek = roles.Peek(session);
+            UIMessage.SendLogger($"剑气长城进入请求 1/68：{instance}/{scene} 条件组={condition} npc={npc} " +
+                $"角色位置={peek.InstanceId}/{peek.MapId}@{peek.X},{peek.Y}");
+        }
+        // 瑶池仙境/圣地(198001~198020、261401~261403)的挑战按钮走普通1/68，但在末段携带选中怪物的
+        // 寻路坐标(offset24/28)；服务端只认配置入口落点，允许其附加坐标，不当作未知分支。
+        bool yaochiEntry = YaochiFairylandHelper.IsMap(instance, scene) || YaochiShrineHelper.IsMap(instance, scene);
+        // 苍天神域族26701~26708与五行地狱200101~200510的“前往挑战”同样在末段带选中怪物的寻路坐标，
+        // 只认配置入口落点会把它当成未知分支，直接弹“该传送分支尚未开放”，按钮点了没反应。
+        // 修罗战域261404/36704 与瑶池圣地同属 BossPlazeConfig 类型6，面板四只BOSS的「前往挑战」也带坐标。
+        bool selectedMonsterEntry = yaochiEntry ||
+            instance is (>= 26701 and <= 26708) or (>= 200101 and <= 200510) or 261404 ||
+            // 武神殿·个人「赛场集结」走通用1/68，末段同样带了条件组/寻路参数。
+            SingleValhallaBots.IsArena(instance);
         // 额外参数承载特殊玩法归属；普通入口不赋予未知分支传送权限。
         if (bytes.AsSpan(16).IndexOfAnyExcept((byte)0) >= 0 &&
+            !selectedMonsterEntry &&
             !ValidateStrongerTreasureEntryArguments(instance, scene, bytes))
             throw new GameplayException("该传送分支尚未开放。");
         RoleInfo before = roles.Get(session);
         if (before.Hp <= 0)
             throw new GameplayException("角色死亡后请使用免费回城。");
+        // 武神殿·个人集结地（MartialGodBaseConfig.preFbId=26011）：type=125 的跨服擂台
+        // 不在通用开放图里，客户端「赛场集结」只发 1/68，必须在这里单独放行并下发开打状态。
+        if (await TryEnterSingleValhallaArenaAsync(session, instance, scene))
+            return;
         if (!config.IsOpenMap(instance, scene))
             throw new GameplayException("该地图尚未开放。");
         SceneInfo target = config.GetMap(instance, scene);
@@ -386,6 +485,13 @@ public sealed partial class NetworkEngine
         if (MainlandTrialIsActive(session))
             throw new GameplayException("渡劫期间不能传送。");
         // 原生首次入场同样走1/68，但资格、时限与跨层必须由专属入口复验。
+        if (await TryEnterWelfareBossAsync(session, target, condition))
+            return;
+        if (await TryEnterSmiteTempleAsync(session, target, condition))
+            return;
+        // 登仙台公共九层：客户端点「前往击杀」走通用1/68，次数与扣费只能在服务端复验。
+        if (await TryEnterAscentPlatformAsync(session, target, condition))
+            return;
         if (await TryEnterStrongerTreasureMapAsync(session, target, condition))
             return;
         if (await TryEnterMainlandTrialAsync(session, target, condition))
@@ -394,6 +500,13 @@ public sealed partial class NetworkEngine
             return;
         if (await TryEnterSwordWallMapAsync(session, target, condition))
             return;
+        // 屠龙战场(187001/26001)原服要走跨服与时间段条件，本服按本地公共图承载，
+        // 并在当天首次进入时补发寻龙大典必需的寻龙宝图。
+        if (await TryEnterCrossSeekDragonAsync(session, target, condition))
+            return;
+        // 大陆图必须逐级推进：新角色不能空降到高阶大陆，否则到访大陆(mainland:land)一步到17，
+        // 依赖 EnProp165 的大陆礼包与剑魂九阶门槛全部失效（见 MapEntryHelper 注释）。
+        MapEntryHelper.ValidateMainlandProgress(before, config, target.InstanceId, target.SceneId);
         if (!ValidateCountryWarEntry(before, target))
             MapEntryHelper.ValidateEntry(config, before, target, condition);
         if (npc != 0)
@@ -427,6 +540,9 @@ public sealed partial class NetworkEngine
             target.IsWalkable(entryX, entryY))
             landing = (entryX, entryY);
         await TransferSceneAsync(session, target, false, landing);
+        // 神剑塔换层后把当前层号登记进角色事实并回推 51/1，否则面板层数停在登录那一层。
+        if (SwordTowerHelper.IsMap(config, instance))
+            await EnterSwordTowerLayerAsync(session, instance);
     }
 
     /// <summary>读取任务目标NPC的寻路落点，兼容movePos的嵌套与扁平两种配置写法。</summary>
@@ -439,16 +555,64 @@ public sealed partial class NetworkEngine
     {
         x = 0;
         y = 0;
-        if (!config.Table("NpcBaseConfig").TryGetProperty(npc.ToString(), out JsonElement definition) ||
+        if (!config.TryEntry("NpcBaseConfig", npc, out JsonElement definition) ||
             !definition.TryGetProperty("movePos", out JsonElement positions) ||
             positions.ValueKind != JsonValueKind.Array || positions.GetArrayLength() == 0)
             return false;
         // 单点movePos存在[[x,y]]与[x,y]两种写法，统一取坐标对。
         JsonElement position = positions[0].ValueKind == JsonValueKind.Array ? positions[0] : positions;
         if (position.ValueKind != JsonValueKind.Array || position.GetArrayLength() < 2 ||
-            !position[0].TryGetInt32(out x) || !position[1].TryGetInt32(out y))
+            !position[0].TryInt32(out x) || !position[1].TryInt32(out y))
             return false;
         return true;
+    }
+
+    /// <summary>
+    /// 下发圣界守护者进度：S1/173正文为fbId与UserFbCountData(remainderCount, allCount)，
+    /// 客户端NavSacredFbView按(all-remainder, all)显示“已击杀/总数”，击杀后需实时推送。
+    /// </summary>
+    /// <param name="session">当前会话。</param><param name="role">权威角色。</param>
+    /// <returns>进度通知完成的任务。</returns>
+    private Task SendSacredGuardianProgressAsync(ClientSession session, RoleInfo role)
+    {
+        int fbId = role.InstanceId;
+        int[] guardians = HolyRealmMapHelper.Guardians(config, fbId);
+        if (guardians.Length == 0)
+            return Task.CompletedTask;
+        int killed = Math.Min(HolyRealmMapHelper.KilledCount(role, fbId), guardians.Length);
+        return SendAsync(session, 1, 173, Integers(fbId, guardians.Length - killed, guardians.Length));
+    }
+
+    /// <summary>
+    /// 下发副本挑战倒计时：S1/13(postFbTime)写入 iFb.record[fbId]=serverTime+1000*剩余秒，
+    /// 客户端副本内导航栏据此显示“剩余时间”并每秒递减；此前只有圣界发过这一包，
+    /// 其余限时副本（如万兽荒原倍率秘境）record[fbId]是 undefined，倒计时直接算成 NaN:NaN:NaN。
+    /// </summary>
+    /// <param name="session">当前会话。</param><param name="fbId">副本号。</param><param name="seconds">本次限时秒数。</param>
+    /// <returns>倒计时通知完成的任务。</returns>
+    private Task SendFbTimeAsync(ClientSession session, int fbId, int seconds)
+    {
+        long start = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        return SendAsync(session, 1, 13, Integers(fbId, seconds, checked((int)start)));
+    }
+
+    /// <summary>读取 InstanceConfig.remainTime（分钟）换算为秒；没有限时的副本返回0。</summary>
+    /// <param name="instanceId">副本号。</param>
+    /// <returns>限时秒数。</returns>
+    private int FbRemainSeconds(int instanceId)
+    {
+        // 圣魂圣界(26401~26405)：原服 SacredFb 一局固定 30 分钟，InstanceConfig.remainTime=5 是残留值。
+        // 直接沿用会把 NavSacredFbView 的倒计时压成 5 分钟，实机表现为“只跑五分钟就结束”。
+        if (HolyRealmMapHelper.IsMap(instanceId, instanceId))
+            return 30 * 60;
+        // 剑魂秘境(36801~36810)：SILENT-FB.md 记录原服 20 分钟超时，配置里的 5 分钟同样是残留值。
+        if (SilentFbHelper.IsMap(instanceId, instanceId))
+            return 20 * 60;
+        if (!config.TryEntry("InstanceConfig", instanceId, out JsonElement conf) ||
+            !conf.TryGetProperty("remainTime", out JsonElement remain) || !remain.TryInt32(out int minutes) ||
+            minutes <= 0)
+            return 0;
+        return minutes * 60;
     }
 
     /// <summary>编码角色已到访的大陆副本列表，客户端据此判断大陆首次进入引导。</summary>
@@ -460,7 +624,7 @@ public sealed partial class NetworkEngine
         foreach (JsonProperty property in config.Table("WorldMapConfig").EnumerateObject())
         {
             if (!property.Value.TryGetProperty("fbId", out JsonElement fbId) ||
-                !fbId.TryGetInt32(out int id) || id <= 0 || lands.Contains(id))
+                !fbId.TryInt32(out int id) || id <= 0 || lands.Contains(id))
                 continue;
             // 当前所在大陆必然已到访；登录时先下发，客户端才不会重进游戏又走大陆引导NPC。
             if (id == role.InstanceId ||
@@ -515,7 +679,29 @@ public sealed partial class NetworkEngine
                 candidate.MapId = target.SceneId; candidate.InstanceId = target.InstanceId;
                 candidate.X = x; candidate.Y = y; candidate.Direction = 0;
                 change?.Invoke(candidate);
+                // 真正切入圣界时清零守护进度，确保一次挑战从0/总数开始；同事务扣当日挑战次数，
+                // 次数用尽直接抛业务异常让整次切图回滚（角色仍留在原图，不会白扣）。
+                if (HolyRealmMapHelper.IsMap(candidate.InstanceId, candidate.MapId))
+                {
+                    SacredFbHelper.BeginChallenge(candidate, config, candidate.InstanceId);
+                    HolyRealmMapHelper.ResetGuardians(candidate, candidate.InstanceId);
+                }
                 MainlandHelper.OnMapEntered(candidate, config);
+                // 神龙启示录的“进入指定副本/地图”任务(type 10)按真实切图登记，
+                // param 是副本号，不能由客户端自报进度。
+                // 同时留一个进图事实：任务如果是在进图之后才产出记录（新接任务、重登重建），
+                // 由 TaskHelper.Refresh 读这个计数回填，不再恒为 0/1。
+                candidate.Game.Counters[$"map-enter:{candidate.InstanceId}"] = 1;
+                // 「参与N次某活动」类任务需要次数而不是“是否进过”，单独记持久累计。
+                string timesKey = $"map-enter:times:{candidate.InstanceId}";
+                candidate.Game.Counters[timesKey] = candidate.Game.Counters.GetValueOrDefault(timesKey) + 1;
+                // 跨服战令里“参与/参加一次”的任务没有固定副本号，这里按当日真实切图累计，
+                // 由 TaskHelper.Refresh 回填，避免这些任务永远停在0/N。
+                string anyEnterKey = $"map-enter:any:{ItemUseCountHelper.CurrentDay()}";
+                candidate.Game.Counters[anyEnterKey] = candidate.Game.Counters.GetValueOrDefault(anyEnterKey) + 1;
+                GameplayEventHelper.OnEvent(candidate, config,
+                    new GameplayEvent("map-enter", candidate.InstanceId, 1, candidate.MapId,
+                        target.InstanceType));
                 // 切图策略与位置同次提交，失败仍保留旧图Buff，不能利用失败请求免费驱散。
                 BuffHelper.RemoveOnMapChange(candidate);
                 // 仅在候选内清旧场景效果，保存失败不能免费清毒；保留技能和被动冷却。
@@ -546,6 +732,7 @@ public sealed partial class NetworkEngine
             throw;
         }
         await CleanupDragonDungeonAsync(session);
+        await CleanupSilentFbAsync(session);
         await CleanupStrongerTreasureAsync(session);
         await CleanupAscensionRoadAsync(session);
         CleanupMainlandTrial(session);

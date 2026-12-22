@@ -63,12 +63,13 @@ public sealed partial class NetworkEngine
             if (candidate.Game.Counters.GetValueOrDefault("heaven-trial:success") >=
                 IntMainlandTrial(config.Table("HeavenTribulationBaseConfig"), "successCounts"))
                 throw new GameplayException("今日渡劫成功次数已用完。");
-            JsonElement costs = config.Table("HeavenTribulationCostConfig")
-                .GetProperty(level.ToString()).GetProperty(count.ToString()).GetProperty("cost");
+            JsonElement costs = config.Entry("HeavenTribulationCostConfig", level).GetProperty(count.ToString()).GetProperty("cost");
             RewardHelper.Consume(candidate, config, FlyingSwordAdventureHelper.AdjustEntryCosts(
                 candidate, config, map.InstanceId, RewardHelper.Read(costs)));
         });
         mainlandTrials.Remove(session);
+        // 重新进入新一轮天劫时清掉上次结算遗留的兜底退出截止，避免误把新挑战送出图。
+        session.MainlandTrialAutoExitAt = 0;
         mainlandTrials.Add(session, new MainlandTrialRuntime
         {
             Level = level, Count = count, InstanceId = map.InstanceId, SceneId = map.SceneId,
@@ -97,8 +98,7 @@ public sealed partial class NetworkEngine
     /// <returns>62/3通知。</returns>
     private Task BeginMainlandThunderAsync(ClientSession session, MainlandTrialRuntime runtime)
     {
-        JsonElement weights = config.Table("HeavenTribulationWeightConfig")
-            .GetProperty(runtime.Level.ToString()).GetProperty(runtime.Count.ToString())
+        JsonElement weights = config.Entry("HeavenTribulationWeightConfig", runtime.Level).GetProperty(runtime.Count.ToString())
             .GetProperty((runtime.Completed + 1).ToString()).GetProperty("skillWeights");
         int total = weights.EnumerateArray().Sum(row => IntMainlandTrial(row, "weight"));
         if (total <= 0)
@@ -147,7 +147,7 @@ public sealed partial class NetworkEngine
             return;
         }
         if (now < runtime.StrikeAt) return;
-        JsonElement args = config.Table("EffectsConfig").GetProperty(runtime.Skill.ToString()).GetProperty("args");
+        JsonElement args = config.Entry("EffectsConfig", runtime.Skill).GetProperty("args");
         // UI明确固定真伤和最大生命百分比；禁护盾、回血、复活、无敌及反伤链。
         decimal amount = Math.Max(0, (decimal)CombatEffectHelper.Value(args, "c") +
             before.HpMax * (decimal)CombatEffectHelper.Value(args, "a"));
@@ -168,8 +168,7 @@ public sealed partial class NetworkEngine
         // 保存已经确认后先推进本实例，发送失败不能让同一道天雷重复扣血。
         runtime.Completed++;
         runtime.StrikeAt = 0;
-        runtime.NextAllowedAt = checked(now + IntMainlandTrial(config.Table("HeavenTribulationNameConfig")
-            .GetProperty(runtime.Skill.ToString()), "nextReadyTime"));
+        runtime.NextAllowedAt = checked(now + IntMainlandTrial(config.Entry("HeavenTribulationNameConfig", runtime.Skill), "nextReadyTime"));
         runtime.ReadyAt = runtime.NextAllowedAt;
         await SendAsync(session, 2, 1, SkillResult(EntityHandle(before), EntityHandle(before),
             runtime.Skill, before.X, before.Y, [EntityHandle(before)]));
@@ -209,6 +208,27 @@ public sealed partial class NetworkEngine
         await SendMainlandTrialInfoAsync(session, role);
         await SendAsync(session, 62, 2, new s2cHeavenTriResult
             { Result = success ? 1 : 0, Lv = role.Game.Counters.GetValueOrDefault("heaven-trial:level") }.ToByteArray());
+        // 原生结算窗口偶发被界面遮挡或客户端未主动发1/4退出，角色会滞留在天劫地图，
+        // 期间移动/传送全被拦且再点开始会报"当前没有进行中的渡劫"。套用圣界的兜底：
+        // 留4秒给客户端结算动画，仍未离图则由服务端强制退出并复活回到主城。
+        session.MainlandTrialAutoExitAt = Environment.TickCount64 + 4000;
+    }
+
+    /// <summary>天劫结算后四秒仍未离图时由服务端退出，避免只靠客户端结算窗口按钮。</summary>
+    /// <param name="session">持账号门的当前连接。</param><returns>仍在天劫时退出完成的任务。</returns>
+    private async Task AdvanceMainlandTrialAutoExitAsync(ClientSession session)
+    {
+        long due = session.MainlandTrialAutoExitAt;
+        if (due == 0) return;
+        if (Environment.TickCount64 < due) return;
+        session.MainlandTrialAutoExitAt = 0;
+        // 已自行退出或已离开本图则不再处理。
+        if (!MainlandSupportHelper.IsTrialMap(roles.Peek(session).InstanceId, roles.Peek(session).MapId)) return;
+        // 未结算的天劫不允许通行；这里只对已Finished的本次结算生效。
+        if (MainlandTrialIsActive(session)) return;
+        await ExitDragonDungeonAsync(session);
+        // 回主城后再补一次62/1，确保结算扣减后的雷数/仙阶被客户端正确刷新。
+        await SendMainlandTrialInfoAsync(session, roles.Get(session));
     }
 
     /// <summary>每天一次恢复九雷，只清当前失败累积，不恢复今日成功资格。</summary>
@@ -259,7 +279,10 @@ public sealed partial class NetworkEngine
     private void CleanupMainlandTrial(ClientSession session, bool force = false)
     {
         if (force || !MainlandSupportHelper.IsTrialMap(roles.Get(session).InstanceId, roles.Get(session).MapId))
+        {
             mainlandTrials.Remove(session);
+            session.MainlandTrialAutoExitAt = 0;
+        }
     }
 
     /// <summary>按固定客户端必填布局发送当前仙阶、雷数、剩余重置及已成功次数。</summary>

@@ -6,20 +6,172 @@ namespace WebGame.Server;
 /// <summary>按固定客户端检查普通地图条件，并将首次转职秘境交给专属资格校验。</summary>
 internal static class MapEntryHelper
 {
+    // 入口静态约束只依赖已载入的不可变场景；按场景实例缓存，避免切图与自动寻路重复解析条件组。
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<SceneInfo, string[]> blockersCache =
+        new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>按配置反推出的剧情房间副本集合缓存，随固定配置生命周期复用。</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<GameConfig, HashSet<int>> storyRoomCache = new();
+
+    /// <summary>
+    /// 本服按公共打宝图承载的高阶地图：原服是 type18/type41 的跨服或独立实例副本，
+    /// 门槛依赖大陆章节、图鉴数量、鬼域伏魔鼎阶数等多周养成，本地服主线跳大陆且无跨服组网，
+    /// 静态阻断会让客户端 canEnter=false（点“前往”无反应），条件门槛则恒不满足（“进入条件不足”）。
+    /// 这些地图的刷怪与结算已由 StrongerWorldMapHelper / 公共 map.Spawns 承载，统一按本地公开图放行。
+    /// </summary>
+    /// <param name="instance">副本编号。</param><param name="scene">场景编号。</param>
+    /// <returns>是否由本服按公共图直接承载。</returns>
+    internal static bool IsLocalFairyland(int instance, int scene) =>
+        // 失落仙域旧入口（图鉴10）与新入口（261301..3，StrongerWorldMapHelper已承载刷怪）。
+        instance is >= 261001 and <= 261002 ||
+        instance is >= 261301 and <= 261303 ||
+        // 盘古·神魂令(10280)凭证的轮回地狱与血煞魔域，和幽冥鬼域三层同属type18公开打宝图。
+        // 52002轮回地狱二层、52008血煞圣殿此前漏出白名单：ScenesConfig分别要求10000级
+        // 和60级表现属性，本地角色无法满足，客户端canEnter=false、服务端也会拒绝1/68。
+        // 52001/52004已有本地刷怪种子；52002同样已有种子，52008按InstanceConfig
+        // minMapShowIds补种子后一并作为本地公开图放行。
+        instance is 52001 or 52002 or 52004 or 52008 ||
+        // 幽冥鬼域三层的邪灵吞噬场景。
+        instance is >= 52010 and <= 52012 ||
+        // 阴阳龙庭五层（盘古·神魂令10280凭证，FairylandFbConfig type4）：
+        // ScenesConfig 的原服条件仍是第18大陆表现属性与55/110章节，本地无法自然达成，
+        // 不放行会让客户端 canEnter=false、服务端1/68与50/1也报「不属于当前已接通范围」。
+        instance is >= 52013 and <= 52017 ||
+        // 沉默深渊十层。
+        instance is >= 36501 and <= 36510 ||
+        // 封神大世界/封神试炼/封神战场/封神BOSS之家：StrongerWorldMapHelper已承载刷怪，
+        // 但ScenesConfig的节点条件仍是第15大陆与主线章节，旧逻辑会把canEnter置false。
+        instance is >= 36600 and <= 36607 || instance is >= 36611 and <= 36616 ||
+        instance == 36620 ||
+        // 伏妖限界404001的原服InstanceConfig是type0/isPublic0私有图，但本服按公共
+        // map20048承载刷怪，born0真实存在；通用规则会因非公开挡住canEnter并让“前往”无反应。
+        instance == 404001 ||
+        // 法象/始祖BOSS 403001~403020在原服是cross1跨服公共图，本服由本地地图承载
+        // 专属BOSS。客户端目录的canEnter被跨服阻断置false，点“前往讨伐”连1/68都不发。
+        instance is >= 403001 and <= 403020 ||
+        // 西游大世界主图37101(type20/isPublic0/isOut1)与西游界九张子图37001~37009
+        // （type0/isPublic0，其中37006~37009为cross1）。原服是跨大陆公共打宝大世界，
+        // 本服按公共场景承载111001~119030等西游BOSS；通用规则会判“非公开/跨服副本”
+        // 让客户端canEnter=false，点“前往”无反应。统一放行，真正条件仍在ValidateEntry核对。
+        instance == 37101 || instance is >= 37001 and <= 37009 ||
+        // 创世域/灭界域70001~70036是type59/isPublic1高阶大陆，本服按公共场景承载，
+        // 通用规则会因“副本类型59需专用流程”让目录canEnter=false；同样放行。
+        instance is >= 70001 and <= 70036 ||
+        // 屠龙战场187001(type108/cross1)、神龙禁地199001~199003(type0/cross1)、
+        // 九重天劫26300~26308(type66)、登仙台406001~406109(type45)、
+        // 天罚殿405101~405145(type46)、五行地狱200002(type102/cross1)：
+        // 原服均为跨服/专用结算图，本服按本地公共场景承载刷怪与BOSS；通用规则会因
+        // “副本类型X需专用流程/跨服副本”让客户端canEnter=false，点“前往/进入战场”
+        // 直接弹“该传送目标或分支尚未开放”，连1/68请求都发不出。统一放行入口，
+        // 真实成长条件仍在ValidateEntry核对。
+        instance == 187001 ||
+        instance is >= 199001 and <= 199003 ||
+        instance is >= 26300 and <= 26308 ||
+        instance is >= 406001 and <= 406109 ||
+        instance is >= 405101 and <= 405145 ||
+        instance == 200002 ||
+        // 五行地狱面板的“前往挑战”传的是所选层的实例号，并不是200002：葵水200101~200110、
+        // 青木200201~200210、离火200301~200310、厚土200401~200410、庚金200501~200510
+        // 是50个独立的type102/cross1层实例，此前只放行了200002，点任意一层都因
+        // canEnter=false被适配层拦成“该传送目标或分支尚未开放”，连1/68都发不出。
+        instance is >= 200101 and <= 200110 ||
+        instance is >= 200201 and <= 200210 ||
+        instance is >= 200301 and <= 200310 ||
+        instance is >= 200401 and <= 200410 ||
+        instance is >= 200501 and <= 200510 ||
+        // 苍天神域26701/26702以及同面板的先天秘境/荒古禁地/混沌遗迹26703~26708：
+        // InstanceConfig 是 type0 + isPublic0，跨服半区再加cross1，通用规则会加
+        // “非公开副本/跨服副本”阻断，面板“本服/跨服”两个入口都点不动。
+        instance is >= 26701 and <= 26708 ||
+        // 体力BOSS万兽荒原31051~31060(type111/cross1)与武道之巅31501(type88)、
+        // 31601~31610(type89/cross1)：原服跨服专用图，本服按本地公共场景承载刷怪与BOSS。
+        // 通用规则会因“副本类型需专用流程/跨服”让客户端canEnter=false点“挑战”无反应，
+        // 场景cond里的type62(兽魂出战阶段)/type63(武神境界)/type64(武神分支)是本地未实装成长，
+        // IsLocalFairyland同时让ValidateEntry跳过这些无法自然达成的条件组。
+        instance is >= 31051 and <= 31060 ||
+        // 万兽秘卷(710000/710001/710002)使用后要进的就是31001/31002/31003
+        // 「万兽荒原·10/40/100倍」(type110)。原服由活动入口进，通用规则把非公开
+        // 副本拦成canEnter=false，客户端回落成“在原地图进入一下”。
+        instance is >= 31001 and <= 31003 ||
+        instance == 31501 ||
+        instance is >= 31601 and <= 31610;
+
+    /// <summary>
+    /// 从 NPC 落点反推剧情房间：被 NPC 引用、且副本为 type1 + isPublic0 的私有场景。
+    /// </summary>
+    /// <param name="config">固定客户端配置。</param>
+    /// <returns>允许直接进入的剧情房间副本编号集合。</returns>
+    private static HashSet<int> StoryRoomInstances(GameConfig config) =>
+        storyRoomCache.GetOrAdd(config, key =>
+        {
+            HashSet<int> rooms = [];
+            JsonElement instances = key.Table("InstanceConfig");
+            foreach (JsonProperty npc in key.Table("NpcBaseConfig").EnumerateObject())
+            {
+                if (npc.Value.ValueKind != JsonValueKind.Object ||
+                    !npc.Value.TryGetProperty("location", out JsonElement location) ||
+                    location.ValueKind != JsonValueKind.Array || location.GetArrayLength() < 1 ||
+                    !location[0].TryInt32(out int instanceId) ||
+                    !instances.TryGetProperty(instanceId.ToString(CultureInfo.InvariantCulture),
+                        out JsonElement instance) || instance.ValueKind != JsonValueKind.Object)
+                    continue;
+                int type = instance.TryGetProperty("type", out JsonElement kind) && kind.TryInt32(out int value)
+                    ? value : -1;
+                int isPublic = instance.TryGetProperty("isPublic", out JsonElement open) && open.TryInt32(out int flag)
+                    ? flag : 1;
+                if (type == 1 && isPublic == 0)
+                    rooms.Add(instanceId);
+            }
+            return rooms;
+        });
+
     /// <summary>列出1/68入口的静态约束；首次转职秘境使用专属规则，其他私有副本保持关闭。</summary>
     /// <param name="config">固定客户端配置。</param><param name="map">已载入阻挡及区域的副本场景组合。</param>
     /// <returns>不能直接进入的原因；空数组表示存在可验证的普通条件分支。</returns>
-    public static string[] GetBlockers(GameConfig config, SceneInfo map)
+    public static string[] GetBlockers(GameConfig config, SceneInfo map) =>
+        blockersCache.GetOrAdd(map, key => ComputeBlockers(config, key));
+
+    /// <summary>实际解析一次场景的静态入口约束。</summary>
+    private static string[] ComputeBlockers(GameConfig config, SceneInfo map)
     {
+        // 本服“全部开放”模式（GameSetting/OpenAllInstances=1）：原服的跨服组网、私有实例归属、
+        // 专用进入结算流程与多周养成条件在单机复刻里都不存在，逐类静态阻断只会让客户端
+        // canEnter=false、点“前往”连1/68都发不出。只保留“完全没有落脚点”这一真实不可进的约束。
+        if (config.OpenAllInstances)
+            return map.HasDefaultBorn || map.HasWalkableCell ? [] : ["没有可通行落点"];
         // 长城36图以本地规则承载cross并使用固化入口；真实成长条件仍在请求时验证。
         if (SwordWallHelper.IsMap(map.InstanceId, map.SceneId))
             return [];
+        // 瑶池圣地二层/三层在原服是跨服广场，本服按本地公开副本承载，只核对真实BOSS配置。
+        if (YaochiShrineHelper.IsMap(map.InstanceId, map.SceneId))
+            return YaochiShrineHelper.GetBlockers(config, map);
+        // 剑魂秘境是需要挑战编号与层内击杀结算的个人副本，只能由系统61的挑战按钮进入。
+        if (SilentFbHelper.IsMap(map.InstanceId, map.SceneId))
+            return ["剑魂秘境请通过挑战按钮进入"];
         // 三职业秘境走已有专属校验；不能被普通公开地图规则挡住，也不能放开其他私有副本。
         if (ChangeJobMapHelper.IsMap(map.InstanceId, map.SceneId))
             return ChangeJobMapHelper.GetBlockers(map);
+        // 圣魂附体五张圣界是type62私有图，通用规则会挡住；按真实成长等级条件专属放行。
+        if (HolyRealmMapHelper.IsMap(map.InstanceId, map.SceneId))
+            return HolyRealmMapHelper.GetBlockers(map);
+        // 剧情/NPC 专用房间（如藏经阁 1225004/407004，仙门长老所在）：原服是点 NPC 对话进入的
+        // type1 + isPublic0 私有场景，既没有怪物也没有结算。通用规则会把它们判成
+        // “副本类型 X 需要专用进入及结算流程”，客户端 canEnter 目录随之为 false，
+        // 点“前往”直接弹“该传送目标或分支尚未开放”，请求连服务端都到不了。
+        if (StoryRoomInstances(config).Contains(map.InstanceId))
+            return [];
+        // 失落仙域/幽冥鬼域/沉默深渊按本地公共打宝图承载，清掉跨服与私有实例阻断，
+        // 让客户端 canEnter 目录为真，点“前往”才会真正发出1/68请求。
+        if (IsLocalFairyland(map.InstanceId, map.SceneId))
+            return [];
         List<string> blockers = [];
+        // 福利BOSS的11层在原服是 InstanceType 34 的公共BOSS副本，本服按公共归属承载
+        // （ownerActorId==0，全员共享一只BOSS），没有跨服组网也没有独立结算流程。
+        // 不在此放行时 GetBlockers 会返回阻断，客户端适配层的 canEnter 目录随之 false，
+        // 点「前往击杀」直接弹“该传送目标或分支尚未开放”，服务端连请求都收不到。
         if (map.InstanceType is not (0 or 20) &&
-            !(map.InstanceType == 51 && YaochiFairylandHelper.IsMap(map.InstanceId, map.SceneId)))
+            !(map.InstanceType == 51 && YaochiFairylandHelper.IsMap(map.InstanceId, map.SceneId)) &&
+            !(map.InstanceType == 34 && WelfareBossHelper.IsMap(config, map.InstanceId, map.SceneId)))
             blockers.Add($"副本类型 {map.InstanceType} 需要专用进入及结算流程");
         if (Int(map.InstanceDefinition, "isPublic") != 1)
             blockers.Add("非公开副本需要独立实例及归属");
@@ -51,6 +203,78 @@ internal static class MapEntryHelper
         return blockers.Distinct(StringComparer.Ordinal).ToArray();
     }
 
+    /// <summary>
+    /// 核对世界地图各大陆的推进顺序：目标大陆必须已经到访，或刚好是已到访最高大陆的下一层。
+    /// </summary>
+    /// <remarks>
+    /// 此前服务端对 WorldMapConfig 的大陆图零门槛，配合 OpenAllInstances 全放行，
+    /// 1 级新角色可以直接点世界地图飞到第17/18大陆；WorldMapConfig 里
+    /// “开服31天+火龙之心48级+修真1000”这类 condSvr 只在客户端 canEnter 上显示，
+    /// 服务端不校验，导致到访大陆(mainland:land)一步跳到17，
+    /// 依赖 EnProp165 的大陆礼包(LandGiftConfig 只有1~14大陆)与剑魂九阶(10~15大陆)门槛全部失去意义。
+    /// 这里只做顺序闸，不改变任何已到访大陆的回访自由。
+    /// </remarks>
+    /// <param name="role">切图候选角色。</param><param name="config">固定客户端配置。</param>
+    /// <param name="instanceId">目标副本编号。</param><param name="sceneId">目标场景编号。</param>
+    /// <exception cref="GameplayException">跳过了中间大陆。</exception>
+    internal static void ValidateMainlandProgress(RoleInfo role, GameConfig config, int instanceId, int sceneId)
+    {
+        if (!config.MainlandProgressGate)
+            return;
+        foreach (JsonProperty property in config.Table("WorldMapConfig").EnumerateObject())
+        {
+            JsonElement map = property.Value;
+            if (map.ValueKind != JsonValueKind.Object ||
+                !map.TryGetProperty("fbId", out JsonElement fbId) || !fbId.TryInt32(out int id) || id != instanceId)
+                continue;
+            if (!int.TryParse(property.Name, NumberStyles.None, CultureInfo.InvariantCulture, out int land))
+                continue;
+            // 重塑神龙等配置编号25仍属于十八大陆，其余越界编号不参与大陆闸。
+            if (land > 18)
+                land = 18;
+            if (land < 1)
+                continue;
+            // 当前所在地图的大陆也算已到访：登录直接落图不经过切图，不能因此把玩家锁死在本大陆。
+            int highest = Math.Max(CurrentLand(role, config),
+                checked((int)role.Game.Counters.GetValueOrDefault("mainland:land")));
+            if (land > highest + 1)
+                throw new GameplayException($"请先前往第{land - 1}大陆，再进入第{land}大陆。");
+            // 通关特权(RechargeWelfareGiftConfig)只承诺通关到第10大陆，11大陆起必须真实满足
+            // WorldMapConfig 自己那组条件（火龙之心等级、等级/转数、圣魂附体、五域至尊等）。
+            // 此前 OpenAllInstances 会把所有场景条件组整体跳过，于是买过特权就能顺着顺序闸
+            // 一路进到17/18大陆，到访事实(mainland:land)和后面的大陆礼包、剑魂九阶门槛全被架空。
+            if (land < 11)
+                return;
+            if (map.TryGetProperty("cond", out JsonElement groups) &&
+                groups.ValueKind == JsonValueKind.Array && groups.GetArrayLength() > 0 &&
+                !groups.EnumerateArray().Any(group => GameplayConditionHelper.Satisfied(role, config, group)))
+                throw new GameplayException($"尚未满足第{land}大陆的进入条件。");
+            return;
+        }
+    }
+
+    /// <summary>读取角色当前实际所处地图所属的大陆编号。</summary>
+    /// <param name="role">权威角色。</param><param name="config">固定客户端配置。</param>
+    /// <returns>一至十八的大陆编号；非大陆图时为零。</returns>
+    internal static int CurrentLand(RoleInfo role, GameConfig config)
+    {
+        foreach (JsonProperty property in config.Table("WorldMapConfig").EnumerateObject())
+        {
+            JsonElement map = property.Value;
+            if (map.ValueKind != JsonValueKind.Object ||
+                !map.TryGetProperty("fbId", out JsonElement fbId) || !fbId.TryInt32(out int id) ||
+                id != role.InstanceId)
+                continue;
+            if (!int.TryParse(property.Name, NumberStyles.None, CultureInfo.InvariantCulture, out int land))
+                continue;
+            if (land > 18)
+                land = 18;
+            if (land is >= 1 and <= 18)
+                return land;
+        }
+        return 0;
+    }
+
     /// <summary>在没有born0的地图上从中心连通区随机选择可通行落点，避免进入封闭区域。</summary>
     /// <param name="map">已加载的副本场景。</param>
     /// <returns>可通行网格坐标。</returns>
@@ -69,6 +293,25 @@ internal static class MapEntryHelper
     /// <exception cref="GameplayException">条件未满足或依赖的玩法尚未恢复。</exception>
     public static void ValidateEntry(GameConfig config, RoleInfo role, SceneInfo map, int conditionIndex)
     {
+        // 五行地狱五十层的五行之力门槛（ScenesConfig.cond type27）必须保留：全部开放模式本来会
+        // 整体跳过条件组，导致一件五行装备都没穿的新号也能直接点进庚金十层。
+        if (WuxingHellHelper.IsMap(map.InstanceId))
+        {
+            WuxingHellHelper.ValidateEntry(role, config, map);
+            return;
+        }
+        // 混沌之地七境五层（庚金/青木/癸水/离火/厚土/太阴/极阳）是五行·圣魂石/混沌石的唯一来源，
+        // 门槛照原表 type27（对炽炎法师增伤、受寒冰法师减伤、对亡灵术士增伤、太阴/极阳之力），
+        // 开服 100 天那条与本服第 2 天的现实冲突，与五行地狱同一口径不校验。
+        if (ChaosLandHelper.IsMap(map.InstanceId))
+        {
+            ChaosLandHelper.ValidateEntry(role, config, map);
+            return;
+        }
+        // 全部开放模式下其余场景条件组（大陆章节、图鉴数量、雷帝修为等原服多周养成）
+        // 不再作为切图前置：这些成长在本服没有对应系统，按原配置校验会让“前往”恒失败。
+        if (config.OpenAllInstances)
+            return;
         if (SwordWallHelper.IsMap(map.InstanceId, map.SceneId))
         {
             SwordWallHelper.ValidateEntry(role, config, map, conditionIndex);
@@ -80,9 +323,19 @@ internal static class MapEntryHelper
             ChangeJobMapHelper.ValidateEntry(role, config, map, conditionIndex, 0);
             return;
         }
+        // 圣界按肉身成圣/圣魂附体成长等级校验，不套用普通私有副本阻断。
+        if (HolyRealmMapHelper.IsMap(map.InstanceId, map.SceneId))
+        {
+            HolyRealmMapHelper.ValidateEntry(role, config, map, conditionIndex);
+            return;
+        }
         string[] blockers = GetBlockers(config, map);
         if (blockers.Length != 0)
             throw new GameplayException("该地图不能普通传送：" + string.Join("；", blockers));
+        // 本地公共打宝图的多周养成门槛（大陆章节/图鉴数/伏魔鼎阶/高等级）在本地服无法自然达成；
+        // 静态阻断已在 GetBlockers 放行，这里同步跳过条件组，否则点“前往”仍报“进入条件不足”。
+        if (IsLocalFairyland(map.InstanceId, map.SceneId))
+            return;
         JsonElement groups = Conditions(map.Definition, role.ServerId);
         if (groups.ValueKind != JsonValueKind.Array || conditionIndex <= 0 ||
             conditionIndex > groups.GetArrayLength())
@@ -123,11 +376,11 @@ internal static class MapEntryHelper
             throw new GameplayException("地图前置场景配置无效。");
         foreach (JsonElement value in previous.EnumerateArray())
         {
-            if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out int id))
+            if (value.ValueKind != JsonValueKind.Number || !value.TryInt32(out int id))
                 throw new GameplayException("地图前置场景编号无效。");
             if (id == 0)
                 continue;
-            if (!config.Table("ScenesConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture),
+            if (!config.TryEntry("ScenesConfig", id,
                     out JsonElement parent))
                 throw new GameplayException($"前置场景 {id} 配置缺失。");
             ValidatePreScenes(config, role, id, parent, visited);
@@ -179,7 +432,10 @@ internal static class MapEntryHelper
         {
             if (condition.ValueKind == JsonValueKind.Null) continue;
             int type = Int(condition, "type");
-            if (type is not (1 or 3 or 18 or 21 or 26 or 27 or 28 or 40 or 42 or 45 or 48 or 49 or 50 or 51 or 54 or 55 or 57 or 60 or 65 or 66 or 67 or 68 or 71 or 72 or 74 or 75))
+            // 52装扮激活、53通关特权（RechargeWelfareGiftConfig任一档已购买）由
+            // GameplayConditionHelper.Satisfied统一判定，瑶池圣地一层就用53。
+            if (type is not (1 or 3 or 18 or 21 or 26 or 27 or 28 or 40 or 42 or 45 or 48 or 49 or 50 or 51 or
+                52 or 53 or 54 or 55 or 57 or 60 or 65 or 66 or 67 or 68 or 71 or 72 or 74 or 75))
                 return type == 4 ? "入口消耗尚未接入切图事务" : $"进入条件类型 {type} 尚未接入";
             if (type == 3 && (!TryInteger(condition, "value", out int openDay) || openDay < 0))
                 return "进入开服日条件配置无效";
@@ -188,8 +444,8 @@ internal static class MapEntryHelper
                  range.ValueKind != JsonValueKind.Array || range.GetArrayLength() != 2 ||
                  range[0].ValueKind != JsonValueKind.Number ||
                  range[1].ValueKind != JsonValueKind.Number ||
-                 !range[0].TryGetInt32(out int firstDay) ||
-                 !range[1].TryGetInt32(out int lastDay) ||
+                 !range[0].TryInt32(out int firstDay) ||
+                 !range[1].TryInt32(out int lastDay) ||
                  firstDay < 0 || lastDay < firstDay))
                 return "进入开服日区间配置无效";
             if (type is 21 or 27)
@@ -202,7 +458,7 @@ internal static class MapEntryHelper
                     if (limit.ValueKind == JsonValueKind.Null) continue;
                     if (limit.ValueKind != JsonValueKind.Object ||
                         !limit.TryGetProperty("id", out JsonElement identifier) ||
-                        identifier.ValueKind != JsonValueKind.Number || !identifier.TryGetInt32(out _))
+                        identifier.ValueKind != JsonValueKind.Number || !identifier.TryInt32(out _))
                         return "进入属性编号配置无效";
                     int id = Int(limit, "id");
                     // 33/165与当前Appearance发送的真实值一致；其他成长属性不能冒充等级。
@@ -217,7 +473,7 @@ internal static class MapEntryHelper
             }
             if ((type is 18 or 55) && (!condition.TryGetProperty("id", out JsonElement target) ||
                                     target.ValueKind != JsonValueKind.Number ||
-                                    !target.TryGetInt32(out _) ||
+                                    !target.TryInt32(out _) ||
                                     !condition.TryGetProperty("value", out JsonElement value) ||
                                     value.ValueKind != JsonValueKind.Number))
                 return "装备或货币进入条件配置无效";
@@ -242,9 +498,9 @@ internal static class MapEntryHelper
     private static double CurrencyAmount(GameConfig config, RoleInfo role, int type)
     {
         double amount = role.Game.Currencies.FirstOrDefault(value => value.Type == type)?.Amount ?? 0;
-        if (config.Table("MoneyConfig").TryGetProperty(type.ToString(CultureInfo.InvariantCulture),
+        if (config.TryEntry("MoneyConfig", type,
                 out JsonElement definition) && definition.TryGetProperty("relation", out JsonElement relation) &&
-            relation.ValueKind == JsonValueKind.Number && relation.TryGetInt32(out int linked))
+            relation.ValueKind == JsonValueKind.Number && relation.TryInt32(out int linked))
             amount += role.Game.Currencies.FirstOrDefault(value => value.Type == linked)?.Amount ?? 0;
         return amount;
     }
@@ -262,7 +518,7 @@ internal static class MapEntryHelper
     /// <param name="value">配置对象。</param><param name="name">字段名。</param><returns>整数。</returns>
     private static int Int(JsonElement value, string name) =>
         value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out JsonElement property) &&
-        property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out int result) ? result : 0;
+        property.ValueKind == JsonValueKind.Number && property.TryInt32(out int result) ? result : 0;
 
     /// <summary>读取存在且可表示为Int32的配置整数，不把字符串或小数隐式转换为条件值。</summary>
     /// <param name="value">原始配置对象。</param><param name="name">字段名称。</param>
@@ -272,7 +528,7 @@ internal static class MapEntryHelper
     {
         result = 0;
         return value.ValueKind == JsonValueKind.Object && value.TryGetProperty(name, out JsonElement property) &&
-            property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out result);
+            property.ValueKind == JsonValueKind.Number && property.TryInt32(out result);
     }
 
     /// <summary>读取可选配置数值。</summary>

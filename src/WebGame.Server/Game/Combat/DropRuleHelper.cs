@@ -12,6 +12,65 @@ internal static class DropRuleHelper
     private static readonly Regex PercentPattern = new(@"([0-9]+(?:\.[0-9]+)?)\s*%",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
+    /// <summary>按客户端奖励职业编码和性别筛选候选；职业零与性别负一表示不限。</summary>
+    /// <param name="owner">奖励归属角色。</param><param name="job">配置职业，基础职业或职业乘一百加转职分支。</param>
+    /// <param name="sex">配置性别，负一不限。</param>
+    /// <returns>当前角色可以取得该候选时为真。</returns>
+    public static bool MatchesRole(RoleInfo owner, int job, int sex) =>
+        (job == 0 || job == owner.Job || owner.Game.SubJob > 0 && job == owner.Job * 100 + owner.Game.SubJob) &&
+        (sex < 0 || sex == owner.Sex);
+
+    /// <summary>判断物品是否为技能纹章（火龙铭纹）类装备：ItemDescConfig.pos 落在纹章孔760~779。</summary>
+    /// <param name="config">固定配置。</param><param name="itemId">物品编号。</param>
+    /// <returns>属于技能纹章时为真。</returns>
+    public static bool IsSkillStigma(GameConfig config, int itemId)
+    {
+        if (!config.TryEntry("ItemConfig", itemId, out JsonElement item) ||
+            !item.TryGetProperty("descIndex", out JsonElement index) || !index.TryInt32(out int desc) ||
+            !config.TryEntry("ItemDescConfig", desc, out JsonElement description) ||
+            !description.TryGetProperty("pos", out JsonElement positions) ||
+            positions.ValueKind != JsonValueKind.Array)
+            return false;
+        return positions.EnumerateArray().Any(value =>
+            value.TryInt32(out int pos) && pos is >= 760 and <= 779);
+    }
+
+    /// <summary>提取怪物 award 里的货币与经验奖励（type=0），按职业性别筛选后原样返回。</summary>
+    /// <param name="config">固定配置。</param><param name="monsterId">怪物编号。</param>
+    /// <param name="owner">奖励归属角色。</param>
+    /// <returns>可直接交给 RewardHelper 的货币/经验奖励；无此类奖励时为空。</returns>
+    public static RewardInfo[] CurrencyAwards(GameConfig config, int monsterId, RoleInfo owner)
+    {
+        if (!config.TryEntry("MonstersConfig", monsterId, out JsonElement template) ||
+            !template.TryGetProperty("award", out JsonElement awards) || awards.ValueKind != JsonValueKind.Array)
+            return [];
+        List<RewardInfo> result = [];
+        foreach (JsonElement reward in awards.EnumerateArray())
+        {
+            // 只认 type0（货币/经验）；其余语义由地面掉落侧处理，这里不臆测。
+            if (reward.ValueKind != JsonValueKind.Object ||
+                !reward.TryGetProperty("type", out JsonElement type) || type.ValueKind != JsonValueKind.Number ||
+                !type.TryInt32(out int rewardType) || rewardType != 0 ||
+                !reward.TryGetProperty("id", out JsonElement id) || id.ValueKind != JsonValueKind.Number ||
+                !id.TryInt32(out int currencyId) ||
+                !reward.TryGetProperty("count", out JsonElement count) || count.ValueKind != JsonValueKind.Number ||
+                !count.TryInt32(out int amount) || amount < 1 || amount > 1000000)
+                continue;
+            int job = 0;
+            if (reward.TryGetProperty("job", out JsonElement jobValue) &&
+                (jobValue.ValueKind != JsonValueKind.Number || !jobValue.TryInt32(out job)))
+                continue;
+            int sex = -1;
+            if (reward.TryGetProperty("sex", out JsonElement sexValue) &&
+                (sexValue.ValueKind != JsonValueKind.Number || !sexValue.TryInt32(out sex)))
+                continue;
+            if (!MatchesRole(owner, job, sex))
+                continue;
+            result.Add(new RewardInfo(0, currencyId, amount));
+        }
+        return result.ToArray();
+    }
+
     /// <summary>构造一个候选的稳定掉落族键。</summary>
     /// <param name="config">固定配置。</param><param name="item">物品描述。</param>
     /// <param name="itemId">物品编号。</param>
@@ -21,11 +80,24 @@ internal static class DropRuleHelper
         // 使用装备配置索引确认可穿戴实体，避免带属性的刻印、材料误套装备低掉率。
         bool equipment = BagHelper.IsEquipment(config, itemId);
         if (!equipment)
+        {
+            // 副本材料（五行·圣魂石 10010、混沌石 10011）在 MonstersConfig.award 里是每只必给，
+            // 但品质 5/6 会落到 otherRare(1bps)：混沌鬼王上表现为“打一小时一个不掉”。
+            // 清单来自 Data/local-combat-rules.json 的 materialDropItems，走 material 族必掉。
+            if (config.MaterialDropItems.Contains(itemId))
+                return ("material", false);
             return (CommonFamily, false);
+        }
 
         string text = Text(item);
         string[] markers = Values(item, "marker");
         string[] entries = Values(item, "entry");
+        // 特殊沉默(2030101~2030113)是独立高阶套装，原始MonstersConfig.award完全没有候选，
+        // 本地补候选后若与普通沉默共用权重会被低阶候选稀释到几乎不掉，故单独给出族基准；
+        // 实际掷点仍与普通沉默合并为同一组，不因分流而多掉一件。
+        if (Contains(markers, entries, "chenmo") &&
+            (text.Contains("特殊沉默", StringComparison.Ordinal) || TierRank(item) > 100))
+            return ("silenceHigh", true);
         if (Contains(markers, entries, "chenmo") || text.Contains("沉默", StringComparison.Ordinal))
             return ("silence", true);
         if (Contains(markers, entries, "jszb_jx") || text.Contains("剑仙", StringComparison.Ordinal))
@@ -50,6 +122,15 @@ internal static class DropRuleHelper
         if (text.Contains("龙神", StringComparison.Ordinal) ||
             Contains(markers, entries, "longshen", "longsheng"))
             return ("dragonGod", true);
+        // 首饰/战鼓/治疗宝珠单独给出保底族：这些部位在怪物award候选里数量远少于
+        // 武器铠甲头盔戒指，若与普通主装备共用同一概率会被低阶候选稀释到几乎不掉。
+        // 不朽系列(buxiu_N)虽是quality6会被IsLimited判成极稀有限定，但它仍是项链/手镯/
+        // 腰带/靴的高阶形态，必须同样进acc族；故本判断须置于IsLimited之前。
+        // 实际掷点与主装备合并为同一组，避免每轮额外多掉一件。
+        bool accessory = IsAccessoryPart(config, item);
+        int? accessoryRank = TierRank(item) ?? ImmortalRank(item, markers);
+        if (accessory && accessoryRank is int accRank)
+            return (accRank < 80 ? "accLow" : "accHigh", true);
         if (IsLimited(item, text))
             return ("limited", true);
         // 普通阶数装备用jie_N标记；四大特装等限定装备已在上方排除，这里按80阶拆分保底族。
@@ -79,7 +160,15 @@ internal static class DropRuleHelper
         if (!double.IsFinite(result))
             return 0;
         // 阶数装备保留本地保底：80阶以下每轮必掉，80阶以上至少10%，品质与属性惩罚不能压低该下限。
-        if (family is "tierLow" or "tierHigh")
+        if (family is "tierLow" or "tierHigh" or "accLow" or "accHigh")
+            result = Math.Max(result, rule.BaseBps);
+        // 副本材料（圣魂石/混沌石）原服是每只混沌鬼王必给的 award 项，不能被品质倍率压成稀有。
+        if (family == "material")
+            result = Math.Max(result, rule.BaseBps);
+        // 沉默/剑仙/剑神是配置里明确写了族基准的成套装备。它们全部是高品高阶，
+        // 品质与阶数惩罚会把10bps的剑神族压到0.064bps，表现为"完全不掉"。
+        // 族基准代表整套装备的掉落门槛，品质差异只用于族内加权选件，不能再次压低族门槛。
+        if (family is "silence" or "silenceHigh" or "swordImmortal" or "swordGod")
             result = Math.Max(result, rule.BaseBps);
         // 品质与属性惩罚后的正概率不能整数截断为零，否则神女等真实候选永远无法产出。
         return Math.Clamp(result, 0, rule.MaximumBps);
@@ -118,23 +207,32 @@ internal static class DropRuleHelper
     public static bool Roll(double chanceBps) => double.IsFinite(chanceBps) &&
         (chanceBps >= Basis || chanceBps > 0 && FastRandom.NextDouble() * Basis < chanceBps);
 
-    /// <summary>在候选掉落族中按候选概率加权选择一个物品。</summary>
+    /// <summary>在候选掉落族中按候选概率加权选择一个物品；族内选件权重可独立于族门槛放大。</summary>
     /// <param name="candidates">同一掉落族候选。</param><returns>选中的候选；没有有效候选时为空。</returns>
     public static DropCandidate? ChooseWeighted(IReadOnlyList<DropCandidate> candidates)
     {
         DropCandidate[] valid = candidates.Where(value => value.ChanceBps > 0).ToArray();
         if (valid.Length == 0)
             return null;
-        double total = valid.Sum(value => value.ChanceBps);
+        double total = valid.Sum(SelectionWeight);
+        if (!double.IsFinite(total) || total <= 0)
+            total = valid.Length;
         // 与族门槛使用相同精度，低于1万分点的有效候选仍保留其相对权重。
         double roll = FastRandom.NextDouble() * total;
         foreach (DropCandidate candidate in valid)
         {
-            roll -= candidate.ChanceBps;
+            roll -= SelectionWeight(candidate);
             if (roll < 0)
                 return candidate;
         }
         return valid[^1];
+    }
+
+    /// <summary>读取族内选件权重；未显式放大时沿用候选概率，确保低于1万分点仍有比例。</summary>
+    private static double SelectionWeight(DropCandidate candidate)
+    {
+        double weight = candidate.WeightBps ?? candidate.ChanceBps;
+        return double.IsFinite(weight) && weight > 0 ? weight : 1;
     }
 
     /// <summary>判断本次死亡是否允许双爆；含领主、至尊或火龙BOSS的地图对全图怪物放行。</summary>
@@ -154,8 +252,7 @@ internal static class DropRuleHelper
         bool bossMap = sceneMonsterIds.Append(monsterId).Distinct()
             .Any(candidateId =>
             {
-                if (!config.Table("MonstersConfig").TryGetProperty(
-                        candidateId.ToString(CultureInfo.InvariantCulture), out JsonElement candidate))
+                if (!config.TryEntry("MonstersConfig", candidateId, out JsonElement candidate))
                     return false;
                 return IsDoubleDropBoss(rules, candidate, Number(candidate, "type", -1));
             });
@@ -167,7 +264,7 @@ internal static class DropRuleHelper
             ContainsInt(rules, "deniedInstanceIds", instanceId) ||
             ContainsText(rules, "deniedMapNameTokens", scene.MapName))
             return false;
-        JsonElement monster = config.Table("MonstersConfig").GetProperty(monsterId.ToString(CultureInfo.InvariantCulture));
+        JsonElement monster = config.Entry("MonstersConfig", monsterId);
         int type = Number(monster, "type", -1);
         // 没有领主/至尊/火龙BOSS的地图只允许公共野外普通怪、精英及领主自身双爆。
         return sceneOwnerActorId == 0 && scene.InstanceType is 0 or 20 && IsPublicMap(map) &&
@@ -188,13 +285,49 @@ internal static class DropRuleHelper
     private static DropFamilyRule FamilyRule(GameConfig config, string family)
     {
         JsonElement rules = DropRules(config);
+        // 首饰族复用阶数装备的已核实掉率，不额外收紧或放大概率。
+        string ruleKey = family switch
+        {
+            "accLow" => "tierLow", "accHigh" => "tierHigh", _ => family
+        };
         if (rules.TryGetProperty("families", out JsonElement families) &&
             families.ValueKind == JsonValueKind.Object &&
-            families.TryGetProperty(family, out JsonElement row))
+            families.TryGetProperty(ruleKey, out JsonElement row))
             return new DropFamilyRule(
                 Math.Clamp(Number(row, "baseBps", family == CommonFamily ? Basis : 1), 0, Basis),
                 Math.Clamp(Number(row, "maximumBps", family == CommonFamily ? Basis : 10), 0, Basis));
         return family == CommonFamily ? new DropFamilyRule(Basis, Basis) : new DropFamilyRule(1, 10);
+    }
+
+    /// <summary>按装备描述位置判断是否为项链、手镯、腰带或靴，供首饰掉落族分流。</summary>
+    /// <param name="config">固定配置。</param><param name="item">物品原始描述。</param>
+    /// <returns>属于首饰四部位时为true；位置缺失或非首饰时保持主装备族。</returns>
+    private static bool IsAccessoryPart(GameConfig config, JsonElement item)
+    {
+        if (!item.TryGetProperty("descIndex", out JsonElement index)) return false;
+        if (!config.TryEntry("ItemDescConfig", index.GetInt32(), out JsonElement description))
+            return false;
+        if (!description.TryGetProperty("pos", out JsonElement positions) ||
+            positions.ValueKind != JsonValueKind.Array || positions.GetArrayLength() == 0)
+            return false;
+        // 3项链、4/5手镯、8腰带、9战靴、118战鼓、120治疗宝珠；戒指6/7仍随主装备族，
+        // 避免改变其原有掉落。战鼓/宝珠是四大特装配饰，pos为118/120，需与首饰同族独立抽取。
+        return positions[0].TryInt32(out int position) && position is 3 or 4 or 5 or 8 or 9 or 118 or 120;
+    }
+
+    /// <summary>读取配饰的真实阶数：优先itemRank，缺项时用不朽marker(buxiu_N)的重数。</summary>
+    /// <param name="item">物品描述。</param><param name="markers">item的marker数组。</param>
+    /// <returns>用于高低族拆分的阶数；无阶数信息时为空。</returns>
+    private static int? ImmortalRank(JsonElement item, string[] markers)
+    {
+        int rank = Number(item, "itemRank", 0);
+        if (rank > 0)
+            return rank;
+        foreach (string marker in markers)
+            if (marker.StartsWith("buxiu_", StringComparison.OrdinalIgnoreCase) &&
+                int.TryParse(marker.AsSpan(6), NumberStyles.None, CultureInfo.InvariantCulture, out int repeats))
+                return repeats;
+        return null;
     }
 
     /// <summary>按品质和阶级降低装备族中的具体候选概率。</summary>
@@ -357,7 +490,7 @@ internal static class DropRuleHelper
     private static bool ContainsInt(JsonElement element, string field, int value) =>
         element.TryGetProperty(field, out JsonElement values) &&
         values.ValueKind == JsonValueKind.Array &&
-        values.EnumerateArray().Any(entry => entry.TryGetInt32(out int current) && current == value);
+        values.EnumerateArray().Any(entry => entry.TryInt32(out int current) && current == value);
 
     /// <summary>判断地图是否是允许共享掉落的公共地图。</summary>
     /// <param name="instance">副本配置。</param><returns>公共地图时为true。</returns>
@@ -371,7 +504,7 @@ internal static class DropRuleHelper
     private static int Number(JsonElement element, string name, int fallback)
     {
         return element.TryGetProperty(name, out JsonElement value) &&
-            value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int result) ? result : fallback;
+            value.ValueKind == JsonValueKind.Number && value.TryInt32(out int result) ? result : fallback;
     }
 
     /// <summary>读取配置对象中的有限浮点字段。</summary>
@@ -380,7 +513,7 @@ internal static class DropRuleHelper
     private static double Number(JsonElement element, string name, double fallback)
     {
         return element.TryGetProperty(name, out JsonElement value) &&
-            value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double result) ? result : fallback;
+            value.ValueKind == JsonValueKind.Number && value.TryDouble(out double result) ? result : fallback;
     }
 
     /// <summary>取得启动时加载的本地掉率规则对象。</summary>
@@ -392,10 +525,12 @@ internal static class DropRuleHelper
         return config.DropRules.ValueKind == JsonValueKind.Object ? config.DropRules : default;
     }
 
-    /// <summary>候选的稳定掉落族及已计算概率。</summary>
+    /// <summary>候选的稳定掉落族、族门槛概率和独立族内选件权重。</summary>
     /// <param name="ItemId">物品编号。</param><param name="Count">数量。</param>
-    /// <param name="Family">掉落族。</param><param name="ChanceBps">保留小数的万分比概率。</param>
-    internal sealed record DropCandidate(int ItemId, int Count, string Family, double ChanceBps);
+    /// <param name="Family">掉落族。</param><param name="ChanceBps">保留小数的万分比族门槛概率。</param>
+    /// <param name="WeightBps">族内选件权重；为空时沿用ChanceBps，不参与族门槛判定。</param>
+    internal sealed record DropCandidate(int ItemId, int Count, string Family, double ChanceBps,
+        double? WeightBps = null);
 
     /// <summary>掉落族基准概率和最终上限。</summary>
     /// <param name="BaseBps">基准概率。</param><param name="MaximumBps">最终上限。</param>

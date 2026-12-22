@@ -61,8 +61,7 @@ public sealed partial class NetworkEngine
         Math.Abs((long)role.X - monster.Spawn.X) <= 12 && Math.Abs((long)role.Y - monster.Spawn.Y) <= 8 &&
         IsStrengthRewardMonster(monster) &&
         CombatEffectHelper.Number(config.GetMap(role.InstanceId, role.MapId).InstanceDefinition, "hiddenWeapon") == 1 &&
-        CombatEffectHelper.Number(config.Table("MonstersConfig")
-            .GetProperty(monster.Spawn.MonsterId.ToString()), "hiddenWeapon") == 1;
+        CombatEffectHelper.Number(config.Entry("MonstersConfig", monster.Spawn.MonsterId), "hiddenWeapon") == 1;
 
     /// <summary>秒杀特权只扩展大陆和明确BOSS类型，不绕过地图、场景归属与目标保护。</summary>
     /// <param name="role">当前角色。</param><param name="monster">已通过普通飞剑资格的目标。</param>
@@ -231,8 +230,8 @@ public sealed partial class NetworkEngine
         RoleInfo role = roles.Get(session);
         if (target.Hp <= 0 || target.Reserved || role.Hp <= 0 || visited.Contains(effect) ||
             !guaranteed && role.Combat.FlyingSwordEnds.GetValueOrDefault(effect) > now) return;
-        JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.ToString());
-        JsonElement skill = config.Table("SkillsConfig").GetProperty(effect.ToString());
+        JsonElement definition = config.Entry("EffectsConfig", effect);
+        JsonElement skill = config.Entry("SkillsConfig", effect);
         int rate = CombatEffectHelper.Number(definition, "probabilityBuff",
             CombatEffectHelper.Number(skill.GetProperty("passive"), "rate", 10000));
         if (FlyingSwordAdventureHelper.Has(role, 34)) rate += 1000;
@@ -243,7 +242,7 @@ public sealed partial class NetworkEngine
         // 只记录真正触发的效果，前面的随机未中不能阻止本击稍后的明确保证联动。
         visited.Add(effect);
         int desc = CombatEffectHelper.Number(skill, "desc", effect);
-        int cooldown = CombatEffectHelper.Number(config.Table("SkillsDescConfig").GetProperty(desc.ToString()), "cd");
+        int cooldown = CombatEffectHelper.Number(config.Entry("SkillsDescConfig", desc), "cd");
         role = roles.MutateRuntime(session, candidate => candidate.Combat.FlyingSwordEnds[effect] = now + cooldown);
         if (effect == 276000)
         {

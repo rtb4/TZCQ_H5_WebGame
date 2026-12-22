@@ -147,7 +147,7 @@ public sealed partial class NetworkEngine
     {
         if (added <= 0) return Task.CompletedTask;
         int id = role.Game.Counters.GetValueOrDefault("doom-sphere:id");
-        int currency = TaskConfigCache.Int(config.Table("DevourExpConfig").GetProperty(id.ToString()), "currency");
+        int currency = TaskConfigCache.Int(config.Entry("DevourExpConfig", id), "currency");
         s2cDevourExpDrop response = new() { X = x, Y = y };
         // 原生奖励结构以type=0表示货币，吞噬经验使用当前法宝配置的专用货币号。
         response.ExpRewards.Add(new mainlandRewardProto { Type = 0, Id = currency, Count = added });
@@ -165,7 +165,7 @@ public sealed partial class NetworkEngine
     /// <returns>当前登录进度及领取状态。</returns>
     private async Task QueryMainlandInvestmentAsync(ClientSession session, c2sLandInvestGift request)
     {
-        if (!config.Table("LandMainlineInvestGiftConfig").TryGetProperty(request.Id.ToString(), out _))
+        if (!config.TryEntry("LandMainlineInvestGiftConfig", request.Id, out _))
             throw new GameplayException("大陆投资包不存在。");
         RoleInfo role = await CommitGameplayAsync(session,
             candidate => MainlandSupportHelper.OnLogin(candidate, config));
@@ -192,7 +192,7 @@ public sealed partial class NetworkEngine
     /// <returns>80/185。</returns>
     private Task SendMainlandInvestmentAsync(ClientSession session, RoleInfo role, int id)
     {
-        if (!config.Table("LandMainlineInvestConfig").TryGetProperty(id.ToString(), out var rows))
+        if (!config.TryEntry("LandMainlineInvestConfig", id, out var rows))
             throw new GameplayException("投资包不存在。");
         landInvestGiftProto gift = new()
         {

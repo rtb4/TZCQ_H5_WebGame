@@ -21,6 +21,10 @@ public sealed class CountryWarPassStateInfo
     public long EndTime;
     /// <summary>已经领取的免费奖励协议等级。</summary>
     public HashSet<int> FreeClaimed = [];
+    /// <summary>统帅令(328元至尊战令)是否已激活；客户端以supremeMark非空视为已购买。</summary>
+    public bool SupremeOwned;
+    /// <summary>已经领取的统帅令等级，按32级一段编码进协议supremeMark。</summary>
+    public HashSet<int> SupremeClaimed = [];
     /// <summary>每日提示标记所属UTC+8日期。</summary>
     public int DayFlagDay;
     /// <summary>当日客户端提示标记0/1，不代表已购买付费战令。</summary>
@@ -38,6 +42,7 @@ public sealed class CountryWarPassStateInfo
     {
         Season = Season, Story = Story, Round = Round, PassCycle = PassCycle, PassStartTime = PassStartTime,
         Level = Level, Experience = Experience, EndTime = EndTime, FreeClaimed = new(FreeClaimed),
+        SupremeOwned = SupremeOwned, SupremeClaimed = new(SupremeClaimed),
         DayFlagDay = DayFlagDay, DayFlag = DayFlag,
         TaskDay = TaskDay, LoginDays = new(LoginDays), RealRechargeAtStart = RealRechargeAtStart
     };
@@ -48,6 +53,9 @@ public sealed class CountryWarPassStateInfo
         if (Season < 0 || Story is < 0 or > 1000 || Round is < 0 or > 100 ||
             PassCycle < 0 || PassStartTime < 0 || Level is < 1 or > 10000 || Experience < 0 || EndTime < 0 ||
             FreeClaimed is null || FreeClaimed.Count > 1000 || FreeClaimed.Any(level => level < 1 || level > 10000) ||
+            SupremeClaimed is null || SupremeClaimed.Count > 1000 ||
+            SupremeClaimed.Any(level => level < 1 || level > 10000) ||
+            !SupremeOwned && SupremeClaimed.Count > 0 ||
             DayFlagDay < 0 || DayFlag is < 0 or > 1 ||
             TaskDay < 0 || LoginDays is null || LoginDays.Count > 366 || LoginDays.Any(day => day <= 0) ||
             RealRechargeAtStart < 0 || RealRechargeAtStart > BagHelper.MaximumExactInteger ||

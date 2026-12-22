@@ -30,8 +30,7 @@ internal static class ChangeJobHelper
         if (role.Game.SubJob != 0 || TrialLevel(role) != 4 ||
             role.Game.Counters.GetValueOrDefault("npc-dialog:92831") == 0)
             return false;
-        return config.Table("ChangeJobChannelConfig").GetProperty(
-                role.Job.ToString(CultureInfo.InvariantCulture)).EnumerateObject()
+        return config.Entry("ChangeJobChannelConfig", role.Job).EnumerateObject()
             .Any(branch => branch.Value.TryGetProperty("collectNpcId", out JsonElement collect) &&
                 collect.GetInt32() == npcId);
     }
@@ -73,15 +72,14 @@ internal static class ChangeJobHelper
     public static void FirstChange(RoleInfo role, GameConfig config, int job, int subJob)
     {
         if (role.Game.SubJob != 0 || job != role.Job || subJob is < 1 or > 3 ||
-            !config.Table("ChangeJobConfig").GetProperty(job.ToString(CultureInfo.InvariantCulture))
+            !config.Entry("ChangeJobConfig", job)
                 .TryGetProperty(subJob.ToString(CultureInfo.InvariantCulture), out _))
             throw new GameplayException("当前职业无法执行该首次转职。");
         if (TrialLevel(role) != 4 ||
             !role.Game.Claims.Contains(TaskHelper.ChapterClaimKey(1, true)) ||
             role.Game.Counters.GetValueOrDefault("npc-dialog:92831") == 0)
             throw new GameplayException("请先完成转职试炼和清禾祭司指引。");
-        JsonElement channel = config.Table("ChangeJobChannelConfig")
-            .GetProperty(job.ToString(CultureInfo.InvariantCulture))
+        JsonElement channel = config.Entry("ChangeJobChannelConfig", job)
             .GetProperty(subJob.ToString(CultureInfo.InvariantCulture));
         int npc = channel.GetProperty("collectNpcId").GetInt32();
         if (role.Game.Counters.GetValueOrDefault($"npc-dialog:{npc}") == 0)
@@ -115,8 +113,7 @@ internal static class ChangeJobHelper
         Dictionary<int, double> result = [];
         if (role.Game.SubJob == 0)
             return result;
-        JsonElement definition = config.Table("ChangeJobConfig")
-            .GetProperty(role.Job.ToString(CultureInfo.InvariantCulture))
+        JsonElement definition = config.Entry("ChangeJobConfig", role.Job)
             .GetProperty(role.Game.SubJob.ToString(CultureInfo.InvariantCulture));
         AddAttributes(result, role, definition.GetProperty("attr1"));
         if (role.Game.Claims.Contains(TaskHelper.ChapterClaimKey(3, true)))
@@ -145,20 +142,39 @@ internal static class ChangeJobHelper
     public static void UseTargetRebirth(RoleInfo role, GameConfig config, JsonElement entry, int count)
     {
         JsonElement args = entry.GetProperty("useArg");
-        if (count != 1 || args.ValueKind != JsonValueKind.Array || args.GetArrayLength() != 1 ||
-            args[0].ValueKind != JsonValueKind.Array || args[0].GetArrayLength() != 3 ||
-            args[0][0].GetInt32() != 2 || args[0][1].GetInt32() != 1)
+        // 280102~280180 这批直升丹的 useArg 是两条分支：[[2,1,9],[3,1,90]]，
+        // 第一项给转生层数，第二项给配套的角色等级（转数×10）。90转以下的丹绝大多数都带第二条，
+        // 旧实现只认单分支长度1，于是9转丹一按使用就抛“目标分支未确认”，实机就是“无法使用”。
+        if (count != 1 || args.ValueKind != JsonValueKind.Array || args.GetArrayLength() is < 1 or > 2)
             throw new GameplayException("该直升丹目标分支未确认，物品已保留。");
-        int target = args[0][2].GetInt32();
+        int target = 0, levelTarget = 0;
+        foreach (JsonElement branch in args.EnumerateArray())
+        {
+            if (branch.ValueKind != JsonValueKind.Array || branch.GetArrayLength() != 3 ||
+                branch[1].GetInt32() != 1)
+                throw new GameplayException("该直升丹目标分支未确认，物品已保留。");
+            int kind = branch[0].GetInt32(), value = branch[2].GetInt32();
+            if (kind == 2) target = value;
+            else if (kind == 3) levelTarget = value;
+            else throw new GameplayException("该直升丹目标分支未确认，物品已保留。");
+        }
+        if (target <= 0)
+            throw new GameplayException("该直升丹目标分支未确认，物品已保留。");
         int current = checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel);
         // 280130没有结构化前置，按其明确说明补足25转门槛，不能由低转直接跳到30转。
         if (entry.GetProperty("id").GetInt32() == 280130 && current < 25)
             throw new GameplayException("达到25转后才可以使用30转直升丹，物品已保留。");
-        if (target <= current ||
-            !config.Table("LevelTemplate2").GetProperty("2").GetProperty("1")
+        if (target > current &&
+            !config.Entry("LevelTemplate2", 2).GetProperty("1")
                 .TryGetProperty(target.ToString(CultureInfo.InvariantCulture), out _))
             throw new GameplayException("转生等级已超过该直升丹使用上限，物品已保留。");
-        role.Game.RebirthLevel = target - role.Game.ExtraRebirthLevel;
+        if (target <= current && levelTarget <= role.Level)
+            throw new GameplayException("转生等级已超过该直升丹使用上限，物品已保留。");
+        if (target > current)
+            role.Game.RebirthLevel = target - role.Game.ExtraRebirthLevel;
+        // 第二条分支承诺的等级只在当前等级不足时补齐，已有的更高等级不被降级。
+        if (levelTarget > role.Level)
+            ExpHelper.SetLevel(role, config, levelTarget);
     }
 
     /// <summary>取得准确职业的id1基础试炼表。</summary>

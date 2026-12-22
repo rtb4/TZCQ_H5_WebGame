@@ -10,7 +10,83 @@ internal static class LevelGrowthHelper
         146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161,
         28, 162, 163, 164, 165, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 179, 180,
         181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 192, 193, 199, 200, 201, 202,
-        203, 204, 207, 208, 209, 227, 228, 230, 231, 232, 233, 256, 257, 258, 259, 260, 261, 265];
+        // 206终极领域(AreaCC/LevelTypeAttrLvType.area)是原生LevelTemplate成长，漏加会让127/2
+        // 升级请求落入"该成长分支尚未开放"，登录127/1也不推送等级，界面始终显示未激活。
+        203, 204, 206, 207, 208, 209, 227, 228, 230, 231, 232, 233, 256, 257, 258, 259, 260, 261, 265,
+        // 196传承记忆（LevelTypeBaseConfig[196].sysLimit=774，LevelTemplate196配置齐全）漏在Types外，
+        // 点"传承"升级落入"该成长分支尚未开放"，登录127/1也不推送等级。
+        196,
+        // 21/22/23是火神神装、火神灌注、雷神神装三套元素成长（ElevateConf类型33的lvArr分别指向
+        // [21,1..10]、[22,1]、[23,1..10]，LevelTemplate21/22/23配置齐全且带cost1与levelTypeLimit）。
+        // 旧清单漏掉这三个type，激活请求落进"该成长分支尚未开放"，登录127/1也不推送，
+        // 火神/雷神神装因此一直显示未激活。
+        21, 22, 23,
+        // 210~219是"职业天赋"（ElevateConf[123] type33 的 lvArr 恰好覆盖这十个分支，
+        // LevelTemplate210..219 与 LevelTypeBaseConfig 全部存在）。旧清单漏掉整段，
+        // 职业天赋界面点升级就落进"该成长分支尚未开放"，登录127/1也不推送等级。
+        210, 211, 212, 213, 214, 215, 216, 217, 218, 219,
+        // 195是「圣魂附体」（封神圣魂附体面板，客户端LevelTypeAttrLvType.holySoulPossession，
+        // LevelTemplate195齐全、系统767开放），旧清单漏掉导致点升级报“该成长分支尚未开放”，
+        // 登录127/1也不推送，封神界面始终无进度并点击报错。
+        // 177/178是「天师咒法」（咒法·大威天龙NPC 92484 openId=711，ElevateConf[103]
+        // extParam.type=177）：177六系消耗13431~13436与灵符升级，178咒法之力要求六系各10级。
+        // 旧清单漏掉这两支，点升级直接落进"该成长分支尚未开放"，登录127/1也不推等级。
+        // 166是「肉身成圣神技」（LevelTypeBaseConfig[166] sysLimit=715）：五个分支分别
+        // 消耗21138玄瞳功·碎劫/21139永生咒·镇岳/21140破灭劲/21141缚神咒/21142噬元诀激活，
+        // 走标准127/2成长。旧清单漏掉导致道具在肉身成圣界面点激活报"该成长分支尚未开放"。
+        // 198是「龙气共鸣」（LevelTypeBaseConfig[198].sysLimit=784，LevelTemplate198齐全，
+        // 分支1即“所有部位龍气0重”）。装备龙气面板的“龙气合炼”走这条成长，
+        // 旧清单漏掉导致点击恒提示“该成长分支尚未开放”，登录127/1 也不推等级。
+        195, 177, 178, 166, 198,
+        // 235 tenKStar / 236 tenKAwaken 是「万界神装」的星位与剑甲觉醒（LevelTemplate235/236
+        // 配置齐全，posLimit 1464~1473）。旧清单漏掉这两支，点觉醒落进
+        // “该成长分支尚未开放”，登录127/1 也不推等级。
+        235, 236,
+        // 197 是「装备龙气」十孔成长（LevelTypeBaseConfig[197].name=装备龙气，sysLimit=784，
+        // LevelTemplate197 带十个部位分支）。装备龙气面板的「龙气合炼」走这条成长，
+        // 旧清单只补了 198（龙气共鸣）漏了 197，点合炼恒提示“该成长分支尚未开放”，
+        // 登录127/1 也不推等级，界面始终显示未激活。
+        197,
+        // 226是「兵器谱-铸魂」（LevelTypeBaseConfig[226].sysLimit=748，LevelTemplate226齐全），
+        // 222是「秘籍」（斩龙开天/切割屠龙成长，LevelTemplate222齐全）。
+        // 两支旧清单都没有，点铸魂/斩龙开天直接落进"该成长分支尚未开放"，登录127/1也不推等级。
+        222, 226,
+        // 205「元婴温养」（LevelTypeBaseConfig[205].sysLimit=795，LevelTemplate205带分支1的0~50阶）。
+        // 旧清单没有205，元婴温养点升级直接落进"该成长分支尚未开放（type=205）"，登录127/1也不推等级。
+        205,
+        // 114「瞬灭」（LevelTypeBaseConfig[114] name=瞬灭/sysLimit=555/showSuit=1/skillShow=6001，
+        // LevelTemplate114 齐全：分支1 是「瞬灭ㄨ万刃界域之刃」0~N 阶，0→1 阶耗 614401×1，
+        // 之后每阶再加 300016×50，属性正是面板上的 攻击/魔法/道术/双防/生命 688% 与真实伤害
+        // 400000000）。旧清单没有 114，神兵面板点「激活」恒报“该成长分支尚未开放（type=114）”，
+        // 登录 127/1 也不推这档等级，界面上永远停在未激活。
+        114,
+        // 220/221是「龙神·龙脉聚灵」（LevelTypeAttrLvType.NineDragonStrength=220、NineDragonSuit=221，
+        // LevelTypeBaseConfig 220/221 与 LevelTemplate220/221 都齐全）。龙神面板的聚灵与套装升级
+        // 走通用 sendLevelUp(roleId,type,id,costType)，旧清单漏掉这两支就直接
+        // “该成长分支尚未开放”，整套龙神成长点不动。
+        220, 221,
+        // 2026-12-20 全量补齐：按「LevelTemplate{N} 齐全 + LevelTypeBaseConfig[N].sysLimit 已开」的口径，
+        // 把此前漏在白名单外、点一下就报「该成长分支尚未开放（type=N）」的类型一次并入。
+        // 逐条核对过：每支都有 level 0 行（登录 127/1 的 Current(0) 不会越界），
+        // sysLimit 也在角色 OpenSystems 里（OpenAllSystems=1，角色6 实测 843 个系统为开）。
+        // 不纳入的三类：2 转生（RebirthHelper 专线）、223~225 合成试炼（ChangeJobHelper 专线，
+        // 已在 127/2 前分流）、194 真假无界（sysLimit=764 在角色存档里未开启，加进来只会把
+        // “分支未开放”换成“系统未开启”，对玩家没有收益）。
+        // 15 噬魂殿 / 39 风神 / 40 元素灌注 / 24 元素灌注（无系统限制）
+        15, 24, 39, 40,
+        // 42 分身合击 / 79 坐骑 / 80 血脉传承 / 81 血脉天赋（均无系统限制）
+        42, 79, 80, 81,
+        // 85~94 神圣光耀十系（生生不息/星辰璀璨/雷霆万钧/寂灭之风/烈阳横空/暴雪茫茫/诅咒幽影/嗜血狂魔/龙啸天下）
+        85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
+        // 107 兵魂附魔 / 108 变身血脉 / 109 变身幻化 / 110 魂力 / 111 魂环 / 112 幻灵 / 113 幻灵幻化 / 115 噬魂觉醒
+        107, 108, 109, 110, 111, 112, 113, 115,
+        // 119 步影 / 121 刷怪 / 122 PK / 126 三昧真火（127 天地熔炉原本已在清单内）
+        119, 121, 122, 126,
+        // 128 钓鱼图鉴 / 129 行会图腾 / 130 图腾觉醒 / 131 血脉神技 / 132 气运 / 135 火龙之心 / 137 神兵
+        128, 129, 130, 131, 132, 135, 137,
+        // 191 天邢雷罚 / 229 帝器注灵 / 234 帝器注灵套装 / 237 灭霸手套套装 / 238 麻痹戒指铭文
+        // / 239 麻痹戒指共鸣 / 262~264 炎烬·紫霄·风陨魂装强化
+        191, 229, 234, 237, 238, 239, 262, 263, 264];
     internal static readonly int[] DragonTypes = [146, 155, 163, 167, 179, 180, 228];
     internal static readonly Dictionary<int, int> Systems = new()
     {
@@ -18,7 +94,19 @@ internal static class LevelGrowthHelper
         [192] = 763, [193] = 764, [204] = 794, [208] = 878, [209] = 890,
         [146] = 656, [155] = 664, [163] = 704, [165] = 715, [167] = 715, [228] = 990,
         [230] = 1031, [231] = 1031, [232] = 1031, [233] = 1031,
-        [257] = 1070, [258] = 1070, [259] = 1070, [260] = 1079, [261] = 1079, [265] = 1133
+        [257] = 1070, [258] = 1070, [259] = 1070, [260] = 1079, [261] = 1079, [265] = 1133,
+        [195] = 767, // 圣魂附体（封神）
+        [196] = 774, // 传承记忆（LevelTypeBaseConfig[196].sysLimit=774）
+        [166] = 715, // 肉身成圣神技（玄瞳功·碎劫等，sysLimit=715）
+        [177] = 711, [178] = 711, // 天师咒法（咒法·大威天龙，OpenSystemConfig[711]）
+        // 装备龙气/龙气共鸣（LevelTypeBaseConfig[197/198].sysLimit=784）
+        [198] = 784,
+        [197] = 784,
+        [226] = 748, // 兵器谱-铸魂（LevelTypeBaseConfig[226].sysLimit=748）
+        [205] = 795, // 元婴温养（LevelTypeBaseConfig[205].sysLimit=795）
+        // 138~141是上古圣体四系（苍天霸体/先天道体/荒古圣体/混沌神体），
+        // LevelTypeBaseConfig.sysLimit=653，394类神龙启示录任务按四系等级和计进度。
+        [138] = 653, [139] = 653, [140] = 653, [141] = 653
     };
 
     /// <summary>读取与转职试炼共用的持久等级键，不新增第二份成长状态。</summary>
@@ -45,6 +133,178 @@ internal static class LevelGrowthHelper
     /// <returns>该类型的id到等级配置。</returns>
     internal static JsonElement Branches(GameConfig config, int type) =>
         config.Table("LevelTemplate" + type).GetProperty(type.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>判断394类任务param是否是已接通的成长配置ID（type*1000+branch）。</summary>
+    /// <param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <returns>类型与分支都有真实成长配置时为true。</returns>
+    internal static bool IsLevelParam(GameConfig config, int param) =>
+        IsLevelParam(config, param, 1000);
+
+    /// <summary>
+    /// 神龙启示录26类任务用七位编码type*10000+branch（如1360001=凡阶神宝1），
+    /// 而394/211类用六位type*1000+branch；两种都必须按同一份level-system事实取进度。
+    /// </summary>
+    /// <param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <returns>七位成长编号且类型与分支真实存在时为true。</returns>
+    internal static bool IsWideLevelParam(GameConfig config, int param) =>
+        IsLevelParam(config, param, 10000);
+
+    /// <summary>
+    /// 判断“统计达到门槛的分支个数”参数：26/398类「激活N个/N阶」用两种宽度编码——
+    /// 七位 <c>type*10000+门槛</c>（1360001=凡阶神宝达1阶、1560005=风云兵道达5阶），
+    /// 十位 <c>type*10^7+分支*10^4+门槛</c>（1810170001=兵器谱17号达1阶）。
+    /// 七位编码里的尾数不是分支号，按分支取等级会读成0或单条分支等级。
+    /// </summary>
+    /// <param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <returns>类型存在且门槛在该类型等级表里真实存在时为true。</returns>
+    internal static bool IsCountParam(GameConfig config, int param) =>
+        CountParam(config, param, out _, out _, out _);
+
+    /// <summary>解析“门槛统计”参数的三段编码。</summary>
+    /// <param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <param name="type">成长类型。</param><param name="id">分支号，七位编码为0表示全部分支。</param>
+    /// <param name="threshold">需要达到的等级/阶数。</param>
+    /// <returns>编码合法且配置存在时为true。</returns>
+    private static bool CountParam(GameConfig config, int param, out int type, out int id, out int threshold)
+    {
+        type = id = threshold = 0;
+        if (param >= 1_000_000_000)
+        {
+            type = param / 10_000_000;
+            id = param / 10_000 % 1000;
+            threshold = param % 10_000;
+        }
+        else if (param >= 1_000_000)
+        {
+            type = param / 10_000;
+            threshold = param % 10_000;
+        }
+        else
+            return false;
+        if (threshold <= 0 || !Types.Contains(type))
+            return false;
+        if (!config.Table("LevelTemplate" + type.ToString(CultureInfo.InvariantCulture))
+                .TryGetProperty(type.ToString(CultureInfo.InvariantCulture), out JsonElement branches) ||
+            branches.ValueKind != JsonValueKind.Object)
+            return false;
+        string level = threshold.ToString(CultureInfo.InvariantCulture);
+        if (id > 0)
+            return branches.TryGetProperty(id.ToString(CultureInfo.InvariantCulture),
+                       out JsonElement one) && one.ValueKind == JsonValueKind.Object &&
+                   one.TryGetProperty(level, out _);
+        // 七位编码不带分支号：只要该类型任一分支的等级表含该门槛，就按“全部分支达标个数”统计。
+        return branches.EnumerateObject().Any(branch =>
+            branch.Value.ValueKind == JsonValueKind.Object && branch.Value.TryGetProperty(level, out _));
+    }
+
+    /// <summary>统计该参数下达标的分支个数（十位编码为单条分支，达标记1）。</summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <returns>达标分支数；编码无效时为0。</returns>
+    internal static int CountReached(RoleInfo role, GameConfig config, int param)
+    {
+        if (!CountParam(config, param, out int type, out int id, out int threshold))
+            return 0;
+        if (id > 0)
+            return Level(role, type, id) >= threshold ? 1 : 0;
+        return Branches(config, type).EnumerateObject()
+            .Count(branch => int.TryParse(branch.Name, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out int branchId) && Level(role, type, branchId) >= threshold);
+    }
+
+    /// <summary>按六位或七位成长编号读取角色持久等级。</summary>
+    /// <param name="role">权威角色。</param><param name="param">任务参数编号。</param>
+    /// <returns>对应成长分支当前等级，不是成长编号时为0。</returns>
+    internal static int LevelOfParam(RoleInfo role, int param)
+    {
+        if (param % 1000 > 0 && Types.Contains(param / 1000))
+            return Level(role, param / 1000, param % 1000);
+        if (param % 10000 > 0 && Types.Contains(param / 10000))
+            return Level(role, param / 10000, param % 10000);
+        return 0;
+    }
+
+    /// <summary>
+    /// 九霄雷帝九系神雷的成长类型。每系只有分支1，<c>LevelTemplate{type}[type][1]</c> 是
+    /// 按“重数”排列的等级表（0~100），重数即等级；189/190 每重额外给4点修为。
+    /// </summary>
+    internal static readonly int[] ThunderTypes = [182, 183, 184, 185, 186, 187, 188, 189, 190];
+
+    /// <summary>读某系神雷的重数表；配置缺失时返回 false。</summary>
+    /// <param name="config">固定配置。</param><param name="type">182~190。</param>
+    /// <param name="levels">该系的“重数→等级配置”对象。</param>
+    /// <returns>配置存在时为真。</returns>
+    private static bool ThunderLevels(GameConfig config, int type, out JsonElement levels)
+    {
+        levels = default;
+        if (!ThunderTypes.Contains(type)) return false;
+        string text = type.ToString(CultureInfo.InvariantCulture);
+        if (!config.Table("LevelTemplate" + text).TryGetProperty(text, out JsonElement node) ||
+            node.ValueKind != JsonValueKind.Object ||
+            !node.TryGetProperty("1", out levels) || levels.ValueKind != JsonValueKind.Object)
+            return false;
+        return true;
+    }
+
+    /// <summary>
+    /// 判断神龙启示录99/9的「神雷达到N重」参数：七位 type*10000+重数门槛（1820010=神雷182第10重）。
+    /// 这类参数的重数落在等级表里、而不是分支表里，用 <see cref="IsWideLevelParam"/> 判定
+    /// 会把 10 当成不存在的分支，导致整条任务被判“未接入”而恒为0进度。
+    /// </summary>
+    /// <param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <returns>重数门槛在配置里真实存在时为真。</returns>
+    internal static bool IsThunderParam(GameConfig config, int param)
+    {
+        int type = param / 10000, level = param % 10000;
+        return level > 0 && ThunderLevels(config, type, out JsonElement levels) &&
+            levels.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out _);
+    }
+
+    /// <summary>该系神雷当前重数是否已达到参数指的重数门槛。</summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置。</param><param name="param">任务参数编号。</param>
+    /// <returns>已达标时为真。</returns>
+    internal static bool ThunderReached(RoleInfo role, GameConfig config, int param) =>
+        IsThunderParam(config, param) && Level(role, param / 10000, 1) >= param % 10000;
+
+    /// <summary>
+    /// 雷帝修为：九系神雷当前重数按配置折算的属性690之和（182/183 每重1点，189/190 每重4点）。
+    /// 不能直接用重数相加，否则高重数系会被低估。
+    /// </summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置。</param>
+    /// <returns>当前雷帝修为点数。</returns>
+    internal static int Cultivation(RoleInfo role, GameConfig config)
+    {
+        int total = 0;
+        foreach (int type in ThunderTypes)
+        {
+            int level = Level(role, type, 1);
+            if (level <= 0 || !ThunderLevels(config, type, out JsonElement levels) ||
+                !levels.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out JsonElement row) ||
+                !row.TryGetProperty("attrs", out JsonElement attrs) ||
+                !attrs.TryGetProperty("1", out JsonElement list) || list.ValueKind != JsonValueKind.Array)
+                continue;
+            total += list.EnumerateArray()
+                .Where(entry => CombatEffectHelper.Number(entry, "type") == 690)
+                .Sum(entry => CombatEffectHelper.Number(entry, "value"));
+        }
+        return total;
+    }
+
+    private static bool IsLevelParam(GameConfig config, int param, int divisor)
+    {
+        int type = param / divisor, id = param % divisor;
+        if (id <= 0 || !Types.Contains(type))
+            return false;
+        string table = "LevelTemplate" + type.ToString(CultureInfo.InvariantCulture);
+        return config.Table(table).TryGetProperty(type.ToString(CultureInfo.InvariantCulture),
+                   out JsonElement branches) &&
+               branches.ValueKind == JsonValueKind.Object &&
+               branches.TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out _);
+    }
+
+    /// <summary>按任务param读取当前成长等级，不把未知编号降级为零级配置。</summary>
+    /// <param name="role">拥有成长事实的角色。</param><param name="param">type*1000+branch编号。</param>
+    /// <returns>该分支当前等级。</returns>
+    internal static int LevelOf(RoleInfo role, int param) => Level(role, param / 1000, param % 1000);
 
     /// <summary>校验配置中的全部已保存成长事实，不迁移、不忽略非法的负数或越界分支。</summary>
     /// <param name="role">待重算角色。</param><param name="config">固定配置。</param>
@@ -127,7 +387,7 @@ internal static class LevelGrowthHelper
                 throw new GameplayException("该飞剑分支或激活方式尚未开放。");
         }
         // 配置入口与手写例外共用系统事实，避免只在客户端隐藏入口却允许伪造请求。
-        JsonElement baseConfig = config.Table("LevelTypeBaseConfig").GetProperty(type.ToString(CultureInfo.InvariantCulture));
+        JsonElement baseConfig = config.Entry("LevelTypeBaseConfig", type);
         int sysLimit = CombatEffectHelper.Number(baseConfig, "sysLimit");
         if (sysLimit > 0 && !role.Game.OpenSystems.Contains(sysLimit))
             throw new GameplayException("该成长系统尚未开启。");
@@ -174,10 +434,22 @@ internal static class LevelGrowthHelper
         int specType = CombatEffectHelper.Number(current, "specType");
         int reduction = specType == 0 ? 0 : PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(specType);
         JsonElement reductions = default;
-        if (reduction > 0 && config.Table("AttrPowerConfig").TryGetProperty("2", out JsonElement specialPower) &&
+        if (reduction > 0 && config.TryEntry("AttrPowerConfig", 2, out JsonElement specialPower) &&
             specialPower.TryGetProperty(specType.ToString(CultureInfo.InvariantCulture), out JsonElement power))
             power.TryGetProperty("reduceItem", out reductions);
-        RewardHelper.Consume(role, config, RewardHelper.Read(costs).Select(cost =>
+        // 万界觉醒(236)每层都要「万界圣魂」750052×1，而750052只在声望商店40/1出售
+        // （500000声望），本服没有任何声望产出，实测点觉醒恒报“道具数量不足”。
+        // 本服按“只保留元宝消耗”处理：跳过不可获得的材料项，其余成本与成功率不变。
+        IEnumerable<RewardInfo> payable = RewardHelper.Read(costs);
+        if (type == 236)
+            payable = payable.Where(cost => cost.Id != 750052);
+        // 首次合道飞升(265/1 从0级升到1级)免收天衍之气：配置里天衍之气只有「太乙炉炼制」
+        // 和「飞升之路」两条来源，而这两处又都要求飞升等级≥1(炼制还得先开飞升)，
+        // 全新存档会卡在"需要1000天衍之气但你一份都没有"的死循环里。首级放行后，
+        // 太乙炉与飞升之路正常开放，后续每级仍按配置收1000天衍之气。
+        if (type == 265 && id == 1 && Level(role, 265, 1) == 0)
+            payable = [];
+        RewardHelper.Consume(role, config, payable.Select(cost =>
             new RewardInfo(cost.Type, cost.Id, checked((long)Math.Ceiling(cost.Count * costMultiplier *
                 (reductions.ValueKind == JsonValueKind.Array && reductions.EnumerateArray().Any(row =>
                     CombatEffectHelper.Number(row, "id") == cost.Id &&
@@ -208,6 +480,95 @@ internal static class LevelGrowthHelper
             arguments.GetArrayLength() == 1 && arguments[0].ValueKind == JsonValueKind.Array &&
             arguments[0].GetArrayLength() == 3 && arguments[0][0].GetInt32() == 180 &&
             arguments[0][1].GetInt32() == 1 && arguments[0][2].GetInt32() == itemId - 213300;
+    }
+
+    /// <summary>识别成长系统直升道具，形如useArg=[[成长类型,分支,目标阶]]，与转生丹的[2,1,转数]区分。</summary>
+    /// <param name="entry">ItemConfig准确条目。</param><returns>属于已开放成长类型的直升道具时为真。</returns>
+    internal static bool IsJumpItem(JsonElement entry)
+    {
+        if (CombatEffectHelper.Number(entry, "useType") != 6 ||
+            !entry.TryGetProperty("useArg", out JsonElement arguments) ||
+            arguments.ValueKind != JsonValueKind.Array || arguments.GetArrayLength() != 1 ||
+            arguments[0].ValueKind != JsonValueKind.Array || arguments[0].GetArrayLength() != 3)
+            return false;
+        int type = arguments[0][0].GetInt32();
+        return type != 2 && Types.Contains(type) && arguments[0][1].GetInt32() > 0 &&
+            arguments[0][2].GetInt32() > 0;
+    }
+
+    /// <summary>
+    /// 把单个成长分支直接设到指定档位，供配置形态不规范的直升道具使用。
+    /// 21221「肉身成圣直升2阶」在 ItemConfig 里是 useType1 + 无 useArg（普通随机礼包形态），
+    /// IsJumpItem 认不出来，实机表现是「点使用没反应/报礼包随机分支」；说明文写的是
+    /// 「肉身成圣套装立即提升至2阶」，只能按道具号在服务端补一份[[167,1,2]]口径。
+    /// </summary>
+    /// <param name="role">失败整体丢弃的角色候选。</param>
+    /// <param name="config">固定配置。</param>
+    /// <param name="type">成长类型。</param><param name="branch">成长分支。</param><param name="level">目标档位。</param>
+    internal static void ForceLevel(RoleInfo role, GameConfig config, int type, int branch, int level)
+    {
+        if (!Types.Contains(type) ||
+            !Branches(config, type).TryGetProperty(branch.ToString(CultureInfo.InvariantCulture),
+                out JsonElement levels) ||
+            !levels.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out _))
+            throw new GameplayException("该直升档位超出成长配置，物品已保留。");
+        if (Systems.TryGetValue(type, out int system) && !role.Game.OpenSystems.Contains(system))
+            throw new GameplayException("该成长系统尚未开启。");
+        role.Game.Counters[$"level-system:{type}:{branch}"] = level;
+        GameplayEventHelper.OnEvent(role, config, new GameplayEvent("level-growth", type, 1, role.MapId));
+    }
+
+    /// <summary>把成长系统直接提升到配置档位；跨过的中间层不补发奖励，也不扣任何升级成本。</summary>
+    /// <param name="role">失败整体丢弃的角色候选。</param>
+    /// <param name="config">固定配置。</param>
+    /// <param name="entry">已核实物品。</param>
+    /// <param name="count">本次使用数量，直升道具只允许一件。</param>
+    internal static void UseJumpItem(RoleInfo role, GameConfig config, JsonElement entry, int count)
+    {
+        if (count != 1 || !IsJumpItem(entry))
+            throw new GameplayException("该直升道具的目标成长或使用数量无效，物品已保留。");
+        JsonElement target = entry.GetProperty("useArg")[0];
+        int type = target[0].GetInt32(), id = target[1].GetInt32(), level = target[2].GetInt32();
+        if (!Branches(config, type).TryGetProperty(id.ToString(CultureInfo.InvariantCulture),
+                out JsonElement levels) ||
+            !levels.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out _))
+            throw new GameplayException("该直升档位超出成长配置，物品已保留。");
+        JsonElement baseConfig = config.Entry("LevelTypeBaseConfig", type);
+        int sysLimit = CombatEffectHelper.Number(baseConfig, "sysLimit");
+        if (Systems.TryGetValue(type, out int system) && !role.Game.OpenSystems.Contains(system) ||
+            sysLimit > 0 && !role.Game.OpenSystems.Contains(sysLimit))
+            throw new GameplayException("该成长系统尚未开启。");
+        if (baseConfig.TryGetProperty("unLockLimit", out JsonElement unlock))
+            RequireLevels(role, unlock);
+        // 圣魂附体等直升道具在ItemConfig.cond写明前置成长等级（如195>=1），
+        // 使用生效前按真实条件校验，避免绕过直升门槛。
+        if (entry.TryGetProperty("cond", out JsonElement conditions))
+            GameplayConditionHelper.Require(role, config, conditions);
+        int totalLimit = CombatEffectHelper.Number(baseConfig, "totalLvLimit");
+        if (totalLimit > 0 && level > totalLimit)
+            throw new GameplayException("该直升档位超过成长总上限，物品已保留。");
+        if (Level(role, type, id) >= level)
+        {
+            // 道具说明写明：成长等阶已达到或超过该直升档时折算补偿（21124 神光之躯直升200阶 →
+            // 100W 灵符；21125/21256 同款；10159/10160/10169 折灵符，280160/280180 折灵符）。
+            // 原实现一律抛“当前等阶已达到该直升档位”，实机表现为“使用报错”，
+            // 与说明文完全相反。有 recycleRewards 就按它兑现，没有才保留原来的拒绝。
+            RewardInfo[] compensation = [];
+            if (entry.TryGetProperty("secRecycleRewards", out JsonElement secondary) &&
+                secondary.ValueKind == JsonValueKind.Array && secondary.GetArrayLength() > 0)
+                compensation = RewardHelper.Read(secondary);
+            else if (entry.TryGetProperty("recycleRewards", out JsonElement recycle) &&
+                recycle.ValueKind == JsonValueKind.Array && recycle.GetArrayLength() > 0)
+                compensation = RewardHelper.Read(recycle);
+            if (compensation.Length == 0)
+                throw new GameplayException("当前等阶已达到该直升档位，物品已保留。");
+            RewardHelper.Apply(role, config, compensation);
+            GameplayEventHelper.OnEvent(role, config, new GameplayEvent("item-jump-compensate", type, 1, role.MapId));
+            return;
+        }
+        // 等阶事实与属性重算同次保存；中间层解锁奖励不因跳跃补发。
+        role.Game.Counters[$"level-system:{type}:{id}"] = level;
+        GameplayEventHelper.OnEvent(role, config, new GameplayEvent("level-growth", type, 1, role.MapId));
     }
 
     /// <summary>使用已由外层扣除的剑魂道具，严格逐阶替换成长来源，不叠加物品展示镜像属性。</summary>
@@ -253,12 +614,12 @@ internal static class LevelGrowthHelper
         if (current.TryGetProperty("taskLimit", out JsonElement tasks) &&
             !GameplayConditionHelper.TaskLimitsSatisfied(role, config, tasks))
             throw new GameplayException("尚未完成该成长的前置任务。");
-        JsonElement baseConfig = config.Table("LevelTypeBaseConfig").GetProperty(type.ToString(CultureInfo.InvariantCulture));
+        JsonElement baseConfig = config.Entry("LevelTypeBaseConfig", type);
         int totalLimit = CombatEffectHelper.Number(baseConfig, "totalLvLimit");
         if (totalLimit > 0 && Branches(config, type).EnumerateObject().Sum(branch =>
                 Level(role, type, int.Parse(branch.Name, CultureInfo.InvariantCulture))) >= totalLimit)
             throw new GameplayException("该成长的总分配等级已达上限。");
-        if (config.Table("LevelTypeIdConfig").TryGetProperty(type.ToString(CultureInfo.InvariantCulture), out JsonElement ids) &&
+        if (config.TryEntry("LevelTypeIdConfig", type, out JsonElement ids) &&
             ids.TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out JsonElement idConfig) &&
             idConfig.TryGetProperty("unLockLimit", out JsonElement unlock))
             RequireLevels(role, unlock);
@@ -271,7 +632,10 @@ internal static class LevelGrowthHelper
             throw new GameplayException("肉身全部十个部位尚未达到套装所需等阶。");
         if (current.TryGetProperty("cond", out JsonElement conditions))
             GameplayConditionHelper.Require(role, config, conditions);
-        if (type == 179 || type is >= 257 and <= 261)
+        // 206终极领域的670xxxxx是客户端AreaCC按EnProp.areaSkill表现的领域被动技能
+        // (isCountryWar/isCreateDestroy/passive，calcType=13)，不属于普通战斗脚本路径；
+        // 与179原石一样只登记等级与属性事实，不能因缺少战斗脚本拒绝激活。
+        if (type == 179 || type == 206 || type is >= 257 and <= 261)
             return;
         // 当前层替换的技能必须均有脚本执行路径，不能支付后留下纯显示能力。
         if (next.TryGetProperty("skills", out JsonElement skills))
@@ -365,7 +729,7 @@ internal static class LevelGrowthHelper
     {
         foreach (int type in Types)
         {
-            if (!config.Table("LevelTypeSuitConfig").TryGetProperty(type.ToString(CultureInfo.InvariantCulture), out JsonElement groups))
+            if (!config.TryEntry("LevelTypeSuitConfig", type, out JsonElement groups))
                 continue;
             int[] levels = Branches(config, type).EnumerateObject().Select(branch =>
                 Level(role, type, int.Parse(branch.Name, CultureInfo.InvariantCulture))).OrderDescending().ToArray();
@@ -414,7 +778,7 @@ internal static class LevelGrowthHelper
                          .OrderBy(item => item.Uid).ToArray())
             {
                 JsonElement entry = BagHelper.ItemConfig(config, item.ItemId);
-                JsonElement description = config.Table("ItemDescConfig").GetProperty(entry.GetProperty("descIndex").GetInt32().ToString(CultureInfo.InvariantCulture));
+                JsonElement description = config.Entry("ItemDescConfig", entry.GetProperty("descIndex").GetInt32());
                 if (CombatEffectHelper.Number(entry, "itemRank") < rank ||
                     !description.TryGetProperty("pos", out JsonElement positions) ||
                     !positions.EnumerateArray().Any(position => position.GetInt32() == slot)) continue;

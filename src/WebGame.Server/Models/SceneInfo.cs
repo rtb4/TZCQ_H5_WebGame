@@ -77,6 +77,10 @@ public sealed record MonsterSpawn(int MonsterId, int X, int Y, int SourceLine)
     public string SourceKind { get; init; } = "";
     public int Count { get; init; } = 1;
     public int RespawnSeconds { get; init; } = 15;
+    /// <summary>按 UTC+8 整点复活的时刻表（如神龙禁地 11/18 点）；非空时优先于 RespawnSeconds。</summary>
+    public int[] RespawnClockHours { get; init; } = [];
+    /// <summary>据点类刷新点：原地不动，不游走也不追人，客户端要靠固定坐标判定占领。</summary>
+    public bool Stationary { get; init; }
 }
 
 /// <summary>有意独立于原服配置的本地最小战斗规则。</summary>
@@ -89,6 +93,8 @@ public sealed class CombatRules
     public int DropProtectionSeconds { get; set; } = 60;
     public int PickDistance { get; set; } = 2;
     public int ReviveWaitSeconds { get; set; } = 3;
+    /// <summary>瑶池仙境/圣境神女BOSS的本地生命百分比；原版模板60亿+血在本地服要打十几分钟。</summary>
+    public int YaochiBossHpPercent { get; set; } = 10;
 
     /// <summary>拒绝破坏循环或无限制拾取的本地规则。</summary>
     /// <exception cref="InvalidDataException">任一参数超出明确边界。</exception>
@@ -98,7 +104,8 @@ public sealed class CombatRules
             !double.IsFinite(DefenseFactor) || DefenseFactor is < 0 or > 1 ||
             MinimumDamage is < 1 or > 100000 || DropLifetimeSeconds is < 1 or > 3600 ||
             DropProtectionSeconds < 0 || DropProtectionSeconds > DropLifetimeSeconds ||
-            PickDistance is < 0 or > 5 || ReviveWaitSeconds is < 0 or > 60)
+            PickDistance is < 0 or > 5 || ReviveWaitSeconds is < 0 or > 60 ||
+            YaochiBossHpPercent is < 1 or > 100)
             throw new InvalidDataException("本地战斗规则超出允许范围。");
     }
 }

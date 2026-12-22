@@ -100,9 +100,9 @@ public sealed partial class NetworkEngine
             await BroadcastCombatAsync(current, 2, 1, SkillResult(context.SourceHandle, 0, id, current.X, current.Y, []));
             return true;
         }
-        JsonElement skill = config.Table("SkillsConfig").GetProperty(id.ToString());
+        JsonElement skill = config.Entry("SkillsConfig", id);
         int effectId = skill.GetProperty("selfEff")[0].GetInt32();
-        JsonElement effect = config.Table("EffectsConfig").GetProperty(effectId.ToString());
+        JsonElement effect = config.Entry("EffectsConfig", effectId);
         int templateId = effect.GetProperty("args").GetProperty("a").GetInt32();
         int x = context.TargetX, y = context.TargetY;
         // 自身施放的原生根以主人为中心；地物使用一个明确、合法的固定落点。
@@ -136,9 +136,9 @@ public sealed partial class NetworkEngine
     private async Task CreateAscensionRoadSummonsAsync(ClientSession owner, SkillContext context,
         HashSet<int> selected, ClientSession[] peers)
     {
-        JsonElement row = config.Table("SkillsConfig").GetProperty(context.SkillId.ToString());
+        JsonElement row = config.Entry("SkillsConfig", context.SkillId);
         int firstEffect = row.GetProperty("selfEff")[0].GetInt32();
-        JsonElement args = config.Table("EffectsConfig").GetProperty(firstEffect.ToString()).GetProperty("args");
+        JsonElement args = config.Entry("EffectsConfig", firstEffect).GetProperty("args");
         int templateId = args.GetProperty("b").GetInt32();
         int count = 3 + (selected.Contains(14) ? 3 : 0) + (selected.Contains(15) ? 3 : 0);
         SkillAction action = new()

@@ -102,6 +102,8 @@ internal static class CountryWarPassHelper
         if (!rows.TryGetProperty(state.Level.ToString(CultureInfo.InvariantCulture), out JsonElement row) ||
             state.FreeClaimed.Any(level => level > state.Level ||
                 !rows.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out _)) ||
+            state.SupremeClaimed.Any(level => level > state.Level ||
+                !rows.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out _)) ||
             row.TryGetProperty("exp", out JsonElement cost) && state.Experience >= cost.GetInt32() ||
             !row.TryGetProperty("exp", out _) && state.Experience != 0)
             throw new InvalidDataException("国战战令等级、经验或已领奖状态不符合配置。");
@@ -176,15 +178,24 @@ internal static class CountryWarPassHelper
             requested.Any(level => level <= 0) || requested.Distinct().Count() != requested.Length)
             throw new GameplayException("战令奖励请求的赛期、轮次或等级无效。");
         JsonElement rows = LevelRows(config, state);
-        foreach (int level in requested.Order())
+        // 客户端“一键领取”按整段等级提交、且只把“基础奖励未领”算进等级列表，统帅奖励因此永远凑不进请求；
+        // 这里把请求当成一次结算意图，清掉当前等级内所有未领的基础与统帅奖励，未解锁等级自然不在范围内。
+        for (int level = 1; level <= state.Level; level++)
         {
-            if (level > state.Level) throw new GameplayException("战令等级不足，奖励尚未解锁。");
-            if (state.FreeClaimed.Contains(level)) continue;
-            JsonElement row = rows.GetProperty(level.ToString(CultureInfo.InvariantCulture));
-            if (!row.TryGetProperty("freeAward", out JsonElement rewards) || rewards.GetArrayLength() == 0)
-                throw new GameplayException("该战令等级没有免费奖励。");
-            RewardHelper.Apply(role, config, RewardHelper.Read(rewards), countryWarSeason: state.Season);
-            state.FreeClaimed.Add(level);
+            if (!rows.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out JsonElement row)) continue;
+            if (!state.FreeClaimed.Contains(level) &&
+                row.TryGetProperty("freeAward", out JsonElement free) && free.GetArrayLength() > 0)
+            {
+                RewardHelper.Apply(role, config, RewardHelper.Read(free), countryWarSeason: state.Season);
+                state.FreeClaimed.Add(level);
+            }
+            // 统帅令已开通时补发至尊奖励；未开通的账号不动 SupremeClaimed，避免产生“已领”假位图。
+            if (state.SupremeOwned && !state.SupremeClaimed.Contains(level) &&
+                row.TryGetProperty("supremeAward", out JsonElement supreme) && supreme.GetArrayLength() > 0)
+            {
+                RewardHelper.Apply(role, config, RewardHelper.Read(supreme), countryWarSeason: state.Season);
+                state.SupremeClaimed.Add(level);
+            }
         }
     }
 
@@ -238,8 +249,7 @@ internal static class CountryWarPassHelper
     /// <returns>以协议等级字符串索引的配置对象。</returns>
     private static JsonElement LevelRows(GameConfig config, CountryWarPassStateInfo state)
     {
-        JsonElement story = config.Table("CountryWarBattlePassConfig")
-            .GetProperty(state.Story.ToString(CultureInfo.InvariantCulture));
+        JsonElement story = config.Entry("CountryWarBattlePassConfig", state.Story);
         return story.GetProperty(state.Round.ToString(CultureInfo.InvariantCulture));
     }
 
@@ -250,7 +260,7 @@ internal static class CountryWarPassHelper
     {
         JsonElement baseConfig = config.Table("CountryWarBattlePassBaseConfig");
         if (!baseConfig.TryGetProperty("roundDay", out JsonElement value) ||
-            !value.TryGetInt32(out int days) || days <= 0 || days > 366)
+            !value.TryInt32(out int days) || days <= 0 || days > 366)
             throw new InvalidDataException("国战战令roundDay配置无效。");
         return days;
     }
@@ -263,6 +273,66 @@ internal static class CountryWarPassHelper
         DateTime localDate = config.ServerOpenTime.ToOffset(TimeSpan.FromHours(8)).Date
             .AddDays(checked((cycle - 1) * roundDays));
         return new DateTimeOffset(localDate, TimeSpan.FromHours(8));
+    }
+
+    /// <summary>客户端 RechargeType.GuoZhanBattle(37)：国战战令至尊(统帅令)走原生充值面板。</summary>
+    internal const int RechargeType = 37;
+
+    /// <summary>至尊/统帅令承诺的直升等级，与 CountryWarBattlePassBaseConfig.buyTips 一致。</summary>
+    private const int SupremeFreeLevels = 10;
+
+    /// <summary>识别统帅令商品：type37、param固定0、payId等于配置supremePayId。</summary>
+    /// <param name="config">固定配置。</param><param name="type">充值类型。</param>
+    /// <param name="param">业务参数。</param><param name="payId">支付编号。</param>
+    /// <returns>三元组命中CountryWarBattlePassBaseConfig.supremePayId时为真。</returns>
+    internal static bool IsSupremeProduct(GameConfig config, int type, int param, int payId)
+    {
+        if (type != RechargeType || param != 0)
+            return false;
+        JsonElement baseConfig = config.Table("CountryWarBattlePassBaseConfig");
+        return baseConfig.TryGetProperty("supremePayId", out JsonElement value) &&
+            value.TryInt32(out int supremePayId) && supremePayId == payId;
+    }
+
+    /// <summary>购买前校验：系统226已开、本轮未购买、赛期仍在进行。</summary>
+    /// <param name="role">权威角色或候选。</param><param name="config">固定配置。</param>
+    public static void ValidateSupremePurchase(RoleInfo role, GameConfig config)
+    {
+        RequireOpen(role);
+        CountryWarPassStateInfo state = Ensure(role, config);
+        if (state.SupremeOwned)
+            throw new GameplayException("统帅令已经激活。");
+        if (state.Season <= 0 || DateTimeOffset.UtcNow.ToUnixTimeSeconds() >= state.EndTime)
+            throw new GameplayException("当前国战战令赛期已经结束或尚未开始。");
+    }
+
+    /// <summary>激活统帅令：直升10级并立领1~10级至尊奖励，购买事实与奖励同候选保存。</summary>
+    /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+    public static void BuySupreme(RoleInfo role, GameConfig config)
+    {
+        ValidateSupremePurchase(role, config);
+        CountryWarPassStateInfo state = role.Game.CountryWarPass;
+        JsonElement rows = LevelRows(config, state);
+        int max = rows.EnumerateObject().Select(pair => pair.Value.GetProperty("level").GetInt32()).Max();
+        state.SupremeOwned = true;
+        // “赛季战令直升10级”：按等级表逐级推进，当前等级内经验清零。
+        for (int step = 0; step < SupremeFreeLevels && state.Level < max; step++)
+        {
+            state.Level++;
+            state.Experience = 0;
+        }
+        // “立领统帅令10级奖励”：只发1~10级里确有supremeAward的档，已领档不重发。
+        int top = Math.Min(SupremeFreeLevels, state.Level);
+        for (int level = 1; level <= top; level++)
+        {
+            if (state.SupremeClaimed.Contains(level))
+                continue;
+            if (!rows.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out JsonElement row) ||
+                !row.TryGetProperty("supremeAward", out JsonElement rewards) || rewards.GetArrayLength() == 0)
+                continue;
+            RewardHelper.Apply(role, config, RewardHelper.Read(rewards), countryWarSeason: state.Season);
+            state.SupremeClaimed.Add(level);
+        }
     }
 
     /// <summary>验证战令系统已达到客户端OpenSystemConfig[226]门槛。</summary>

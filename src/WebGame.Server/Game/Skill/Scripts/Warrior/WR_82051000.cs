@@ -10,7 +10,7 @@ internal sealed class WR_82051000 : ConfiguredSkillScript
         if (Started || Stopped)
             return [];
         Started = true;
-        var args = context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString()).GetProperty("args");
+        var args = context.Config.Entry("SkillsConfig", context.SkillId).GetProperty("args");
         decimal attack = (decimal)CombatEffectHelper.Attribute(context.Source.Game.Attributes,
             Int(args, "attr", 4), context.Source.Job);
         decimal rate = (decimal)CombatEffectHelper.Value(args, "a");

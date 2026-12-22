@@ -56,7 +56,7 @@ public sealed partial class NetworkEngine
         }
         if (role is null) return;
         int active = role.Game.Counters.GetValueOrDefault(StrongerTreasureMapHelper.Prefix + "active-map");
-        if (active is < 52001 or > 52012) return;
+        if (active is < 52001 or > 52017) return;
         if (!force && role.InstanceId == active && role.MapId == active) return;
         if (StrongerTreasureMapHelper.IsPrivateMap(active, active))
             await RemoveStrongerTreasureRuntimeAsync(role.ActorId, active, active);

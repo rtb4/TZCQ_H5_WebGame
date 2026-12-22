@@ -18,8 +18,10 @@ internal static class RebirthHelper
     {
         JsonElement current = Current(role, config);
         _ = Level(config, checked(role.Game.RebirthLevel + 1));
+        // 转生层条件与全服统一执行器共用：100层起的三组条件包含剑魂成长(lvLimit 42)
+        // 与章节领取(48)，旧实现只认18/21，导致100转后所有组都判不满足而无法继续转生。
         if (current.TryGetProperty("cond", out JsonElement groups) &&
-            !groups.EnumerateArray().Any(group => PassGroup(role, config, group)))
+            !GameplayConditionHelper.Satisfied(role, config, groups))
             throw new GameplayException("转生条件未满足，或条件依赖的玩法尚未接通。");
         RewardHelper.Consume(role, config, RewardHelper.Read(current.GetProperty("cost1")));
         role.Game.RebirthLevel++;
@@ -31,8 +33,10 @@ internal static class RebirthHelper
     public static void UseNormalItem(RoleInfo role, GameConfig config, JsonElement entry, int count)
     {
         int id = entry.GetProperty("id").GetInt32();
-        // 281113文案的90转转换与useArg的100转上限不一致，不能只消耗它再随意提升或发奖。
-        if (id is not (281201 or 281202))
+        // 281113（唯一礼包发放的“转生提升1转”）useArg=[2,1,100,1]，与281201同结构，
+        // 仅上限不同（100转）。文案“超过90转回收”与useArg的100转上限冲突：properyLimit(33)<100
+        // 才是客户端真实使用门槛，90转只是旧文案残留，故按useArg权威上限提升，不提前回收。
+        if (id is not (281113 or 281201 or 281202))
             throw new GameplayException("该转生丹的超限回收分支尚未确认，物品已保留。");
         JsonElement argument = entry.GetProperty("useArg");
         if (argument.GetArrayLength() != 4 || argument[0].GetInt32() != 2 ||
@@ -112,61 +116,9 @@ internal static class RebirthHelper
     /// <returns>原始层配置。</returns>
     private static JsonElement Level(GameConfig config, int level)
     {
-        if (level < 0 || !config.Table("LevelTemplate2").GetProperty("2").GetProperty("1")
+        if (level < 0 || !config.Entry("LevelTemplate2", 2).GetProperty("1")
                 .TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out JsonElement value))
             throw new GameplayException("普通转生等级超出配置。");
         return value;
     }
-
-    /// <summary>组内条件为AND，调用方对组执行OR；不认识的组不会冒充通过。</summary>
-    /// <param name="role">候选角色。</param><param name="config">固定配置。</param>
-    /// <param name="group">原始条件组。</param><returns>全部已恢复条件满足时为真。</returns>
-    private static bool PassGroup(RoleInfo role, GameConfig config, JsonElement group)
-    {
-        if (group.ValueKind != JsonValueKind.Array || group.GetArrayLength() == 0)
-            return false;
-        foreach (JsonElement condition in group.EnumerateArray())
-        {
-            if (condition.ValueKind != JsonValueKind.Object)
-                return false;
-            int type = condition.GetProperty("type").GetInt32();
-            if (type == 18)
-            {
-                int slot = condition.GetProperty("id").GetInt32();
-                ItemInfo? item = role.Game.Items.SingleOrDefault(value => value.EquipSlot == slot);
-                if (item is null || !BagHelper.ItemConfig(config, item.ItemId)
-                        .TryGetProperty("itemRank", out JsonElement rank) ||
-                    rank.GetInt32() < condition.GetProperty("value").GetInt32())
-                    return false;
-            }
-            else if (type == 21)
-            {
-                foreach (JsonElement limit in condition.GetProperty("limit").EnumerateArray())
-                {
-                    int id = limit.GetProperty("id").GetInt32();
-                    double? actual = id switch
-                    {
-                        12 => role.Sex, 14 => checked(role.Level + role.Game.ExtraLevel),
-                        171 => role.Level, 29 => role.Job,
-                        33 => checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel), _ => null
-                    };
-                    if (actual is null || !Compare(actual.Value, limit.GetProperty("value").GetDouble(),
-                            limit.GetProperty("type").GetString()))
-                        return false;
-                }
-            }
-            else
-                return false;
-        }
-        return true;
-    }
-
-    /// <summary>执行配置声明的比较操作，不把未知操作符解释为大于等于。</summary>
-    /// <param name="current">当前事实。</param><param name="required">配置门槛。</param>
-    /// <param name="operation">原始比较符。</param><returns>比较结果。</returns>
-    private static bool Compare(double current, double required, string? operation) => operation switch
-    {
-        ">" => current > required, ">=" or "" => current >= required, "<" => current < required,
-        "<=" => current <= required, "==" => current == required, "!=" => current != required, _ => false
-    };
 }

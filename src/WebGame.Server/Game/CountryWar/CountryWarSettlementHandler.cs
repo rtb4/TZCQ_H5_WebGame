@@ -29,7 +29,7 @@ public sealed partial class NetworkEngine
         {
             CountryWarStore();
             await LoadCountryWarAsync().ConfigureAwait(false);
-            EnsureCountryWarBoundariesLocked(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            EnsureCountryWarBoundariesLocked(DateTimeOffset.UtcNow.ToUnixTimeSeconds(), persistFacts: true);
         }
         finally { countryWarGate.Release(); }
         countryWarBoundaryStop = new CancellationTokenSource();
@@ -62,6 +62,8 @@ public sealed partial class NetworkEngine
                 try
                 {
                     await LoadCountryWarAsync().ConfigureAwait(false);
+                    // 账本里只有赛季/方案/冻结/投递是权威事实；投影与事件在角色行里已有副本，
+                    // 到边界冻结时再一次性同步即可，不能每 30 秒重写整张图（单次约 7 秒）。
                     EnsureCountryWarBoundariesLocked(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 }
                 finally { countryWarGate.Release(); }
@@ -128,12 +130,21 @@ public sealed partial class NetworkEngine
 
     /// <summary>持国战门按时间顺序补齐所有已到边界；每次保存成功后才公开新方案和结算。</summary>
     /// <param name="now">当前Unix秒，停服期间只补结已有事实。</param>
-    private void EnsureCountryWarBoundariesLocked(long now)
+    /// <param name="persistFacts">
+    /// 是否允许把角色投影/事件写回公共账本。整张公共实体图重写实测 5~9 秒，
+    /// 只能在后台边界轮次做；玩家提交路径只做内存判定，否则每次修炼都要等上一笔的账本落库。
+    /// 真到边界（冻结/结算）时任何路径都必须先同步，避免按过期投影冻结。
+    /// </param>
+    private void EnsureCountryWarBoundariesLocked(long now, bool persistFacts = false)
     {
         if (!countryWarUncertainActors.IsEmpty)
             throw new GameplayException("国战角色存档尚待确认，边界结算暂停。");
+        bool due = now >= countryWarNextFreeze;
+        // 请求路径未到边界时直接返回：脏事实留给 ≤30 秒的边界轮次统一落库。
+        if (!due && !persistFacts)
+            return;
         SyncCountryWarFactsLocked();
-        if (now < countryWarNextFreeze) return;
+        if (!due) return;
         CountryWarPublicState store = CountryWarStore();
         CountryWarPublicState.State candidate = store.Copy();
         bool changed = false;
@@ -201,6 +212,7 @@ public sealed partial class NetworkEngine
     private void SyncCountryWarFactsLocked()
     {
         if (!countryWarFactsDirty) return;
+        long startedAt = Environment.TickCount64;
         var candidate = CountryWarStore().Copy();
         foreach (RoleInfo role in countryWarRoles.Values)
         {
@@ -209,6 +221,9 @@ public sealed partial class NetworkEngine
         }
         CountryWarStore().Save(candidate);
         countryWarFactsDirty = false;
+        long elapsed = Environment.TickCount64 - startedAt;
+        if (elapsed >= 400)
+            UIMessage.SendLogger($"国战账本同步 {elapsed}ms（仅后台边界轮次，玩家提交不再等待）。");
     }
 
     /// <summary>经济候选变更前先冻结已经结束的赛季，再清理准确旧季专属实例，防止延迟投递间隙消费。</summary>
@@ -545,7 +560,13 @@ public sealed partial class NetworkEngine
     /// <param name="instanceId">准确副本。</param><param name="monsterId">怪物模板。</param><returns>属于本城图腾。</returns>
     private bool CountryWarIsTotem(int instanceId, int monsterId) =>
         CountryWarHelper.MapRows(config, 1, instanceId).Any(row =>
-            CountryWarHelper.Int(row, "type") == 1 && CountryWarHelper.Int(row, "param1") == monsterId);
+            CountryWarHelper.Int(row, "type") == 1 && CountryWarHelper.Int(row, "param1") == monsterId) ||
+        // 本国主城 31401~31407 的城内配置只有传送点和出生点、没有 type=1 图腾，
+        // 本服为 121 族「冲锋陷阵1~3」补了一座终极城主雕像，它同样要累计撼动次数并在死亡后立即复位。
+        monsterId == CountryWarStatueTemplate && CountryWarHelper.Cities(config, 1).Contains(instanceId);
+
+    /// <summary>本国主城补入的城主雕像模板，既是撼动神像任务目标，也走图腾的复生链。</summary>
+    private const int CountryWarStatueTemplate = 784008;
 
     /// <summary>真实任务或伤害结算写入候选参与事实，打开窗口不能调用此入口。</summary>
     /// <param name="candidate">独立角色候选。</param>

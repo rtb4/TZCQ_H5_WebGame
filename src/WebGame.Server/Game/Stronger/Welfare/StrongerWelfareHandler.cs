@@ -12,6 +12,7 @@ public sealed partial class NetworkEngine
     /// <summary>显式注册天命赐福及龙宫协议，活动通用25/2仍由活动模块分派。</summary>
     private void RegisterStrongerWelfareHandlers()
     {
+        RegisterBinary(80, 153, RefreshDivineBlessingAsync);
         RegisterBinary(80, 154, DrawDivineBlessingAsync);
         RegisterBinary(80, 155, ClaimDivineBlessingAsync);
         RegisterBinary(80, 156, ExchangeDivineBlessingAsync);
@@ -39,9 +40,8 @@ public sealed partial class NetworkEngine
         if (batch is < 0 or > 10 || batch > 0 && (values[1] != 10 ||
             batch != divineDrawBatches.GetValueOrDefault(session, 1)))
             throw new GameplayException("天命百连批次顺序无效。");
-        if (batch > 0 && (!roles.Get(session).Game.OpenSystems.Contains(1008) ||
-            DivineBlessingHelper.Read(roles.Get(session), "hundred") != 1))
-            throw new GameplayException("天命百连尚未开启。");
+        // 固定客户端已内置百连复选框及十批动画，本服开放全部角色使用。
+        // 旧角色没有百连开关时按已开放处理，避免升级后仍隐藏入口。
         (RewardInfo[] Rewards, int[] DropIds) result = ([], []);
         await CommitGameplayAsync(session, candidate =>
             result = DivineBlessingHelper.Draw(candidate, config, values[0], values[1]));
@@ -56,6 +56,14 @@ public sealed partial class NetworkEngine
             writer.Int(reward.Type); writer.Int(reward.Id); writer.Int(checked((int)reward.Count));
         }
         await SendAsync(session, 80, 154, writer.ToArray());
+    }
+
+    /// <summary>客户端 DivineBlessingSys.postInfo 发空包请求 80/153，按真实计数回全量面板。</summary>
+    /// <param name="session">当前角色会话。</param><param name="body">空正文。</param><returns>面板初始化发送完成。</returns>
+    private Task RefreshDivineBlessingAsync(ClientSession session, byte[] body)
+    {
+        _ = body;
+        return SendStrongerWelfareStateAsync(session, roles.Get(session));
     }
 
     /// <summary>按真实阶段编号领取累计奖励。</summary>
@@ -95,8 +103,6 @@ public sealed partial class NetworkEngine
         if (!allowed.Contains(value)) throw new GameplayException("天命设置值无效。");
         await CommitGameplayAsync(session, role =>
         {
-            if ((key == "hundred" && value == 1 || key == "count" && value == 100) && !role.Game.OpenSystems.Contains(1008))
-                throw new GameplayException("天命百连尚未开启。");
             role.Game.Counters[DivineBlessingHelper.Prefix + key] = value;
         });
     }
@@ -121,7 +127,7 @@ public sealed partial class NetworkEngine
             writer.Int(DivineBlessingHelper.Bought(role, shop));
         }
         await SendAsync(session, 80, 153, writer.ToArray());
-        await SendAsync(session, 80, 181, Integers(DivineBlessingHelper.Read(role, "hundred")));
+        await SendAsync(session, 80, 181, Integers(DivineBlessingHelper.HundredEnabled(role) ? 1 : 0));
     }
 
     /// <summary>只在天命赐福角色事实变化后刷新面板，避免普通玩法重复播放奖池状态。</summary>

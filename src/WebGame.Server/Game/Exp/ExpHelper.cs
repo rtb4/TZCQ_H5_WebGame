@@ -53,8 +53,7 @@ internal static class ExpHelper
     /// <param name="target">不低于当前等级的目标等级。</param>
     public static void SetLevel(RoleInfo role, GameConfig config, int target)
     {
-        if (target < role.Level || !config.Table("ExpConfig").TryGetProperty(
-            target.ToString(CultureInfo.InvariantCulture), out _))
+        if (target < role.Level || !config.TryEntry("ExpConfig", target, out _))
             throw new GameplayException("目标等级超出当前配置。");
         int before = role.Level;
         role.Level = target;

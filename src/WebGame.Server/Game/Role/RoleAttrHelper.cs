@@ -22,6 +22,16 @@ internal static class RoleAttrHelper
     /// <param name="config">固定客户端配置。</param>
     public static void Recalculate(RoleInfo role, GameConfig config)
     {
+        long profileStart = Environment.TickCount64;
+        long profileMark = profileStart;
+        List<string>? profile = null;
+        void Lap(string name)
+        {
+            long now = Environment.TickCount64;
+            long used = now - profileMark;
+            if (used >= 15) (profile ??= []).Add(name + used);
+            profileMark = now;
+        }
         // 旧存档缺失初始暴击值或写成零时按10%补齐，保证老玩家与新建角色一致。
         if (role.Game.BaseCritChance <= 0)
             role.Game.BaseCritChance = RoleGameState.DefaultBaseCritChance;
@@ -32,15 +42,19 @@ internal static class RoleAttrHelper
         CountryWarPassHelper.Validate(role, config);
         AutoPlayHelper.Validate(role.Game.AutoPlay, config);
         YaochiFairylandHelper.ValidateDropFacts(role, config);
+        Lap("校验");
         // 装扮期限和临时贡献先恢复，再构建常驻快照；限时装扮不进入宝宝继承。
         DressHelper.Refresh(role, config);
         TitleHelper.Refresh(role, config);
+        Lap("装扮称号");
         RoleAttributeLayers layers = BuildPermanentLayers(role, config);
         role.AttributeLayers = layers;
         DragonDharmicHelper.Refresh(role, config);
+        Lap("常驻来源");
         var result = new Dictionary<int, double>(layers.WithoutBuff);
         // 全部临时来源在最后一层计算，宝宝继承直接读取常驻来源而不反扣Buff。
         BuffHelper.Prune(role);
+        Lap("清理Buff");
         // 装备根效果撤销后一起清理联合子项，不能在下一次时钟前残留附属增益。
         int[] invalidEffects;
         do
@@ -52,7 +66,9 @@ internal static class RoleAttrHelper
             foreach (int group in invalidEffects)
                 role.Combat.Effects.Remove(group);
         } while (invalidEffects.Length > 0);
+        Lap("清理装备效果");
         BuffHelper.ApplyAttributes(role, config, result, layers.WithoutBuff);
+        Lap("应用Buff");
         // 常驻34已计入WithoutBuff；临时绝对生命只追加本轮差量，避免每次重算重复加入。
         result[2] = result.GetValueOrDefault(2) + result.GetValueOrDefault(34) -
             layers.WithoutBuff.GetValueOrDefault(34);
@@ -67,6 +83,10 @@ internal static class RoleAttrHelper
         result[0] = role.Hp;
         result[1] = role.Mp;
         role.Game.Attributes = result;
+        long profileTotal = Environment.TickCount64 - profileStart;
+        if (profileTotal >= 40)
+            UIMessage.SendLogger($"重算分解 {profileTotal}ms：角色{role.ActorId} " +
+                (profile is null ? "无单步超15ms" : string.Join(' ', profile)));
     }
 
     /// <summary>从当前角色全部常驻事实计算继承快照，不读取Buff面板、不改变当前生命及状态。</summary>
@@ -151,7 +171,13 @@ internal static class RoleAttrHelper
             AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         foreach ((int type, double value) in ChangeJobHelper.GetAttributes(role, config))
             AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
+        // 狂暴之力为替换式档位成长；只按当前已购档位的attrs重建，重登与重复点击不叠加历史档。
+        foreach ((int type, double value) in FuryHelper.Attributes(role, config))
+            AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         foreach ((int type, double value) in AscensionHelper.Attributes(role, config))
+            AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
+        // 火龙赐福按“当天有效的品级”重建属性，跨天自动失效，重登与重复赐福不会叠加历史品级。
+        foreach ((int type, double value) in DragonBlessingHelper.Attributes(role, config))
             AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         foreach ((int type, double value) in CelestialDharmakayaHelper.Attributes(role, config))
             AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
@@ -173,10 +199,17 @@ internal static class RoleAttrHelper
                 attribute.GetProperty("value").GetDouble(), layers.Base.FinalPercent);
         foreach ((int type, double value) in MainlandHelper.GetAttributes(role, config))
             AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
+        // 镇狱神躯提交的材料档位按ItemConfig承诺给出常驻属性，只认真实提交事实，重登与重复提交不叠加。
+        foreach ((int type, double value) in HellDivineBodyHelper.Attributes(role, config))
+            AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         foreach ((int type, double value) in MainlandEngravingHelper.Attributes(role, config))
             AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
         // 普通强化保存在部位与共鸣事实中，不能用高级配饰11号成长代替或叠加历史星级。
         foreach ((int type, double value) in EquipEnhanceHelper.Attributes(role, config))
+            AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
+        // 五行之力（801庚金…805厚土）按已穿戴五行装备的物品说明累加，脱装即归零；
+        // 面板的五行之力读数与 ScenesConfig 2001xx~2005xx 的 type27 门槛都读这份属性。
+        foreach ((int type, double value) in WuxingPowerHelper.Attributes(role, config))
             AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
         // 先收集常驻倍率原值，再生成限定来源，避免读取上轮含Buff面板导致穿脱结果滞后一轮。
         var equipment = EquipHelper.GetAttributes(role, config);
@@ -187,11 +220,26 @@ internal static class RoleAttrHelper
             growth.Where(pair => pair.Key == 587).Sum(pair => pair.Value);
         foreach ((int type, double value) in growth)
             AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
+        // 不灭龙魂（DragonSoulLevelConfig.attrs）按当前万年等级进入常驻来源。
+        foreach ((int type, double value) in DragonSoulHelper.Attributes(role, config))
+            AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         // 创灭零级传承与真实穿戴部位成长只采当前有效来源，不叠历史层数或星级倍率。
         foreach ((int type, double value) in CreationGrowthHelper.Attributes(role, config))
             AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         foreach ((int type, double value) in EquipHelper.GetAttributes(role, config, dragonSoulBonus))
             AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
+        // 龙神珍宝镶嵌的固定/专属/达级属性按装备层结算：珍宝已从背包移入孔位，
+        // 不走穿戴实例，必须在同一层单独收集，否则镶嵌成功但面板一点不涨。
+        foreach ((int type, double value) in DragonSonInlayHelper.Attributes(role, config))
+            AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
+        // 阴阳觉醒（TwinAwakingConfig.attrs）按已觉醒的「部位×太阴/太阳」逐条累加，
+        // 觉醒事实存在 Counters，重登或重复点击都不会叠加，未觉醒的侧不产生属性。
+        foreach ((int type, double value) in TwinAwakingHelper.Attributes(role, config))
+            AddSource(result, percent, type, value, layers.EquipmentItems.FinalPercent);
+        // 斗战圣魂（合成族3突破，部位134）只按当前最高阶重建：阶位是替换式成长，
+        // 未穿上时由本模块按 EquipConfig 兜底，穿上后交给装备层，避免双算。
+        foreach ((int type, double value) in ShengHunHelper.Attributes(role, config))
+            AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent);
         // 肉身680增幅只读取本轮其他常驻来源，不能让肉身自身形成循环放大。
         double bodyBonus = layers.Base.Fixed.GetValueOrDefault(680) +
             layers.EquipmentItems.Fixed.GetValueOrDefault(680);
@@ -214,6 +262,10 @@ internal static class RoleAttrHelper
                 Math.Truncate(ordinaryTotals.GetValueOrDefault(type) * value / 10000d);
         // 本地规则：绝对生命单独追加到实际生命上限，保留34面板用于来源展示，不重复享受常驻生命百分比。
         result[2] = result.GetValueOrDefault(2) + result.GetValueOrDefault(34);
+        // 众神殿战位承诺“第二众神继承角色100%攻魔道/双防/生命”，按点亮战位数整份叠加。
+        GodHallHelper.ApplyInheritance(role, result);
+        // 「防御9」永久（特权89）把最小双防固定成最大双防；在规范化前落地，面板与减伤读到同一份值。
+        PrivilegeHelper.ApplyFixedMaxDefense(role, config, result);
         Normalize(result);
         result.Remove(0);
         result.Remove(1);

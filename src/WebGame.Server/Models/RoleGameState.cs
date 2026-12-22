@@ -36,6 +36,9 @@ public sealed class RoleGameState
     /// <summary>已完成的领取或结算操作键，与奖励一起保存，用于防止重复发放。</summary>
     public HashSet<string> Claims = [];
 
+    /// <summary>行会归属与职位缓存；成员明细始终以公共行会记录为准。</summary>
+    public GuildMemberState Guild = new();
+
     /// <summary>每个瑶池BOSS模板最近一次死亡的单件神女结果，最多100项；与死亡凭据同次保存。</summary>
     public Dictionary<int, YaochiGoddessDropInfo> YaochiGoddessDrops = [];
 
@@ -46,6 +49,9 @@ public sealed class RoleGameState
 
     /// <summary>按业务键保存的次数、选择项和开关等整数状态。</summary>
     public Dictionary<string, int> Counters = [];
+
+    /// <summary>玩家自定义的PC快捷键位：SettingKeyBoardConfig的index索引到客户端code数组JSON，空值表示沿用配置表默认。</summary>
+    public Dictionary<int, string> HotKeys = [];
 
     /// <summary>按属性编号索引的运行时面板，由有效来源重算，写入StateJson前清空副本中的此集合。</summary>
     public Dictionary<int, double> Attributes = [];
@@ -106,6 +112,9 @@ public sealed class RoleGameState
     /// <summary>前五档白嫖赞助的激活事实，不直接重复贡献职业技能已有属性。</summary>
     public SponsorStateInfo Sponsor = new();
 
+    /// <summary>冠名特权三档礼包的开通方式与最终奖励领取事实。</summary>
+    public ChampionGiftStateInfo ChampionGift = new();
+
     /// <summary>当前基础职业下的转职分支，零为未转职，一至三为配置中的职业分支。</summary>
     public int SubJob;
 
@@ -142,11 +151,26 @@ public sealed class RoleGameState
     /// <summary>国战专属战令的赛季、任务经验及免费奖励领取事实。</summary>
     public CountryWarPassStateInfo CountryWarPass = new();
 
+    /// <summary>跨服战令的轮次、等级经验、付费档位与本服货币购买事实。</summary>
+    public CrossBattlePassStateInfo CrossBattlePass = new();
+
+    /// <summary>天帝宝库已领取档位与客户端展示字段；额度由充值累计推导，不另存。</summary>
+    public HeavenTreasureStateInfo HeavenTreasure = new();
+
+    /// <summary>魂兽领域的战位等级、突破等级与出战归属。</summary>
+    public BeastAreaStateInfo BeastArea = new();
+
     /// <summary>个人首杀首获及本服胜者事实，与奖励在同一角色行持久化。</summary>
     public FirstAchievementStateInfo FirstAchievements = new();
 
     /// <summary>本服国战报名、阵营、领取和城池占领事实。</summary>
     public CountryWarStateInfo CountryWar = new();
+
+    /// <summary>万界争锋武将的星级、等级、上阵与激活奖励事实。</summary>
+    public CountryWarGeneralStateInfo CountryWarGeneral = new();
+
+    /// <summary>万界争锋招募（武将抽卡）次数、累计奖励与跳过动画标记。</summary>
+    public CountryWarDrawStateInfo CountryWarDraw = new();
 
     /// <summary>角色主动攻击模式，一为全体、二为和平；其他关系模式未接通时拒绝攻击。</summary>
     public int PkMode = 2;
@@ -170,7 +194,8 @@ public sealed class RoleGameState
         YaochiGoddessDrops = YaochiGoddessDrops.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
         OpenSystems = [.. OpenSystems],
         CancelledSpecialAttributes = [.. CancelledSpecialAttributes],
-        Counters = new(Counters), 
+        Counters = new(Counters),
+        HotKeys = new(HotKeys), 
         Attributes = new(Attributes),
         BaseCritChance = BaseCritChance,
         Buffs = Buffs.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
@@ -192,6 +217,7 @@ public sealed class RoleGameState
         FortuneSign = FortuneSign.Clone(),
         Collection = Collection.Clone(),
         Sponsor = Sponsor.Clone(),
+        ChampionGift = ChampionGift.Clone(),
         SubJob = SubJob,
         GrowthPills = new(GrowthPills),
         PermanentItems = PermanentItems.Clone(),
@@ -204,8 +230,13 @@ public sealed class RoleGameState
         OfflineHangup = OfflineHangup.Clone(),
         Mail = Mail.Clone(),
         CountryWarPass = CountryWarPass.Clone(),
+        CrossBattlePass = CrossBattlePass.Clone(),
+        HeavenTreasure = HeavenTreasure.Clone(),
+        BeastArea = BeastArea.Clone(),
         FirstAchievements = FirstAchievements.Clone(),
         CountryWar = CountryWar.Clone(),
+        CountryWarGeneral = CountryWarGeneral.Clone(),
+        CountryWarDraw = CountryWarDraw.Clone(),
         PkMode = PkMode
     };
 }
@@ -360,6 +391,8 @@ public sealed class ItemInfo
     public int BagType = 1;
     public int EquipSlot = -1;
     public bool Bind = true;
+    /// <summary>龙装「铸龙」链接到的上阶装备编号；零表示尚未铸龙，属性与表现仍按本体计算。</summary>
+    public int SuperiorEquipId;
     /// <summary>国战专属物品的来源赛季；仅cwsItem=1物品使用，零表示非赛季来源。</summary>
     public int CountryWarSeason;
     /// <summary>创灭神装白星数量，每颗仅增幅该装备本体10%。</summary>
@@ -373,7 +406,7 @@ public sealed class ItemInfo
     public ItemInfo Clone() => new()
     {
         Uid = Uid, ItemId = ItemId, Count = Count, Index = Index, BagType = BagType, EquipSlot = EquipSlot,
-        Bind = Bind, CountryWarSeason = CountryWarSeason,
+        Bind = Bind, CountryWarSeason = CountryWarSeason, SuperiorEquipId = SuperiorEquipId,
         WhiteStar = WhiteStar, GoldStar = GoldStar, Attributes = new(Attributes)
     };
 }

@@ -58,6 +58,9 @@ public sealed partial class NetworkEngine
         int targetBag = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8));
         int target = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(12));
         int count = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(16));
+        // 拖放排查用：乾坤袋(8)与主包(1)互移只有走到这里才会留痕，
+        // 没有这行说明是客户端本地拦下、请求根本没发出。
+        UIMessage.SendLogger($"3/13 移动：{sourceBag}[{source}] → {targetBag}[{target}] ×{count}");
         RoleInfo after = await CommitGameplayAsync(session, role => StorageHelper.Transfer(role, config,
             sourceBag, source, targetBag, target, count));
         // 原生3/2只改ItemData.index，不重建itemHandleArr；全量确保拖放后格位映射一致。
@@ -84,7 +87,9 @@ public sealed partial class NetworkEngine
     /// <returns>容量和引导消息全部发送完成的任务。</returns>
     private async Task SendStorageStateAsync(ClientSession session, RoleInfo role)
     {
-        foreach (int bag in new[] { 1, 2, 3, 8, 12, 18 })
+        // 16 是荒古背包，客户端荒古面板按该容器号读格数与物品，登录必须一并下发。
+        // 13 是龙神背包：龙神面板的「龙神背包」页签按 bagType=13 打开，缺容量包时按 0 格渲染。
+        foreach (int bag in new[] { 1, 2, 3, 8, 12, 13, 16, 18 })
             await SendAsync(session, 3, 12, Integers(bag, BagHelper.Capacity(role, config, bag)));
         await SendAsync(session, 3, 66, Integers(role.Game.Counters.GetValueOrDefault(UniverseBagHelper.GuideKey)));
     }

@@ -31,6 +31,10 @@ public sealed class FlyingSwordStateInfo
     public int SelfBallCapacityBonus;
     /// <summary>行会共享球上限的永久加成，由21502008和21502009获得即累计。</summary>
     public int GuildBallCapacityBonus;
+    /// <summary>已记在本角色名下、尚未并入行会共享球的经验；保存时按阈值合并，避免每杀一只怪写一次行会行。</summary>
+    public long GuildBallPending;
+    /// <summary>本日从行会共享球领取的原始经验，倍率前统计，跨日归零。</summary>
+    public int GuildClaimedExperience;
     /// <summary>飞剑奇遇槽位、候选与本轮成长。</summary>
     public FlyingSwordAdventureStateInfo Adventure = new();
 
@@ -44,7 +48,8 @@ public sealed class FlyingSwordStateInfo
         SelfClaimedExperience = SelfClaimedExperience, AutoClaimedExperience = AutoClaimedExperience,
         ExperienceRemainder = ExperienceRemainder, SwordDanceEndAt = SwordDanceEndAt,
         ZhanPoLevel = ZhanPoLevel, SelfBallCapacityBonus = SelfBallCapacityBonus,
-        GuildBallCapacityBonus = GuildBallCapacityBonus, Adventure = Adventure.Clone()
+        GuildBallCapacityBonus = GuildBallCapacityBonus, GuildBallPending = GuildBallPending,
+        GuildClaimedExperience = GuildClaimedExperience, Adventure = Adventure.Clone()
     };
 
     /// <summary>拒绝损坏的等级、协议整数字段和共享候选集合，不迁移旧档。</summary>
@@ -57,6 +62,8 @@ public sealed class FlyingSwordStateInfo
             AutoClaimedExperience < 0 || ExperienceRemainder is < 0 or >= 100 ||
             SwordDanceEndAt is < 0 or > int.MaxValue || ZhanPoLevel is < 0 or > 26 ||
             SelfBallCapacityBonus < 0 || GuildBallCapacityBonus < 0 ||
+            GuildBallPending < 0 || GuildBallPending > BagHelper.MaximumExactInteger ||
+            GuildClaimedExperience < 0 ||
             AwardedLevels is null ||
             AwardedLevels.Any(level => level < 0 || level > Level) || Adventure is null)
             throw new InvalidDataException("飞剑存档数值或领取事实无效。");

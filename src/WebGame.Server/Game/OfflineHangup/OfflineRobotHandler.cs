@@ -201,7 +201,7 @@ public sealed partial class NetworkEngine
         movementRange = 1;
         foreach (int skill in ExecutableCombatSkillIds(role).OrderBy(id => id == 10001 ? 1 : 0).ThenByDescending(id => id))
         {
-            JsonElement entry = config.Table("SkillsConfig").GetProperty(skill.ToString());
+            JsonElement entry = config.Entry("SkillsConfig", skill);
             int cast = CombatEffectHelper.Number(entry, "castType", 2);
             int targetType = CombatEffectHelper.Number(entry, "targetType", 2);
             // 寻怪决策只选择可攻击怪物的技能，不让召唤名额或友方技能持续抢占普攻兜底。

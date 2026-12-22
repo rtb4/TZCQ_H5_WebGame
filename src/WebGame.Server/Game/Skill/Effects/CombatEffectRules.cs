@@ -54,7 +54,7 @@ public sealed partial class NetworkEngine
     private Dictionary<int, double> MonsterEffectAttributes(MonsterInfo monster)
     {
         Dictionary<int, double> result = [];
-        JsonElement template = config.Table("MonstersConfig").GetProperty(monster.Spawn.MonsterId.ToString());
+        JsonElement template = config.Entry("MonstersConfig", monster.Spawn.MonsterId);
         foreach (JsonElement attribute in template.GetProperty("attrs").EnumerateArray())
         {
             int type = attribute.GetProperty("type").GetInt32();
@@ -164,7 +164,7 @@ public sealed partial class NetworkEngine
                 return false;
             if (overlay == 5)
             {
-                JsonElement old = config.Table("EffectsConfig").GetProperty(previous.Id.ToString());
+                JsonElement old = config.Entry("EffectsConfig", previous.Id);
                 if (CombatEffectHelper.Number(old, "lvIndex", previous.Id) >
                     CombatEffectHelper.Number(definition, "lvIndex", effect.Id))
                     return false;
@@ -185,7 +185,7 @@ public sealed partial class NetworkEngine
             else if (overlay == 0 && effect.Id != SweepSkillHelper.PoisonEffect)
             {
                 // 未声明叠层时只保留较强来源，不能让低面板重施覆盖仍有效的高面板效果。
-                JsonElement old = config.Table("EffectsConfig").GetProperty(previous.Id.ToString());
+                JsonElement old = config.Entry("EffectsConfig", previous.Id);
                 int comparison = CompareCombatEffectStrength(effect, definition, previous, old,
                     targetAttributes, targetJob);
                 if (comparison < 0)
@@ -281,7 +281,7 @@ public sealed partial class NetworkEngine
                 continue;
             if (active.Id == 107031000 && IsKnownPoisonEffect(id))
                 return true;
-            JsonElement definition = config.Table("EffectsConfig").GetProperty(active.Id.ToString());
+            JsonElement definition = config.Entry("EffectsConfig", active.Id);
             if (CombatEffectHelper.Number(definition, "type") != 4)
                 continue;
             JsonElement args = definition.GetProperty("args");
@@ -319,7 +319,7 @@ public sealed partial class NetworkEngine
                          CombatEffectHelper.HasParent(state, pair.Value))
                      .OrderBy(pair => pair.Value.StartedAt).ToArray())
         {
-            JsonElement entry = config.Table("EffectsConfig").GetProperty(active.Id.ToString());
+            JsonElement entry = config.Entry("EffectsConfig", active.Id);
             JsonElement activeArgs = entry.GetProperty("args");
             bool matches = type == 9
                 ? CombatEffectHelper.Number(entry, "type") == 4 &&
@@ -349,7 +349,7 @@ public sealed partial class NetworkEngine
                 children.ValueKind == JsonValueKind.Array)
                 foreach (JsonElement child in children.EnumerateArray())
                     // type26的unionBuff是清理目录，不能将敌方减防或伤害施给形态自身。
-                    if (child.TryGetInt32(out int id1) &&
+                    if (child.TryInt32(out int id1) &&
                         CombatEffectHelper.Number(definition, "type") != 26)
                         yield return id1;
         if (CombatEffectHelper.Number(definition, "type") == 15 &&
@@ -440,7 +440,7 @@ public sealed partial class NetworkEngine
             return;
         if (visited.Count >= 32 || !visited.Add(id) || !IsSupportedEffect(id))
             return;
-        JsonElement definition = config.Table("EffectsConfig").GetProperty(id.ToString());
+        JsonElement definition = config.Entry("EffectsConfig", id);
         RoleInfo target = roles.Get(session);
         if (target.Hp <= 0 || IsEffectImmune(target.Combat, definition) ||
             StrongerCombatHelper.ResistsParalysis(target, definition) ||
@@ -477,7 +477,7 @@ public sealed partial class NetworkEngine
                     SkillUiRuleHelper.CleansingDamageBonus(source, config, removed.Count) > 0)
                 {
                     // 神话净化复用args.f指向的真实三秒增益；层数只取本次实际删除数量。
-                    JsonElement bonus = config.Table("EffectsConfig").GetProperty("187111000");
+                    JsonElement bonus = config.Entry("EffectsConfig", 187111000);
                     cleansing = CreateCombatEffect(source, skill, 187111000, now, sourceHandle);
                     cleansing.Stacks = removed.Count;
                     if (!StoreCombatEffect(candidate.Combat, bonus, cleansing, out int oldBonus,
@@ -590,7 +590,7 @@ public sealed partial class NetworkEngine
             await BroadcastCombatAsync(changed, 0, 24, EntityAttributeState(changed));
         }
         if (stored && next.ReplacementSkill > 0 || removed.Any(effect => effect.ReplacementSkill > 0 ||
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(), out JsonElement entry) &&
+            config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry) &&
             CombatEffectHelper.Number(entry, "type") == 22))
             await SendBasicSkillsAsync(session, changed);
         foreach (int child in LinkedCombatEffects(definition))
@@ -618,7 +618,7 @@ public sealed partial class NetworkEngine
         if (visited.Count >= 32 || !visited.Add(id) || !IsSupportedEffect(id) ||
             target.Hp <= 0 || target.Reserved)
             return;
-        JsonElement definition = config.Table("EffectsConfig").GetProperty(id.ToString());
+        JsonElement definition = config.Entry("EffectsConfig", id);
         if (IsEffectImmune(target.Combat, definition) ||
             !probabilityConfirmed && !RollCritical(CombatEffectProbability(source, skill, id, definition, origin)))
             return;
@@ -697,7 +697,7 @@ public sealed partial class NetworkEngine
         long sourceHandle, SkillTarget target, HashSet<int> visited, ClientSession[] peers, int depth,
         SkillContext? origin = null)
     {
-        if (!config.Table("EffectsConfig").TryGetProperty(id.ToString(), out JsonElement definition) ||
+        if (!config.TryEntry("EffectsConfig", id, out JsonElement definition) ||
             CombatEffectHelper.Number(definition, "type") is not (5 or 7 or 13 or 19))
             return false;
         if (visited.Count >= 32 || !visited.Add(id) || depth >= 8 ||

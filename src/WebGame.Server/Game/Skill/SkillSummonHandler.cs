@@ -40,6 +40,8 @@ public sealed partial class NetworkEngine
         public required int SourceGroup;
         /// <summary>国战实体所属赛期、剧本和阵营；零赛期表示普通职业召唤。</summary>
         public int CountryWarSeason, CountryWarStory, CountryWarCamp;
+        /// <summary>武神出战实体的星级快照；零表示不是武神实体，星级变化时按此判断是否重建。</summary>
+        public int SummonStar;
         /// <summary>道士职业宝宝在有效期内跨图随行，主人死亡保留，下线清理；不改变配置寿命。</summary>
         public required bool FollowsOwner;
         /// <summary>离开旧图后暂不参与战斗和目标选择，待新图有合法落点再恢复。</summary>
@@ -96,7 +98,7 @@ public sealed partial class NetworkEngine
             throw new InvalidDataException("召唤数量、时长或继承比例无效。");
         int templateId = action.IsClone ? 10 : action.SummonTemplateId;
         JsonElement template = default;
-        if (!action.IsClone && !config.Table("MonstersConfig").TryGetProperty(templateId.ToString(), out template))
+        if (!action.IsClone && !config.TryEntry("MonstersConfig", templateId, out template))
             throw new GameplayException("召唤模板不存在。");
         int[] skills = SummonSkills(source, action, template);
         if (skills.Length == 0)
@@ -146,7 +148,7 @@ public sealed partial class NetworkEngine
             {
                 foreach (int skill in skills.Where(value => value is 89970000 or 89960000))
                 {
-                    JsonElement skillEntry = config.Table("SkillsConfig").GetProperty(skill.ToString());
+                    JsonElement skillEntry = config.Entry("SkillsConfig", skill);
                     summon.Cooldowns[skill / 1000] = checked(Environment.TickCount64 +
                         (long)Math.Ceiling(CombatEffectHelper.Value(SkillDescription(skillEntry), "cd")));
                 }
@@ -337,7 +339,7 @@ public sealed partial class NetworkEngine
         else
         {
             int aiId = CombatEffectHelper.Number(template, "ai");
-            if (!config.Table("AiCfgClient").TryGetProperty(aiId.ToString(), out JsonElement ai) ||
+            if (!config.TryEntry("AiCfgClient", aiId, out JsonElement ai) ||
                 !ai.TryGetProperty("skills", out JsonElement list) || list.ValueKind != JsonValueKind.Array)
                 return [];
             int offset = CombatEffectHelper.Number(template, "skillLevel");
@@ -352,7 +354,7 @@ public sealed partial class NetworkEngine
     /// <returns>模板具有属性和至少一个可执行非递归技能时为真。</returns>
     private bool CanCreateSkillSummonTemplate(int templateId)
     {
-        if (!config.Table("MonstersConfig").TryGetProperty(templateId.ToString(), out JsonElement template) ||
+        if (!config.TryEntry("MonstersConfig", templateId, out JsonElement template) ||
             !template.TryGetProperty("attrs", out JsonElement attributes) ||
             attributes.ValueKind != JsonValueKind.Array)
             return false;
@@ -365,7 +367,7 @@ public sealed partial class NetworkEngine
     private bool SkillContainsSummon(int id, HashSet<int> visited, int depth)
     {
         if (depth >= 8 || !visited.Add(id) ||
-            !config.Table("SkillsConfig").TryGetProperty(id.ToString(), out JsonElement entry))
+            !config.TryEntry("SkillsConfig", id, out JsonElement entry))
             return true;
         if (CombatEffectHelper.Number(entry, "calcType", -1) == 8)
             return true;
@@ -374,7 +376,7 @@ public sealed partial class NetworkEngine
             if (!entry.TryGetProperty(field, out JsonElement effects) || effects.ValueKind != JsonValueKind.Array)
                 continue;
             foreach (JsonElement effect in effects.EnumerateArray())
-                if (config.Table("EffectsConfig").TryGetProperty(effect.GetInt32().ToString(), out JsonElement definition) &&
+                if (config.TryEntry("EffectsConfig", effect.GetInt32(), out JsonElement definition) &&
                     EffectContainsSummon(definition, []))
                     return true;
         }
@@ -399,7 +401,7 @@ public sealed partial class NetworkEngine
         if (CombatEffectHelper.Number(definition, "type") is 5 or 13)
             return true;
         return LinkedCombatEffects(definition).Any(id =>
-            !config.Table("EffectsConfig").TryGetProperty(id.ToString(), out JsonElement child) ||
+            !config.TryEntry("EffectsConfig", id, out JsonElement child) ||
             EffectContainsSummon(child, new(visited)));
     }
 
@@ -662,7 +664,7 @@ public sealed partial class NetworkEngine
         // 长周期技能就绪时优先施放，避免列表首位短CD普攻永久饿死新星与嘲讽。
         foreach (int skill in summon.Skills.OrderByDescending(id =>
                      CombatEffectHelper.Value(SkillDescription(
-                         config.Table("SkillsConfig").GetProperty(id.ToString())), "cd")))
+                         config.Entry("SkillsConfig", id)), "cd")))
         {
             if (await TryCastSkillSummonOwnedAsync(summon, ownerRole, skill, target.Handle,
                     target.Spawn.X, target.Spawn.Y, sessions, now))
@@ -717,7 +719,7 @@ public sealed partial class NetworkEngine
         if (summon.Removed || summon.SceneDetached || summon.Hp <= 0 ||
             summon.ExpiresAt != 0 && summon.ExpiresAt <= now ||
             !summon.Skills.Contains(skill) ||
-            !config.Table("SkillsConfig").TryGetProperty(skill.ToString(), out JsonElement definition) ||
+            !config.TryEntry("SkillsConfig", skill, out JsonElement definition) ||
             !CombatEffectHelper.CanCast(summon.Snapshot, config) ||
             !CombatEffectHelper.CanCastSkill(summon.Snapshot, config, skill))
             return false;
@@ -894,7 +896,7 @@ public sealed partial class NetworkEngine
         if (summon.Removed || summon.Hp <= 0 || depth >= 8 || visited.Count >= 32 ||
             !visited.Add(id) || !IsSupportedEffect(id))
             return;
-        JsonElement definition = config.Table("EffectsConfig").GetProperty(id.ToString());
+        JsonElement definition = config.Entry("EffectsConfig", id);
         int type = CombatEffectHelper.Number(definition, "type");
         if (type is 5 or 13 || createField && (type is 7 or 19))
         {
@@ -983,7 +985,7 @@ public sealed partial class NetworkEngine
         bool changed = false;
         foreach ((int group, CombatEffectInfo effect) in state.Effects.ToArray())
         {
-            JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.Id.ToString());
+            JsonElement definition = config.Entry("EffectsConfig", effect.Id);
             if (!CombatEffectHelper.HasParent(state, effect))
                 effect.ExpiresAt = Math.Min(effect.ExpiresAt, now);
             int interval = CombatEffectInterval(definition);
@@ -1099,7 +1101,7 @@ public sealed partial class NetworkEngine
             if (effect.ExpiresAt <= Environment.TickCount64 || effect.SourceActorId != summon.OwnerActorId ||
                 effect.Id is not (89110000 or 89130001))
                 continue;
-            JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.Id.ToString());
+            JsonElement definition = config.Entry("EffectsConfig", effect.Id);
             int type = effect.Id == 89110000 ? 172 : 74;
             double configured = CombatEffectHelper.AttributeDelta(effect, definition,
                 summon.BaseAttributes, summon.Snapshot.Job);
@@ -1139,9 +1141,9 @@ public sealed partial class NetworkEngine
         {
             foreach (int id in skills.ToArray())
             {
-                JsonElement entry = config.Table("SkillsConfig").GetProperty(id.ToString());
+                JsonElement entry = config.Entry("SkillsConfig", id);
                 int description = CombatEffectHelper.Number(entry, "desc");
-                if (config.Table("SkillsDescConfig").TryGetProperty(description.ToString(), out JsonElement desc) &&
+                if (config.TryEntry("SkillsDescConfig", description, out JsonElement desc) &&
                     CombatEffectHelper.Number(desc, "changeBuffSkill") == 1)
                     skills.Remove(id);
             }
@@ -1613,7 +1615,7 @@ public sealed partial class NetworkEngine
                     PacketHelper.Nested(entity, 13, Attribute(type, value));
             PacketHelper.Double(entity, 14, role.ActorId);
             PacketHelper.Text(entity, 15, summon.IsClone ? role.Name :
-                config.Table("MonstersConfig").GetProperty(summon.TemplateId.ToString()).GetProperty("name").GetString() ?? "");
+                config.Entry("MonstersConfig", summon.TemplateId).GetProperty("name").GetString() ?? "");
             PacketHelper.Int(entity, 16, role.ServerId);
         })));
 }

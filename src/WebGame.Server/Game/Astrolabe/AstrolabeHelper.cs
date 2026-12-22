@@ -14,7 +14,7 @@ internal static class AstrolabeHelper
     /// <returns>专用星盘袋装备时为真。</returns>
     internal static bool IsItem(GameConfig config, int itemId) =>
         CombatEffectHelper.Number(BagHelper.ItemConfig(config, itemId), "bagType") == 18 &&
-        config.Table("EquipConfig").TryGetProperty(itemId.ToString(CultureInfo.InvariantCulture), out _);
+        config.TryEntry("EquipConfig", itemId, out _);
 
     /// <summary>识别固定客户端八个星宿的四十八个装备槽。</summary>
     /// <param name="position">原生装备部位。</param><returns>星盘部位时为真。</returns>
@@ -49,8 +49,7 @@ internal static class AstrolabeHelper
     /// <param name="position">目标部位。</param><returns>前置五件均满足时为真。</returns>
     private static bool CoreReady(RoleInfo role, GameConfig config, int position)
     {
-        if (!config.Table("EquipTypeCoreEquipConfig").TryGetProperty(
-                position.ToString(CultureInfo.InvariantCulture), out JsonElement rule))
+        if (!config.TryEntry("EquipTypeCoreEquipConfig", position, out JsonElement rule))
             return true;
         int rank = CombatEffectHelper.Number(rule, "unlockLv");
         return rule.GetProperty("relatedPos").EnumerateArray().All(slot =>
@@ -158,8 +157,7 @@ internal static class AstrolabeHelper
         if (!IsItem(config, incoming.ItemId) || incoming.Count <= 0)
             throw new GameplayException("来源不是有效的星盘装备。");
         JsonElement entry = BagHelper.ItemConfig(config, incoming.ItemId);
-        JsonElement description = config.Table("ItemDescConfig").GetProperty(
-            entry.GetProperty("descIndex").GetInt32().ToString(CultureInfo.InvariantCulture));
+        JsonElement description = config.Entry("ItemDescConfig", entry.GetProperty("descIndex").GetInt32());
         if (!description.GetProperty("pos").EnumerateArray().Any(slot => slot.GetInt32() == position))
             throw new GameplayException("星纹与星宿装备部位不对应。");
         BagHelper.CheckPropertyLimits(role, entry, config);
@@ -209,7 +207,7 @@ internal static class AstrolabeHelper
     private static JsonElement Suit(GameConfig config, int id, int level, int point)
     {
         if (id is < 106 or > 117 ||
-            !config.Table("EquipTypeSuitLevelConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out var levels) ||
+            !config.TryEntry("EquipTypeSuitLevelConfig", id, out var levels) ||
             !levels.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out var points) ||
             !points.TryGetProperty(point.ToString(CultureInfo.InvariantCulture), out var rule))
             throw new GameplayException("星盘套装档位不存在。");
@@ -240,7 +238,7 @@ internal static class AstrolabeHelper
     {
         if (log <= 0) return false;
         int id = log / 1000000, point = log % 1000000 / 1000, level = log % 1000;
-        return config.Table("EquipTypeSuitLevelConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out var levels) &&
+        return config.TryEntry("EquipTypeSuitLevelConfig", id, out var levels) &&
             levels.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out var points) &&
             points.TryGetProperty(point.ToString(CultureInfo.InvariantCulture), out _) &&
             (id is < 106 or > 117 ||
@@ -253,7 +251,7 @@ internal static class AstrolabeHelper
     private static bool Meets(RoleInfo role, GameConfig config, JsonElement rule)
     {
         int id = CombatEffectHelper.Number(rule, "id"), rank = CombatEffectHelper.Number(rule, "level");
-        int[] positions = config.Table("EquipTypeSuitConfig").GetProperty(id.ToString(CultureInfo.InvariantCulture))
+        int[] positions = config.Entry("EquipTypeSuitConfig", id)
             .GetProperty("range").EnumerateArray().Select(slot => slot.GetInt32()).ToArray();
         return role.Game.Items.Count(item => positions.Contains(item.EquipSlot) &&
             IsEffectiveEquipment(role, config, item) &&

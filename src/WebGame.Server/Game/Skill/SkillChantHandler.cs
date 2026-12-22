@@ -51,7 +51,7 @@ public sealed partial class NetworkEngine
     private async Task AdvanceSkillChantOwnedAsync(ClientSession session, SkillCastRuntime runtime,
         RoleInfo role, ClientSession[] peers, long now)
     {
-        var entry = config.Table("SkillsConfig").GetProperty(runtime.Context.SkillId.ToString());
+        var entry = config.Entry("SkillsConfig", runtime.Context.SkillId);
         SkillTarget? target = FindSkillTarget(role, runtime.Context.TargetHandle, peers);
         int cast = CombatEffectHelper.Number(entry, "castType", 2);
         bool ground = cast == 6 || cast == 3 && CombatEffectHelper.Number(entry, "targetType", 2) == 2;

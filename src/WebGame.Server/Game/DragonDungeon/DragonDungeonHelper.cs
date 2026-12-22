@@ -23,10 +23,19 @@ internal static class DragonDungeonHelper
         instanceId == sceneId && IsPrivateMap(sceneId);
 
     /// <summary>识别固定配置中的个人场景号，不将主人归属写成客户端可修改字段。</summary>
+    /// <remarks>
+    /// 神龙幻境门票（item60001，useArg=[18,1]）与多BOSS个人副本门票（60002，useArg=[19,1]）、
+    /// 盘古个人BOSS（type20）都通过通用个人副本入口1/102进入，fbId为31004/31005/333000~333004。
+    /// 这些地图没有其它模块接管，必须纳入本模块的个人场景识别，否则战斗不刷怪、击杀不结算。
+    /// </remarks>
     /// <param name="sceneId">场景号。</param><returns>是否为个人副本。</returns>
     internal static bool IsPrivateMap(int sceneId) =>
         sceneId is >= 31711 and <= 31716 ||
-        sceneId is >= 403901 and <= 403924 && sceneId != 403915;
+        sceneId is >= 403901 and <= 403924 && sceneId != 403915 ||
+        sceneId is 31004 or 31005 || sceneId is >= 333000 and <= 333004 ||
+        // 修罗神个人BOSS（PersonalFbConfig type 12）：修罗炼场 304001~304006。
+        // 漏登记会让存档校验认定“不是个人场景”而整单回滚，实机表现为打完越点越卡、奖励不到账。
+        sceneId is >= 304001 and <= 304006;
 
     /// <summary>返回角色个人场景归属，公共场景为零；运行实体不会跨玩家共享。</summary>
     /// <param name="role">服务端权威角色。</param><returns>个人场景主人编号。</returns>
@@ -74,7 +83,7 @@ internal static class DragonDungeonHelper
     /// <returns>当前可领取次数。</returns>
     internal static int DharmaRemaining(RoleInfo role, GameConfig config)
     {
-        int maximum = CombatEffectHelper.Number(config.Table("BossRewardConfig").GetProperty("7"), "daily", 3);
+        int maximum = CombatEffectHelper.Number(config.Entry("BossRewardConfig", 7), "daily", 3);
         maximum = checked(maximum + PrivilegeHelper.SpecialAttributes(role, config).GetValueOrDefault(521));
         int used = role.Game.DragonDungeons.Day == ItemUseCountHelper.CurrentDay()
             ? role.Game.DragonDungeons.DharmaUsed : 0;
@@ -94,20 +103,28 @@ internal static class DragonDungeonHelper
     /// <returns>准确公共档配置。</returns>
     internal static JsonElement Dharma(GameConfig config, int index)
     {
-        if (!config.Table("NewLeadBossConfig").GetProperty("3").TryGetProperty(
+        if (!config.Entry("NewLeadBossConfig", 3).TryGetProperty(
                 index.ToString(CultureInfo.InvariantCulture), out JsonElement entry))
             throw new GameplayException("法象BOSS档位无效。");
         return entry;
     }
 
-    /// <summary>取得个人法象实际成本与怪物，不使用公共地图展示模板替代。</summary>
-    /// <param name="config">固定配置。</param><param name="kind">10普通或11高级。</param>
+    /// <summary>取得个人副本实际成本与怪物，不使用公共地图展示模板替代。</summary>
+    /// <remarks>
+    /// 1/102 是客户端所有个人副本（sendEnterSingleFb）的统一入口，不仅法象10/11：
+    /// 神龙幻境门票(60001)为type18、多BOSS门票(60002)为type19、盘古个人BOSS为type20。
+    /// 只要 PersonalFbConfig 真实存在该 type/index 档，就按该档配置入场与结算。
+    /// </remarks>
+    /// <param name="config">固定配置。</param><param name="kind">PersonalFbConfig 业务类型。</param>
     /// <param name="index">真实档位。</param><returns>个人副本配置。</returns>
     internal static JsonElement Personal(GameConfig config, int kind, int index)
     {
-        if (kind is not (10 or 11) ||
-            !config.Table("PersonalFbConfig").GetProperty(kind.ToString(CultureInfo.InvariantCulture))
-                .TryGetProperty(index.ToString(CultureInfo.InvariantCulture), out JsonElement entry))
+        JsonElement table = config.Table("PersonalFbConfig");
+        if (kind <= 0 || index <= 0 ||
+            !table.TryGetProperty(kind.ToString(CultureInfo.InvariantCulture), out JsonElement group) ||
+            group.ValueKind != JsonValueKind.Object ||
+            !group.TryGetProperty(index.ToString(CultureInfo.InvariantCulture), out JsonElement entry) ||
+            entry.ValueKind != JsonValueKind.Object)
             throw new GameplayException("个人法象BOSS类型或档位无效。");
         return entry;
     }
@@ -117,8 +134,7 @@ internal static class DragonDungeonHelper
     /// <returns>准确副本配置。</returns>
     internal static JsonElement Soul(GameConfig config, int layer)
     {
-        if (!config.Table("DragonSoulFbConfig").TryGetProperty(
-                layer.ToString(CultureInfo.InvariantCulture), out JsonElement entry))
+        if (!config.TryEntry("DragonSoulFbConfig", layer, out JsonElement entry))
             throw new GameplayException("天道龙魂殿层号无效。");
         return entry;
     }
@@ -136,7 +152,7 @@ internal static class DragonDungeonHelper
         List<MonsterSpawn> result = [];
         if (instanceId is >= 31701 and <= 31710)
         {
-            JsonElement entry = config.Table("DragonGateConfig").GetProperty((instanceId - 31700).ToString());
+            JsonElement entry = config.Entry("DragonGateConfig", (instanceId - 31700));
             foreach (JsonElement point in entry.GetProperty("bossPos").EnumerateArray())
                 Add(point.GetProperty("bossId").GetInt32(), point.GetProperty("index").GetInt32(),
                     point.GetProperty("x").GetInt32(), point.GetProperty("y").GetInt32(), 300,
@@ -144,7 +160,7 @@ internal static class DragonDungeonHelper
         }
         else if (IsDharmaPublic(instanceId))
         {
-            JsonElement entry = config.Table("NewLeadBossConfig").GetProperty("3").EnumerateObject()
+            JsonElement entry = config.Entry("NewLeadBossConfig", 3).EnumerateObject()
                 .Select(value => value.Value).Single(value => value.GetProperty("scene")[0][0].GetInt32() == instanceId);
             (int x, int y) = Anchor(map);
             // pos是UI模型偏移，不能作为地图坐标；仅第一层使用已确认实录位置。
@@ -160,8 +176,7 @@ internal static class DragonDungeonHelper
                 return [];
             if (attempt.Kind == 73)
             {
-                foreach (JsonProperty value in config.Table("DragonSoulFbBossConfig")
-                             .GetProperty(attempt.Index.ToString()).EnumerateObject())
+                foreach (JsonProperty value in config.Entry("DragonSoulFbBossConfig", attempt.Index).EnumerateObject())
                 {
                     JsonElement point = value.Value;
                     Add(point.GetProperty("monsterId").GetInt32(), point.GetProperty("index").GetInt32(),
@@ -172,8 +187,15 @@ internal static class DragonDungeonHelper
             else
             {
                 JsonElement entry = Personal(config, attempt.Kind, attempt.Index);
+                // 修罗神（type 12）的 PersonalFbConfig 条目只有 fbId/type/index/rewards/cond/safeDesc，
+                // 没有 monsterId；过去硬取 GetProperty("monsterId") 抛 KeyNotFoundException，
+                // 客户端表现是点「前往挑战」直接断线（进场景刷新怪物时异常）。
+                // 这类副本的BOSS由 InstanceConfig[fbId].minMapShowIds 给出（304001→41001 … 304006→41006）。
+                int monsterId = entry.TryGetProperty("monsterId", out JsonElement monsterNode) &&
+                    monsterNode.TryInt32(out int configured) ? configured : InstanceBoss(config, attempt.InstanceId);
+                if (monsterId <= 0) return [];
                 (int x, int y) = Anchor(map);
-                Add(entry.GetProperty("monsterId").GetInt32(), 1, x, y, 0,
+                Add(monsterId, 1, x, y, 0,
                     $"PersonalFbConfig/{attempt.Kind}/{attempt.Index}");
             }
             result.RemoveAll(value => attempt.Killed.Contains(value.Key));
@@ -193,6 +215,22 @@ internal static class DragonDungeonHelper
         }
     }
 
+    /// <summary>按实例编号取官方BOSS编号：InstanceConfig.minMapShowIds 的首项。</summary>
+    /// <param name="config">只读配置。</param><param name="instanceId">个人副本实例编号（等于fbId）。</param>
+    /// <returns>BOSS怪物编号，缺失时返回0表示无法刷新。</returns>
+    private static int InstanceBoss(GameConfig config, int instanceId)
+    {
+        if (!config.TryEntry("InstanceConfig", instanceId, out JsonElement instance))
+            return 0;
+        if (!instance.TryGetProperty("minMapShowIds", out JsonElement ids) ||
+            ids.ValueKind != JsonValueKind.Array)
+            return 0;
+        foreach (JsonElement id in ids.EnumerateArray())
+            if (id.TryInt32(out int value) && value > 0)
+                return value;
+        return 0;
+    }
+
     /// <summary>选取地图入口作为本地锚点；无born0时读取区域内明确配置的born点。</summary>
     /// <param name="map">准确地图。</param><returns>待进一步校验的入口锚点。</returns>
     internal static (int X, int Y) Anchor(SceneInfo map)
@@ -204,7 +242,7 @@ internal static class DragonDungeonHelper
                          .OrderBy(point => CombatEffectHelper.Number(point, "id")))
                 if (point.TryGetProperty("posX", out JsonElement x) &&
                     point.TryGetProperty("posY", out JsonElement y) &&
-                    x.TryGetInt32(out int px) && y.TryGetInt32(out int py))
+                    x.TryInt32(out int px) && y.TryInt32(out int py))
                     return (px, py);
         // 没有真实出生点就拒绝，不能以地图中心替代未确认的入口。
         throw new GameplayException("该地图缺少明确的出生点。");
@@ -254,8 +292,7 @@ internal static class DragonDungeonHelper
         if (consumeCount)
         {
             // 刷新后的日键与计数是同一消费快照，不再跨午夜重复读取当前日期。
-            int maximum = checked(CombatEffectHelper.Number(config.Table("BossRewardConfig")
-                .GetProperty("7"), "daily", 3) + special.GetValueOrDefault(521));
+            int maximum = checked(CombatEffectHelper.Number(config.Entry("BossRewardConfig", 7), "daily", 3) + special.GetValueOrDefault(521));
             if (role.Game.DragonDungeons.DharmaUsed >= maximum)
                 throw new GameplayException("今日法象BOSS奖励次数不足。");
             role.Game.DragonDungeons.DharmaUsed++;
@@ -319,12 +356,79 @@ internal static class DragonDungeonHelper
         return result.ToArray();
     }
 
+    /// <summary>按 PersonalFbConfig 条目的 rewards 生成通关奖励，range 给出区间时按区间随机。</summary>
+    /// <remarks>
+    /// 神龙幻境(18)/多BOSS(19)/盘古个人BOSS(20)/修罗神(12)的真实奖励数量写在这里：
+    /// 神龙幻境是 300016×3~8、300032×500~1000、320001×8~15、21101×1，而对应 BOSS
+    /// 785000.award 只是四项全 count=1 的占位，只按 award 发就变成“打完全部奖励各1个”。
+    /// </remarks>
+    /// <param name="config">固定配置。</param><param name="kind">业务类型。</param>
+    /// <param name="index">档位。</param><returns>本次实际发放的通关奖励。</returns>
+    internal static RewardInfo[] PersonalRewards(GameConfig config, int kind, int index)
+    {
+        JsonElement entry = Personal(config, kind, index);
+        if (!entry.TryGetProperty("rewards", out JsonElement rewards) ||
+            rewards.ValueKind != JsonValueKind.Array) return [];
+        List<RewardInfo> result = [];
+        foreach (JsonElement value in rewards.EnumerateArray())
+        {
+            if (!value.TryGetProperty("type", out JsonElement type) || !type.TryInt32(out int rewardType) ||
+                !value.TryGetProperty("id", out JsonElement id) || !id.TryInt32(out int rewardId))
+                continue;
+            long count = value.TryGetProperty("count", out JsonElement fixedCount) &&
+                fixedCount.TryInt64(out long configured) ? configured : 0;
+            // range=[min,max] 是结算面板给出的随机数量区间，缺 range 时用固定 count。
+            if (value.TryGetProperty("range", out JsonElement range) &&
+                range.ValueKind == JsonValueKind.Array && range.GetArrayLength() >= 2 &&
+                range[0].TryInt64(out long min) && range[1].TryInt64(out long max) && min > 0)
+                count = Random.Shared.NextInt64(min, Math.Max(min, max) + 1);
+            if (count > 0) result.Add(new RewardInfo(rewardType, rewardId, count));
+        }
+        return result.ToArray();
+    }
+
+    /// <summary>判断个人副本BOSS的 award 是否只是通关奖励的占位（同编号、数量全为1）。</summary>
+    /// <remarks>
+    /// 神龙幻境785000.award 与 PersonalFbConfig[18].rewards 编号完全一致但数量写成1，
+    /// 修罗神41001.award 与 PersonalFbConfig[12].rewards 编号数量完全一致。
+    /// 这类 award 若照普通掉落再发一次，会和通关奖励重复或只剩占位1个。
+    /// 只要有一项编号不在 rewards 里、或数量不是1，就仍按真实怪物掉落处理。
+    /// </remarks>
+    /// <param name="config">固定配置。</param><param name="kind">业务类型。</param>
+    /// <param name="index">档位。</param><param name="monsterId">实际击杀模板。</param>
+    /// <returns>award 仅为占位时为真。</returns>
+    internal static bool AwardIsPlaceholder(GameConfig config, int kind, int index, int monsterId)
+    {
+        JsonElement entry = Personal(config, kind, index);
+        if (!entry.TryGetProperty("rewards", out JsonElement rewards) ||
+            rewards.ValueKind != JsonValueKind.Array || rewards.GetArrayLength() == 0) return false;
+        HashSet<(int Type, int Id)> declared = [];
+        foreach (JsonElement value in rewards.EnumerateArray())
+            if (value.TryGetProperty("type", out JsonElement type) && type.TryInt32(out int rewardType) &&
+                value.TryGetProperty("id", out JsonElement id) && id.TryInt32(out int rewardId))
+                declared.Add((rewardType, rewardId));
+        if (declared.Count == 0) return false;
+        if (!config.TryEntry("MonstersConfig", monsterId,
+                out JsonElement monster) ||
+            !monster.TryGetProperty("award", out JsonElement awards) ||
+            awards.ValueKind != JsonValueKind.Array || awards.GetArrayLength() == 0) return false;
+        foreach (JsonElement award in awards.EnumerateArray())
+        {
+            if (!award.TryGetProperty("type", out JsonElement type) || !type.TryInt32(out int awardType) ||
+                !award.TryGetProperty("id", out JsonElement id) || !id.TryInt32(out int awardId) ||
+                !award.TryGetProperty("count", out JsonElement count) || !count.TryInt64(out long amount) ||
+                amount != 1 || !declared.Contains((awardType, awardId)))
+                return false;
+        }
+        return true;
+    }
+
     /// <summary>按现有本地掉落概率抽取怪物候选；UI预览不额外发奖。</summary>
     /// <param name="role">实际奖励归属角色。</param><param name="config">固定配置。</param>
     /// <param name="monsterId">准确击杀怪物。</param><returns>已抽中的资源，存档成功后才能发布。</returns>
     internal static RewardInfo[] RollMonsterRewards(RoleInfo role, GameConfig config, int monsterId)
     {
-        JsonElement monster = config.Table("MonstersConfig").GetProperty(monsterId.ToString());
+        JsonElement monster = config.Entry("MonstersConfig", monsterId);
         if (!monster.TryGetProperty("award", out JsonElement awards)) return [];
         List<RewardInfo> result = [];
         double bonus = role.Game.Attributes.GetValueOrDefault(70) / 10000d + BuffHelper.DropRateBonus(role);
@@ -335,7 +439,7 @@ internal static class DragonDungeonHelper
                 !award.TryGetProperty("count", out JsonElement count))
                 continue;
             int itemId = id.GetInt32();
-            JsonElement item = config.Table("ItemConfig").GetProperty(itemId.ToString());
+            JsonElement item = config.Entry("ItemConfig", itemId);
             // 本地概率规则：无品阶材料按一阶候选处理，不能因缺字段直接变成必得。
             int rank = CombatEffectHelper.Number(item, "itemRank", 1);
             int quality = CombatEffectHelper.Number(item, "quality");

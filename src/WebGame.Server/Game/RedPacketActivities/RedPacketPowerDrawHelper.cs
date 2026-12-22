@@ -68,8 +68,7 @@ internal static class RedPacketPowerDrawHelper
         RedPacketActivityHelper.RequireOpen(role, config, 1907);
         RedPacketActivityHelper.Refresh(role, config);
         if (role.Game.RedPacketActivities.DrawDailyClaimed) return;
-        RewardHelper.Apply(role, config, RewardHelper.Read(config.Table("ActivityType73Config")
-            .GetProperty("1907").GetProperty("dayReward")));
+        RewardHelper.Apply(role, config, RewardHelper.Read(config.Entry("ActivityType73Config", 1907).GetProperty("dayReward")));
         role.Game.RedPacketActivities.DrawDailyClaimed = true;
     }
 
@@ -81,7 +80,7 @@ internal static class RedPacketPowerDrawHelper
         RedPacketActivityStateInfo state = role.Game.RedPacketActivities;
         if (state.PendingDrawIndex != 0 || state.DrawCount != 11 || state.DrawRecord != 2047)
             throw new GameplayException("请先领取本轮全部战力抽奖奖励。");
-        if (state.DrawTurn >= 100 || !config.Table("ActivityType73_1Config").GetProperty("1907")
+        if (state.DrawTurn >= 100 || !config.Entry("ActivityType73_1Config", 1907)
             .TryGetProperty((state.DrawTurn + 1).ToString(CultureInfo.InvariantCulture), out _))
             throw new GameplayException("战力抽奖全部轮次已经完成。");
         state.DrawTurn++;
@@ -95,7 +94,7 @@ internal static class RedPacketPowerDrawHelper
     internal static JsonElement DrawRule(RoleInfo role, GameConfig config)
     {
         RedPacketActivityStateInfo state = role.Game.RedPacketActivities;
-        return config.Table("ActivityType73_1Config").GetProperty("1907")
+        return config.Entry("ActivityType73_1Config", 1907)
             .GetProperty(state.DrawTurn.ToString(CultureInfo.InvariantCulture))
             .GetProperty(Math.Min(11, state.DrawCount + 1).ToString(CultureInfo.InvariantCulture));
     }

@@ -1,0 +1,13 @@
+syntax = "proto2";
+package WebGame.Server.KeyboardProtocol;
+option csharp_namespace = "WebGame.Server.KeyboardProtocol";
+
+// Fixed clt2srv codecs: KeyboardSet 140/1 and 140/2. All scalar fields are required.
+// 140/1：玩家在“设置-快捷”里改动单个键位，value 是客户端 KeyboardUtils 的 code 数组 JSON。
+// 140/2：PC 双技能栏开关（0/1）。两者原来都未注册，客户端保存后只落空日志，
+// 重登又回到默认，表现为“快捷键设置不生效、键位映射错乱”。
+message c2sHotkeySet { required int32 index = 1; required string value = 2; }
+message keyValueIntString { required int32 key = 1; required string value = 2; }
+message s2cHotKeyInfo { repeated keyValueIntString hotKeyInfo = 1; }
+message c2sExtraHotKeySet { required int32 state = 1; }
+message s2cExtraHotKeyInfo { required int32 state = 1; }

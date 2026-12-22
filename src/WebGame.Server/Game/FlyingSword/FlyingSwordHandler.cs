@@ -34,9 +34,33 @@ public sealed partial class NetworkEngine
     private async Task ClaimFlyingSwordExperienceAsync(ClientSession session, Protocol.c2sHiddenWeaponClaimExp request)
     {
         if (request.IsAuto is not (0 or 1)) throw new GameplayException("飞剑领取标记无效。");
+        if (request.Type == 2)
+        {
+            await ClaimFlyingSwordGuildExperienceAsync(session, request.IsAuto == 1);
+            return;
+        }
         RoleInfo role = await CommitGameplayAsync(session, candidate =>
             FlyingSwordHelper.ClaimExperience(candidate, config, request.Type, request.IsAuto == 1));
         await SendFlyingSwordCoreAsync(session, role);
+    }
+
+    /// <summary>领取行会共享球：先在角色候选里算出可领额度，保存成功后再从行会行扣减同样的量。</summary>
+    /// <param name="session">持账号门的当前会话。</param><param name="automatic">是否为自动领取。</param>
+    /// <returns>保存、行会扣减与状态同步任务。</returns>
+    private async Task ClaimFlyingSwordGuildExperienceAsync(ClientSession session, bool automatic)
+    {
+        RoleInfo current = roles.Get(session);
+        GuildRecord guild = guildStore.ByRole(current.ActorId) ??
+            throw new GameplayException("尚未加入行会，无法领取行会共享飞剑经验。");
+        long claimed = 0;
+        RoleInfo role = await CommitGameplayAsync(session, candidate =>
+            claimed = FlyingSwordHelper.ClaimGuildExperience(candidate, config,
+                FlyingSwordHelper.GuildBall(candidate, config, guild), automatic));
+        if (claimed > 0)
+            guildStore.Mutate(guild, record =>
+                record.FlyingSwordBallExp = Math.Max(0, record.FlyingSwordBallExp - claimed));
+        await SendFlyingSwordCoreAsync(session, role);
+        await SendFlyingSwordGuildBallAsync(session, role);
     }
 
     /// <summary>领取准确段位奖励，重复请求不重复发放物品。</summary>
@@ -165,11 +189,22 @@ public sealed partial class NetworkEngine
             IsExpUnlocked = state.Unlocked ? 1 : 0, SelfBallExp = state.SelfBallExperience,
             Lv = state.Level, Exp = state.Experience, SelfBallGetExp = state.SelfClaimedExperience,
             // 原生overExp为int32，展示限幅不截断实际保存及可领取的长整型经验。
-            GuildBallGetExp = 0, OverExp = (int)Math.Min(int.MaxValue, state.OverflowExperience), FixQg = 1
+            GuildBallGetExp = state.GuildClaimedExperience,
+            OverExp = (int)Math.Min(int.MaxValue, state.OverflowExperience), FixQg = 1
         };
         response.AwardedLvs.Add(state.AwardedLevels.Order());
         return response;
     }
+
+    /// <summary>发送行会共享球当前经验；81/2的exp为int32，超出部分仍在行会行里保留。</summary>
+    /// <param name="session">接收会话。</param><param name="role">已保存角色。</param>
+    /// <returns>81/2发送任务。</returns>
+    private Task SendFlyingSwordGuildBallAsync(ClientSession session, RoleInfo role) =>
+        SendAsync(session, 81, 2, new Protocol.s2cHiddenWeaponGuildExp
+        {
+            Exp = checked((int)Math.Min(int.MaxValue,
+                FlyingSwordHelper.GuildBall(role, config, guildStore.ByRole(role.ActorId))))
+        }.ToByteArray());
 
     /// <summary>恢复主状态，不在发送期间修改角色事实。</summary>
     /// <param name="session">接收会话。</param><param name="role">已保存角色。</param>
@@ -183,7 +218,7 @@ public sealed partial class NetworkEngine
     private async Task SendFlyingSwordStateAsync(ClientSession session, RoleInfo role)
     {
         await SendFlyingSwordCoreAsync(session, role);
-        await SendAsync(session, 81, 2, new Protocol.s2cHiddenWeaponGuildExp { Exp = 0 }.ToByteArray());
+        await SendFlyingSwordGuildBallAsync(session, role);
         // 仅当秒杀（剑荡）状态仍在有效期内才恢复81/8，过期状态下发会让客户端误播全屏秒杀特效。
         if (role.Game.FlyingSword.SwordDanceEndAt > DateTimeOffset.UtcNow.ToUnixTimeSeconds())
             await SendAsync(session, 81, 8, new Protocol.s2cHiddenWeaponDance
@@ -252,6 +287,10 @@ public sealed partial class NetworkEngine
     {
         if (!FlyingSwordCore(before).Equals(FlyingSwordCore(after)))
             await SendFlyingSwordCoreAsync(session, after);
+        // 行会共享球由全体成员累计，数值变化随时推送，客户端条不需要等重登。
+        if (FlyingSwordHelper.GuildBall(before, config, guildStore.ByRole(before.ActorId)) !=
+            FlyingSwordHelper.GuildBall(after, config, guildStore.ByRole(after.ActorId)))
+            await SendFlyingSwordGuildBallAsync(session, after);
         if (before.Game.FlyingSword.SwordDanceEndAt != after.Game.FlyingSword.SwordDanceEndAt)
             await SendAsync(session, 81, 8, new Protocol.s2cHiddenWeaponDance
             { EndTime = checked((int)after.Game.FlyingSword.SwordDanceEndAt) }.ToByteArray());

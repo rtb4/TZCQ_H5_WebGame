@@ -194,6 +194,8 @@ public sealed partial class NetworkEngine
         if (!double.IsFinite(requested) || requested <= 0 || requested > 9007199254740991d ||
             Math.Truncate(requested) != requested || session.Ready || session.ActorId != 0)
         {
+            UIMessage.SendLogger($"选角拒绝(-3)：参数无效 actorId={requested} ready={session.Ready} " +
+                $"sessionActor={session.ActorId}。");
             await SendAsync(session, 255, 5, PacketHelper.Result(-3));
             return;
         }
@@ -211,6 +213,7 @@ public sealed partial class NetworkEngine
         }
         if (role is null)
         {
+            UIMessage.SendLogger($"选角拒绝(-5)：账号 {session.AccountId} 下找不到 actorId={(long)requested}。");
             await SendAsync(session, 255, 5, PacketHelper.Result(-5));
             return;
         }
@@ -219,13 +222,20 @@ public sealed partial class NetworkEngine
         {
             // 私人挑战运行实例不跨登录恢复；先按已确认的副本归一规则返回安全地图。
             NormalizeDragonDungeonLogin(role);
+            NormalizeSilentFbLogin(role);
             NormalizeStrongerTreasureLogin(role);
             NormalizeAscensionRoadLogin(role);
+            NormalizeCrossBattleLogin(role);
             MainlandSupportHelper.NormalizeLogin(role, config);
             // 禁止将异常或其他地图存档静默改写为首地图。
             if (!config.IsOpenMap(role.InstanceId, role.MapId) ||
                 !config.IsWalkable(role.InstanceId, role.MapId, role.X, role.Y))
             {
+                // 这条原本是静默拒绝：客户端只显示“选择角色常规错误”，服务端什么都不写，
+                // 现场就是角色停在 187001/26001 屠龙战场后无法再进。这里点名具体原因。
+                UIMessage.SendLogger($"选角拒绝(-3)：actorId={role.ActorId} 地图 {role.InstanceId}/{role.MapId} " +
+                    $"坐标 {role.X},{role.Y} 开图={config.IsOpenMap(role.InstanceId, role.MapId)} " +
+                    $"可走={config.IsWalkable(role.InstanceId, role.MapId, role.X, role.Y)}。");
                 await SendAsync(session, 255, 5, PacketHelper.Result(-3));
                 return;
             }
@@ -240,8 +250,14 @@ public sealed partial class NetworkEngine
             role = await CommitGameplayAsync(session, candidate =>
             {
                 NormalizeDragonDungeonLogin(candidate);
+                NormalizeBagPageLogin(candidate);
+                // 快捷使用栏道具（ItemConfig.bagType=2）一律收进容器2，旧档主包里的回城石随登录挪过去。
+                BagHelper.NormalizeQuickUse(candidate, config);
+                NormalizeSilentFbLogin(candidate);
                 NormalizeStrongerTreasureLogin(candidate);
                 NormalizeAscensionRoadLogin(candidate);
+                NormalizeCrossBattleLogin(candidate);
+                BloodSwordHelper.NormalizeFinalSword(candidate, config);
                 MainlandSupportHelper.NormalizeLogin(candidate, config);
                 BuffHelper.RemoveOnLogout(candidate);
                 MainlandSupportHelper.OnLogin(candidate, config);
@@ -251,6 +267,7 @@ public sealed partial class NetworkEngine
                 RedPacketActivityHelper.OnRealLogin(candidate, config);
             }, notify: false);
             await SettleDragonTreasureRanksAsync(session);
+            await SettleActivityType67RanksAsync(session);
             role = roles.Get(session);
             if (role.Hp == 0)
             {
@@ -268,6 +285,8 @@ public sealed partial class NetworkEngine
                 });
             }
             // 客户端ret=1触发initLogin，必须先重置客户端再发送各模块状态。
+            UIMessage.SendLogger($"选角成功(1)：actorId={role.ActorId} 地图 {role.InstanceId}/{role.MapId}，" +
+                $"坐标 {role.X},{role.Y}，开始下发初始化。");
             await SendAsync(session, 255, 5, PacketHelper.Result(1));
             successSent = true;
             await InitializeGameAsync(session, role);
@@ -300,10 +319,44 @@ public sealed partial class NetworkEngine
                     session.Cancel();
                 NotifyOnline();
             }
-            UIMessage.SendUIMsg($"入场初始化未完成：{ex.GetType().Name}。");
+            UIMessage.SendUIMsg($"入场初始化未完成：{ex.GetType().Name}：{ex.Message}");
+            // 只打类型无法定位缺哪条配置，这里补首三帧栈，供逐项补表。
+            UIMessage.SendLogger("入场初始化堆栈：" + string.Join(" <- ", (ex.StackTrace ?? string.Empty)
+                .Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).Take(3)));
             if (!successSent && ex is not (WebSocketException or OperationCanceledException))
                 await SendAsync(session, 255, 5, PacketHelper.Result(-1));
         }
+    }
+
+    /// <summary>跨服实例不跨登录恢复：重登一律送回盟重，避免客户端停在跨服地图加载。</summary>
+    /// <remarks>原服跨服战场由本服转发副本承载，掉线重登不会还原跨服位置；存档若停在 cross 实例，
+    /// 客户端会既过不了地图加载又收不到初始化包，表现为一直卡在加载进度。</remarks>
+    /// <param name="role">待归一存档；直接改写地图与落脚点。</param>
+    private void NormalizeCrossBattleLogin(RoleInfo role)
+    {
+        if (!config.IsOpenMap(role.InstanceId, role.MapId)) return;
+        // 天罚殿 45 层的 InstanceConfig 带着 cross=1（原服走跨服战场承载），本服是单服本地副本：
+        // 若也按跨服归一，正在打层的人一掉线重登就被送回盟重，当日归属次数已经扣掉却白跑一趟。
+        if (SmiteTempleHelper.IsMap(config, role.InstanceId, role.MapId))
+        {
+            UIMessage.SendLogger($"天罚殿登录保持：{role.InstanceId}/{role.MapId} 不归一，原地续玩。");
+            return;
+        }
+        SceneInfo saved = config.GetMap(role.InstanceId, role.MapId);
+        if (saved.InstanceDefinition.ValueKind != System.Text.Json.JsonValueKind.Object ||
+            !saved.InstanceDefinition.TryGetProperty("cross", out System.Text.Json.JsonElement cross) ||
+            cross.ValueKind != System.Text.Json.JsonValueKind.Number || cross.GetInt32() == 0)
+            return;
+        SceneInfo town = config.GetMap(50003, 7003);
+        (int anchorX, int anchorY) = DragonDungeonHelper.Anchor(town);
+        (int x, int y) = DragonDungeonHelper.Nearest(town, anchorX, anchorY);
+        UIMessage.SendLogger($"跨服地图登录归一：{role.InstanceId}/{role.MapId} → 盟重 {town.InstanceId}/{town.SceneId} {x},{y}。");
+        role.InstanceId = town.InstanceId;
+        role.MapId = town.SceneId;
+        role.X = x;
+        role.Y = y;
+        role.Direction = 0;
+        if (role.Hp <= 0) { role.Hp = role.HpMax; role.Mp = role.MpMax; }
     }
 
     /// <summary>仅对定义为无正文的已实现请求执行空检查。</summary>
@@ -320,7 +373,13 @@ public sealed partial class NetworkEngine
     {
         if (session.UnknownMessages.Add((packet.SystemId << 8) | packet.MessageId))
         {
-            //UIMessage.SendLogger($"尚未实现 {packet.SystemId}/{packet.MessageId}，正文 {packet.Body.Length} 字节。");
+            // 未实现路由必须留痕：客户端点“一键镶嵌”“吞噬”等按钮时只发请求不发提示，
+            // 没有这条日志就无法区分“按钮没显示”和“请求已到但服务端没接”。
+            // 正文只截前32字节，足够识别档位编号，不会把整包写进日志。
+            int length = Math.Min(packet.Body.Length, 32);
+            string head = length == 0 ? "" : " 正文 " + Convert.ToHexString(packet.Body, 0, length);
+            UIMessage.SendLogger($"尚未实现 {packet.SystemId}/{packet.MessageId}，" +
+                $"{packet.Body.Length} 字节。{head}");
         }
     }
 }

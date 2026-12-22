@@ -22,7 +22,7 @@ internal static class TaoistDemonHelper
     {
         RequireOpen(role);
         NormalizeDay(role);
-        if (!config.Table("TaoistDemonDrawConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+        if (!config.TryEntry("TaoistDemonDrawConfig", index, out JsonElement rule))
             throw new GameplayException("伏妖道符类型不存在。");
         RewardHelper.Consume(role, config, [DivineBlessingHelper.ReadReward(rule.GetProperty("cost"))]);
         JsonElement[] ratios = config.Table("TaoistDemonRatioConfig").EnumerateObject().Select(p => p.Value)
@@ -97,17 +97,24 @@ internal static class TaoistDemonHelper
         int[] ids = indices.ToArray();
         if (ids.Length is < 1 or > 50 || ids.Distinct().Count() != ids.Length)
             throw new GameplayException("伏妖回收列表无效。");
+        int recycled = 0;
         foreach (int index in ids)
         {
-            if (!config.Table("TaoistDemonMonsterConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+            if (!config.TryEntry("TaoistDemonMonsterConfig", index, out JsonElement rule))
                 throw new GameplayException("回收妖物不存在。");
             int owned = Read(role, "owned:" + index);
-            if (owned <= 0) throw new GameplayException("没有可回收的该类妖物。");
+            // 客户端「全选」会把面板里全部类型一起发上来，其中没抽到过的类型持有数为0；
+            // 直接跳过即可，否则一个空类型就让整单回收失败、面板看起来像点了没反应。
+            if (owned <= 0)
+                continue;
             RewardHelper.Apply(role, config, RewardHelper.Read(rule.GetProperty("rewards"))
                 .Select(p => p with { Count = checked(p.Count * owned) }));
             role.Game.Counters[Prefix + "exp"] = checked(Read(role, "exp") + checked(rule.GetProperty("exp").GetInt32() * owned));
             role.Game.Counters[Prefix + "owned:" + index] = 0;
+            recycled++;
         }
+        if (recycled == 0)
+            throw new GameplayException("没有可回收的该类妖物。");
     }
 
     /// <summary>将专属暂存包全部奖励领取至主背包，空间不足时由外层丢弃整个候选。</summary>
@@ -129,7 +136,7 @@ internal static class TaoistDemonHelper
     {
         RequireOpen(role);
         NormalizeDay(role);
-        if (!config.Table("TaoistDemonReachConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+        if (!config.TryEntry("TaoistDemonReachConfig", index, out JsonElement rule))
             throw new GameplayException("伏妖奖励目标不存在。");
         bool daily = rule.GetProperty("isRest").GetInt32() == 1;
         int target = rule.GetProperty(daily ? "demonCount" : "boxCount").GetInt32();

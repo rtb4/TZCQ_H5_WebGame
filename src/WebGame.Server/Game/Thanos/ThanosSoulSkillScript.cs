@@ -17,12 +17,12 @@ internal sealed class ThanosSoulSkillScript : ISkillScript
     /// <returns>只施加真实减速效果，不在开始时提前汲取。</returns>
     public IReadOnlyList<SkillAction> Start(SkillContext context)
     {
-        JsonElement entry = context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString());
+        JsonElement entry = context.Config.Entry("SkillsConfig", context.SkillId);
         List<SkillAction> actions = [];
         foreach (JsonElement value in entry.GetProperty("tarEff").EnumerateArray())
         {
             int id = value.GetInt32();
-            JsonElement definition = context.Config.Table("EffectsConfig").GetProperty(id.ToString());
+            JsonElement definition = context.Config.Entry("EffectsConfig", id);
             if (CombatEffectHelper.Number(definition, "type") == 6)
             {
                 drainEffect = id;
@@ -45,7 +45,7 @@ internal sealed class ThanosSoulSkillScript : ISkillScript
     {
         if (IsFinished)
             return [];
-        JsonElement effect = context.Config.Table("EffectsConfig").GetProperty(drainEffect.ToString());
+        JsonElement effect = context.Config.Entry("EffectsConfig", drainEffect);
         int interval = Math.Max(1, CombatEffectHelper.Number(effect, "interval", 1000));
         List<SkillAction> actions = [];
         while (nextTick <= Math.Min(context.Now, deadline))

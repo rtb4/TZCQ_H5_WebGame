@@ -120,14 +120,19 @@
         type = type === undefined ? 0 : type;
         param = param === undefined ? 0 : param;
         if (pending) {
-            notice("请先完成当前购买");
-            return;
+            // 兜底清理：如果上一笔的定时器因为切场景或脚本重载没跑，旧请求会一直挡住
+            // 后续点击，玩家看到的就是“充值按钮怎么点都没反应”。
+            if (Date.now() - (pending.at || 0) > 180000) finish(pending);
+            else {
+                notice("请先完成当前购买");
+                return;
+            }
         }
         if (![payId, type, param].every(Number.isSafeInteger)) {
             notice("购买参数无效");
             return;
         }
-        const request = { payId: payId, type: type, param: param, timer: 0 };
+        const request = { payId: payId, type: type, param: param, timer: 0, at: Date.now() };
         pending = request;
         // 活动商店借用充值确认皮肤，实际仍走Shop41，不能转成3/19直购。
         if (type === 29 && Math.floor(param / 1000) === 41) {
@@ -390,5 +395,205 @@
             type: 1, id: this.data.id, count: countCoin(this.data.id), isPhP: true
         });
     };
+    // 圣魂附体礼包：原生 HolySoulPossessionGiftWin.open 直接读 dataMap[type].buyMap，
+    // 服务端状态包尚未到达或该类型未下发时 dataMap[type] 为 undefined，打开界面即抛
+    // "Cannot read properties of undefined (reading 'buyMap')"。在打开前补齐一个空的
+    // RechargeRewardData 形状，保留已下发的真实状态，仅兜底缺失类型。
+    const holyGift = global.HolySoulPossessionGiftWin && global.HolySoulPossessionGiftWin.prototype;
+    if (holyGift && typeof holyGift.open === "function") {
+        const holyOpen = holyGift.open;
+        holyGift.open = function () {
+            const rewardSys = this.sys;
+            const type = this.type;
+            if (rewardSys && rewardSys.dataMap && type !== undefined && !rewardSys.dataMap[type]) {
+                rewardSys.dataMap[type] = {
+                    type: type, buyMap: {}, getMap: {}, buyTimeMap: {},
+                    boughtStateById: function () { return false; },
+                    gotStateById: function () { return false; },
+                    preLimitEnough: function () { return true; }
+                };
+            }
+            return holyOpen.apply(this, arguments);
+        };
+        holyGift.open.funcallname = holyOpen.funcallname;
+
+        // AddUp70的properyLimit是id=55「肉身成圣套装阶」，本地服没有接入该表现属性，
+        // 原生updateView里checkPropLimit恒false会把buyGrp整组隐藏，表现为李靖等礼包
+        // “窗口能打开但没有购买按钮”。这里只修正本地未接入的属性门槛，仍严格按照
+        // 客户端preLimit(上一档购买态)与已购买状态决定按钮，不绕过服务端购买校验。
+        const holyUpdate = holyGift.updateView;
+        if (typeof holyUpdate === "function") {
+            holyGift.updateView = function () {
+                const result = holyUpdate.apply(this, arguments);
+                if (this.type !== 70 || !this.buyGrp || !this.tipLab) return result;
+                const data = this.sys && this.sys.dataMap && this.sys.dataMap[this.type];
+                if (!data) return result;
+                const enough = typeof data.preLimitEnough !== "function" ||
+                    data.preLimitEnough(this.currIndex, true);
+                const bought = typeof data.boughtStateById === "function" &&
+                    data.boughtStateById(this.currIndex);
+                if (enough && !bought) {
+                    this.buyGrp.visible = true;
+                    this.tipLab.visible = false;
+                }
+                return result;
+            };
+            holyGift.updateView.funcallname = holyUpdate.funcallname;
+        }
+
+        const holyBuy = holyGift.onBuyBtn;
+        if (typeof holyBuy === "function") {
+            holyGift.onBuyBtn = function () {
+                if (this.type !== 70) return holyBuy.apply(this, arguments);
+                const row = config().AddUpConfig && config().AddUpConfig[70] &&
+                    config().AddUpConfig[70][this.currIndex];
+                const data = this.sys && this.sys.dataMap && this.sys.dataMap[70];
+                if (!row || !row.payId) return holyBuy.apply(this, arguments);
+                if (data && typeof data.boughtStateById === "function" &&
+                    data.boughtStateById(this.currIndex)) return holyBuy.apply(this, arguments);
+                if (data && typeof data.preLimitEnough === "function" &&
+                    !data.preLimitEnough(this.currIndex, true)) {
+                    notice("请先激活上一阶圣魂附体礼包");
+                    return;
+                }
+                // 与原生onBuyBtn同一支付参数，跳过本地未接入的id=55属性检查；
+                // 服务端仍会重新核对档位、前置档和重复购买。
+                global.Recharge.ins().showReCharge(row.payId, 12, 10000 * 70 + this.currIndex);
+            };
+            holyGift.onBuyBtn.funcallname = holyBuy.funcallname;
+        }
+    }
+    // 幸运金锤礼包：GodWordKingGiftWin.updateView 直接读 dataMap[57].preLimitEnough，
+    // 状态包晚到或类型缺失时会抛 Cannot read properties of undefined。打开前补空壳，
+    // 不覆盖已下发的真实状态，也不绕过服务端的重复购买校验。
+    const kingGift = global.GodWordKingGiftWin && global.GodWordKingGiftWin.prototype;
+    if (kingGift && typeof kingGift.open === "function") {
+        const kingOpen = kingGift.open;
+        kingGift.open = function () {
+            const rewardSys = this.sys;
+            const type = this.type;
+            if (rewardSys && rewardSys.dataMap && type !== undefined && !rewardSys.dataMap[type]) {
+                rewardSys.dataMap[type] = {
+                    type: type, buyMap: {}, getMap: {}, buyTimeMap: {},
+                    boughtStateById: function () { return false; },
+                    gotStateById: function () { return false; },
+                    preLimitEnough: function () { return true; }
+                };
+            }
+            return kingOpen.apply(this, arguments);
+        };
+        kingGift.open.funcallname = kingOpen.funcallname;
+    }
+    // 神光之躯/天使契约(AddUp54)、弑神之力/恶魔契约(AddUp55)礼包窗口 updateView 直接读
+    // dataMap[54/55].preLimitEnough，状态包晚到或类型缺失时抛 Cannot read properties of undefined，
+    // 表现为"契约无法购买"。打开前补空壳，不覆盖已下发真实状态、不绕过服务端重复购买校验。
+    // 武王好礼(61)、亿倍返利(59)同为AddUp直购，按通用组号一并补壳。
+    const pullAddUpGiftWins = [
+        global.GodBodyGiftWin, global.KillGodGiftWin,
+        global.GodWordBodyGiftWin, global.RechargeAddUpGiftWin
+    ];
+    pullAddUpGiftWins.forEach(function (win) {
+        const proto = win && win.prototype;
+        if (!proto || typeof proto.open !== "function") return;
+        const originalOpen = proto.open;
+        proto.open = function () {
+            const rewardSys = this.sys;
+            const type = this.type;
+            if (rewardSys && rewardSys.dataMap && type !== undefined && !rewardSys.dataMap[type]) {
+                rewardSys.dataMap[type] = {
+                    type: type, buyMap: {}, getMap: {}, buyTimeMap: {},
+                    boughtStateById: function () { return false; },
+                    gotStateById: function () { return false; },
+                    preLimitEnough: function () { return true; }
+                };
+            }
+            return originalOpen.apply(this, arguments);
+        };
+        proto.open.funcallname = originalOpen.funcallname;
+    });
+    // 黄金充值（GoldChargeItemRenderer）/元宝充值（TokenReChargeItem）档位卡片：
+    // 原生 onTap 里第一句是“evt.target === this.img_click 才购买”，而卡片上的
+    // “12元/充值”是叠在图片之上的文本对象，玩家点在数字或文字上时 evt.target 是
+    // 文本而不是 img_click，onTap 直接返回，表现就是充值档位怎么点都没反应（点击热区
+    // 只有那张图）。这里把事件目标临时换成 img_click 再交给原生，让钛原逻辑自己去取
+    // payId/type/param，既不重复下单也不改皮肤。
+    [global.GoldChargeItemRenderer, global.TokenReChargeItem].forEach(function (renderer) {
+        const proto = renderer && renderer.prototype;
+        if (!proto || typeof proto.onTap !== "function") return;
+        const nativeTap = proto.onTap;
+        proto.onTap = function (event) {
+            const click = this.img_click;
+            if (!event || event.target === click) {
+                nativeTap.call(this, event);
+                return;
+            }
+            // event.target 临时置为热区图；皮肤若根本没有 img_click 部件，两边同为
+            // undefined，原生那句 target===img_click 同样成立，购买分支照常进入。
+            const target = event.target;
+            event.target = click;
+            try {
+                nativeTap.call(this, event);
+            } finally {
+                event.target = target;
+            }
+        };
+        proto.onTap.funcallname = nativeTap.funcallname;
+    });
+    // 超值豪礼（LeftPayGuideWin）：MiscConfig.payGuideInfo1/2/3 指向 RechargeItemsConfig 的 5/6/7，
+    // 而这张表只有 1~6 档，第三张引导面板的 o.id=7 取不到行，原生 open 里 h 为 undefined，
+    // 奖励列表与“需充值多少元”都停在空白，看着就像“面板坏了”。
+    // 引导面板只做展示和跳转充值，所以缺档时临时借用同档真实商品（7=300元档=2）跑完原生 open，
+    // 结束后立刻删掉覆盖，充值界面不会凭空多出一个可购买档位。
+    const guide = global.LeftPayGuideWin && global.LeftPayGuideWin.prototype;
+    if (guide && typeof guide.open === "function") {
+        const nativeGuideOpen = guide.open;
+        guide.open = function (index) {
+            const conf = global.iConf;
+            const info = conf && conf.MiscConfig ? conf.MiscConfig["payGuideInfo" + index] : null;
+            const table = conf && conf.RechargeItemsConfig;
+            if (!info || !table || table[info.id]) {
+                nativeGuideOpen.apply(this, arguments);
+                return;
+            }
+            const fallback = table[2];
+            if (!fallback) {
+                nativeGuideOpen.apply(this, arguments);
+                return;
+            }
+            table[info.id] = fallback;
+            try {
+                nativeGuideOpen.apply(this, arguments);
+            } finally {
+                delete table[info.id];
+            }
+        };
+        guide.open.funcallname = nativeGuideOpen.funcallname;
+        // 面板上的「立即领取」在固定客户端里是 gainItemTap(payGuideInfo*.gain=77)，即“去充值”，
+        // 不是领奖按钮。档位首充奖在购买瞬间已经进背包，所以该档已买过时再点它会莫名跳一次充值；
+        // 这里把已购档位改成明确提示，未购档位仍按原生跳到充值界面。
+        const nativeGuideTap = guide.onTouchTap;
+        if (typeof nativeGuideTap === "function") {
+            guide.onTouchTap = function (event) {
+                const info = this.data;
+                const conf = global.iConf;
+                const table = conf && conf.RechargeItemsConfig;
+                if (!event || event.target !== this.btnGet || !info || !table) {
+                    nativeGuideTap.call(this, event);
+                    return;
+                }
+                const index = table[info.id] ? info.id : (table[2] ? 2 : 0);
+                const system = global.Recharge && global.Recharge.ins();
+                if (index && system && typeof system.getOrderByIndex === "function" &&
+                    system.getOrderByIndex(index)) {
+                    // 首购奖已随订单发放，重复点击只提示，不再二次跳转或重复发奖。
+                    notice("该档首充奖励已发放到背包，无需再次领取");
+                    this.CLOSE();
+                    return;
+                }
+                nativeGuideTap.call(this, event);
+            };
+            guide.onTouchTap.funcallname = nativeGuideTap.funcallname;
+        }
+    }
     global.localRechargeAdapterReady = true;
 })(window);

@@ -44,5 +44,5 @@ internal class ConfiguredSkillScript : ISkillScript
     /// <param name="name">字段名。</param><param name="fallback">缺省值。</param><returns>字段值。</returns>
     internal static int Int(JsonElement entry, string name, int fallback = 0) =>
         entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(name, out JsonElement value) &&
-        value.TryGetInt32(out int result) ? result : fallback;
+        value.TryInt32(out int result) ? result : fallback;
 }

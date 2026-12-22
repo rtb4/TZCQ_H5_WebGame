@@ -23,8 +23,7 @@ internal static class CreationEquipmentHelper
                      pair.Key.StartsWith(prefix, StringComparison.Ordinal)))
             if (!int.TryParse(key.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture,
                     out int position) || value < 0 ||
-                !config.Table("DualWorldEquipPosConfig").TryGetProperty(
-                    position.ToString(CultureInfo.InvariantCulture), out _))
+                !config.TryEntry("DualWorldEquipPosConfig", position, out _))
                 throw new InvalidDataException("创灭神装打造值事实无效。");
     }
 
@@ -33,8 +32,7 @@ internal static class CreationEquipmentHelper
     /// <returns>普通物品为1，神装为1加星级万分比；损坏星级直接拒绝。</returns>
     internal static double StarMultiplier(GameConfig config, ItemInfo item)
     {
-        bool equipment = config.Table("DualWorldEquipConfig").TryGetProperty(
-            item.ItemId.ToString(CultureInfo.InvariantCulture), out _);
+        bool equipment = config.TryEntry("DualWorldEquipConfig", item.ItemId, out _);
         int maximum = equipment
             ? TaskConfigCache.Int(config.Table("DualWorldEquipMiscConfig"), "starCnt") : 0;
         if (item.WhiteStar < 0 || item.GoldStar < 0 || item.WhiteStar + (long)item.GoldStar > maximum)
@@ -42,9 +40,9 @@ internal static class CreationEquipmentHelper
         if (!equipment)
             return 1;
         return 1 + (item.WhiteStar * (double)TaskConfigCache.Int(
-                config.Table("DualWorldEquipStarConfig").GetProperty("2"), "attrRate") +
+                config.Entry("DualWorldEquipStarConfig", 2), "attrRate") +
             item.GoldStar * (double)TaskConfigCache.Int(
-                config.Table("DualWorldEquipStarConfig").GetProperty("3"), "attrRate")) / 10000;
+                config.Entry("DualWorldEquipStarConfig", 3), "attrRate")) / 10000;
     }
 
     /// <summary>验证创灭选择和对应部位，不能穿过未选择分支操作另一套神装。</summary>
@@ -53,8 +51,7 @@ internal static class CreationEquipmentHelper
     internal static JsonElement RequirePosition(RoleInfo role, GameConfig config, int position)
     {
         if (!role.Game.OpenSystems.Contains(1079) ||
-            !config.Table("DualWorldEquipPosConfig").TryGetProperty(
-                position.ToString(CultureInfo.InvariantCulture), out JsonElement row))
+            !config.TryEntry("DualWorldEquipPosConfig", position, out JsonElement row))
             throw new GameplayException("创灭神装尚未开放或部位无效。");
         int choice = role.Game.Counters.GetValueOrDefault("mainland:choice");
         if (choice != 3 && choice != TaskConfigCache.Int(row, "type"))
@@ -67,8 +64,7 @@ internal static class CreationEquipmentHelper
     /// <param name="itemId">准确神装配置号。</param><returns>新建神装实例，供保存后展示真实结果。</returns>
     internal static ItemInfo Forge(RoleInfo role, GameConfig config, int itemId)
     {
-        if (!config.Table("DualWorldEquipConfig").TryGetProperty(
-                itemId.ToString(CultureInfo.InvariantCulture), out JsonElement recipe))
+        if (!config.TryEntry("DualWorldEquipConfig", itemId, out JsonElement recipe))
             throw new GameplayException("创灭神装打造配方不存在。");
         JsonProperty[] positions = config.Table("DualWorldEquipPosConfig").EnumerateObject()
             .Where(value => TaskConfigCache.Int(value.Value, "equipItemId") == itemId).ToArray();
@@ -99,8 +95,7 @@ internal static class CreationEquipmentHelper
         {
             ItemInfo? item = role.Game.Items.SingleOrDefault(value => value.Uid == uid);
             if (item is null || item.Count != 1 || item.EquipSlot >= 0 || item.BagType is not (1 or 8) ||
-                !config.Table("DualWorldEquipConfig").TryGetProperty(
-                    item.ItemId.ToString(CultureInfo.InvariantCulture), out JsonElement equipment))
+                !config.TryEntry("DualWorldEquipConfig", item.ItemId, out JsonElement equipment))
                 throw new GameplayException("只能吞噬背包或神戒空间中未穿戴的创灭神装。");
             JsonProperty[] positions = config.Table("DualWorldEquipPosConfig").EnumerateObject()
                 .Where(value => TaskConfigCache.Int(value.Value, "equipItemId") == item.ItemId).ToArray();
@@ -112,15 +107,15 @@ internal static class CreationEquipmentHelper
                     value.ItemId == TaskConfigCache.Int(slot, "equipItemId")))
                 throw new GameplayException("请先穿戴该部位的创灭神装。");
             int id = slot.GetProperty("upLv").GetProperty("id").GetInt32();
-            JsonElement levels = config.Table("LevelTemplate260").GetProperty("260")
+            JsonElement levels = config.Entry("LevelTemplate260", 260)
                 .GetProperty(id.ToString(CultureInfo.InvariantCulture));
             if (!levels.TryGetProperty(checked(LevelGrowthHelper.Level(role, 260, id) + 1)
                     .ToString(CultureInfo.InvariantCulture), out _))
                 throw new GameplayException("该部位已经满阶，无需继续吞噬。");
             _ = StarMultiplier(config, item);
             int exp = checked(TaskConfigCache.Int(equipment, "exp") +
-                item.WhiteStar * TaskConfigCache.Int(config.Table("DualWorldEquipStarConfig").GetProperty("2"), "exp") +
-                item.GoldStar * TaskConfigCache.Int(config.Table("DualWorldEquipStarConfig").GetProperty("3"), "exp"));
+                item.WhiteStar * TaskConfigCache.Int(config.Entry("DualWorldEquipStarConfig", 2), "exp") +
+                item.GoldStar * TaskConfigCache.Int(config.Entry("DualWorldEquipStarConfig", 3), "exp"));
             if (exp <= 0)
                 throw new InvalidDataException("创灭神装吞噬经验配置无效。");
             added[position] = checked(added.GetValueOrDefault(position) + exp);

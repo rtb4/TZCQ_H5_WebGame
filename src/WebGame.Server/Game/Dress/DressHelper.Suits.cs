@@ -95,8 +95,7 @@ internal static partial class DressHelper
             if (permanent.TryGetValue((full.Type, full.Count), out JsonElement old) &&
                 AppearanceConfigHelper.Int(old, "lv") == AppearanceConfigHelper.Int(full.Rule, "lv"))
                 continue;
-            JsonElement suit = config.Table("zbTitleSuitConfig").GetProperty(
-                full.Type.ToString(CultureInfo.InvariantCulture)).GetProperty("suit");
+            JsonElement suit = config.Entry("zbTitleSuitConfig", full.Type).GetProperty("suit");
             List<(bool Title, AppearanceActivationInfo State)> temporary = [];
             foreach (JsonElement id in suit[0].EnumerateArray())
                 if (role.Game.Dress.Activated.TryGetValue(id.GetInt32(), out var state) &&

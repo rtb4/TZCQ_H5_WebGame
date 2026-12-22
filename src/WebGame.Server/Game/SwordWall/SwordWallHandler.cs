@@ -51,8 +51,15 @@ public sealed partial class NetworkEngine
         if (role.Hp <= 0) throw new GameplayException("死亡后不能进入剑气长城。");
         SwordWallHelper.ValidateEntry(role, config, target, condition);
         if (role.InstanceId == target.InstanceId && role.MapId == target.SceneId)
+        {
+            // 已经在该图时旧实现直接返回，客户端收不到任何回包，表现为“点进入没反应”。
+            // 重新下发一次场景快照，既给出响应也不改变角色位置。
+            UIMessage.SendLogger($"剑气长城：角色 {role.ActorId} 已在 {target.InstanceId}/{target.SceneId}，重发场景快照。");
+            await EnterSceneAsync(session, role);
             return true;
+        }
         await TransferSceneAsync(session, target, false, SwordWallHelper.Entry(target));
+        UIMessage.SendLogger($"剑气长城：角色 {role.ActorId} 进入 {target.InstanceId}/{target.SceneId} 完成。");
         return true;
     }
 

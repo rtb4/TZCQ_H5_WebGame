@@ -34,34 +34,32 @@ internal static class AscensionRoadSkillHelper
     internal static bool ValidateSkillClosure(GameConfig config, int id)
     {
         if (!SpecialKinds.TryGetValue(id, out int kind) ||
-            !config.Table("SkillsConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out JsonElement row))
+            !config.TryEntry("SkillsConfig", id, out JsonElement row))
             return false;
         if (kind == 3)
         {
             if (CombatEffectHelper.Number(row, "calcType") != 16) return false;
             if (!row.TryGetProperty("tarEff", out JsonElement additional)) return true;
             return additional.EnumerateArray().All(value =>
-                config.Table("EffectsConfig").TryGetProperty(value.GetInt32().ToString(CultureInfo.InvariantCulture),
+                config.TryEntry("EffectsConfig", value.GetInt32(),
                     out JsonElement effect) && CombatEffectHelper.Number(effect, "type") == 33);
         }
         string field = kind == 1 ? "tarEff" : "selfEff";
         if (!row.TryGetProperty(field, out JsonElement effects) || effects.GetArrayLength() == 0) return false;
         foreach (JsonElement value in effects.EnumerateArray())
         {
-            if (!config.Table("EffectsConfig").TryGetProperty(
-                    value.GetInt32().ToString(CultureInfo.InvariantCulture), out JsonElement effect)) return false;
+            if (!config.TryEntry("EffectsConfig", value.GetInt32(), out JsonElement effect)) return false;
             int expected = kind == 1 ? 33 : kind == 2 ? 13 : 5;
             if (CombatEffectHelper.Number(effect, "type") != expected) return false;
             if (kind == 1) continue;
             int templateId = CombatEffectHelper.Number(effect.GetProperty("args"), kind == 2 ? "a" : "b");
-            if (!config.Table("MonstersConfig").TryGetProperty(templateId.ToString(CultureInfo.InvariantCulture),
+            if (!config.TryEntry("MonstersConfig", templateId,
                     out JsonElement template)) return false;
             if (kind != 4) continue;
-            if (!config.Table("AiCfgClient").TryGetProperty(
-                    CombatEffectHelper.Number(template, "ai").ToString(CultureInfo.InvariantCulture), out JsonElement ai) ||
+            if (!config.TryEntry("AiCfgClient", CombatEffectHelper.Number(template, "ai"), out JsonElement ai) ||
                 !ai.TryGetProperty("skills", out JsonElement skills) || skills.GetArrayLength() == 0) return false;
             foreach (JsonElement skill in skills.EnumerateArray())
-                if (!config.Table("SkillsConfig").TryGetProperty(skill.GetInt32().ToString(CultureInfo.InvariantCulture),
+                if (!config.TryEntry("SkillsConfig", skill.GetInt32(),
                         out JsonElement child) || CombatEffectHelper.Number(child, "calcType") != 16) return false;
         }
         return true;
@@ -76,7 +74,9 @@ internal static class AscensionRoadSkillHelper
         IReadOnlyDictionary<int, double> target, int skill, bool boss, decimal coefficient)
     {
         if (skill is 16001001 or 16004001) coefficient = .60m;
-        (decimal create, decimal destroy) = CreationCombatHelper.Damage(role, target);
+        // 飞升之路不经过大陆创世/灭界选择，未选择时两条分支都参与，否则整条路线恒零伤害。
+        (decimal create, decimal destroy) = CreationCombatHelper.Damage(role, target,
+            useUnchosenBranches: true);
         AscensionRoadChallengeState? challenge = role.Game.AscensionRoad.Challenge;
         decimal increase = 0;
         int criticalRate = checked((int)Math.Clamp(role.Game.Attributes.GetValueOrDefault(901), 0, 10000));
@@ -86,8 +86,7 @@ internal static class AscensionRoadSkillHelper
         if (challenge is not null)
             foreach (int index in challenge.EnhanceIndexes)
             {
-                JsonElement row = config.Table("AscensionRoadSkillEnhanceConfig")
-                    .GetProperty(index.ToString(CultureInfo.InvariantCulture));
+                JsonElement row = config.Entry("AscensionRoadSkillEnhanceConfig", index);
                 int group = row.GetProperty("skillIndex").GetInt32();
                 // UI明确区分四种流派增伤，不能把同为903的其他流派加成全部计入本次技能。
                 bool matches = family > 0 && (group == family || group == family + 4) ||

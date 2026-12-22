@@ -27,6 +27,29 @@ internal static class FiveElementsGiftHelper
         return gifts;
     }
 
+    /// <summary>识别type24五行/灭霸礼包档：param=1000*组号+档位，合购档位为0。</summary>
+    /// <param name="config">固定配置。</param><param name="type">充值类型。</param>
+    /// <param name="param">业务参数。</param><param name="payId">支付编号。</param>
+    /// <returns>三元组与本组档位配置的支付编号一致时为真。</returns>
+    public static bool IsProduct(GameConfig config, int type, int param, int payId)
+    {
+        if (type != 24 || param <= 0)
+            return false;
+        int groupId = param / 1000;
+        int index = param % 1000;
+        if (groupId is < 1 or > 4 ||
+            !config.Table("FiveElementsTypeConfig").TryGetProperty(Key(groupId), out JsonElement typeRow))
+            return false;
+        if (index == 0)
+            return Int(typeRow, "bundleId") == payId;
+        if (index < 1 ||
+            !config.Table("FiveElementsGiftConfig").TryGetProperty(Key(groupId), out JsonElement gifts) ||
+            gifts.ValueKind != JsonValueKind.Object ||
+            !gifts.TryGetProperty(Key(index), out JsonElement entry))
+            return false;
+        return Int(entry, "index") == index && Int(entry, "payId") == payId;
+    }
+
     /// <summary>购买buyType为1或2的档位，配置奖励、消耗、次数和终身购买位同候选保存。</summary>
     /// <param name="role">独立候选角色。</param><param name="config">礼包及奖励配置。</param>
     /// <param name="groupId">礼包组号。</param><param name="index">配置档位序号。</param>
@@ -201,7 +224,7 @@ internal static class FiveElementsGiftHelper
             state = NewGroupState(groupId);
             role.Game.FiveElementsGift.Groups.Add(groupId, state);
         }
-        return state;
+        return Normalize(groupId, state);
     }
 
     /// <summary>只读取得客户端状态；无状态角色不会因查询而修改运行时对象。</summary>
@@ -209,13 +232,23 @@ internal static class FiveElementsGiftHelper
     /// <returns>已提交状态或未初始化默认值。</returns>
     public static FiveElementsGiftGroupStateInfo ReadState(RoleInfo role, int groupId) =>
         role.Game.FiveElementsGift.Groups.TryGetValue(groupId, out FiveElementsGiftGroupStateInfo? state)
-            ? state : NewGroupState(groupId);
+            ? Normalize(groupId, state) : NewGroupState(groupId);
 
-    /// <summary>新建准确组默认状态；五行终身礼包用0，其余灭霸组缺少生命周期事实时保持关闭。</summary>
+    /// <summary>五行(1)与灭霸手套(2)礼包在本地单服按常开处理，旧档里的-1在此就地升到0。</summary>
+    /// <param name="groupId">礼包组号。</param><param name="state">组状态。</param>
+    /// <returns>同一实例。</returns>
+    private static FiveElementsGiftGroupStateInfo Normalize(int groupId, FiveElementsGiftGroupStateInfo state)
+    {
+        if (groupId is 1 or 2 && state.EndTime < 0)
+            state.EndTime = 0;
+        return state;
+    }
+
+    /// <summary>新建准确组默认状态；五行(1)与灭霸手套(2)常开，其余灭霸组缺少生命周期事实时保持关闭。</summary>
     /// <param name="groupId">客户端礼包组号。</param><returns>独立未购买状态。</returns>
     private static FiveElementsGiftGroupStateInfo NewGroupState(int groupId) => new()
     {
-        EndTime = groupId == 1 ? 0 : -1
+        EndTime = groupId is 1 or 2 ? 0 : -1
     };
 
     /// <summary>将配置档位奖励和抽奖次数作为不可分割的购买事实提交到候选。</summary>

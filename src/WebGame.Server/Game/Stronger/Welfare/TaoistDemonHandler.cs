@@ -6,8 +6,13 @@ namespace WebGame.Server;
 /// <summary>天师伏妖80/162..167原生强类型协议，奖励和暂存包均来自真实角色。</summary>
 public sealed partial class NetworkEngine
 {
-    /// <summary>记录准确会话的十次动画下一批号。</summary>
-    private readonly Dictionary<ClientSession, int> taoistDrawBatches = [];
+    /// <summary>
+    /// 每个会话按动画批号(count)缓存十连的抽取结果字节，收齐1..10后按序回包。
+    /// 客户端 postSubdueDemonsDraw 依赖 count=10 最后到达才把1..9聚合成一次十连展示；
+    /// 服务端并发回包会让 count=10 抢先到达，客户端只显示零散结果，表现为"1次1次直到10次"。
+    /// </summary>
+    private readonly Dictionary<ClientSession, Dictionary<int, byte[]>> taoistDrawBatches = [];
+    private readonly object taoistDrawBatchLock = new();
 
     /// <summary>显式绑定固定主包module425935的真实消息类型。</summary>
     private void RegisterTaoistDemonHandlers()
@@ -18,19 +23,68 @@ public sealed partial class NetworkEngine
         RegisterProtobuf(80, 165, c2sTaoistDemonTake.Parser, TakeTaoistDemonAsync, rejectUnknownFields: true);
     }
 
-    /// <summary>逐次提交十次动画请求，重复或乱序批次不能再次扣费。</summary>
-    /// <param name="session">持账号门会话。</param><param name="request">道符档和0/1..10动画序号。</param><returns>真实奖励和伏妖状态。</returns>
+    /// <summary>单抽扣1符；十连(count=11)在单事务连抽10次扣10符，再按1..10回包供客户端聚合成动画。</summary>
+    /// <param name="session">持账号门会话。</param><param name="request">道符档和0单抽/1..10动画序号/11十连。</param><returns>真实奖励和伏妖状态。</returns>
     private async Task DrawTaoistDemonAsync(ClientSession session, c2sTaoistDemonDraw request)
     {
-        if (request.Count is < 0 or > 10 || request.Count > 0 && request.Count != taoistDrawBatches.GetValueOrDefault(session, 1))
+        // 客户端sendTenDraw连发count=1..10十个包，每次请求都是一次真实独立抽取（各扣一道符）。
+        // 原生 postSubdueDemonsDraw 把 count=1..9 暂存、count=10 到达时合成一次十连动画；
+        // 因此服务端必须保证 count=10 最后回包，否则客户端聚合错乱，表现为"1次1次直到10次"。
+        // 这里按 count 缓存结果，收齐1..10后一次性按序发送；单抽(count=0)立即回包。
+        // 本地客户端补丁把十连改为一个count=11包：一次请求里连抽10次扣10符，再合成1..10回包。
+        if (request.Count is < 0 or > 11)
             throw new GameplayException("伏妖十次批号无效。");
+        if (request.Count == 11)
+        {
+            // 单次十连：十次真实独立抽取放在同一事务里，一次请求共扣10张道符。
+            // 道符不足时整个候选被丢弃，不产生部分抽取；十次奖励按动画批号逐条回包，
+            // 由客户端原生 postSubdueDemonsDraw 聚合成一次十连展示。
+            List<RewardInfo[]> batches = new(10);
+            await CommitGameplayAsync(session, role =>
+            {
+                for (int i = 0; i < 10; i++)
+                    batches.Add(TaoistDemonHelper.Draw(role, config, request.Index));
+            });
+            for (int i = 0; i < batches.Count; i++)
+            {
+                s2cTaoistDemonDrawResult batch = new() { Index = request.Index, Count = i + 1 };
+                batch.Rewards.AddRange(batches[i].Select(p => new rewardProto
+                {
+                    Type = p.Type, Id = p.Id, Count = checked((int)p.Count)
+                }));
+                await SendAsync(session, 80, 162, batch.ToByteArray());
+            }
+            return;
+        }
         RewardInfo[] rewards = [];
         await CommitGameplayAsync(session, role => rewards = TaoistDemonHelper.Draw(role, config, request.Index));
-        if (request.Count > 0) taoistDrawBatches[session] = request.Count == 10 ? 1 : request.Count + 1;
-        else taoistDrawBatches.Remove(session);
         s2cTaoistDemonDrawResult result = new() { Index = request.Index, Count = request.Count };
         result.Rewards.AddRange(rewards.Select(p => new rewardProto { Type = p.Type, Id = p.Id, Count = checked((int)p.Count) }));
-        await SendAsync(session, 80, 162, result.ToByteArray());
+        byte[] payload = result.ToByteArray();
+        if (request.Count == 0)
+        {
+            await SendAsync(session, 80, 162, payload);
+            return;
+        }
+        byte[][]? ordered = null;
+        lock (taoistDrawBatchLock)
+        {
+            if (!taoistDrawBatches.TryGetValue(session, out Dictionary<int, byte[]>? batch))
+            {
+                batch = [];
+                taoistDrawBatches[session] = batch;
+            }
+            batch[request.Count] = payload;
+            // 十连收齐：1..10 全部到齐才按序回包，保证 count=10 最后到达触发客户端聚合。
+            if (Enumerable.Range(1, 10).All(count => batch.ContainsKey(count)))
+            {
+                ordered = Enumerable.Range(1, 10).Select(count => batch[count]).ToArray();
+                batch.Clear();
+            }
+        }
+        if (ordered is not null)
+            foreach (byte[] part in ordered)
+                await SendAsync(session, 80, 162, part);
     }
 
     /// <summary>领取真实伏妖目标。</summary>
@@ -44,6 +98,9 @@ public sealed partial class NetworkEngine
     /// <param name="session">当前会话。</param><param name="request">类型列表。</param><returns>保存及状态同步。</returns>
     private async Task RecycleTaoistDemonAsync(ClientSession session, c2sTaoistDemonRecycle request)
     {
+        // 保留一条可追溯的入参记录：客户端「全选」会把45种妖物一起发上来，
+        // 排查「点了没反应」时需要确认到底收了哪些类型。
+        UIMessage.SendLogger($"伏妖回收请求 {request.List.Count} 项：{string.Join(',', request.List)}");
         await CommitGameplayAsync(session, role => TaoistDemonHelper.Recycle(role, config, request.List));
     }
 

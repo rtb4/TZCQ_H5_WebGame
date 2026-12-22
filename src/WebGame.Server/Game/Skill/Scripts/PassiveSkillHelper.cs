@@ -58,7 +58,8 @@ internal static class PassiveSkillHelper
         // 八奇技前四件的配置s1=8是怪物目标规则，不是飞剑数量门槛。
         if (id is (16910001 or 16920001 or 16930001 or 16940001) && !skillEvent.TargetIsMonster)
             return false;
-        if (!context.Config.Table("SkillsConfig").TryGetProperty(id.ToString(), out JsonElement entry) ||
+        // 被动候选每一下命中都要逐个已学技能检查，必须走编号索引查表，不能线性扫描整张技能表。
+        if (!context.Config.TryEntry("SkillsConfig", id, out JsonElement entry) ||
             !entry.TryGetProperty("passive", out JsonElement passive) ||
             passive.ValueKind != JsonValueKind.Object)
             return false;
@@ -110,8 +111,7 @@ internal static class PassiveSkillHelper
         if (rate == 0 || condition == 13 && HasAllSelfEffects(context, entry))
             return false;
         int descId = ConfiguredSkillScript.Int(entry, "desc", id);
-        int cooldown = context.Config.Table("SkillsDescConfig").TryGetProperty(
-            descId.ToString(), out JsonElement description)
+        int cooldown = context.Config.TryEntry("SkillsDescConfig", descId, out JsonElement description)
             ? Math.Max(0, ConfiguredSkillScript.Int(description, "cd")) : 0;
         if (condition == 13)
             cooldown = Math.Max(1000, cooldown);

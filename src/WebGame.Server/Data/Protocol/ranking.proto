@@ -1,0 +1,14 @@
+syntax = "proto2";
+package webgame.ranking;
+option csharp_namespace = "WebGame.Server.RankingProtocol";
+
+// 来源：固定主包 Ranking 模块（PackageID.Ranking=18）。
+// 本文件只登记确认使用protobuf的18/14；18/1、18/2、18/4、18/5、18/8、18/15、18/16
+// 为GameByteArray顺序二进制，逐项布局见 Game/Rank/PROTOCOL.md，不能用本文件替代。
+message c2sBestPlayerData {
+}
+
+// 客户端 postBestPlayerData 只读取 name，字段号按"单字段消息取1"处理，实测后如不符再改。
+message s2cBestPlayerData {
+  optional string name = 1;
+}

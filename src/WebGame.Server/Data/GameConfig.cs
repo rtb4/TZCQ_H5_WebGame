@@ -12,7 +12,7 @@ namespace WebGame.Server;
 public sealed partial class GameConfig
 {
     private readonly ServerSettings settings;
-    private readonly Dictionary<string, JsonElement> tables = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Lazy<JsonElement>> tables = new(StringComparer.Ordinal);
     // 主键级缓存只记录热路径实际访问过的条目，未访问的配置不占用额外内存。
     private readonly ConcurrentDictionary<(string Name, int Id), JsonElement> entries = new();
     private readonly Lazy<JsonElement> redPacketRules = new(() => ReadJson(
@@ -29,6 +29,12 @@ public sealed partial class GameConfig
     public int CellHeight { get; private set; }
     /// <summary>攻城、行会及赛季使用的全服开服时间；其他玩法读取RoleInfo个人日历。</summary>
     public DateTimeOffset ServerOpenTime => settings.OpenTime;
+    /// <summary>本服是否放开全部副本实例入口（GameSetting/OpenAllInstances，默认开放）。</summary>
+    public bool OpenAllInstances => settings.OpenAllInstances;
+    /// <summary>本服是否放开全部玩法系统（GameSetting/OpenAllSystems，默认开放）。</summary>
+    public bool OpenAllSystems => settings.OpenAllSystems;
+    /// <summary>本服是否强制大陆图逐级推进（GameSetting/MainlandProgressGate，默认开启）。</summary>
+    public bool MainlandProgressGate => settings.MainlandProgressGate;
     /// <summary>攻城、行会及赛季使用的全服开服日，配置开服前为零，当天为第一日。</summary>
     public int ServerOpenDay => DateTimeOffset.UtcNow < settings.OpenTime ? 0 :
         Math.Max(0, checked((int)(DateTimeOffset.UtcNow
@@ -36,7 +42,19 @@ public sealed partial class GameConfig
 
     /// <summary>绑定只读配置位置。</summary>
     /// <param name="settings">已验证的服务器配置。</param>
-    public GameConfig(ServerSettings settings) => this.settings = settings;
+    public GameConfig(ServerSettings settings)
+    {
+        this.settings = settings;
+        missingItemIds = new Lazy<HashSet<int>>(() =>
+        {
+            HashSet<int> set = [];
+            if (Table("ItemMissingConfig").TryGetProperty("ids", out JsonElement ids) &&
+                ids.ValueKind == JsonValueKind.Array)
+                foreach (JsonElement id in ids.EnumerateArray())
+                    set.Add(id.GetInt32());
+            return set;
+        }, LazyThreadSafetyMode.ExecutionAndPublication);
+    }
 
     /// <summary>全量加载地图目录与共享网格，再核对新角色出生点和首场景关联。</summary>
     /// <exception cref="InvalidDataException">固定快照、场景关联或地图数据不匹配。</exception>
@@ -45,7 +63,7 @@ public sealed partial class GameConfig
         // 主会话建角后的首次0/3在盟重；不能使用后续传送或银杏born0代替。
         if (SceneId != 7003 || InstanceId != 50003)
             throw new InvalidDataException("新角色入口要求 FirstMapId=7003、FirstInstanceId=50003；请手动更新输出目录 config.ini。");
-        JsonElement scene = Table("ScenesConfig").GetProperty(SceneId.ToString());
+        JsonElement scene = Entry("ScenesConfig", SceneId);
         string mapName = scene.GetProperty("mapfilename").GetString()
             ?? throw new InvalidDataException("场景缺少 mapfilename。");
         // 模块 646757 先解压地图索引；446988 读取大端头，MapGrid 按 x*row+y 读取最低通行位。
@@ -86,22 +104,42 @@ public sealed partial class GameConfig
     /// <returns>独立于 JsonDocument 生命周期的表根节点。</returns>
     public JsonElement Table(string name)
     {
-        // 配置缓存可被不同连接读取，初始化和首次加载采用短时互斥。
-        lock (tables)
+        // 热路径每次协议包都可能查表；用无锁缓存命中，首次加载仍只执行一次。
+        if (name.Length == 0 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+            throw new ArgumentException("无效的配置表名称。", nameof(name));
+        Lazy<JsonElement> loader = tables.GetOrAdd(name, key => new Lazy<JsonElement>(() =>
         {
-            if (!tables.TryGetValue(name, out JsonElement value))
-            {
-                if (name.Length == 0 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
-                    throw new ArgumentException("无效的配置表名称。", nameof(name));
-                value = ReadJson(Path.Combine(settings.ConfigRoot, "tables", name + ".json"));
-                // 本地横扫状态使用独立副本叠加定义，采集配置文件及其原始对象始终只读。
-                if (name == "EffectsConfig")
-                    value = SweepSkillHelper.OverlayEffects(value);
-                tables.Add(name, value);
-            }
-            return value;
-        }
+            JsonElement value = ReadJson(Path.Combine(settings.ConfigRoot, "tables", key + ".json"));
+            // 本地横扫状态使用独立副本叠加定义，采集配置文件及其原始对象始终只读。
+            return key == "EffectsConfig" ? SweepSkillHelper.OverlayEffects(value) : value;
+        }, LazyThreadSafetyMode.ExecutionAndPublication));
+        return loader.Value;
     }
+
+    /// <summary>判断体积较大的诊断报告是否需要生成；已有报告默认跳过，可用环境变量强制重建。</summary>
+    /// <param name="destination">报告目标路径。</param><returns>需要写入时返回 true。</returns>
+    internal static bool ShouldWriteCoverageReport(string destination) =>
+        Environment.GetEnvironmentVariable("WEBGAME_FORCE_COVERAGE_REPORTS") == "1" ||
+        !File.Exists(destination) || new FileInfo(destination).Length == 0;
+
+    // 大表主键索引：JsonElement.TryGetProperty 对两万条以上的根对象是线性扫描，
+    // 每次命中约0.3ms；属性结算与背包校验每秒会做上千次查找，累计可达数百毫秒。
+    private readonly ConcurrentDictionary<string, Lazy<Dictionary<string, JsonElement>>> indexes =
+        new(StringComparer.Ordinal);
+
+    /// <summary>按表名取得主键到条目的只读索引；首次访问时建立一次。</summary>
+    /// <param name="name">配置表名称。</param>
+    /// <returns>键为原始JSON属性名的条目索引；非对象表为空索引。</returns>
+    private Dictionary<string, JsonElement> Index(string name) =>
+        indexes.GetOrAdd(name, key => new Lazy<Dictionary<string, JsonElement>>(() =>
+        {
+            Dictionary<string, JsonElement> map = new(StringComparer.Ordinal);
+            JsonElement table = Table(key);
+            if (table.ValueKind == JsonValueKind.Object)
+                foreach (JsonProperty property in table.EnumerateObject())
+                    map[property.Name] = property.Value;
+            return map;
+        }, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
 
     /// <summary>按表名与整数主键读取配置项，命中缓存以避免大表逐项线性扫描。</summary>
     /// <param name="name">配置表名称。</param>
@@ -112,10 +150,10 @@ public sealed partial class GameConfig
         // 命中主键缓存时不再触碰大表根节点。
         if (entries.TryGetValue((name, id), out JsonElement value))
             return value;
-        value = Table(name).GetProperty(id.ToString(CultureInfo.InvariantCulture));
-        // 配置在进程内不可变，缓存条目只增不减且只来自真实热路径访问。
-        entries.TryAdd((name, id), value);
-        return value;
+        // 与TryEntry共用主键索引；Entry同样不能退回大表根对象的线性扫描。
+        if (TryEntry(name, id, out value))
+            return value;
+        throw new KeyNotFoundException($"配置 {name}/{id} 不存在。");
     }
 
     /// <summary>按表名与整数主键尝试读取配置项，缺失时返回 false。</summary>
@@ -128,7 +166,8 @@ public sealed partial class GameConfig
         // 命中主键缓存时直接返回。
         if (entries.TryGetValue((name, id), out value))
             return true;
-        if (!Table(name).TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out value))
+        // 首次未命中走索引，避免在两万条以上的根对象上线性扫描。
+        if (!Index(name).TryGetValue(id.ToString(CultureInfo.InvariantCulture), out value))
             return false;
         // 未命中只记录真实存在的条目，避免为缺失主键反复扫描。
         entries.TryAdd((name, id), value);
@@ -137,6 +176,18 @@ public sealed partial class GameConfig
 
     // 怪物模板属性按编号缓存，避免每次属性结算重建分组求和。
     private readonly ConcurrentDictionary<int, Dictionary<int, double>> monsterBaseAttributes = new();
+
+    // 「官方物品表也没有行」的编号名单只解析一次；表很小（几百条），用不可变集合直接读。
+    private readonly Lazy<HashSet<int>> missingItemIds = null!;
+
+    /// <summary>判断编号是否落在「官方 ItemConfig 也没有物品行」的配置缺项名单里。</summary>
+    /// <remarks>名单来自 `tables/ItemMissingConfig.json`（官方表 1447 比对生成），用于两处：
+    /// ① 合成面板/合成请求：引用缺项编号的配方视为未开放（官方靠 day=999 锁死同样的内容）；
+    /// ② 掉落：命中缺项编号直接跳过，不再按“数量或物品配置无效”打告警日志。
+    /// 名单只收官方表里同样不存在的编号，本服表少行不会误判。</remarks>
+    /// <param name="itemId">物品编号。</param>
+    /// <returns>属于配置缺项时返回 true。</returns>
+    public bool IsMissingItem(int itemId) => missingItemIds.Value.Contains(itemId);
 
     /// <summary>按怪物模板返回基线属性映射，首次访问时从配置累加同类型属性。</summary>
     /// <param name="monsterId">怪物模板编号。</param>

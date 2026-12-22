@@ -7,12 +7,44 @@ namespace WebGame.Server;
 internal static class CompoundHelper
 {
     /// <summary>固定配置中已实现操作业务的全部合成族；旧108觉醒仍由18大陆主线专用入口执行。</summary>
+    /// <remarks>54与104的firstTab同为"天道祖师"：54是八件祖师装备升阶，104是饰品自选、
+    /// 剑甲自选和天道随机。只放行54会让104族在界面上可点却被Recipe以未开放拒绝。</remarks>
     internal static readonly int[] Types =
     [
-        5, 6, 19, 22, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 47,
+        5, 6, 8, 19, 22, 30, 31, 32, 34, 35, 36, 37, 38, 39, 40, 41, 43, 44, 45, 47,
         33, 48, 49, 50, 54, 55, 56, 57, 58, 61, 68, 70, 71, 73, 76, 78, 79, 80, 81, 82,
-        83, 84, 85, 86, 88, 90, 102, 103, 109, 110, 113
+        // 104天道祖师、106生肖觉醒(觉醒石/化神丹)均为ComposeConfig已有族。
+        // 53「生肖化神」的thirdTab是[血脉]子鼠~亥猪·4阶，87「化神觉醒」是[化神]·5阶；
+        // 这两族才是生肖刻印面板里点击“血脉觉醒/化神觉醒”时真正提交的comType，
+        // 只放行106会在觉醒那一步继续被Recipe拒绝并提示“该合成配方尚未开放”。
+        53, 87, 83, 84, 85, 86, 88, 90, 102, 103, 104, 106, 109, 110, 113,
+        // 75「紫阳真人·稀有道具」：等级丹(283017×3+九霄雷髓×200)换35000级等级丹、
+        // 以及50/100级提升卡配元宝两条。配方是标准costItem+currency+giveItem形状，
+        // 之前整族不在白名单，点合成必被 Recipe 拒绝并提示“该合成配方尚未开放”。
+        75,
+        // 94~101「帝器炼制」（ComposeTab 21 / DiqiCompoundPanel）：八族分别对应八把帝器，
+        // 配方形状是 帝器碎片3100031×N + 元宝 → 对应阶帝器，标准 costItem/giveItem。
+        // 之前整族不在白名单，点「炼制」只会被 Recipe 拒绝并提示“该合成配方尚未开放”。
+        94, 95, 96, 97, 98, 99, 100, 101,
+        // 59「无相仙翁·麻痹兑换」：secTab 赤火仙玉/仙玉/邪灵结晶/修罗麻痹，
+        // 其中 59/4/1 = 1阶麻痹戒指蛋材206001×20 + 仙玉300014×5000 → 1阶修罗麻痹戒指1111111，
+        // 是凑第二枚1阶戒指（修罗麻痹升2阶的底座）的唯一兑换口。
+        // 整族不在白名单时点「合成」必被 Recipe 拒绝，界面叠出“该合成配方尚未开放”。
+        59,
+        // 112「修罗麻痹·麻痹合成」：面板「升阶」提交的就是 112/1/N（身上那件 + 背包1阶 + 鎏金仙玉50），
+        // 50 阶配方齐全、ComposeConfig[112] 无 sysId。整族缺白名单时点升阶只会叠出
+        // “该合成配方尚未开放”，与材料不足的提示混在一起，看起来像配方没配。
+        112,
+        // 3「斗战圣魂·突破」（YuanShenExchangeBigPanel，右侧页签「圣魂」）：
+        // 3/1/1..80 共80档，形状 = 上一阶圣魂2080(00+N)+齐天斗战本源208000×N → 下一阶，
+        // 全部 isWear=1、limitMerge=1，配额外再收仙玉300013。整族缺白名单时点「突破」
+        // 只会被 Recipe 拒绝并提示“该合成配方尚未开放”，与截图“材料够但点不动”一致。
+        3
     ];
+
+    /// <summary>配置漏写isWear、但确认应当直接吃身上同部位装备的合成族。</summary>
+    /// <remarks>22哪吒魔装：首档 A→S 六条漏写 isWear，S→SS 起配置本身就有，属于漏配而非设计。</remarks>
+    private static readonly HashSet<int> WornUpgradeTypes = [22];
 
     /// <summary>提交后应返回的合成结果及是否替换身上装备。</summary>
     /// <param name="Worn">至少一次将已穿戴主实例直接升级。</param>
@@ -26,14 +58,27 @@ internal static class CompoundHelper
     public static JsonElement Recipe(GameConfig config, int type, int tab, int index)
     {
         if (!Types.Contains(type) || (type is 34 or 109 or 110) && tab != 1 ||
-            type == 48 && tab != 3 ||
-            type == 48 && index is not (1 or 2) ||
+            !AllowedRecipe(type, tab, index) ||
             !config.Table("ItemComposeCostConfig").TryGetProperty(Key(type), out JsonElement tabs) ||
             !tabs.TryGetProperty(Key(tab), out JsonElement recipes) ||
             !recipes.TryGetProperty(Key(index), out JsonElement recipe))
             throw new GameplayException("该合成配方尚未开放。");
         return recipe;
     }
+
+    /// <summary>按已接通范围精确放行配方；48族（宝物合成）整页放行。</summary>
+    /// <param name="type">合成族。</param><param name="tab">页。</param><param name="index">配方序号。</param>
+    /// <returns>该配方已接通时为真。</returns>
+    private static bool AllowedRecipe(int type, int tab, int index) => type switch
+    {
+        // 48是「宝物合成」：tab1专属宝物(点石成金/开山斧/城主玉玺)、tab3时装外观(九五至尊、
+        // [时装]暗月魔君等)、tab9荣誉冠名卡、tab10宝箱(封神圣装宝箱8档、兵器宝箱、宝石随机箱、
+        // 传说魔盒、火神/雷神/风神饰品宝箱)、tab11特殊道具(癞子戏法、出战位拓展卡、大型阴阳灵匣)。
+        // 之前只放行 48/1/1 与整页tab3，其余页签整块不进 3/26 下发，客户端就显示“配方未开放”，
+        // 连兵器宝箱(48/10/9，20个100013换100010)都点不动。
+        // 放行后仍逐条走 RequireRecipe：day(开服/个人天数)门槛、showLevel、openCond、limitMerge 照旧拦截。
+        _ => true
+    };
 
     /// <summary>列出支持族可查询的全部配方，48仅包含共享一次的九五至尊两条途径。</summary>
     /// <param name="config">固定配置。</param><param name="type">合成族。</param>
@@ -42,9 +87,42 @@ internal static class CompoundHelper
     {
         if (!Types.Contains(type))
             throw new GameplayException("该合成系统尚未开放。");
-        return QueryRecipes(config, type).Where(recipe => type != 48 ||
-            Number(recipe, "tab") == 3 && Number(recipe, "index") is 1 or 2).ToArray();
+        return QueryRecipes(config, type)
+            .Where(recipe => AllowedRecipe(type, Number(recipe, "tab"), Number(recipe, "index")) &&
+                             Referenced(config, recipe))
+            .ToArray();
     }
+
+    /// <summary>配方引用的物品编号若落在「配置缺项」名单里，该配方一律视为未开放。</summary>
+    /// <remarks>官方 `gameConfig/ItemConfig.json`(1447) 本身就有 843 个被合成表引用的编号没有物品行
+    /// （4113xx~4117xx 相生法器、805xxx、39xxxx 等后续版本内容），官方靠配方 `day=999` 把它们锁死。
+    /// 本服 `OpenAllSystems=1` 会跳过 `day` 判定，这些配方就会露出来；而服务端真要建物品时
+    /// `BagHelper.ItemConfig` 会抛“物品配置不存在”，玩家看到的就是“点合成必失败”。
+    /// 名单由 `tables/ItemMissingConfig.json` 提供（生成脚本 z877.js），只包含**官方表里也不存在**的编号，
+    /// 因此本服自己的表即便少行也不会误杀（例如 780xxx/690xxx 在官方有行，仍照常开放）。
+    /// 处理方式与官方 `day=999` 锁死的效果一致：面板不出现、合成被拒，不新增任何产出。
+    /// 只校验 type=1（物品）行，货币类（如 33 灵符）不在物品表内，不能误杀。</remarks>
+    /// <param name="config">固定配置。</param><param name="recipe">固定配方。</param>
+    /// <returns>材料与产出都不是配置缺项时返回true。</returns>
+    private static bool Referenced(GameConfig config, JsonElement recipe)
+    {
+        if (recipe.TryGetProperty("giveItem", out JsonElement give) && Missing(config, give))
+            return false;
+        if (recipe.TryGetProperty("costItem", out JsonElement costs) && costs.ValueKind == JsonValueKind.Array)
+            foreach (JsonElement cost in costs.EnumerateArray())
+                if (Missing(config, cost))
+                    return false;
+        return true;
+    }
+
+    /// <summary>单条资源行是否命中配置缺项；非 type=1 行不做物品校验。</summary>
+    /// <param name="config">固定配置。</param><param name="row">含 id/type 的资源节点。</param>
+    /// <returns>命中缺项时返回true。</returns>
+    private static bool Missing(GameConfig config, JsonElement row) =>
+        row.ValueKind == JsonValueKind.Object &&
+        row.TryGetProperty("id", out JsonElement id) &&
+        (!row.TryGetProperty("type", out JsonElement kind) || kind.GetInt32() == 1) &&
+        config.IsMissingItem(id.GetInt32());
 
     /// <summary>枚举固定配置中合法合成族的只读状态目录，登录后台查询不受主动合成白名单限制。</summary>
     /// <param name="config">固定客户端配置。</param><param name="type">请求查询的合成族。</param>
@@ -95,20 +173,55 @@ internal static class CompoundHelper
         List<RewardInfo> costs = recipe.TryGetProperty("costItem", out JsonElement items)
             ? RewardHelper.Read(items).ToList() : [];
         bool mirrored = false;
+        // 49族仙环进阶把灵符/元宝两种费用写在costItem2末段(type=0行)，配置没有currency/currency2。
+        // 旧逻辑把每行都当必付，既双扣两种货币，又在方案2抛“该配方没有此种费用方案”。
+        bool currencyFromRows = false;
         if (recipe.TryGetProperty("costItem2", out JsonElement secondary))
         {
             JsonElement[] rows = secondary.EnumerateArray().ToArray();
             mirrored = Number(recipe, "comType") == 88 &&
                 rows.All(row => row.ValueKind == JsonValueKind.Object) &&
                 costs.SequenceEqual(RewardHelper.Read(secondary));
-            if (mirrored)
+            // 94~101「帝器炼制」的 costItem2 与49族同形：若干材料替代槽 + 末行整行 type=0 的货币行，
+            // 且都没有 currency/currency2 字段。只按 comType==49 识别货币行，会把末行元宝当成
+            // 第三个材料槽，随后因缺 currency2 抛“该配方没有此种费用方案”，炼制永远点不动。
+            // 因此改为按结构判定：无 currency/currency2 且 costItem2 存在整行 type=0 的行。
+            int[] currencyRows = !recipe.TryGetProperty("currency", out _) && !recipe.TryGetProperty("currency2", out _)
+                ? Enumerable.Range(0, rows.Length).Where(index =>
+                    rows[index].ValueKind == JsonValueKind.Array && rows[index].GetArrayLength() > 0 &&
+                    rows[index].EnumerateArray().All(row => row.ValueKind == JsonValueKind.Object &&
+                        row.TryGetProperty("type", out JsonElement rowType) &&
+                        rowType.ValueKind == JsonValueKind.Number && rowType.GetInt32() == 0)).ToArray()
+                : [];
+            if (currencyRows.Length > 0)
+            {
+                currencyFromRows = true;
+                // 货币行之前的每个costItem2行仍是一个材料替代槽，按原生slot/index选择。
+                for (int slot = 1; slot <= currencyRows[0]; slot++)
+                {
+                    RewardInfo[] options = RewardHelper.Read(rows[slot - 1]);
+                    if (options.Length == 0)
+                        throw new InvalidDataException("合成选材槽没有候选材料。");
+                    int selected = selections.GetValueOrDefault(slot, options.Length == 1 ? 1 : 0);
+                    if (selected < 1 || selected > options.Length ||
+                        options.Length == 1 && selections.ContainsKey(slot) && selected != 1)
+                        throw new GameplayException("合成材料选项无效。");
+                    costs.Add(options[selected - 1]);
+                }
+                // 两种费用是互斥方案；只有一种货币行时方案1、2都支付该真实成本。
+                costs.AddRange(RewardHelper.Read(rows[currencyType == 2 && currencyRows.Length > 1
+                    ? currencyRows[1] : currencyRows[0]]));
+                if (selections.Keys.Any(slot => slot < 1 || slot > rows.Length))
+                    throw new GameplayException("合成材料槽位无效。");
+            }
+            else if (mirrored)
             {
                 if (selections.Any(pair => pair.Key < 1 || pair.Key > rows.Length || pair.Value != 1))
                     throw new GameplayException("合成材料槽位或选项无效。");
             }
             else
             {
-                // 固定49、103族costItem2每行是一个替代槽；多候选必须使用客户端原生slot/index选择。
+                // 固定103族等costItem2每行是一个替代槽；多候选必须使用客户端原生slot/index选择。
                 for (int slot = 1; slot <= rows.Length; slot++)
                 {
                     RewardInfo[] options = RewardHelper.Read(rows[slot - 1]);
@@ -127,6 +240,8 @@ internal static class CompoundHelper
         else if (selections.Count != 0)
             throw new GameplayException("该配方没有可选材料。");
 
+        if (currencyFromRows)
+            return costs;
         // 费用编号只选择配置中的对应货币，不允许客户端提供资源ID或数量覆盖服务端成本。
         string field = currencyType == 1 ? "currency" : "currency2";
         if (currencyType is not (1 or 2) ||
@@ -140,10 +255,11 @@ internal static class CompoundHelper
         return costs;
     }
 
-    /// <summary>按ComposeConfig的角色列表和真实等级、个人日条件核对主角色入口。</summary>
+    /// <summary>按ComposeConfig的角色列表和真实等级、开服天数条件核对主角色入口。</summary>
+    /// <param name="config">固定配置，提供开服天数。</param>
     /// <param name="role">玩家事实。</param><param name="compose">系统类别配置。</param>
     /// <returns>主角色和已配置开放条件均满足。</returns>
-    private static bool ComposeRoleAllowed(RoleInfo role, JsonElement compose)
+    private static bool ComposeRoleAllowed(GameConfig config, RoleInfo role, JsonElement compose)
     {
         if (!compose.TryGetProperty("role", out JsonElement allowed) ||
             !allowed.EnumerateArray().Any(value => value.GetInt32() == 0))
@@ -152,7 +268,9 @@ internal static class CompoundHelper
             conditions.EnumerateArray().All(condition => Number(condition, "type") switch
             {
                 1 => ExpHelper.DisplayLevel(role) >= Number(condition, "value"),
-                2 => role.PersonalOpenDay >= Number(condition, "value"),
+                // type=2 是“开服第N天”，客户端的入口提示也按区服开服天数显示；
+                // 用建角天数会让新角色永远看不到 39 天后的族（黄金圣衣/冥王圣衣就是这种）。
+                2 => config.ServerOpenDay >= Number(condition, "value"),
                 _ => false
             });
     }
@@ -217,7 +335,7 @@ internal static class CompoundHelper
         {
             var key = (cost.Type, cost.Id);
             long available = cost.Type == 0 ? cost.Count : role.Game.Items.Where(item => item.ItemId == cost.Id &&
-                item.EquipSlot < 0 && item.BagType is 1 or 8).Sum(item => (long)item.Count);
+                item.EquipSlot < 0 && item.BagType is 1 or 8 or 13 or 14).Sum(item => (long)item.Count);
             if (cost.Type == 1 && cost.Id == primary && Number(recipe, "isWear") == 1 &&
                 role.Game.Items.Any(item => item.ItemId == primary && item.EquipSlot >= 0))
                 available++;
@@ -316,8 +434,13 @@ internal static class CompoundHelper
         RewardInfo? main = recipe.TryGetProperty("costItem", out JsonElement items)
             ? RewardHelper.Read(items).FirstOrDefault(item => item.Type == 1)
             : null;
+        // 失败成本里的主材料同样可能是身上那件：显式isWear或“同部位装备升级”都必须扣到实例上，
+        // 否则会退回背包扣材并抛材料不足，成功率低的档位反而比成功路径更早失败。
+        int failureOutput = recipe.TryGetProperty("giveItem", out JsonElement given)
+            ? given.GetProperty("id").GetInt32() : 0;
+        bool wornMain = Number(recipe, "isWear") == 1 || SameSlotUpgrade(config, recipe, failureOutput);
         ItemInfo? instance = main is null ? null : role.Game.Items.Where(item => item.ItemId == main.Id &&
-                item.Count == 1 && (item.EquipSlot >= 0 && Number(recipe, "isWear") == 1 ||
+                item.Count == 1 && (item.EquipSlot >= 0 && wornMain ||
                     keepMain && item.EquipSlot < 0 && item.BagType is 1 or 8))
             .OrderBy(item => item.EquipSlot < 0 ? 1 : 0).ThenBy(item => item.BagType)
             .ThenBy(item => item.Index).ThenBy(item => item.Uid).FirstOrDefault();
@@ -368,8 +491,7 @@ internal static class CompoundHelper
         .GroupBy(item => (item.Type, item.Id))
         .Select(group => new RewardInfo(group.Key.Type, group.Key.Id, group.Sum(item => item.Count))).ToArray();
 
-    /// <summary>读取原生用于显示保底次数的进度，普通族仍使用成功次数。</summary>
-    /// <param name="role">角色事实。</param><param name="type">合成族。</param>
+    /// <summary>读取原生用于显示保底次数的进度，普通族仍使用成功次数。</summary>    /// <param name="role">角色事实。</param><param name="type">合成族。</param>
     /// <param name="tab">页。</param><param name="index">配方。</param><returns>客户端进度值。</returns>
     public static int ProgressCount(RoleInfo role, int type, int tab, int index) =>
         type == 78 && tab >= 3 ? FailCount(role, type, tab, index) : Count(role, type, tab, index);
@@ -380,15 +502,27 @@ internal static class CompoundHelper
     private static void RequireRecipe(RoleInfo role, GameConfig config, JsonElement recipe)
     {
         int type = Number(recipe, "comType"), tab = Number(recipe, "tab"), index = Number(recipe, "index");
-        if (role.PersonalOpenDay < Math.Max(1, Number(recipe, "day")) ||
+        // 配方 day 与类别 unlockCond.type=2 都是“开服第几天”，不是“建角第几天”。
+        // 之前按 PersonalOpenDay 判定，新建角色永远是第1~3天，黄金圣衣(71)/冥王圣衣(103)
+        // 全部 108/113 条配方 day=39 永远不通过，客户端就表现为“圣衣活动没开启”。
+        // OpenAllSystems=1 时 OpenSystemConfig 的全部系统（含 1029「星空古路」、openday 75）
+        // 都已写进 OpenSystems，地图、面板、材料来源全部可用，只剩配方 day 还卡开服天数：
+        // 48/3/11「[光环]周天星环」= 光环碎片 450112×10 → 周天星环 382245（day=75），
+        // 本服开服约 57 天，材料齐了点合成仍抛“尚未达到该合成的开放条件”。
+        // 因此放开全部系统时不再按开服天数卡配方 day；等级、转生、系统号、openCond 等条件照旧。
+        if ((!config.OpenAllSystems && config.ServerOpenDay < Math.Max(1, Number(recipe, "day"))) ||
             ExpHelper.DisplayLevel(role) < Math.Max(1, Number(recipe, "showLevel")) ||
             role.Game.RebirthLevel + (long)role.Game.ExtraRebirthLevel < Number(recipe, "showZs"))
             throw new GameplayException("尚未达到该合成的开放条件。");
+        // 材料或产出引用的物品在本服 ItemConfig 里没有行（官方整段缺表的老配方），
+        // 点了也建不出物品，直接按“未开放”拦掉，避免面板上出现点了必失败的合成项。
+        if (!Referenced(config, recipe))
+            throw new GameplayException("该合成配方引用的物品在本服不存在，暂未开放。");
         // 76族没有ComposeConfig类别记录，仍执行配方自己的开放条件；其他族核对其真实UI入口。
         if (config.Table("ComposeConfig").TryGetProperty(Key(type), out JsonElement compose))
         {
             int systemId = Number(compose, "sysId");
-            if (!ComposeRoleAllowed(role, compose) || systemId > 0 && !role.Game.OpenSystems.Contains(systemId))
+            if (!ComposeRoleAllowed(config, role, compose) || systemId > 0 && !role.Game.OpenSystems.Contains(systemId))
                 throw new GameplayException("该合成系统尚未开放。");
         }
         int job = Number(recipe, "isJob");
@@ -514,8 +648,16 @@ internal static class CompoundHelper
     {
         List<RewardInfo> costs = recipeCosts.ToList();
         ItemInfo? replacement = null;
+        // 龙装（SuperiorEquip）不是独立穿上，而是以 SuperiorEquipId 挂在基础装备上：
+        // 客户端 getSupMergeNumByItemId 正是按“身上那件的 superiorEquipId == 材料编号”计 1。
+        // 合成预览因此显示 1/1、按钮可点，服务端却只认背包 ItemId，于是读成“本体在身 + 底座 0 件”
+        // 并抛“道具数量不足”。这里把身上同号龙装也算成本体，成功后只把 SuperiorEquipId 推到下一阶。
+        bool superiorReplace = false;
         // 新族只允许第一种主材料直接继承；旧龙心材料可能不在首项，保留其既有身上升级途径。
-        if (Number(recipe, "isWear") == 1 && BagHelper.IsEquipment(config, outputId))
+        // 哪吒魔装A→S等首档配方在配置里漏写isWear，但产物与主材料同部位，
+        // 原服同样允许直接吃掉身上那件，这里按“同部位装备升级”补齐判定。
+        if ((Number(recipe, "isWear") == 1 || SameSlotUpgrade(config, recipe, outputId)) &&
+            BagHelper.IsEquipment(config, outputId))
         {
             int[] outputPositions = Positions(config, outputId);
             int type = Number(recipe, "comType");
@@ -528,11 +670,21 @@ internal static class CompoundHelper
                 if (cost.Type != 1 || cost.Count < 1 || !BagHelper.IsEquipment(config, cost.Id) ||
                     !legacy && cost.Id != primary)
                     continue;
-                replacement = role.Game.Items.Where(item => item.ItemId == cost.Id &&
-                        item.Count == 1 && (item.EquipSlot >= 0 && outputPositions.Contains(item.EquipSlot) ||
-                            !legacy && item.EquipSlot < 0 && item.BagType is 1 or 8))
-                    .OrderBy(item => item.EquipSlot < 0 ? 1 : 0).ThenBy(item => item.BagType)
-                    .ThenBy(item => item.Index).ThenBy(item => item.Uid).FirstOrDefault();
+                // 身上那件：ItemId 同号（普通装备），或 SuperiorEquipId 同号（龙装挂载）。
+                replacement = role.Game.Items.Where(item => item.Count == 1 && item.EquipSlot >= 0 &&
+                        (item.ItemId == cost.Id && outputPositions.Contains(item.EquipSlot) ||
+                            item.SuperiorEquipId == cost.Id))
+                    .OrderBy(item => item.SuperiorEquipId == cost.Id ? 0 : 1)
+                    .ThenBy(item => item.Uid).FirstOrDefault();
+                if (replacement is not null)
+                    superiorReplace = replacement.ItemId != cost.Id &&
+                        replacement.SuperiorEquipId == cost.Id;
+                // 背包里的一件（新族不限旧族龙心材料的首项约束）。13=龙神容器，
+                // 龙神面甲/首饰的本体就摆在那里，漏掉它会让“有道具”的龙神合成报数量不足。
+                replacement ??= role.Game.Items.Where(item => item.ItemId == cost.Id &&
+                        item.Count == 1 && !legacy && item.EquipSlot < 0 && item.BagType is 1 or 8 or 13)
+                    .OrderBy(item => item.BagType).ThenBy(item => item.Index).ThenBy(item => item.Uid)
+                    .FirstOrDefault();
                 if (replacement is null)
                     continue;
                 RemoveCost(costs, 1, cost.Id, 1);
@@ -545,6 +697,13 @@ internal static class CompoundHelper
             ConsumeExcluding(role, config, Number(recipe, "comType"), costs, replacement);
         if (replacement is null)
             BagHelper.Add(role, config, outputId, 1, bind: RewardBound(recipe));
+        else if (superiorReplace)
+        {
+            // 龙装只换挂载编号，基础装备实例与强化养成原样保留。
+            replacement.SuperiorEquipId = outputId;
+            GameplayEventHelper.OnEvent(role, config, new GameplayEvent("item-gain", outputId, 1, role.MapId));
+            GameplayEventHelper.OnEvent(role, config, new GameplayEvent("equip", outputId, 1, role.MapId));
+        }
         else
         {
             // 原实例只换配置，不经过卸装/再穿装，不丢失本次角色快照内的实例属性。
@@ -571,8 +730,13 @@ internal static class CompoundHelper
             throw new GameplayException("投入参数或配方状态无效。");
         JsonElement row = investments[position - 1];
         int current = Invested(role, type, tab, index, position);
-        if (count > row.GetProperty("count").GetInt32() - current)
-            throw new GameplayException("投入数量超过该项剩余需求。");
+        // 客户端原生按「总需求」发包，不扣已投入量；重复点击或回包延迟时
+        // 会再次发超量，导致旧版直接抛出「投入数量超过该项剩余需求」。
+        // 这里按剩余需求截断，保证一次投入最多补齐该项，不再误报且不会多扣。
+        int remaining = row.GetProperty("count").GetInt32() - current;
+        if (remaining <= 0)
+            throw new GameplayException("该项已投入完成。");
+        count = Math.Min(count, remaining);
         bool equipment = row.GetProperty("type").GetInt32() == 1 &&
             BagHelper.IsEquipment(config, row.GetProperty("id").GetInt32());
         if (!equipment)
@@ -593,9 +757,48 @@ internal static class CompoundHelper
                 if (Invested(role, type, tab, index, i + 1) < investments[i].GetProperty("count").GetInt32())
                     throw new GameplayException("请先投入全部前置材料。");
         }
-        RewardHelper.Consume(role, config,
-            [new RewardInfo(row.GetProperty("type").GetInt32(), row.GetProperty("id").GetInt32(), count)]);
+        ConsumeInvestment(role, config, row.GetProperty("type").GetInt32(),
+            row.GetProperty("id").GetInt32(), count, equipment);
         role.Game.Counters[InvestKey(type, tab, index, position)] = checked(current + count);
+    }
+
+    /// <summary>扣除投入材料；装备类投入项把已穿戴的同编号装备也计入可用量并直接消费。</summary>
+    /// <param name="role">独立候选事务。</param><param name="config">固定配置。</param>
+    /// <param name="type">投入资源类型。</param><param name="id">投入配置编号。</param>
+    /// <param name="count">本次投入量。</param><param name="equipment">该项是否为可穿戴装备。</param>
+    private static void ConsumeInvestment(RoleInfo role, GameConfig config, int type, int id,
+        int count, bool equipment)
+    {
+        if (type != 1 || !equipment)
+        {
+            RewardHelper.Consume(role, config, [new RewardInfo(type, id, count)]);
+            return;
+        }
+        // 盘古神装碎片既能穿戴又能投入。客户端getHaveCount把穿戴装备计入可用量，
+        // 投入按钮据此显示；服务端若只认背包就会出现"看得见却投不进去"。
+        // 先扣背包实例，缺口再消费同编号的已穿戴装备，与客户端口径一致。
+        int inBag = role.Game.Items.Where(item => item.ItemId == id && item.EquipSlot < 0 &&
+            item.BagType is 1 or 2 or 8).Sum(item => item.Count);
+        int fromBag = Math.Min(inBag, count);
+        int fromWorn = count - fromBag;
+        if (fromWorn > 0)
+        {
+            ItemInfo[] worn = role.Game.Items.Where(item => item.ItemId == id && item.EquipSlot >= 0)
+                .OrderBy(item => item.Uid).ToArray();
+            if (worn.Sum(item => item.Count) < fromWorn)
+                throw new GameplayException("道具数量不足。");
+            foreach (ItemInfo item in worn)
+            {
+                int take = Math.Min(fromWorn, item.Count);
+                item.Count -= take;
+                fromWorn -= take;
+                if (item.Count == 0)
+                    role.Game.Items.Remove(item);
+                if (fromWorn == 0) break;
+            }
+        }
+        if (fromBag > 0)
+            RewardHelper.Consume(role, config, [new RewardInfo(1, id, fromBag)]);
     }
 
     /// <summary>完成合成后开启下一轮投入；清除已消费投入事实，不返还已合成材料、不重置累计次数。</summary>
@@ -711,6 +914,28 @@ internal static class CompoundHelper
     private static int[] Positions(GameConfig config, int id) => config.Table("ItemDescConfig")
         .GetProperty(Key(BagHelper.ItemConfig(config, id).GetProperty("descIndex").GetInt32()))
         .GetProperty("pos").EnumerateArray().Select(value => value.GetInt32()).ToArray();
+
+    /// <summary>判断是否为同部位装备升级：产物与首项主材料共用同一份穿戴描述。</summary>
+    /// <param name="config">固定配置。</param><param name="recipe">配方。</param>
+    /// <param name="outputId">产物编号；非装备或缺失时为0。</param>
+    /// <returns>配方未声明isWear仍应读取身上材料时为真。</returns>
+    private static bool SameSlotUpgrade(GameConfig config, JsonElement recipe, int outputId)
+    {
+        // 只补“配置漏写isWear”的同部位升级，且限定在已确认的族：22=哪吒魔装首档六条带穿戴。
+        // 其它族（26/88/8 等）同样缺 isWear，但客户端未做穿戴计数，提前放宽只会让
+        // 有背包副本时优先吃掉身上那件，语义变更太大，等报障再逐个放开。
+        if (outputId <= 0 || WornUpgradeTypes.Contains(Number(recipe, "comType")) == false ||
+            recipe.TryGetProperty("isWear", out _) ||
+            !BagHelper.IsEquipment(config, outputId) ||
+            !recipe.TryGetProperty("costItem", out JsonElement source) || source.GetArrayLength() == 0)
+            return false;
+        int primary = source[0].GetProperty("id").GetInt32();
+        if (!BagHelper.IsEquipment(config, primary))
+            return false;
+        int outputDesc = BagHelper.ItemConfig(config, outputId).GetProperty("descIndex").GetInt32();
+        int primaryDesc = BagHelper.ItemConfig(config, primary).GetProperty("descIndex").GetInt32();
+        return outputDesc == primaryDesc;
+    }
 
     /// <summary>读取可选整数。</summary>
     /// <param name="entry">配置记录。</param><param name="field">字段。</param><returns>缺省零。</returns>

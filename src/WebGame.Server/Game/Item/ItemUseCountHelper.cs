@@ -61,8 +61,8 @@ internal static class ItemUseCountHelper
     {
         JsonElement rule = entry.GetProperty("useCount");
         if (rule.ValueKind != JsonValueKind.Array || rule.GetArrayLength() is < 2 or > 3 ||
-            !rule[0].TryGetInt32(out int period) || period is not (1 or 2) ||
-            !rule[1].TryGetInt32(out int maximum) || maximum < 0)
+            !rule[0].TryInt32(out int period) || period is not (1 or 2) ||
+            !rule[1].TryInt32(out int maximum) || maximum < 0)
             throw new GameplayException("该道具的使用次数配置尚未恢复，物品已保留。");
         int group = rule.GetArrayLength() == 3 ? rule[2].GetInt32() : 0;
         if (group < 0)

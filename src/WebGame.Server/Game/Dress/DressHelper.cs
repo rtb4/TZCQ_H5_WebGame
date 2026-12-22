@@ -133,8 +133,7 @@ internal static partial class DressHelper
             JsonElement source = level.ValueKind == JsonValueKind.Object &&
                 level.TryGetProperty("skillId", out _) ? level : entry;
             foreach (int skillId in AppearanceConfigHelper.Skills(role, source))
-                if (config.Table("SkillsConfig").TryGetProperty(
-                        skillId.ToString(CultureInfo.InvariantCulture), out _))
+                if (config.TryEntry("SkillsConfig", skillId, out _))
                     result.Add(skillId);
                 else
                     throw new InvalidDataException($"装扮 {id} 引用了不存在的技能 {skillId}。");
@@ -174,6 +173,23 @@ internal static partial class DressHelper
         Activate(role, config, mapping.Id, itemId, true);
     }
 
+    /// <summary>识别jumpUse指向坐骑面板的真实坐骑道具，供物品路由使用。</summary>
+    /// <param name="config">固定配置。</param><param name="itemId">物品编号。</param>
+    /// <returns>已解析出唯一坐骑装扮时为true。</returns>
+    public static bool IsMountItem(GameConfig config, int itemId) =>
+        AppearanceConfigCache.For(config).MountItems.ContainsKey(itemId);
+
+    /// <summary>使用已扣除的坐骑道具，按唯一映射激活pos=15坐骑装扮。</summary>
+    /// <param name="role">独立候选。</param><param name="config">固定配置。</param>
+    /// <param name="item">已扣除的道具配置。</param><param name="count">使用数量。</param>
+    public static void UseConsumedMountItem(RoleInfo role, GameConfig config, JsonElement item, int count)
+    {
+        int itemId = AppearanceConfigHelper.Int(item, "id");
+        if (count != 1 || !AppearanceConfigCache.For(config).MountItems.TryGetValue(itemId, out int dressId))
+            throw new GameplayException("该坐骑道具参数无效，物品已保留。");
+        Activate(role, config, dressId, itemId, true);
+    }
+
     /// <summary>验证配置、扣除可选材料并记录一次唯一激活，限时按真实道具期限授予。</summary>
     /// <param name="role">独立候选。</param><param name="config">固定配置。</param>
     /// <param name="id">装扮编号。</param><param name="sourceItemId">0表示界面直接激活。</param>
@@ -193,14 +209,20 @@ internal static partial class DressHelper
         RewardInfo? cost = !sourceConsumed && entry.TryGetProperty("cost", out JsonElement costs)
             ? AppearanceConfigHelper.ChooseCost(role, costs) : null;
         if (!sourceConsumed && cost is null)
-            RequireEquipmentSuit(role, config, entry);
+            // 龙御八荒等八荒神装套装没有equipSuit，来源是EquipBaseConfig.baHuangPos十四个龙装部位。
+            if (!RequireBaHuangSuit(role, config, id))
+                RequireEquipmentSuit(role, config, entry);
         if (sourceItemId == 0 && cost is not null)
             sourceItemId = cost.Id;
         JsonElement item = sourceItemId > 0 ? BagHelper.ItemConfig(config, sourceItemId) : default;
         // 界面cost本身是权威消耗关系；旧外观材料可能没有useArg，不能据此拒绝界面激活。
-        if (sourceConsumed && sourceItemId > 0 && (item.ValueKind != JsonValueKind.Object ||
-            !item.TryGetProperty("useArg", out JsonElement useArg) ||
-            AppearanceConfigHelper.Int(useArg, "id") != id))
+        // 坐骑道具没有useArg，来源关系由jumpUse解析出的坐骑索引给出。
+        if (sourceConsumed && sourceItemId > 0 &&
+            !(item.ValueKind == JsonValueKind.Object &&
+              item.TryGetProperty("useArg", out JsonElement useArg) &&
+              AppearanceConfigHelper.Int(useArg, "id") == id) &&
+            !(AppearanceConfigCache.For(config).MountItems.TryGetValue(sourceItemId, out int mountDress) &&
+              mountDress == id))
             throw new GameplayException("物品与装扮编号不匹配。");
         int duration = AppearanceConfigHelper.Duration(item, entry);
         if (cost is not null)
@@ -393,6 +415,40 @@ internal static partial class DressHelper
     public static bool IsItem(GameConfig config, int itemId) =>
         AppearanceConfigCache.For(config).Items.TryGetValue(itemId, out var item) && !item.Title;
 
+    /// <summary>八荒神装（龙御八荒）已铸龙部位数，客户端龙装页与活动570共用同一进度口径。</summary>
+    /// <param name="role">当前装备事实。</param><param name="config">固定配置。</param>
+    /// <returns>baHuangPos中已装备且superiorEquipId大于0的部位数。</returns>
+    public static int BaHuangCollected(RoleInfo role, GameConfig config) =>
+        role.Game.Items.Count(item => item.EquipSlot >= 0 && BaHuangPositions(config).Contains(item.EquipSlot) &&
+            item.SuperiorEquipId > 0);
+
+    /// <summary>读取EquipBaseConfig.baHuangPos，八荒神装固定十四部位（0~9、117~120）。</summary>
+    /// <param name="config">固定配置。</param><returns>部位集合。</returns>
+    private static HashSet<int> BaHuangPositions(GameConfig config) =>
+        config.Table("EquipBaseConfig").GetProperty("baHuangPos").EnumerateArray()
+            .Select(value => value.GetInt32()).ToHashSet();
+
+    /// <summary>
+    /// 八荒神装（龙御八荒）：客户端DragonEquipBaHuangActWin在龙装进度14/14时才发激活请求，
+    /// 进度口径是EquipBaseConfig.baHuangPos每个部位上已铸龙（superiorEquipId&gt;0）的件数。
+    /// 该套装没有equipSuit和cost，旧逻辑一律回「该装扮需要通过配置指定的玩法获取」而激活失败。
+    /// </summary>
+    /// <param name="role">当前装备事实。</param><param name="config">固定配置。</param>
+    /// <param name="id">正在激活的装扮编号。</param>
+    /// <returns>本装扮不是baHuangWear时false，表示交由通用装备套装校验。</returns>
+    private static bool RequireBaHuangSuit(RoleInfo role, GameConfig config, int id)
+    {
+        JsonElement baseConfig = config.Table("EquipBaseConfig");
+        if (!baseConfig.TryGetProperty("baHuangWear", out JsonElement wear) ||
+            wear.ValueKind != JsonValueKind.Number || wear.GetInt32() != id)
+            return false;
+        int total = BaHuangPositions(config).Count, collected = BaHuangCollected(role, config);
+        UIMessage.SendLogger($"八荒神装激活校验：装扮{id} 龙装进度 {collected}/{total}。");
+        if (collected < total)
+            throw new GameplayException($"八荒神装尚未集齐（{collected}/{total}），集齐十四件龙装后自动激活。");
+        return true;
+    }
+
     /// <summary>验证无激活材料外观的明确装备套装来源，不能开放任意免费激活。</summary>
     /// <param name="role">当前装备事实。</param><param name="config">固定配置。</param>
     /// <param name="entry">含equipSuit的准确外观配置。</param>
@@ -402,7 +458,7 @@ internal static partial class DressHelper
             requirement.ValueKind != JsonValueKind.Array || requirement.GetArrayLength() != 3)
             throw new GameplayException("该装扮需要通过配置指定的玩法获取。");
         int type = requirement[0].GetInt32(), rank = requirement[1].GetInt32(), count = requirement[2].GetInt32();
-        JsonElement suit = config.Table("EquipTypeSuitConfig").GetProperty(type.ToString(CultureInfo.InvariantCulture));
+        JsonElement suit = config.Entry("EquipTypeSuitConfig", type);
         HashSet<int> positions = suit.GetProperty("range").EnumerateArray().Select(value => value.GetInt32()).ToHashSet();
         int eligible = role.Game.Items.Count(item => item.EquipSlot >= 0 && positions.Contains(item.EquipSlot) &&
             AppearanceConfigHelper.Int(BagHelper.ItemConfig(config, item.ItemId), "itemRank") >= rank);

@@ -69,7 +69,7 @@ internal static class MonsterWarrantHelper
         HashSet<int> targets = OpenServerBenefitsHelper.BountyRules(config)
             .SelectMany(rule => rule.GetProperty("bossId").EnumerateArray())
             .Select(value => value.GetInt32()).ToHashSet();
-        return config.Table("NewLeadBossConfig").GetProperty("1").EnumerateObject()
+        return config.Entry("NewLeadBossConfig", 1).EnumerateObject()
             .Select(property => property.Value)
             .Where(row => row.GetProperty("bossId").EnumerateArray()
                 .Any(value => targets.Contains(value.GetInt32())) &&

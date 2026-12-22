@@ -15,10 +15,12 @@ public sealed partial class NetworkEngine
     private async Task<CountryWarReservation> CountryWarReserveAsync(RoleInfo candidate)
     {
         RoleInfo? published = roles.Find(candidate.ActorId);
+        // 赛程已结束（阶段0）时不存在争夺与排名可见性，本地不可因战力变化反复整行同步写库。
+        bool warLive = CountryWarHelper.Phase(candidate, config).Phase > 0;
         bool allocate = candidate.Game.CountryWar.Story > 0 && candidate.Game.CountryWar.Camp == 0 &&
             candidate.Game.CountryWar.Season == CountryWarHelper.Phase(candidate, config).Season &&
             CountryWarHelper.Phase(candidate, config).Phase == 3;
-        bool projectionChanged = candidate.Game.CountryWar.Story > 0 && (published is null ||
+        bool projectionChanged = warLive && candidate.Game.CountryWar.Story > 0 && (published is null ||
             CountryWarHelper.Power(published) != CountryWarHelper.Power(candidate) ||
             CountryWarPassHelper.DisplayedLevel(published) != CountryWarPassHelper.DisplayedLevel(candidate));
         if (!allocate && !projectionChanged && published is not null &&
@@ -154,17 +156,16 @@ public sealed partial class NetworkEngine
         if (!reservation.Held) return;
         if (reservation.Generation == Interlocked.Read(ref countryWarGeneration))
         {
+            // 之前这里每次提交都 CountryWarStore().Read() 回读整张公共账本来判断“是否需要落库”，
+            // 单次 5~9 秒，而它又发生在持国战门期间：表现就是每点一次修炼，本笔和后面排队的
+            // 请求全都多等 6 秒（日志“预留5563~6703ms”+“通知耗时 国战发布 6937~9719ms”）。
+            // 公共落库口径只关心本角色的投影/事件条数是否变化，用门内缓存的上一次发布快照比较即可，
+            // 与回读结果等价，且不再触库；真正落库仍由 ≤30 秒的边界轮次统一执行。
+            bool hadPrevious = countryWarRoles.TryGetValue(candidate.ActorId, out RoleInfo? previous);
             countryWarRoles[candidate.ActorId] = candidate.Clone();
-            var saved = CountryWarStore().Read();
-            countryWarFactsDirty |= saved.Projections.GetValueOrDefault(candidate.ActorId)?.Count != candidate.Game.CountryWar.Projections.Count ||
-                saved.Events.GetValueOrDefault(candidate.ActorId)?.Count != candidate.Game.CountryWar.Events.Count;
-            try { SyncCountryWarFactsLocked(); }
-            catch (Exception ex)
-            {
-                // 角色行已经成功，不向经济调用方报告回滚；脏镜像在下一边界前从权威角色日志恢复。
-                countryWarFactsDirty = true;
-                UIMessage.SendLogger($"国战角色 {candidate.ActorId} 已保存，公共投影等待恢复：{ex.GetType().Name}。");
-            }
+            countryWarFactsDirty |= !hadPrevious || previous is null ||
+                previous.Game.CountryWar.Projections.Count != candidate.Game.CountryWar.Projections.Count ||
+                previous.Game.CountryWar.Events.Count != candidate.Game.CountryWar.Events.Count;
         }
         CountryWarRelease(reservation);
     }

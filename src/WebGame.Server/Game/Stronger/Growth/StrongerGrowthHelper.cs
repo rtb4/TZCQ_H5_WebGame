@@ -33,7 +33,7 @@ internal static class StrongerGrowthHelper
     {
         if (!role.Game.OpenSystems.Contains(655)) throw new GameplayException("超值称号尚未开放。");
         int level = TitleLevel(role, index);
-        if (!config.Table("SuperValueTitleConfig").TryGetProperty(index.ToString(CultureInfo.InvariantCulture), out JsonElement levels) ||
+        if (!config.TryEntry("SuperValueTitleConfig", index, out JsonElement levels) ||
             !levels.TryGetProperty((level + 1).ToString(CultureInfo.InvariantCulture), out JsonElement next))
             throw new GameplayException("称号已达上限或编号无效。");
         if (CombatEffectHelper.Number(next, "target") > TitleProgress(role, config, index))
@@ -64,9 +64,19 @@ internal static class StrongerGrowthHelper
             .Where(row => SpiritRows(row).Any(attr => SpiritValue(role, row, attr) < CombatEffectHelper.Number(attr, "limit"))).ToArray();
         if (eligible.Length == 0) throw new GameplayException("盘古淬灵属性已达上限。");
         int count = role.Game.Counters.GetValueOrDefault("stronger:spirit:count");
-        JsonElement cost = config.Table("EquipSpiritCostConfig").EnumerateObject().Select(pair => pair.Value)
-            .FirstOrDefault(row => count + 1 >= row.GetProperty("count")[0].GetInt32() && count + 1 <= row.GetProperty("count")[1].GetInt32());
-        if (cost.ValueKind != JsonValueKind.Object) throw new GameplayException("盘古淬灵次数已达配置上限。");
+        JsonElement[] tiers = config.Table("EquipSpiritCostConfig").EnumerateObject()
+            .Select(pair => pair.Value)
+            .OrderBy(row => row.GetProperty("count")[0].GetInt32()).ToArray();
+        if (tiers.Length == 0) throw new GameplayException("盘古淬灵成本尚未配置。");
+        int current = count;
+        JsonElement cost = tiers.FirstOrDefault(row =>
+            current >= row.GetProperty("count")[0].GetInt32() && current <= row.GetProperty("count")[1].GetInt32());
+        // 档位按“当前已淬灵次数”取，与客户端 getSpiritIndex(spiritCount) 完全同口径；
+        // 次数表只配到 289 次（最后档 [200,289]），超出后客户端自己回落到第 1 档，
+        // 原逻辑直接抛“次数已达配置上限”，导致只满了一项、其它属性没满也再也淬不动。
+        // 这里跟随客户端回落口径继续淬灵，成本与成功率与界面显示保持一致。
+        if (cost.ValueKind != JsonValueKind.Object)
+            cost = tiers[0];
         RewardHelper.Consume(role, config, RewardHelper.Read(cost.GetProperty("cost")));
         role.Game.Counters["stronger:spirit:count"] = checked(count + 1);
         if (Random.Shared.Next(10000) >= CombatEffectHelper.Number(cost, "rate", 10000)) return (0, 0);

@@ -6,15 +6,20 @@ namespace WebGame.Server;
 /// <summary>装备套装统一判阶；按真实槽位品阶选择每个件数门槛的最高档。</summary>
 internal static class EquipSuitHelper
 {
-    private static readonly HashSet<int> Types = [9, 10, 23, 24, 26, 27, 28, 29,
-        61, 62, 63, 64, 69, 70, 71, 72, 73, 74, 75, 77, 87, 88, 89, 90, 91, 99, 105, 127];
-
     /// <summary>读取当前满足的套装档；低阶镜像不累加，高阶部件可满足低阶门槛。</summary>
     /// <param name="role">实际穿戴角色。</param><param name="config">固定套装和物品表。</param>
     /// <returns>套装id/level/point及其完整规则，供属性和战斗共用。</returns>
     internal static IEnumerable<JsonElement> Active(RoleInfo role, GameConfig config)
     {
-        foreach (int type in Types.Order())
+        // 套装类型不再写死白名单：原来的 127 个编号只覆盖到常规套装，荒古圣装(103)与
+        // 帝皇六件(100~102)、太皇剑(104)以及后续各套全部漏在名单外，导致这些装备
+        // 穿上或升阶后一件属性都不计入，表现为“升阶成功但战力不变”。
+        // 直接按 EquipTypeSuitConfig 的全部键遍历，两张表都存在的才参与。
+        IEnumerable<int> types = config.Table("EquipTypeSuitConfig").EnumerateObject()
+            .Select(property => int.TryParse(property.Name, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out int type) ? type : 0)
+            .Where(type => type > 0).Order();
+        foreach (int type in types)
         {
             string key = type.ToString(CultureInfo.InvariantCulture);
             if (!config.Table("EquipTypeSuitConfig").TryGetProperty(key, out JsonElement rules) ||
