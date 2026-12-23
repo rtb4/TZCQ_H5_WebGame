@@ -50,7 +50,7 @@ public sealed partial class NetworkEngine
     /// <returns>51/1 发送完成的任务。</returns>
     private Task SendSwordTowerInfoAsync(ClientSession session, byte[] body)
     {
-        (int layer, int score, int sword) = SwordTowerHelper.State(roles.Get(session), config);
+        (int layer, int score, int sword) = SwordTowerHelper.State(roles.Peek(session), config);
         return SendAsync(session, SwordTowerSystemId, 1, SwordTowerHelper.Ints([layer, score, sword]));
     }
 
@@ -61,7 +61,7 @@ public sealed partial class NetworkEngine
     {
         // 先折算历史遗留的 120003 积分道具（之前当掉落入包，格子被塞满），再按最终积分下发。
         await AbsorbStraySwordTowerScoreAsync(session);
-        (int layer, int score, int sword) = SwordTowerHelper.State(roles.Get(session), config);
+        (int layer, int score, int sword) = SwordTowerHelper.State(roles.Peek(session), config);
         await SendAsync(session, SwordTowerSystemId, 1, SwordTowerHelper.Ints([layer, score, sword]));
         // 51/2 = 活动是否开启。官服是每日 19:25-19:55（SwordTowerBaseConfig.timeStr）的限时活动，
         // 本服没有定时开关活动的调度器，按“始终开启”下发，否则非活动时段整条挑战入口都被客户端拦住。
@@ -80,7 +80,7 @@ public sealed partial class NetworkEngine
     /// <returns>折算提交完成的任务。</returns>
     private async Task AbsorbStraySwordTowerScoreAsync(ClientSession session)
     {
-        RoleInfo current = roles.Get(session);
+        RoleInfo current = roles.Peek(session);
         if (!current.Game.Items.Any(item => item.ItemId == SwordTowerHelper.ScoreItemId && item.EquipSlot < 0))
             return;
         int absorbed = 0;
@@ -144,7 +144,7 @@ public sealed partial class NetworkEngine
     /// <returns>两包发送完成的任务。</returns>
     private async Task SendSwordTowerScoreAsync(ClientSession session, int score)
     {
-        (int layer, int current, int sword) = SwordTowerHelper.State(roles.Get(session), config);
+        (int layer, int current, int sword) = SwordTowerHelper.State(roles.Peek(session), config);
         await SendAsync(session, SwordTowerSystemId, 1,
             SwordTowerHelper.Ints([layer, Math.Max(current, score), sword]));
         await SendAsync(session, SwordTowerSystemId, 3, SwordTowerHelper.Ints([score]));

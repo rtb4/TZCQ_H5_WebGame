@@ -127,7 +127,7 @@ public sealed partial class NetworkEngine
     /// <returns>提交与回推完成的任务。</returns>
     private async Task EnrollValhallaAsync(ClientSession session)
     {
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (guildStore.ByRole(role.ActorId) is null)
             throw new GameplayException("请先加入行会，再来报名武神殿。");
         role = await CommitGameplayAsync(session, candidate =>
@@ -145,7 +145,7 @@ public sealed partial class NetworkEngine
     /// <returns>发送完成的任务。</returns>
     private Task SendValhallaGuildListAsync(ClientSession session)
     {
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         List<byte> body = [];
         GuildRecord? guild = guildStore.ByRole(role.ActorId);
         if (guild is null || !ValhallaHelper.Signed(role))

@@ -102,7 +102,7 @@ public sealed partial class NetworkEngine
     /// <returns>50/9 发送完成的任务。</returns>
     private Task SendWarGodPeakMyPeakAsync(ClientSession session)
     {
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         int type = WarGodPeakHelper.MyPeakType(role, config, DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)));
         return SendAsync(session, WarGodPeakHelper.SystemId, 9,
             PacketHelper.Write(output => PacketHelper.Int(output, 1, type)));
@@ -113,7 +113,7 @@ public sealed partial class NetworkEngine
     /// <returns>50/5 发送完成的任务。</returns>
     private Task SendWarGodPeakTimesAsync(ClientSession session)
     {
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         (int left, int used) = WarGodPeakHelper.Times(role, config);
         return SendAsync(session, WarGodPeakHelper.SystemId, 5, PacketHelper.Write(output =>
         {
@@ -134,7 +134,7 @@ public sealed partial class NetworkEngine
     /// <returns>50/26 发送完成的任务。</returns>
     private Task SendWarGodPeakPlayerCountAsync(ClientSession session, byte[] body)
     {
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         int instanceId = WarGodPeakHelper.RequestedFloor(body, role.InstanceId);
         int count = GetOnlineRoles().Count(item => item.InstanceId == instanceId);
         // 自己一定在场景内；统计口径取不到时至少显示1，避免面板显示0人。

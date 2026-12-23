@@ -109,7 +109,7 @@ public sealed partial class NetworkEngine
         // 上阵/换人后场景实体要跟着变：原来出战的旧武神撤下，新武神若该位处于出战状态则立即生成。
         // 回包必须先发：实体同步要取场景门，慢的时候会把面板操作卡成「没反应」。
         await SendAsync(session, WuShenSystemId, 2, WuShenHelper.Ints([pos, id]));
-        UIMessage.SendLogger($"武神上阵回包完成 26/2：战位{pos} 现在上阵{WuShenDeployHelper.Deployed(roles.Get(session), pos)}。");
+        UIMessage.SendLogger($"武神上阵回包完成 26/2：战位{pos} 现在上阵{WuShenDeployHelper.Deployed(roles.Peek(session), pos)}。");
         QueueWuShenSummonSync(session);
     }
 
@@ -274,7 +274,7 @@ public sealed partial class NetworkEngine
     private async Task UpWuShenMartialAsync(ClientSession session, byte[] body)
     {
         JsonElement root = config.Table("SummonMartialConfig");
-        int current = Math.Max(0, roles.Get(session).Game.Counters.GetValueOrDefault(WuShenMartialCounter));
+        int current = Math.Max(0, roles.Peek(session).Game.Counters.GetValueOrDefault(WuShenMartialCounter));
         int level = current + 1;
         if (!root.TryGetProperty(level.ToString(CultureInfo.InvariantCulture), out JsonElement next) ||
             next.ValueKind != JsonValueKind.Object)
@@ -301,7 +301,7 @@ public sealed partial class NetworkEngine
             throw new GameplayException("该武神成长项配置不存在。");
         int maximum = levels.EnumerateObject().Count();
         string key = $"{prefix}:{id}";
-        int current = roles.Get(session).Game.Counters.GetValueOrDefault(key);
+        int current = roles.Peek(session).Game.Counters.GetValueOrDefault(key);
         if (current >= maximum)
             throw new GameplayException("该项已达到满级。");
         if (!levels.TryGetProperty((current + 1).ToString(CultureInfo.InvariantCulture), out JsonElement next) ||

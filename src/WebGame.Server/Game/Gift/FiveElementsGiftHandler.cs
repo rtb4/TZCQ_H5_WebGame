@@ -60,7 +60,7 @@ public sealed partial class NetworkEngine
     /// <summary>查询礼包状态不创建或修改在线角色状态。</summary>
     /// <param name="session">当前会话。</param><returns>27/93全量状态发送完成。</returns>
     private Task QueryFiveElementsGiftAsync(ClientSession session) =>
-        SendFiveElementsGiftStateAsync(session, roles.Get(session));
+        SendFiveElementsGiftStateAsync(session, roles.Peek(session));
 
     /// <summary>按客户端LotteryData顺序恢复四组状态，包括尚未购买的空组。</summary>
     /// <param name="session">接收状态的当前会话。</param><param name="role">权威角色快照。</param>
