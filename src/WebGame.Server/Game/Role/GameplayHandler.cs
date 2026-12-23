@@ -622,7 +622,8 @@ public sealed partial class NetworkEngine
             before.Game.DragonDungeons.SoulUsed != after.Game.DragonDungeons.SoulUsed ||
             !before.Game.DragonDungeons.SoulCleared.SetEquals(after.Game.DragonDungeons.SoulCleared) ||
             !before.Game.DragonDungeons.SoulSweepUnlocked.SetEquals(after.Game.DragonDungeons.SoulSweepUnlocked))
-            await SendDragonDungeonStateAsync(session, after);
+            // 差分通知内禁止再次提交入队通知，否则会等待当前通知自身形成死锁。
+            await SendDragonDungeonStateAsync(session, after, commit: false);
         // 卸装重算可能撤销装备产生的自身Buff；复用原生移除消息，不自造客户端状态编号。
         foreach (CombatEffectInfo effect in before.Combat.Effects.Values.Where(effect =>
                      !after.Combat.Effects.Values.Any(current => current.Id == effect.Id)))

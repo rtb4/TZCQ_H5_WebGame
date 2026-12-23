@@ -15,7 +15,11 @@ internal static class BossRewardTimesHelper
     private const string AtPrefix = "boss-times-at:";
 
     /// <summary>在角色候选上结算自动恢复并落盘，返回可原样编码的归属次数行。</summary>
-    public static List<(int Type, int Count, int CountTime)> Apply(RoleInfo role, GameConfig config)
+    /// <param name="role">角色候选或已发布快照。</param>
+    /// <param name="config">固定配置。</param>
+    /// <param name="writeBack">是否把结算结果写回角色计数；通知差分内只读展示时为假。</param>
+    public static List<(int Type, int Count, int CountTime)> Apply(RoleInfo role, GameConfig config,
+        bool writeBack = true)
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         List<(int Type, int Count, int CountTime)> rows = [];
@@ -49,8 +53,12 @@ internal static class BossRewardTimesHelper
                 // 每日型没有自动恢复，用次日零点附近的时刻占位，避免再次出现负时间。
                 at = checked((int)(now + 86400));
             }
-            role.Game.Counters[countKey] = count;
-            role.Game.Counters[atKey] = at;
+            // 只读展示场景不写回权威快照，避免通知线程改写已发布数据。
+            if (writeBack)
+            {
+                role.Game.Counters[countKey] = count;
+                role.Game.Counters[atKey] = at;
+            }
             rows.Add((type, count, at));
         }
         return rows;

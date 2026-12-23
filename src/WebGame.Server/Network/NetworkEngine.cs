@@ -582,7 +582,9 @@ public sealed partial class NetworkEngine
         // 等待账号门打开。
         long dispatchStartedAt = Environment.TickCount64;
         string waitedOn = DescribeAccountGateHolder();
-        SemaphoreSlim gate = AccountGate(session.AccountId);        await gate.WaitAsync();
+        SemaphoreSlim gate = AccountGate(session.AccountId);
+        // 连接关闭或停服取消后不再排队等门，避免已断开的连接把业务任务永久挂在门上。
+        await gate.WaitAsync(session.InputStop.Token);
         long gateAcquiredAt = Environment.TickCount64;
         string gateLabel = $"{packet.SystemId}/{packet.MessageId}";
         MarkAccountGateHolder(gateLabel);
@@ -723,7 +725,9 @@ public sealed partial class NetworkEngine
                 EndSessionAsync(session, registerOffline: false))), failures);
             await CompleteShutdownStepAsync(() => Task.WhenAll(active.Select(session => session.Completed.Task)), failures);
             await CompleteShutdownStepAsync(StopPlayerDropTasksAsync, failures);
-            await CompleteShutdownStepAsync(() => SaveAllAsync(), failures);
+            // 最终保存同样设置上限，账号门被卡死时不把停服永久挂住。
+            using CancellationTokenSource finalSaveTimeout = new(TimeSpan.FromSeconds(15));
+            await CompleteShutdownStepAsync(() => SaveAllAsync(finalSaveTimeout.Token), failures);
             if (failures.Count > 0)
                 throw new AggregateException("停止过程存在故障，其余释放和最终保存均已尝试。", failures);
         }
@@ -742,7 +746,9 @@ public sealed partial class NetworkEngine
         if (session.AccountId == 0)
             return;
         SemaphoreSlim gate = AccountGate(session.AccountId);
-        await gate.WaitAsync();
+        // 账号门被异常长占时限制等待，避免单个卡死实例把断线清理和停服回收永久挂住。
+        if (!await gate.WaitAsync(TimeSpan.FromSeconds(10)))
+            throw new TimeoutException($"会话清理等待账号门超时：账号{session.AccountId}。");
         try
         {
             if (!accounts.TryGetValue(session.AccountId, out ClientSession? owner) || !ReferenceEquals(owner, session))
@@ -833,7 +839,9 @@ public sealed partial class NetworkEngine
             session.Cancel();
             List<Exception> failures = [];
             // 子任务故障不能跳过离场与归属释放，Completed只在所有阶段都已尝试后发布。
-            await CompleteShutdownStepAsync(() => session.RoleTimerTask, failures);
+            // 角色时钟卡在不可取消的等待里时限制等待，避免停服或重复登录接管永久挂起。
+            await CompleteShutdownStepAsync(
+                () => session.RoleTimerTask.WaitAsync(TimeSpan.FromSeconds(5)), failures);
             await CompleteShutdownStepAsync(() => CancelAndWaitSessionSummonTimersAsync(session), failures);
             await CompleteShutdownStepAsync(() => CleanupAsync(session, registerOffline), failures);
             if (failures.Count > 0)

@@ -277,17 +277,25 @@ public sealed partial class NetworkEngine
 
     /// <summary>同步真实奖励次数和龙魂每层首通/扫荡资格，登录及跨日使用同一来源。</summary>
     /// <param name="session">接收会话。</param><param name="role">已提交事实。</param>
+    /// <param name="commit">是否先提交次数恢复；在差分通知队列内调用时必须为假，避免再次入队等待自身。</param>
     /// <returns>原生状态同步任务。</returns>
-    private async Task SendDragonDungeonStateAsync(ClientSession session, RoleInfo role)
+    private async Task SendDragonDungeonStateAsync(ClientSession session, RoleInfo role, bool commit = true)
     {
         // BossRewardTimesData=count 表示剩余次数，countTime 表示下次恢复的绝对秒。
         // 旧实现只发一条 type7 且 countTime=0，五行地狱等面板的“(xx后恢复1次)”因此显示乱码。
         // 这里统一结算并下发全量，客户端 1/92 会先清空再逐条装载。
-        RoleInfo times = await CommitGameplayAsync(session, candidate =>
+        RoleInfo times = role;
+        // 差分通知本身已在通知队列内执行，不能再提交并排队通知，否则会等待自身形成死锁。
+        if (commit)
         {
-            BossRewardTimesHelper.Apply(candidate, config);
-        });
-        await SendAsync(session, 1, 92, BossRewardTimesHelper.ListBody(BossRewardTimesHelper.Apply(times, config)));
+            times = await CommitGameplayAsync(session, candidate =>
+            {
+                BossRewardTimesHelper.Apply(candidate, config);
+            });
+        }
+        // 不提交时只按已发布快照计算展示次数，不写回权威角色计数。
+        await SendAsync(session, 1, 92, BossRewardTimesHelper.ListBody(
+            BossRewardTimesHelper.Apply(times, config, writeBack: commit)));
         DragonProtocol.s2cDragonSoulFbInfo result = new()
         {
             Count = DragonDungeonHelper.SoulRemaining(role, config)

@@ -38,9 +38,21 @@ public sealed partial class NetworkEngine
         // 真人优先；等待旧会话动作结束必须释放账号门，否则其最后回调无法完成。
         while (true)
         {
-            await gate.WaitAsync();
+            // 等门同时响应连接取消并设置上限，避免旧账号卡死时认证任务和连接永久挂起。
+            if (!await gate.WaitAsync(TimeSpan.FromSeconds(10), session.InputStop.Token))
+            {
+                await SendAsync(session, 255, 1, PacketHelper.Result(6));
+                return;
+            }
             if (!accounts.TryGetValue(accountId, out ClientSession? previous))
                 break;
+            // 旧会话已结束但账号映射仍残留时先移除，防止重复交接空转成死循环。
+            if (previous.Completed.Task.IsCompleted)
+            {
+                accounts.TryRemove(new KeyValuePair<int, ClientSession>(accountId, previous));
+                gate.Release();
+                continue;
+            }
             previous.Cancel();
             gate.Release();
             try { await EndSessionAsync(previous, registerOffline: false); }
