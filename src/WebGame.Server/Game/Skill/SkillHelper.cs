@@ -138,7 +138,11 @@ internal static partial class SkillHelper
         long key = role.ActorId;
         if (key > 0 && allSkillIdsCacheByActor.TryGetValue(key, out SkillPoolCache? cached) &&
             cached.Signature == signature)
+        {
+            // 命中按角色主键缓存时同步写入当前对象的弱引用缓存，避免 AllSkillIdSet 返回空集合。
+            allSkillIdsCache.AddOrUpdate(role, cached);
             return cached.Ids;
+        }
         int[] computed = ComputeAllSkillIds(role, config);
         HashSet<int> set = computed.ToHashSet();
         if (key > 0)
