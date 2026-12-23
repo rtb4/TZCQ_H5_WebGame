@@ -164,6 +164,15 @@ if errorlevel 1 (
     goto :fail
 )
 
+rem Generate the local missing-item list from decoded compose tables; failure only degrades filtering.
+call "%MESSAGES%" STEP_MISSING_ITEMS
+node "%ANALYSIS%\build-item-missing-config.mjs"
+if errorlevel 1 (
+    call "%MESSAGES%" WARN_MISSING_ITEMS
+) else (
+    call "%MESSAGES%" MISSING_ITEMS_OK
+)
+
 rem Detect the resource origin from the capture index; failures keep the current config.
 set "RESOURCE_BASE_URL="
 for /f "usebackq delims=" %%U in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\tools\Get-ResourceBaseUrl.ps1" -CacheIndex "%CAPTURE%\cache-index.jsonl" -Manifest "%MANIFEST%"`) do set "RESOURCE_BASE_URL=%%U"

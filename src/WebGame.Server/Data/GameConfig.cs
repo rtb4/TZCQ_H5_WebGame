@@ -48,6 +48,12 @@ public sealed partial class GameConfig
         missingItemIds = new Lazy<HashSet<int>>(() =>
         {
             HashSet<int> set = [];
+            // 缺项名单是本地补充表而非客户端原生表，文件缺失时降级为空集，避免登录初始化被可选配置中断。
+            if (!File.Exists(Path.Combine(settings.ConfigRoot, "tables", "ItemMissingConfig.json")))
+            {
+                UIMessage.SendLogger("缺少可选配置表 ItemMissingConfig.json，跳过配置缺项过滤。");
+                return set;
+            }
             if (Table("ItemMissingConfig").TryGetProperty("ids", out JsonElement ids) &&
                 ids.ValueKind == JsonValueKind.Array)
                 foreach (JsonElement id in ids.EnumerateArray())

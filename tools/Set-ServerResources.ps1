@@ -52,11 +52,24 @@ if ($resourceBase.Length -gt 0) {
     }
 }
 
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$runtimeRelativeBase = '..\..\..\..\..'
+function Convert-ToConfigPath([string] $path) {
+    $full = [IO.Path]::GetFullPath($path)
+    # Write repository files relative to the runtime bin directory to keep config.ini portable.
+    $prefix = $repoRoot.TrimEnd('\') + '\'
+    if ($full.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
+        $relative = $full.Substring($prefix.Length)
+        return ($runtimeRelativeBase + '\' + $relative)
+    }
+    return $full
+}
+
 $values = [ordered]@{
     AutoDownloadMissing = '1'
-    CaptureRoot = [IO.Path]::GetFullPath($CaptureRoot)
-    ConfigRoot = [IO.Path]::GetFullPath($ConfigRoot)
-    ResourceIndexPath = [IO.Path]::GetFullPath($ResourceIndexPath)
+    CaptureRoot = (Convert-ToConfigPath $CaptureRoot)
+    ConfigRoot = (Convert-ToConfigPath $ConfigRoot)
+    ResourceIndexPath = (Convert-ToConfigPath $ResourceIndexPath)
 }
 # The snapshot defaults to the resource index directory; the server refuses to start without it.
 $snapshotFile = $ClientSnapshotPath
@@ -68,7 +81,7 @@ $snapshotFile = [IO.Path]::GetFullPath($snapshotFile)
 if (-not (Test-Path -LiteralPath $snapshotFile -PathType Leaf)) {
     throw ((Get-Message 'ERR_SNAPSHOT_FILE') + $snapshotFile)
 }
-$values['ClientSnapshotPath'] = $snapshotFile
+$values['ClientSnapshotPath'] = (Convert-ToConfigPath $snapshotFile)
 # Only replace ResourceBaseUrl when a capture origin was detected.
 if ($resourceBase.Length -gt 0) {
     $values['ResourceBaseUrl'] = $resourceBase
