@@ -2,7 +2,7 @@
 .SYNOPSIS
 Update the [Resources] section of the server config.ini.
 .DESCRIPTION
-Replaces AutoDownloadMissing, CaptureRoot, ConfigRoot and ResourceIndexPath.
+Replaces AutoDownloadMissing, CaptureRoot, ConfigRoot, ResourceIndexPath and ClientSnapshotPath.
 When -ResourceBaseUrl is supplied, it also updates ResourceBaseUrl.
 Other sections and keys are preserved. The original file is backed up to config.ini.bak.
 The file is written as UTF-8 without BOM.
@@ -13,7 +13,8 @@ param(
     [Parameter(Mandatory = $true)][string] $CaptureRoot,
     [Parameter(Mandatory = $true)][string] $ConfigRoot,
     [Parameter(Mandatory = $true)][string] $ResourceIndexPath,
-    [string] $ResourceBaseUrl = ''
+    [string] $ResourceBaseUrl = '',
+    [string] $ClientSnapshotPath = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,6 +58,17 @@ $values = [ordered]@{
     ConfigRoot = [IO.Path]::GetFullPath($ConfigRoot)
     ResourceIndexPath = [IO.Path]::GetFullPath($ResourceIndexPath)
 }
+# The snapshot defaults to the resource index directory; the server refuses to start without it.
+$snapshotFile = $ClientSnapshotPath
+if ([string]::IsNullOrWhiteSpace($snapshotFile)) {
+    $snapshotFile = Join-Path ([IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ResourceIndexPath))) 'client-snapshot.json'
+}
+$snapshotFile = [IO.Path]::GetFullPath($snapshotFile)
+# Fail clearly when the import did not generate a snapshot.
+if (-not (Test-Path -LiteralPath $snapshotFile -PathType Leaf)) {
+    throw ((Get-Message 'ERR_SNAPSHOT_FILE') + $snapshotFile)
+}
+$values['ClientSnapshotPath'] = $snapshotFile
 # Only replace ResourceBaseUrl when a capture origin was detected.
 if ($resourceBase.Length -gt 0) {
     $values['ResourceBaseUrl'] = $resourceBase
@@ -111,7 +123,7 @@ if ($section -ieq 'Resources') {
 
 # Fail when the section or one of the required keys is missing.
 if (-not $resourcesFound -or -not $seen.Contains('CaptureRoot') -or -not $seen.Contains('ConfigRoot') -or
-    -not $seen.Contains('ResourceIndexPath')) {
+    -not $seen.Contains('ResourceIndexPath') -or -not $seen.Contains('ClientSnapshotPath')) {
     throw ((Get-Message 'ERR_RESOURCES_KEYS') + $configFile)
 }
 
@@ -123,6 +135,7 @@ Write-Host "  AutoDownloadMissing=$($values.AutoDownloadMissing)"
 Write-Host "  CaptureRoot=$($values.CaptureRoot)"
 Write-Host "  ConfigRoot=$($values.ConfigRoot)"
 Write-Host "  ResourceIndexPath=$($values.ResourceIndexPath)"
+Write-Host "  ClientSnapshotPath=$($values.ClientSnapshotPath)"
 if ($values.Contains('ResourceBaseUrl')) {
     Write-Host "  ResourceBaseUrl=$($values.ResourceBaseUrl)"
 }

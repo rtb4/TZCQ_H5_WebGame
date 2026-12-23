@@ -21,9 +21,8 @@ internal static class EquipSuitHelper
             .Where(type => type > 0).Order();
         foreach (int type in types)
         {
-            string key = type.ToString(CultureInfo.InvariantCulture);
-            if (!config.Table("EquipTypeSuitConfig").TryGetProperty(key, out JsonElement rules) ||
-                !config.Table("EquipTypeSuitLevelConfig").TryGetProperty(key, out JsonElement levels)) continue;
+            if (!config.TryEntry("EquipTypeSuitConfig", type, out JsonElement rules) ||
+                !config.TryEntry("EquipTypeSuitLevelConfig", type, out JsonElement levels)) continue;
             int[] positions = rules.GetProperty("range").EnumerateArray().Select(value => value.GetInt32()).ToArray();
             int[] ranks = role.Game.Items.Where(item => positions.Contains(item.EquipSlot))
                 .Select(item => CombatEffectHelper.Number(BagHelper.ItemConfig(config, item.ItemId), "itemRank"))

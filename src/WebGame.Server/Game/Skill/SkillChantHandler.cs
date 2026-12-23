@@ -38,7 +38,8 @@ public sealed partial class NetworkEngine
         runtime.ChantEndsAt = 0;
         using GameByteWriter writer = new();
         writer.Double(runtime.Context.SourceHandle); writer.Int(runtime.Context.SkillId);
-        writer.Int((int)Math.Clamp(roles.Get(session).SkillCooldownEnds
+        // 吟唱结束路径已持账号门，只读权威冷却，不再克隆整角色。
+        writer.Int((int)Math.Clamp(roles.Peek(session).SkillCooldownEnds
             .GetValueOrDefault(runtime.Context.SkillId / 1000) - now, 0, int.MaxValue));
         await BroadcastCombatAsync(runtime.Context.Source, 2, 57, writer.ToArray());
     }

@@ -367,19 +367,22 @@ public sealed partial class NetworkEngine
     /// <summary>推进层数控制效果；增长和消耗只修改同一实体的配置目标组。</summary>
     /// <param name="state">所属实例。</param><param name="definition">控制器定义。</param>
     /// <param name="controller">控制器快照。</param><param name="ticks">本次到期周期数。</param>
-    private void AdvanceEffectController(RoleCombatState state, JsonElement definition,
+    private bool AdvanceEffectController(RoleCombatState state, JsonElement definition,
         CombatEffectInfo controller, long ticks)
     {
         int type = CombatEffectHelper.Number(definition, "type");
+        // 只有层数型控制器会改变效果属性面板，需要通知调用方全量重算。
         if (type == 21 || type == 3 && CombatEffectHelper.Number(definition.GetProperty("args"), "e") > 0)
         {
             int maximum = type == 21 ? 100 :
                 Math.Clamp(CombatEffectHelper.Number(definition.GetProperty("args"), "e"), 1, 100);
-            controller.Stacks = (int)Math.Min(maximum, controller.Stacks + ticks);
-            return;
+            int next = (int)Math.Min(maximum, controller.Stacks + ticks);
+            bool changed = next != controller.Stacks;
+            controller.Stacks = next;
+            return changed;
         }
         if (type is not (15 or 16))
-            return;
+            return false;
         JsonElement args = definition.GetProperty("args");
         int targetId = CombatEffectHelper.Number(args, type == 15 ? "c" : "b");
         int cadence = Math.Max(1, CombatEffectHelper.Number(args, "a", 1));
@@ -387,7 +390,7 @@ public sealed partial class NetworkEngine
         int changes = (int)(total / cadence);
         controller.Counter = (int)(total % cadence);
         if (changes == 0)
-            return;
+            return false;
         foreach (CombatEffectInfo effect in state.Effects.Values.Where(value => value.Id == targetId))
         {
             int maximum = Math.Clamp(CombatEffectHelper.Number(args, "b", 100), 1, 100);
@@ -397,6 +400,7 @@ public sealed partial class NetworkEngine
             if (effect.Stacks == 0)
                 effect.ExpiresAt = Environment.TickCount64;
         }
+        return true;
     }
 
     /// <summary>更新独立创灭资源，不能把资源伤害冒充普通HP扣血或生成普通血字。</summary>
@@ -434,14 +438,16 @@ public sealed partial class NetworkEngine
         long now, HashSet<int> visited, int parent, long sourceHandle, ClientSession[] peers, int depth,
         SkillContext? origin = null)
     {
+        // 目标账号门已锁定，路由嵌套效果前只读当前权威坐标，避免反复克隆整角色。
+        RoleInfo currentTarget = roles.Peek(session);
         if (visited.Count > 0 && await RouteNestedCombatEffectAsync(source, skill, id, now, sourceHandle,
-                new SkillTarget(EntityHandle(roles.Get(session)), roles.Get(session).X,
-                    roles.Get(session).Y, Session: session), visited, peers, depth, origin))
+                new SkillTarget(EntityHandle(currentTarget), currentTarget.X,
+                    currentTarget.Y, Session: session), visited, peers, depth, origin))
             return;
         if (visited.Count >= 32 || !visited.Add(id) || !IsSupportedEffect(id))
             return;
         JsonElement definition = config.Entry("EffectsConfig", id);
-        RoleInfo target = roles.Get(session);
+        RoleInfo target = roles.Peek(session);
         if (target.Hp <= 0 || IsEffectImmune(target.Combat, definition) ||
             StrongerCombatHelper.ResistsParalysis(target, definition) ||
             IsKnownPoisonEffect(id) && SkillHelper.AllSkillIds(target, config).Contains(107030000) ||
@@ -571,7 +577,7 @@ public sealed partial class NetworkEngine
             await SettleCombatEffectDamageOwnedAsync(owner, source,
                 new SkillTarget(EntityHandle(changed), changed.X, changed.Y, Session: session),
                 next, next.Damage, peers, now, depth);
-            changed = roles.Get(session);
+            changed = roles.Peek(session);
         }
         if (type == 10)
         {

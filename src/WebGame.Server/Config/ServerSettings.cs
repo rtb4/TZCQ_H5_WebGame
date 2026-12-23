@@ -15,6 +15,10 @@ public sealed class ServerSettings
     public string CaptureRoot { get; private set; } = "";
     public string ConfigRoot { get; private set; } = "";
     public string ResourceIndexPath { get; private set; } = "";
+    /// <summary>本次导入生成的客户端快照路径，缺省与资源清单同目录。</summary>
+    public string ClientSnapshotPath { get; private set; } = "";
+    /// <summary>本次导入锁定的客户端版本、协议摘要与钉住资源，由 Load 赋值。</summary>
+    public ClientSnapshot Client { get; private set; } = null!;
     /// <summary>官方静态资源站根地址，导入采集数据时可由脚本自动更新。</summary>
     public string ResourceBaseUrl { get; private set; } = "https://res.tzcq.longget.com";
     /// <summary>请求官方静态资源时使用的 Referer。</summary>
@@ -43,7 +47,7 @@ public sealed class ServerSettings
     public int FirstInstanceId { get; private set; } = 50003;
     public int FirstX => 330;
     public int FirstY => 332;
-    public int SaveIntervalSeconds { get; private set; } = 60;
+    public int SaveIntervalSeconds { get; private set; } = 180;
     public string Database { get; private set; } = "";
     public string DatabaseIP { get; private set; } = "";
     public int DatabasePort { get; private set; } = 3306;
@@ -80,7 +84,9 @@ public sealed class ServerSettings
             ServerId = ReadInt("Server", "ServerId", 1, 1, int.MaxValue),
             ServerName = Config.GetIni("Server", "ServerName", "本地一区").Trim(),
             OpenTime = ReadOpenTime(),
-            SaveIntervalSeconds = ReadInt("GameSetting", "SaveIntervalSeconds", 60, 10, 86400),
+            // 缓存写回仅由3~5分钟周期时钟执行，旧配置值统一收敛到该区间。
+            SaveIntervalSeconds = Math.Clamp(
+                ReadInt("GameSetting", "SaveIntervalSeconds", 180, 10, 86400), 180, 300),
             FirstMapId = ReadInt("GameSetting", "FirstMapId", 7003, 1, int.MaxValue),
             FirstInstanceId = ReadInt("GameSetting", "FirstInstanceId", 50003, 1, int.MaxValue),
             CaptureRoot = ReadPath("CaptureRoot", @"D:\ServerCS\webGame\captures"),
@@ -99,10 +105,23 @@ public sealed class ServerSettings
             DatabaseUser = Config.GetIni("DBSetting", "User").Trim(),
             DatabasePassword = Config.GetIni("DBSetting", "Pwd")
         };
+        // 快照缺省与资源清单同目录，导入脚本整体切换采集目录时无需额外配置。
+        string snapshotText = Config.GetIni("Resources", "ClientSnapshotPath").Trim();
+        settings.ClientSnapshotPath = snapshotText.Length > 0
+            ? Path.GetFullPath(Path.IsPathRooted(snapshotText)
+                ? snapshotText : Path.Combine(AppContext.BaseDirectory, snapshotText))
+            : ClientSnapshot.DefaultPath(settings.ResourceIndexPath);
+        settings.Client = ClientSnapshot.Load(settings.ClientSnapshotPath);
 
         // 第一阶段只接受 IP 监听，拒绝 URL 与主机名混入绑定参数。
         if (!IPAddress.TryParse(settings.ListenIP, out _))
             throw new InvalidDataException("Server/ListenIP 必须填写有效 IP 地址。");
+        // 快照来自其它采集目录时资源表和钉住对象会互相矛盾。
+        if (settings.Client.CaptureRoot.Length > 0 &&
+            !Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.Client.CaptureRoot)).Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings.CaptureRoot)),
+                StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("客户端快照来自其他采集目录，请重新运行 Import-Captures.cmd。");
         // 账号和库名必须明确填写；空密码允许用于用户自行配置的本地数据库。
         if (settings.Database.Length == 0 || settings.DatabaseIP.Length == 0 ||
             settings.DatabaseUser.Length == 0 || settings.ServerName.Length == 0)

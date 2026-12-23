@@ -279,13 +279,13 @@ public sealed partial class NetworkEngine
             }
             else
             {
-                // 吸蓝只推进内存并即时下发属性，不再每次命中触发整角色落库。
-                (RoleInfo Before, RoleInfo After) applied = await ApplyMemoryProgressAsync(owner, candidate =>
+                // 吸蓝只原地推进内存并即时下发属性，避免每次命中克隆整角色。
+                RoleInfo restored = ApplyVitalMemoryProgress(owner, candidate =>
                 {
                     candidate.Mp = Math.Min(candidate.MpMax, candidate.Mp + rev.MpRecovery);
                     candidate.Game.Attributes[1] = candidate.Mp;
                 });
-                await NotifyVitalAttributesAsync(owner, applied.After);
+                await NotifyVitalAttributesAsync(owner, restored);
             }
         }
         long probeTotal = Environment.TickCount64 - probeStartAt;
@@ -314,6 +314,7 @@ public sealed partial class NetworkEngine
         List<SkillTarget> candidates = [];
         foreach (ClientSession peer in peers)
         {
+            // 同场景参与者账号门已锁定，只读权威引用即可，不再逐个深拷贝。
             RoleInfo role = roles.Peek(peer);
             if (role.Hp > 0)
                 candidates.Add(new(EntityHandle(role), role.X, role.Y, Session: peer));
@@ -576,7 +577,7 @@ public sealed partial class NetworkEngine
         ClientSession targetSession, SkillCastRuntime runtime, SkillContext context, int skill,
         decimal damage, bool critical, ClientSession[] peers, int depth, bool reflected)
     {
-        RoleInfo before = roles.Get(targetSession);
+        RoleInfo before = roles.Peek(targetSession);
         if (before.Hp <= 0)
             return (0, false);
         RoleInfo? actualSource = context.SourceHandle == EntityHandle(context.Source)
@@ -586,7 +587,7 @@ public sealed partial class NetworkEngine
         if (!reflected && actualSource is not null && actualSource.AccountId == owner.AccountId && depth < 8)
         {
             hit = await PrepareStrongerHitAsync(owner, before, context.Now);
-            actualSource = roles.Get(owner);
+            actualSource = roles.Peek(owner);
         }
         // 校对真实句柄后从角色缓存取衣柜；怪物和离线毒替代快照不可借用受害角色衣柜。
         var appearance = AppearanceCombatHelper.Multipliers(
@@ -620,13 +621,15 @@ public sealed partial class NetworkEngine
         decimal reflection = reflected ? 0 : CombatEffectHelper.ReflectionRate(before.Combat);
         CreationCombatHelper.CreationDefenseRolls defenseRolls = CreationCombatHelper.RollDefense();
 
-        /// <summary>独立候选完成缴械、护盾和创灭承伤；预判不发布，最终以提交前准备后的状态重建。</summary>
+        /// <summary>完成缴械、护盾和创灭承伤；可能致死时克隆预判，确定非致死时原地修改权威角色。</summary>
         /// <param name="original">当前最新权威角色；调用方已持账号门及场景门。</param>
+        /// <param name="clone">需要保留未修改基线时为真，否则直接原地修改。</param>
         /// <returns>已消费防御的候选、实际资源损失和本击护盾吸收量。</returns>
         (RoleInfo Role, CreationCombatHelper.CreationDamageResult Result, decimal Absorbed)
-            PrepareDamage(RoleInfo original)
+            PrepareDamage(RoleInfo original, bool clone = true)
         {
-            RoleInfo candidate = original.Clone();
+            // 预判可能被丢弃时必须隔离；确定非致死时直接修改权威缓存。
+            RoleInfo candidate = clone ? original.Clone() : original;
             (decimal Create, decimal Destroy) currentCreation = creation;
             if (actualSource is not null && !reflected)
                 ApplyStrongerHit(candidate, actualSource, hit, context.Now);
@@ -683,15 +686,23 @@ public sealed partial class NetworkEngine
                 shieldBefore - candidate.Combat.Effects.Values.Sum(value => value.Shield)));
         }
 
-        var prepared = PrepareDamage(before);
+        // 只有伤害总量低于当前生命且无回溯/护盾减速能力时才可直接原地结算，避免预判候选污染权威。
+        bool inPlace = damage + creation.Create + creation.Destroy < before.Hp &&
+            ThanosSkillHelper.Level(before, 6) <= 0 &&
+            !SkillUiRuleHelper.Has(before, config, 10, 2, 3, true) &&
+            !before.Combat.Effects.Values.Any(effect => effect.Shield > 0);
+        // 原地路径记录旧效果编号和创灭形态，用于后续精确补发移除和状态同步。
+        int[] oldEffectIds = inPlace ? before.Combat.Effects.Keys.ToArray() : [];
+        var oldCreationForm = before.Combat.Stronger.CreationForm;
+        var prepared = inPlace ? default : PrepareDamage(before);
         // 缴械可夹紧生命上限；融合神命未耗尽不算死亡，已融合或本击融合耗尽则同样尝试濒死。
-        if (prepared.Result.HealthDamage >= prepared.Role.Hp &&
+        if (!inPlace && prepared.Result.HealthDamage >= prepared.Role.Hp &&
             !hit.BanAll && !StrongerCombatHelper.Active(prepared.Role, "revive:ban"))
         {
             if (await TryPreventSkillDeathAsync(targetSession, context.SourceHandle, skill, peers, depth + 1))
                 return (0, false);
-            // 失败的濒死脚本仍可能保存冷却、消耗召唤或施效，提交使用最新状态及本击固定概率。
-            before = roles.Get(targetSession);
+            // 濒死脚本失败后权威可能已更新，取最新只读引用作为后续差分基线。
+            before = roles.Peek(targetSession);
             if (before.Hp <= 0)
                 return (0, false);
         }
@@ -701,15 +712,17 @@ public sealed partial class NetworkEngine
         bool rewound = false;
         bool autoRevived = false;
         // 伤害不足以击倒时只推进内存战斗状态；可能致死才需要完整提交处理死亡、回溯和复活。
-        bool lethalForecast = prepared.Result.HealthDamage >= prepared.Role.Hp;
-        Action<RoleInfo> applyDamage = candidate =>
+        bool lethalForecast = inPlace ? false : prepared.Result.HealthDamage >= prepared.Role.Hp;
+        void ApplyDamage(RoleInfo candidate, bool reusePrepared)
         {
-            // 保留提交入口刚准备的离线经验和公共操作状态；预判从未发布，不会重复消费盾或冷却。
-            prepared = PrepareDamage(candidate);
-            candidate.Game = prepared.Role.Game.Clone();
+            // 非致死路径的候选与预判来源一致，直接复用已准备的防御结果，避免重复克隆与重复全量重算。
+            if (!reusePrepared)
+                prepared = PrepareDamage(candidate, clone: false);
+            // 预判候选为本次独立克隆，可直接移交字段，无需再复制三份容器。
+            candidate.Game = prepared.Role.Game;
             candidate.Game.ExperienceGain = 0;
-            candidate.Combat = prepared.Role.Combat.Clone();
-            candidate.AttributeLayers = prepared.Role.AttributeLayers.Clone();
+            candidate.Combat = prepared.Role.Combat;
+            candidate.AttributeLayers = prepared.Role.AttributeLayers;
             candidate.HpMax = prepared.Role.HpMax;
             candidate.MpMax = prepared.Role.MpMax;
             candidate.Hp = prepared.Role.Hp;
@@ -738,20 +751,43 @@ public sealed partial class NetworkEngine
                 candidate.Combat.Resources.Remove(866);
                 RoleAttrHelper.Recalculate(candidate, config);
             }
-            else RoleAttrHelper.Recalculate(candidate, config);
-        };
+            else if (autoRevived || rewound)
+            {
+                // 回溯或自动复活可能改动战斗状态来源，保守重建一次完整面板。
+                RoleAttrHelper.Recalculate(candidate, config);
+            }
+            else
+            {
+                // 纯扣血不改变属性来源，只同步血蓝面板，避免每次受击全量重建属性。
+                candidate.Game.Attributes[0] = candidate.Hp;
+                candidate.Game.Attributes[1] = candidate.Mp;
+            }
+        }
         RoleInfo after;
-        if (lethalForecast)
+        int[] removedEffects = [];
+        if (inPlace)
         {
-            // 可能致死：完整提交确保死亡事件、掉落归属和公共事实与数据库一致。
-            after = await CommitGameplayAsync(targetSession, applyDamage, notify: false);
+            // 非致死受击直接原地推进权威缓存，只递增版本并记录被移除效果。
+            after = roles.MutateRuntime(targetSession, role =>
+            {
+                prepared = PrepareDamage(role, clone: false);
+                lethalForecast = prepared.Result.HealthDamage >= prepared.Role.Hp;
+                ApplyDamage(role, reusePrepared: true);
+            });
+            removedEffects = oldEffectIds.Where(id => !after.Combat.Effects.ContainsKey(id)).ToArray();
+        }
+        else if (lethalForecast)
+        {
+            // 致死需要完整差分基线，取当前只读引用再提交独立候选。
+            before = roles.Peek(targetSession);
+            after = await CommitGameplayAsync(targetSession,
+                candidate => ApplyDamage(candidate, reusePrepared: false), notify: false);
         }
         else
         {
-            // 非致死受击只改内存并立即差分，由60秒周期存档写回，避免每次被怪打都阻塞账号门。
-            (RoleInfo Before, RoleInfo After) applied = await ApplyMemoryProgressAsync(targetSession, applyDamage);
-            before = applied.Before;
-            after = applied.After;
+            // 非致死直接使用预判独立候选发布，避免再次克隆整份角色。
+            ApplyDamage(prepared.Role, reusePrepared: true);
+            after = PublishPreparedMemoryProgress(targetSession, prepared.Role);
         }
         // 只在角色候选保存成功且真实承伤后登记，盾的后续存活由原盾身份复验。
         decimal received = actual + soulDamage;
@@ -760,9 +796,13 @@ public sealed partial class NetworkEngine
                 FindSkillTarget(before, context.SourceHandle, peers), peers, context.Now);
         await BroadcastCombatAsync(before, 0, 32, BloodResult(EntityHandle(before),
             context.SourceHandle, received, skill, critical ? 2 : 1));
-        await NotifyGameplayAsync(targetSession, before, after);
+        // 普通非致死受击只同步血蓝和移除效果，死亡/回溯/复活仍走完整差分。
+        if (lethalForecast || rewound || autoRevived)
+            await NotifyGameplayAsync(targetSession, before, after);
+        else
+            await NotifyCombatVitalAsync(targetSession, before, after, removedEffects);
         if (hit.Peace) await SendPkModeAsync(targetSession, after);
-        if (before.Combat.Stronger.CreationForm != after.Combat.Stronger.CreationForm)
+        if (oldCreationForm != after.Combat.Stronger.CreationForm)
             await SendStrongerCombatStateAsync(targetSession);
         if (autoRevived)
         {

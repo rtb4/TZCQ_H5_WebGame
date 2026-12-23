@@ -55,10 +55,11 @@ public sealed partial class NetworkEngine
                 return CombatEffectHelper.Number(effect, "duration") > 0 &&
                     CombatEffectHelper.Number(effect, "interval") > 0 &&
                     CanExecuteSkillClosure(CombatEffectHelper.Number(args, "a"), []);
+            int fieldTemplateId = CombatEffectHelper.Number(args, "a");
             if (type != 13 || !double.IsFinite(CombatEffectHelper.Value(args, "f", 1)) ||
                 CombatEffectHelper.Value(args, "f", 1) < 0 ||
                 CombatEffectHelper.Number(effect, "duration") <= 0 && CombatEffectHelper.Value(args, "b") <= 0 ||
-                !config.TryEntry("MonstersConfig", CombatEffectHelper.Number(args, "a"), out JsonElement template) ||
+                !config.TryEntry("MonstersConfig", fieldTemplateId, out JsonElement template) ||
                 CombatEffectHelper.Number(template, "type") != 6 ||
                 !template.TryGetProperty("attrs", out JsonElement attributes) ||
                 attributes.ValueKind != JsonValueKind.Array)
@@ -78,7 +79,8 @@ public sealed partial class NetworkEngine
     /// <returns>完整技能号；AI缺失时为空。</returns>
     private int[] SkillFieldTemplateSkills(JsonElement template)
     {
-        if (!config.TryEntry("AiCfgClient", CombatEffectHelper.Number(template, "ai"), out JsonElement ai) ||
+        int aiId = CombatEffectHelper.Number(template, "ai");
+        if (!config.TryEntry("AiCfgClient", aiId, out JsonElement ai) ||
             !ai.TryGetProperty("skills", out JsonElement skills) || skills.ValueKind != JsonValueKind.Array)
             return [];
         int level = CombatEffectHelper.Number(template, "skillLevel");
@@ -250,7 +252,7 @@ public sealed partial class NetworkEngine
                 field.Casts.Add(runtime);
                 owner.SkillExecutions.Add(runtime);
                 await ExecuteSkillActionsAsync(owner, runtime, tick, script.Start(tick), peers, 0);
-                if (field.Removed || roles.Get(owner).Hp <= 0)
+                if (field.Removed || roles.Peek(owner).Hp <= 0)
                     break;
             }
         }

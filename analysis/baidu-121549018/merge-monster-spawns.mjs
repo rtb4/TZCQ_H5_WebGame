@@ -16,12 +16,16 @@ async function json(file) {
   return JSON.parse(await fsp.readFile(file, "utf8"));
 }
 
-/// <summary>按客户端2017格式恢复全部共享网格，验证固定地图对象完整性。</summary>
+/// <summary>按客户端2017格式恢复全部共享网格，验证导入快照中的地图对象完整性。</summary>
 /// <returns>按地图文件名索引的列优先网格。</returns>
 async function grids() {
-  const hash = "039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533";
-  const packed = await fsp.readFile(path.join(root, "captures/objects/03", hash + ".data"));
-  if (crypto.createHash("sha256").update(packed).digest("hex") !== hash)
+  // 地图对象由导入快照指定，版本变化后不再使用固定哈希路径。
+  const snapshot = await json(path.join(directory, "client-snapshot.json"));
+  const maps = snapshot.sources?.maps;
+  // 快照缺地图对象时无法校验通行性。
+  if (!maps) throw new Error("client_snapshot_maps_missing");
+  const packed = await fsp.readFile(path.join(root, "captures/objects", maps.objectPath));
+  if (crypto.createHash("sha256").update(packed).digest("hex") !== maps.sha256)
     throw new Error("fixed_map_snapshot_hash_mismatch");
   const bundle = zlib.inflateSync(packed, { maxOutputLength: 64 * 1024 * 1024 });
   let offset = 0;

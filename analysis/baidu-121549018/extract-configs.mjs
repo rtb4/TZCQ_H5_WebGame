@@ -8,19 +8,37 @@ const analysisDirectory = path.dirname(fileURLToPath(import.meta.url));
 // 测试导入可重定向输入根和输出目录，避免覆盖项目内的 decoded-config。
 const projectDirectory = path.resolve(process.env.WEBGAME_PROJECT_ROOT || path.resolve(analysisDirectory, "../.."));
 const outputDirectory = path.resolve(process.env.WEBGAME_DECODED_CONFIG_DIR || path.join(analysisDirectory, "decoded-config"));
-const sources = {
-  main: "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js",
-  config: "captures/objects/8e/8e275d292b0a0a3d9b0bc625ecd69220c6d95fcaa6bdf488b7f25d52d74fdee6.cfg",
-  areas: "captures/objects/8f/8f961cc9a5aec2f17b52b34815ac445a941ecb99bf1d8bbbf1d00b5988b14be6.cfg",
-  maps: "captures/objects/03/039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533.data"
+const captureRoot = path.resolve(process.env.WEBGAME_CAPTURE_ROOT || path.join(projectDirectory, "captures"));
+const snapshotFile = path.resolve(process.env.WEBGAME_CLIENT_SNAPSHOT ||
+  path.join(analysisDirectory, "client-snapshot.json"));
+// 由快照决定本次解包的客户端对象，不再固定版本目录和对象哈希。
+let snapshot;
+try {
+  snapshot = JSON.parse(await fs.readFile(snapshotFile, "utf8"));
+} catch {
+  throw new Error(`无法读取客户端快照 ${snapshotFile}，请先运行 build-client-snapshot.mjs。`);
+}
+const sourcePins = {
+  main: snapshot.sources?.main,
+  config: snapshot.sources?.config,
+  areas: snapshot.sources?.areas,
+  maps: snapshot.sources?.maps
 };
+const sources = Object.fromEntries(Object.entries(sourcePins)
+  .filter(([, pin]) => pin && pin.objectPath)
+  .map(([name, pin]) => [name, "objects/" + pin.objectPath]));
 
-/// <summary>读取并核对本次快照的对象，避免混入其他游戏版本。</summary>
-async function readSource(relativePath) {
-  const bytes = await fs.readFile(path.join(projectDirectory, relativePath));
-  const expected = path.basename(relativePath, path.extname(relativePath));
+/// <summary>读取并核对快照声明的对象，避免混入其他游戏版本。</summary>
+/// <param name="name">快照 sources 中的对象名。</param>
+/// <returns>对象正文。</returns>
+async function readSource(name) {
+  const pin = sourcePins[name];
+  // 快照缺项时直接报错，不退回任何固定路径。
+  if (!pin || !pin.objectPath) throw new Error(`客户端快照缺少 ${name} 对象：${snapshotFile}`);
+  const bytes = await fs.readFile(path.join(captureRoot, "objects", pin.objectPath));
   const actual = createHash("sha256").update(bytes).digest("hex");
-  if (actual !== expected) throw new Error(`对象哈希不符：${relativePath}`);
+  // 正文必须与快照哈希一致，拒绝被替换的对象。
+  if (actual !== pin.sha256) throw new Error(`对象哈希不符：${sources[name]}`);
   return bytes;
 }
 
@@ -299,10 +317,11 @@ function decodeMapIndex(packed) {
   });
 }
 
-/// <summary>解析固定快照，导出全部配置和可复核的分类索引。</summary>
+/// <summary>解析本次导入快照，导出全部配置和可复核的分类索引。</summary>
+/// <returns>全部配置导出完成的任务；格式变化时明确报错，不执行主包代码。</returns>
 async function extract() {
-  const main = (await readSource(sources.main)).toString("utf8");
-  const config = await readSource(sources.config);
+  const main = (await readSource("main")).toString("utf8");
+  const config = await readSource("config");
   const header = new ConfigReader(config);
   const specialNames = new Set(header.utf().split(","));
   const count = header.u16();
@@ -315,13 +334,13 @@ async function extract() {
     header.pos += length;
   }
   if (header.pos !== config.length) throw new Error("主配置包未完整消费");
-  // 从已知 GlobalConfig 模块静态读取表深度，禁止 eval 整个游戏脚本。
-  const globalStart = main.indexOf("353909:");
+  // 按导出名称定位，避免打包器重新编号模块后无法解包；禁止 eval 游戏脚本。
+  const globalStart = main.search(/\.GlobalConfig\s*=\s*void 0/);
   if (globalStart < 0) throw new Error("未找到 GlobalConfig 模块");
   const globalTail = main.slice(globalStart);
   const boundary = /\},\d+:\(/.exec(globalTail);
   const globalModule = boundary ? globalTail.slice(0, boundary.index + 1) : globalTail;
-  const depthText = /t\.keys=(\{[^;]*?\}),/.exec(globalModule)?.[1];
+  const depthText = /[A-Za-z_$][\w$]*\.keys\s*=\s*(\{[^{};]*\})\s*,/.exec(globalModule)?.[1];
   if (!depthText) throw new Error("未找到配置索引深度");
   const depths = Object.fromEntries([...depthText.matchAll(/(\w+):(\d+)/g)]
     .map(match => [match[1], Number(match[2])]));
@@ -345,8 +364,8 @@ async function extract() {
       missingReferences: missing
     });
   }
-  const areas = readLazyEntries(new ConfigReader(inflateSync(await readSource(sources.areas))));
-  const mapIndex = decodeMapIndex(await readSource(sources.maps));
+  const areas = readLazyEntries(new ConfigReader(inflateSync(await readSource("areas"))));
+  const mapIndex = decodeMapIndex(await readSource("maps"));
   await writeJson("ScenesAreaConfig.json", areas);
   await writeJson("map-index.json", mapIndex);
   const areaStats = { scenes: Object.keys(areas).length, translators: 0, born: 0, npcs: 0 };
@@ -355,11 +374,13 @@ async function extract() {
     areaStats.born += (area.born ?? []).length;
     areaStats.npcs += (area.npc ?? []).length;
   }
+  // 将未恢复的引用数同时写入清单，供导入脚本的最终报告读取。
+  const missingReferences = inventory.reduce((sum, item) => sum + item.missingReferences.length, 0);
   await writeJson("inventory.json", {
-    generatedAt: new Date().toISOString(), sources, sections: count,
+    generatedAt: new Date().toISOString(), clientVersion: snapshot.version, sources, sections: count,
     tables: inventory.filter(item => item.kind === "table").length,
     referenceMaps: inventory.filter(item => item.kind === "reference-map").length,
-    areaStats, mapFiles: mapIndex.length,
+    areaStats, mapFiles: mapIndex.length, missingReferences,
     notes: [
       "表内容来自本地客户端配置；记录数不表示正式服全部启用。",
       "已恢复 __字段 引用；maps 目录保留原映射值。",
@@ -372,8 +393,7 @@ async function extract() {
     inventory
   });
   console.log(JSON.stringify({ sections: count, areaStats, mapFiles: mapIndex.length,
-    missingReferences: inventory.reduce((sum, item) => sum + item.missingReferences.length, 0),
-    outputDirectory }, null, 2));
+    missingReferences, outputDirectory }, null, 2));
 }
 
 await extract();

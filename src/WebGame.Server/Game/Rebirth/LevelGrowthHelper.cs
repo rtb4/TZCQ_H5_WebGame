@@ -132,7 +132,7 @@ internal static class LevelGrowthHelper
     /// <param name="config">固定配置。</param><param name="type">已实现的成长类型。</param>
     /// <returns>该类型的id到等级配置。</returns>
     internal static JsonElement Branches(GameConfig config, int type) =>
-        config.Table("LevelTemplate" + type).GetProperty(type.ToString(CultureInfo.InvariantCulture));
+        config.Entry("LevelTemplate" + type, type);
 
     /// <summary>判断394类任务param是否是已接通的成长配置ID（type*1000+branch）。</summary>
     /// <param name="config">固定配置。</param><param name="param">任务参数编号。</param>

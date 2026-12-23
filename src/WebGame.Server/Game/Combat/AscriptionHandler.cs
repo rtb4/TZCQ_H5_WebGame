@@ -21,7 +21,7 @@ public sealed partial class NetworkEngine
             throw new InvalidDataException("归属查询请求长度无效。");
         long handle = BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(body)) is double value &&
             double.IsFinite(value) && value == Math.Truncate(value) ? (long)value : 0;
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         long owner = SceneOwnerActorId(role);
         SemaphoreSlim gate = CombatGate(role.InstanceId, role.MapId, owner);
         await gate.WaitAsync();

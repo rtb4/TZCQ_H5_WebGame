@@ -37,7 +37,7 @@ public sealed partial class NetworkEngine
         if (body.Length != 4)
             throw new InvalidDataException("活动信息请求参数长度无效。");
         int id = BinaryPrimitives.ReadInt32LittleEndian(body);
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (!ActivityHelper.IsOpen(role, config, id))
             throw new GameplayException("该活动尚未开放。");
         // 火龙任务81/达标172的进度来自外部系统（抽奖计数、礼包购买、已领档数、火龙之心阶位），
@@ -61,7 +61,7 @@ public sealed partial class NetworkEngine
         if (body.Length < 8)
             throw new InvalidDataException("龙墟探宝抽奖正文长度无效。");
         int count = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (!ActivityHelper.IsOpen(role, config, id))
             throw new GameplayException("该活动尚未开放。");
         RewardInfo[] rewards = [];
@@ -92,7 +92,7 @@ public sealed partial class NetworkEngine
         int index = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         if (!ActivityType13Helper.IsSupported(config, id))
             throw new GameplayException("该活动不是龙墟探宝。");
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (!ActivityHelper.IsOpen(role, config, id))
             throw new GameplayException("该活动尚未开放。");
         RoleInfo claimed = await CommitGameplayAsync(session,
@@ -130,7 +130,7 @@ public sealed partial class NetworkEngine
         {
             if (body.Length != 6)
                 throw new InvalidDataException("财神日签抽奖正文长度无效。");
-            if (!ActivityHelper.IsOpen(roles.Get(session), config, 888))
+            if (!ActivityHelper.IsOpen(roles.Peek(session), config, 888))
                 throw new GameplayException("财神日签尚未开放。");
             short drawType = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
             RoleInfo drawn = await CommitGameplayAsync(session,
@@ -394,7 +394,7 @@ public sealed partial class NetworkEngine
         // 22型其后还补 short 参数与 int 轮次，只取前六字节的真实档位，尾部字段不参与校验。
         if (CelebrationFeedHelper.IsDonate(config, id) || CelebrationFeedHelper.IsProgress(config, id))
         {
-            RoleInfo feedRole = roles.Get(session);
+            RoleInfo feedRole = roles.Peek(session);
             if (!ActivityHelper.IsOpen(feedRole, config, id))
                 throw new GameplayException("该活动尚未开放。");
             int total = CelebrationFeed.Total(CelebrationFeedHelper.DonateActivityId);
@@ -437,7 +437,7 @@ public sealed partial class NetworkEngine
         // 客户端一次最多提交十件，超过按十件处理以外的数量一律拒绝，避免刷进度。
         if (count <= 0 || count > 10)
             throw new GameplayException("单次捐献数量无效。");
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (!ActivityHelper.IsOpen(role, config, id))
             throw new GameplayException("庆典献礼尚未开放。");
         JsonElement unit = config.Entry("ActivityType72Config", id).GetProperty("1");
@@ -466,7 +466,7 @@ public sealed partial class NetworkEngine
     {
         if (body.Length != 4 || BinaryPrimitives.ReadInt32LittleEndian(body) != 888)
             throw new InvalidDataException("财神日签刷新参数无效。");
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (!ActivityHelper.IsOpen(role, config, 888))
             throw new GameplayException("财神日签尚未开放。");
         role = await CommitGameplayAsync(session, candidate => FortuneSignHelper.RefreshRound(candidate, config));
@@ -484,7 +484,7 @@ public sealed partial class NetworkEngine
         if (body.Length != 8 || BinaryPrimitives.ReadInt32LittleEndian(body) != 888)
             throw new InvalidDataException("财神日签大奖选择参数无效。");
         int selected = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
-        RoleInfo role = roles.Get(session);
+        RoleInfo role = roles.Peek(session);
         if (!ActivityHelper.IsOpen(role, config, 888))
             throw new GameplayException("财神日签尚未开放。");
         role = await CommitGameplayAsync(session, candidate =>
@@ -627,10 +627,12 @@ public sealed partial class NetworkEngine
             await SendActivitiesAsync(session, after);
             return;
         }
+        // 复用已计算的开放活动集合，避免逐个活动再次查配置。
+        HashSet<int> afterOpen = afterIds.ToHashSet();
         foreach (int id in candidates.Where(id => !StrongerActivityHelper.Ids.Contains(id) &&
             !FirstAchievementHelper.Ids.Contains(id) &&
             !RedPacketActivityHelper.IsSupported(id) &&
-            (ActivityHelper.IsOpen(after, config, id) || id == 73 && b.SevenDayOpened && !b.SevenDayFinalClaimed)))
+            (afterOpen.Contains(id) || id == 73 && b.SevenDayOpened && !b.SevenDayFinalClaimed)))
         {
             bool changed;
             if (id == 73)

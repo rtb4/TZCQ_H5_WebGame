@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
 namespace WebGame.Server;
@@ -32,9 +33,35 @@ internal static class AstrolabeHelper
     internal static bool SlotOpen(RoleInfo role, GameConfig config, int position)
     {
         if (!IsPosition(position)) return true;
-        return config.Table("ZtAstrolabeEquipConfig").EnumerateObject().Any(group =>
-            group.Value.GetProperty("equipsPos").EnumerateArray().Any(slot => slot.GetInt32() == position) &&
-            LevelGrowthHelper.Level(role, 230, CombatEffectHelper.Number(group.Value, "id")) > 0);
+        return SlotGroups(config).Any(group => group.Positions.Contains(position) &&
+            LevelGrowthHelper.Level(role, 230, group.Id) > 0);
+    }
+
+    // 星宿槽位目录在进程内固定，缓存每个配置实例的组列表避免每次开放判断重扫整表。
+    private static readonly ConditionalWeakTable<GameConfig, List<(int Id, int[] Positions)>> slotGroups = new();
+
+    /// <summary>读取固定星宿配置分组，供单槽判断和整组开放集合复用。</summary>
+    /// <param name="config">固定配置。</param>
+    /// <returns>星宿成长编号及对应部位数组。</returns>
+    private static List<(int Id, int[] Positions)> SlotGroups(GameConfig config) =>
+        slotGroups.GetOrAdd(config, cfg => cfg.Table("ZtAstrolabeEquipConfig").EnumerateObject().Select(group => (
+            CombatEffectHelper.Number(group.Value, "id"),
+            group.Value.GetProperty("equipsPos").EnumerateArray().Select(slot => slot.GetInt32()).ToArray())).ToList());
+
+    /// <summary>一次性收集当前角色已开放的星盘槽位，供差分和属性计算快速判断。</summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置。</param>
+    /// <returns>已开放星盘部位集合。</returns>
+    internal static HashSet<int> OpenPositions(RoleInfo role, GameConfig config)
+    {
+        HashSet<int> open = [];
+        foreach ((int id, int[] positions) in SlotGroups(config))
+        {
+            // 星宿成长未解锁时整组槽位不开放。
+            if (LevelGrowthHelper.Level(role, 230, id) <= 0)
+                continue;
+            open.UnionWith(positions);
+        }
+        return open;
     }
 
     /// <summary>按当前五件紫品道则资格判断核心能力；非星盘装备保持有效。</summary>

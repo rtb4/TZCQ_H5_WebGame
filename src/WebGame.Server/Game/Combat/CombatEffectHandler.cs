@@ -151,11 +151,12 @@ public sealed partial class NetworkEngine
                 long now = Environment.TickCount64;
                 if (immune && snapshot.Hp > 0 && !snapshot.Combat.Effects.Values
                         .Any(effect => effect.Id == 107031000 && effect.ExpiresAt > now + 1000))
-                    // 免疫恢复走发布流程，只在这个低频分支给来源传独立快照。
-                    await AddRoleCombatEffectAsync(session, roles.Get(session), 107030000, 107031000, now,
+                    // 已持账号门，免疫恢复来源只读权威面板，效果自身复制来源属性快照。
+                    await AddRoleCombatEffectAsync(session, roles.Peek(session), 107030000, 107031000, now,
                         peers: peers);
                 // 免疫恢复可能已发布新效果，这里重新取独立基线供后续差分使用。
-                RoleInfo before = roles.Get(session);
+                // 只读检查当前权威效果，后续原地推进不再复制整角色。
+                RoleInfo before = roles.Peek(session);
                 if (!before.Combat.Effects.Values.Any(effect => effect.ExpiresAt <= now ||
                     effect.NextTickAt <= now || before.Hp <= 0 ||
                     !CombatEffectHelper.HasEquipmentSource(before, effect) ||
@@ -165,15 +166,20 @@ public sealed partial class NetworkEngine
                     return;
                 List<CombatEffectInfo> removed = [];
                 List<(CombatEffectInfo Effect, decimal Damage, decimal Recovery, long Hits)> changes = [];
-                RoleInfo after = roles.Update(session, candidate =>
+                // 效果推进直接原地修改权威缓存，由周期存档统一写回，不再每100ms克隆整角色。
+                RoleInfo after = roles.MutateRuntime(session, candidate =>
                 {
                     candidate.Combat.Ticks++;
+                    // 记录本轮是否需要全量重算属性，纯周期伤害/恢复不再每100ms重建整个面板。
+                    bool controllerChanged = false;
+                    bool resourceChanged = false;
                     foreach ((int group, CombatEffectInfo effect) in candidate.Combat.Effects.ToArray())
                     {
                         // 学得毒免疫后先清除既有毒，不能再结算同一回调内到期的毒伤。
                         if (immune && IsKnownPoisonEffect(effect.Id))
                         {
-                            removed.Add(effect.Clone());
+                            // 效果移除后不再被修改，直接保存对象避免额外克隆。
+                            removed.Add(effect);
                             candidate.Combat.Effects.Remove(group);
                             continue;
                         }
@@ -183,7 +189,8 @@ public sealed partial class NetworkEngine
                             candidate.Combat.MapId != candidate.MapId ||
                             candidate.Combat.InstanceId != candidate.InstanceId)
                         {
-                            removed.Add(effect.Clone());
+                            // 效果移除后不再被修改，直接保存对象避免额外克隆。
+                            removed.Add(effect);
                             candidate.Combat.Effects.Remove(group);
                             continue;
                         }
@@ -200,13 +207,16 @@ public sealed partial class NetworkEngine
                                 ? checked(now + interval)
                                 : checked(effect.NextTickAt + ticks * interval);
                         if (ticks > 0)
-                            AdvanceEffectController(candidate.Combat, definition, effect, ticks);
+                            controllerChanged |= AdvanceEffectController(candidate.Combat, definition, effect, ticks);
                         JsonElement tickArguments = definition.GetProperty("args");
                         bool manaDamage = CombatEffectHelper.Number(tickArguments, "b") is 1 or 3;
                         decimal damage = ticks > 0 && type == 1 && !manaDamage
                             ? effect.Damage * ticks * effect.Stacks : 0;
                         if (ticks > 0 && type == 1 && manaDamage)
+                        {
                             candidate.Mp -= (long)Math.Min(candidate.Mp, effect.Damage * ticks * effect.Stacks);
+                            candidate.Game.Attributes[1] = candidate.Mp;
+                        }
                         decimal heal = 0;
                         if (ticks > 0 && type == 2)
                         {
@@ -220,23 +230,37 @@ public sealed partial class NetworkEngine
                                     (decimal)CombatEffectHelper.Value(arguments, "c")))
                                 : effect.Recovery) * ticks * effect.Stacks;
                             if (mana)
+                            {
                                 candidate.Mp += (long)Math.Min(Math.Max(0, candidate.MpMax - candidate.Mp), recovery);
+                                candidate.Game.Attributes[1] = candidate.Mp;
+                            }
                             else
                                 heal = recovery;
                         }
                         if (ticks > 0 && type is 29 or 33)
+                        {
                             ApplyCombatResourceEffect(candidate.Combat, definition, candidate.Game.Attributes,
                                 ticks * effect.Stacks);
+                            resourceChanged = true;
+                        }
                         // 这里只推进时钟和资源；生命变化按效果原顺序逐项结算，避免先治疗抵消致死毒伤。
                         if (ticks > 0)
                             changes.Add((effect.Clone(), damage, heal, ticks));
                         if (effect.ExpiresAt <= now)
                         {
-                            removed.Add(effect.Clone());
+                            // 效果已移除且不再被引用，直接保存对象避免额外克隆。
+                            removed.Add(effect);
                             candidate.Combat.Effects.Remove(group);
                         }
                     }
-                    RoleAttrHelper.Recalculate(candidate, config);
+                    // 仅效果增删、属性型控制器变化或创灭资源变化才重建面板；纯周期伤害和恢复只同步血蓝字段。
+                    if (removed.Count > 0 || controllerChanged || resourceChanged)
+                        RoleAttrHelper.Recalculate(candidate, config);
+                    else
+                    {
+                        candidate.Game.Attributes[0] = candidate.Hp;
+                        candidate.Game.Attributes[1] = candidate.Mp;
+                    }
                 });
                 foreach (CombatEffectInfo effect in removed)
                     await BroadcastCombatAsync(after, 2, 3, RemoveCombatEffect(EntityHandle(after), effect.Id));
@@ -251,6 +275,7 @@ public sealed partial class NetworkEngine
                         ClientSession sourceOwner = peers.FirstOrDefault(value =>
                             value.ActorId == effect.SourceActorId &&
                             value.AccountId == effect.SourceAccountId) ?? session;
+                        // 参与者账号门已锁定，来源只读权威引用后构造轻量面板快照。
                         RoleInfo source = CombatEffectSource(effect, roles.Peek(sourceOwner));
                         await SettleCombatEffectDamageOwnedAsync(sourceOwner, source,
                             new SkillTarget(EntityHandle(after), after.X, after.Y, Session: session),
@@ -259,10 +284,13 @@ public sealed partial class NetworkEngine
                     if (recovery > 0 && roles.Peek(session).Hp > 0)
                     {
                         long healed = 0;
-                        RoleInfo recovered = roles.Update(session, candidate =>
+                        // 周期恢复只改生命字段，原地推进即可。
+                        RoleInfo recovered = roles.MutateRuntime(session, candidate =>
                         {
                             healed = (long)Math.Min(Math.Max(0, candidate.HpMax - candidate.Hp), recovery);
                             candidate.Hp += healed;
+                            // 周期恢复不再触发全量重算，直接同步生命面板。
+                            candidate.Game.Attributes[0] = candidate.Hp;
                         });
                         // 先发恢复浮字，再由本轮末尾同步最终生命值。
                         if (healed > 0)
@@ -270,7 +298,8 @@ public sealed partial class NetworkEngine
                                 EntityHandle(recovered), effect.SourceHandle, -healed, effect.Skill, 131072, effect.Id));
                     }
                 }
-                after = roles.Get(session);
+                // 后续只读广播使用当前权威引用，不再为末尾同步克隆整角色。
+                after = roles.Peek(session);
                 if (changes.Count != 0 || removed.Count != 0)
                 {
                     await SendAsync(session, 0, 8, AttributeState(after));

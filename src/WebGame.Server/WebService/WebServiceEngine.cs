@@ -135,7 +135,7 @@ public sealed class WebServiceEngine : IDisposable
         });
         app.MapGet("/api/client-settings", () => Results.Json(new
         {
-            settings.ServerId, settings.ServerName, settings.Port, version = 1402,
+            settings.ServerId, settings.ServerName, settings.Port, version = settings.Client.Version,
             resourceRoot = "/h32/", expiresIn = 300, maps = mapCatalog, combatSkills,
             // 条件 type3「开服天数」在客户端与服务端必须同一口径，这里下发全服开服天数。
             serverOpenDay = config.ServerOpenDay,

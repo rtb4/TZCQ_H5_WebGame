@@ -119,9 +119,8 @@ internal static class DragonDungeonHelper
     /// <param name="index">真实档位。</param><returns>个人副本配置。</returns>
     internal static JsonElement Personal(GameConfig config, int kind, int index)
     {
-        JsonElement table = config.Table("PersonalFbConfig");
         if (kind <= 0 || index <= 0 ||
-            !table.TryGetProperty(kind.ToString(CultureInfo.InvariantCulture), out JsonElement group) ||
+            !config.TryEntry("PersonalFbConfig", kind, out JsonElement group) ||
             group.ValueKind != JsonValueKind.Object ||
             !group.TryGetProperty(index.ToString(CultureInfo.InvariantCulture), out JsonElement entry) ||
             entry.ValueKind != JsonValueKind.Object)

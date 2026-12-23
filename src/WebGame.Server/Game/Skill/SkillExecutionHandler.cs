@@ -23,8 +23,12 @@ public sealed partial class NetworkEngine
         // 场景归属只读，不复制整份角色。
         RoleInfo before = roles.Peek(session);
         long ownerId = SceneOwnerActorId(before);
+        // 只锁定当前仍有效且同场景的参与者，减少无关或已冻结会话的账号门占用；施法者本身始终参与加锁。
         ClientSession[] participants = SceneGroup(before.InstanceId, before.MapId, ownerId).Members.Values
-            .Append(session).DistinctBy(value => value.AccountId).OrderBy(value => value.AccountId).ToArray();
+            .Append(session)
+            .Where(value => ReferenceEquals(value, session) ||
+                IsCombatOwner(value) && value.SceneKey == session.SceneKey)
+            .DistinctBy(value => value.AccountId).OrderBy(value => value.AccountId).ToArray();
         List<SemaphoreSlim> held = [];
         try
         {
@@ -52,7 +56,8 @@ public sealed partial class NetworkEngine
                     value.SceneKey == session.SceneKey).ToArray();
                 foreach (ClientSession participant in valid)
                     AdvanceMovement(participant);
-                role = roles.Get(session);
+                // 回调内统一只读权威引用，修改必须走发布或原地推进接口，避免每次锁场景都深拷贝角色。
+                role = roles.Peek(session);
                 EnsureMonsters(role.InstanceId, role.MapId, ownerId);
                 await action(role, valid);
             }
@@ -265,7 +270,8 @@ public sealed partial class NetworkEngine
                     return;
                 // 施法打断移动前先结算已广播路径，保证权威坐标与客户端继续走完的落点一致。
                 CompleteMovement(session);
-                role = roles.Get(session);
+                // 施法上下文直接引用权威缓存，技能脚本读取实时角色数据，不再复制整角色。
+                role = roles.Peek(session);
                 SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), targetHandle, x, y, now, target);
                 ISkillScript script = SkillRegistry.Create(skill, config)!;
                 SkillCastRuntime runtime = new()
@@ -321,16 +327,17 @@ public sealed partial class NetworkEngine
         await ExecuteSkillActionsAsync(owner, runtime, context, script.Start(context), peers, 0);
     }
 
-    /// <summary>创建脚本只读快照，目标效果以编号和层数复制而不暴露在线实体引用。</summary>
-    /// <param name="source">施法快照。</param><param name="skill">技能号。</param>
+    /// <summary>创建脚本只读上下文；调用方必须传入独立施法快照，避免每次施法重复克隆整份角色。</summary>
+    /// <param name="source">调用方已克隆的施法快照。</param><param name="skill">技能号。</param>
     /// <param name="sourceHandle">来源实体。</param><param name="targetHandle">目标实体。</param>
     /// <param name="x">目标横坐标。</param><param name="y">目标纵坐标。</param>
     /// <param name="now">当前毫秒。</param><param name="target">本次目标。</param>
+    /// <param name="learnedSkillIds">已计算的技能池；为空时从快照计算。</param>
     /// <returns>独立上下文。</returns>
     private SkillContext MakeSkillContext(RoleInfo source, int skill, long sourceHandle, long targetHandle,
-        int x, int y, long now, SkillTarget? target, bool sourceOwned = false) =>
-        new(config, sourceOwned ? source : source.Clone(), skill, sourceHandle,
-        targetHandle, x, y, now, SkillHelper.AllSkillIds(source, config).ToHashSet())
+        int x, int y, long now, SkillTarget? target, IReadOnlySet<int>? learnedSkillIds = null) =>
+        new(config, source, skill, sourceHandle, targetHandle, x, y, now,
+            learnedSkillIds ?? SkillHelper.AllSkillIdSet(source, config))
     {
         TargetEffects = SnapshotSkillTargetEffects(target, now),
         FlyingSwordCount = FlyingSwordHelper.SwordCount(source),
@@ -375,6 +382,7 @@ public sealed partial class NetworkEngine
     {
         foreach (ClientSession peer in peers)
         {
+            // 参与者账号门已锁定，只读权威引用即可解析目标，不再逐个深拷贝。
             RoleInfo role = roles.Peek(peer);
             if (EntityHandle(role) == handle && role.Hp > 0 && role.InstanceId == source.InstanceId &&
                 role.MapId == source.MapId &&
@@ -467,8 +475,9 @@ public sealed partial class NetworkEngine
         });
         if (type is 1 or 2 ? role.Hp <= amount : role.Mp < amount)
             throw new GameplayException("生命或魔法不足，无法使用技能。");
-        // 技能消耗只在内存扣减并立即下发属性差分，由60秒周期存档统一写回。
-        (RoleInfo Before, RoleInfo After) applied = await ApplyMemoryProgressAsync(session, candidate =>
+        // 技能消耗只在内存扣减并立即下发属性差分，由周期存档统一写回。
+        RoleInfo before = roles.Peek(session);
+        RoleInfo after = ApplyVitalMemoryProgress(session, candidate =>
         {
             // 生命消耗同步属性镜像，客户端才能收到0/8与0/24。
             if (type is 1 or 2)
@@ -482,8 +491,8 @@ public sealed partial class NetworkEngine
                 candidate.Game.Attributes[1] = candidate.Mp;
             }
         });
-        await NotifyCommittedGameplayAsync(session, applied.Before, applied.After);
-        return applied.After;
+        await NotifyCombatVitalAsync(session, before, after);
+        return after;
     }
 
     /// <summary>由玩家自己的100ms时钟推进本会话脚本，每个脚本每次回调至多执行一段。</summary>
@@ -535,29 +544,33 @@ public sealed partial class NetworkEngine
                 session.SkillExecutions.Remove(runtime);
             }
         }
-        if (role.Hp <= 0)
+        // 字段推进可能发布新角色，判定存活使用最新权威引用。
+        if (roles.Peek(session).Hp <= 0)
             return;
         await AdvanceRoleSkillFieldsOwnedAsync(session, roles.Peek(session), peers, now);
         await AdvanceAscensionRoadSkillsOwnedAsync(session, roles.Peek(session), peers, now);
         await AdvanceFlyingSwordsOwnedAsync(session, peers, now);
-        SkillContext state = MakeSkillContext(roles.Peek(session), 10001, EntityHandle(role),
-            EntityHandle(role), role.X, role.Y, now, FindSkillTarget(role, EntityHandle(role), peers));
+        // 被动检查上下文直接读取当前权威角色，避免每次100ms时钟深拷贝整角色。
+        RoleInfo latest = roles.Peek(session);
+        SkillContext state = MakeSkillContext(latest, 10001, EntityHandle(latest),
+            EntityHandle(latest), latest.X, latest.Y, now, FindSkillTarget(latest, EntityHandle(latest), peers));
         SkillCastRuntime passive = new() { Context = state, Chain = new SkillExecution(0), RetainUntil = now };
         await TriggerSkillPassivesAsync(session, passive, state,
-            new SkillEvent(SkillEventKind.StateCheck, 0, EntityHandle(role)), peers, 0);
+            new SkillEvent(SkillEventKind.StateCheck, 0, EntityHandle(latest)), peers, 0);
         if (passive.Scripts.Any(value => !value.Script.IsFinished))
             session.SkillExecutions.Add(passive);
     });
 
-    /// <summary>保留施法数值快照，刷新位置、目标状态和实际学习来源供后续段复验。</summary>
+    /// <summary>刷新技能上下文：角色来源读取实时权威缓存，召唤和地物来源保留独立视图。</summary>
     /// <param name="original">原施法上下文。</param><param name="role">当前角色。</param>
     /// <param name="peers">已锁参与者。</param><param name="now">本次毫秒。</param>
-    /// <returns>数值来源隔离的当前上下文。</returns>
+    /// <returns>来源与目标均为当前值的上下文。</returns>
     private SkillContext RefreshSkillContext(SkillContext original, RoleInfo role, ClientSession[] peers, long now)
     {
-        RoleInfo snapshot = original.Source.Clone();
+        RoleInfo snapshot;
         if (TryGetSkillSummon(original.SourceHandle, out SkillSummonInfo? summon) && summon is not null)
         {
+            snapshot = original.Source.ShallowClone();
             snapshot.X = summon.X;
             snapshot.Y = summon.Y;
             snapshot.Hp = (long)Math.Min(BagHelper.MaximumExactInteger, summon.Hp);
@@ -565,23 +578,31 @@ public sealed partial class NetworkEngine
         }
         else if (TryGetSkillFieldSource(original.SourceHandle, out RoleInfo? fieldSource) && fieldSource is not null)
         {
+            snapshot = original.Source.ShallowClone();
             snapshot.X = fieldSource.X;
             snapshot.Y = fieldSource.Y;
         }
+        else if (original.SourceHandle == EntityHandle(role))
+        {
+            // 角色来源直接浅克隆最新权威对象，读写实时缓存，不再复制整角色。
+            snapshot = role.ShallowClone();
+            snapshot.Combat = role.Combat.Clone();
+        }
         else
         {
+            snapshot = original.Source.ShallowClone();
             snapshot.X = role.X;
             snapshot.Y = role.Y;
             snapshot.Hp = role.Hp;
             snapshot.Combat = role.Combat.Clone();
         }
         SkillTarget? target = FindSkillTarget(role, original.TargetHandle, peers);
-        // snapshot 已是本次刷新独占的副本，构造上下文时不再重复深克隆。
+        // 技能池复用权威对象缓存，避免为每个动作快照重复计算全部来源。
+        IReadOnlySet<int> learned = summon is not null ? summon.LearnedSkills :
+            SkillHelper.AllSkillIdSet(role, config);
         return MakeSkillContext(snapshot, original.SkillId, original.SourceHandle, original.TargetHandle,
-            target?.X ?? original.TargetX, target?.Y ?? original.TargetY, now, target, sourceOwned: true) with
+            target?.X ?? original.TargetX, target?.Y ?? original.TargetY, now, target, learned) with
         {
-            LearnedSkillIds = summon is not null ? summon.LearnedSkills :
-                SkillHelper.AllSkillIds(role, config).ToHashSet(),
             OwnedSummonCount = summon is not null ? 0 : CountOwnedSkillSummons(accounts[role.AccountId]),
             FixedAreaCenter = original.FixedAreaCenter,
             IsRepeat = original.IsRepeat,
@@ -670,7 +691,8 @@ public sealed partial class NetworkEngine
                 await DrainThanosSoulAsync(owner, context, action, peers, depth);
                 break;
             case SkillActionKind.SacrificeSummon:
-                if (!await SacrificeSkillSummonAsync(owner, roles.Get(owner)))
+                // 献祭只读取主人当前召唤集合，不修改角色快照。
+                if (!await SacrificeSkillSummonAsync(owner, roles.Peek(owner)))
                     StopSkillRuntime(runtime, context.Now);
                 break;
             case SkillActionKind.Heal:
@@ -691,22 +713,37 @@ public sealed partial class NetworkEngine
                     if (MainlandTrialIsActive(healed))
                         break;
                     RoleInfo before = roles.Peek(healed);
+                    long beforeHp = before.Hp;
                     long amount = (long)Math.Min(BagHelper.MaximumExactInteger, Math.Max(action.RecoveryMinimum,
                         decimal.Floor((decimal)before.HpMax * (decimal)action.RecoveryRate) + action.RecoveryAmount));
-                    // 治疗推进内存并同步生命镜像，由周期存档写回，不再每次治疗落库。
+                    // 普通治疗只改生命，原地推进并下发轻量属性包，避免整角色克隆和全模块差分。
+                    if (action.RecoveryMinimum <= 0)
+                    {
+                        RoleInfo healedAfter = roles.MutateRuntime(healed, candidate =>
+                        {
+                            candidate.Game.ExperienceGain = 0;
+                            candidate.Hp = Math.Min(candidate.HpMax, candidate.Hp + amount);
+                            candidate.Game.Attributes[0] = candidate.Hp;
+                        });
+                        await BroadcastCombatAsync(healedAfter, 0, 32, BloodResult(target.Handle,
+                            context.SourceHandle, beforeHp - healedAfter.Hp, context.SkillId, 131072));
+                        await NotifyVitalAttributesAsync(healed, healedAfter);
+                        break;
+                    }
+                    // 带濒死保护的治疗仍使用独立候选，随后登记保护并完整同步。
                     (RoleInfo Before, RoleInfo After) applied = await ApplyMemoryProgressAsync(healed, candidate =>
                     {
                         candidate.Hp = Math.Min(candidate.HpMax, candidate.Hp + amount);
                         candidate.Game.Attributes[0] = candidate.Hp;
                     });
                     RoleInfo after = applied.After;
-                    runtime.PreventedDeath |= action.RecoveryMinimum > 0;
-                    if (action.RecoveryMinimum > 0 && after.Hp > 0)
+                    runtime.PreventedDeath = true;
+                    if (after.Hp > 0)
                         after = ApplySkillUiProtection(healed, context.SkillId,
                             SkillUiRuleHelper.NearDeathProtection(after, config, context.SkillId), context.Now);
-                    await BroadcastCombatAsync(before, 0, 32, BloodResult(target.Handle,
-                        context.SourceHandle, before.Hp - after.Hp, context.SkillId, 131072));
-                    await NotifyGameplayAsync(healed, before, after);
+                    await BroadcastCombatAsync(applied.Before, 0, 32, BloodResult(target.Handle,
+                        context.SourceHandle, applied.Before.Hp - after.Hp, context.SkillId, 131072));
+                    await NotifyGameplayAsync(healed, applied.Before, after);
                 }
                 break;
         }

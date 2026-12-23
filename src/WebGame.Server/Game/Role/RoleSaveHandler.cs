@@ -1,20 +1,8 @@
 namespace WebGame.Server;
 
-/// <summary>统一分批保存待写角色；玩法时钟不调度周期存档。</summary>
+/// <summary>统一周期写回角色、公共状态与离线池缓存；玩法交互只更新内存，不触发数据库写入。</summary>
 public sealed partial class NetworkEngine
 {
-    /// <summary>确认同账号的不明提交，再保存最新稳定快照；用于登录交接和断线保存。</summary>
-    /// <param name="accountId">已由调用方持有账号门的账号主键。</param>
-    private void SaveAccount(int accountId)
-    {
-        ConfirmAccountSaves(accountId);
-        RetryOfflineRegistration(accountId);
-        List<Exception> failures = [];
-        SaveRoleBatch(roles.Pending(accountId), failures);
-        if (failures.Count > 0)
-            throw new AggregateException("账号角色未能全部保存，待保存状态已保留。", failures);
-    }
-
     /// <summary>锁定确认账号的不明提交并重载；准确在线角色断开后由客户端重新初始化。</summary>
     /// <param name="accountId">调用方已持有串行门的账号主键。</param>
     private void ConfirmAccountSaves(int accountId)
@@ -23,7 +11,7 @@ public sealed partial class NetworkEngine
         {
             RoleInfo confirmed = repository.ConfirmSave(uncertain);
             RoleAttrHelper.Recalculate(confirmed, config);
-            // 先按权威角色行确认公共预留，数据库公共实体未发布前不解除角色冻结。
+            // 先按权威角色行确认公共预留；公共缓存只更新内存，由周期时钟统一写回。
             ResolveFirstAchievementRole(confirmed);
             ResolveMarkSixRole(confirmed);
             ResolveFlippingFunRole(confirmed);
@@ -67,25 +55,28 @@ public sealed partial class NetworkEngine
         for (int index = 0; index < results.Count; index++)
         {
             (RoleInfo role, Exception? error) = results[index];
+            // 数据库写回成功时确认缓存版本，失败只记录并保留下轮重试。
             if (error is null)
             {
-                roles.MarkSaved(role, pending[index].Version);
-                if (role.Game.FirstAchievements.LastPublicOperation.Length > 0)
+                try
                 {
-                    try { ResolveFirstAchievementRole(role); }
-                    catch (Exception ex)
+                    roles.MarkSaved(role, pending[index].Version);
+                    // 首杀首获凭据随角色行确认后更新公共缓存，具体落库交给周期时钟。
+                    if (role.Game.FirstAchievements.LastPublicOperation.Length > 0)
                     {
-                        // 角色行已保存但公共赢家未确认时冻结，下一轮先读回权威行再恢复预留。
-                        roles.Freeze(role);
-                        if (accounts.TryGetValue(role.AccountId, out ClientSession? session) &&
-                            session.ActorId == role.ActorId)
+                        try { ResolveFirstAchievementRole(role); }
+                        catch (Exception ex)
                         {
-                            session.Movement = null;
-                            session.Cancel();
+                            // 公共赢家确认失败只记录，不回退已发布角色数据。
+                            UIMessage.SendLogger($"角色 {role.ActorId} 首杀首获公共状态确认失败：{ex.GetType().Name}，{ex.Message}");
                         }
-                        failures.Add(new InvalidOperationException(
-                            $"角色 {role.ActorId} 首杀首获公共状态确认失败。", ex));
                     }
+                }
+                catch (Exception ex)
+                {
+                    // 数据库已写回但缓存版本确认失败时保留冻结状态，下轮周期存档继续确认。
+                    UIMessage.SendLogger($"角色 {role.ActorId} 写回确认失败：{ex.GetType().Name}，{ex.Message}");
+                    failures.Add(new InvalidOperationException($"角色 {role.ActorId} 写回确认失败：{ex.Message}", ex));
                 }
             }
             else
@@ -107,21 +98,56 @@ public sealed partial class NetworkEngine
                             $"{confirmError.GetType().Name} {confirmError.Message}");
                     }
                 }
+                // 保存失败只保留待保存状态等待下轮重试，不回退已发布数据。
+                UIMessage.SendLogger($"角色 {role.ActorId} 保存失败：{error.GetType().Name}，{error.Message}");
                 failures.Add(new InvalidOperationException($"角色 {role.ActorId} 保存失败：{error.Message}", error));
             }
         }
     }
 
-    /// <summary>统一周期写回缓存账号：账号门内只做快照与确认，数据库写入在账号门外执行。</summary>
+    /// <summary>由周期时钟将公共缓存写回数据库，单项失败只记录并保留待写快照。</summary>
+    /// <param name="failures">接收公共写回错误。</param>
+    private void FlushPublicStates(List<Exception> failures)
+    {
+        FlushPublicState("首杀首获", () => { firstAchievementPublic?.Flush(); }, failures);
+        FlushPublicState("翻翻乐", () => { flippingFunPublic?.Flush(); }, failures);
+        FlushPublicState("宝彩", () => { markSixPublic?.Flush(); }, failures);
+        FlushPublicState("国战", () => { countryWarPublic?.Flush(); }, failures);
+        try { MainlandHelper.PublicState(config).Flush(); }
+        catch (Exception ex)
+        {
+            UIMessage.SendLogger($"大陆公共状态写回失败：{ex.GetType().Name}，{ex.Message}");
+            failures.Add(new InvalidOperationException("大陆公共状态写回失败。", ex));
+        }
+    }
+
+    /// <summary>执行单项公共缓存写回并汇总错误，避免一项失败阻断其他公共状态。</summary>
+    /// <param name="name">日志中的公共状态名称。</param>
+    /// <param name="flush">待执行的写回委托；尚未初始化时为空。</param>
+    /// <param name="failures">接收写回错误。</param>
+    private static void FlushPublicState(string name, Action? flush, List<Exception> failures)
+    {
+        // 公共状态尚未初始化时无需写回。
+        if (flush is null)
+            return;
+        try { flush(); }
+        catch (Exception ex)
+        {
+            UIMessage.SendLogger($"{name}公共状态写回失败：{ex.GetType().Name}，{ex.Message}");
+            failures.Add(new InvalidOperationException($"{name}公共状态写回失败。", ex));
+        }
+    }
+
+    /// <summary>统一周期写回缓存账号、公共状态与离线池；与手动和停服保存防重入。</summary>
     /// <param name="cancellationToken">取消后不开始下一账号；已开始的数据库操作必须完成并登记结果。</param>
-    /// <returns>全部账号处理完成的任务；失败汇总抛出，保留未保存状态供下次重试。</returns>
+    /// <returns>全部写回完成的任务；失败汇总抛出，保留未保存状态供下次重试。</returns>
     public async Task SaveAllAsync(CancellationToken cancellationToken = default)
     {
         await saveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             List<Exception> failures = [];
-            // 按固定账号顺序逐个快照写回；数据库往返不占用账号门，避免在线玩法等 300ms 级写库。
+            // 按固定账号顺序逐个快照写回，数据库写入在账号门外执行，不冻结全服在线操作。
             foreach (int accountId in roles.AccountIds().Order())
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -135,8 +161,11 @@ public sealed partial class NetworkEngine
                     failures.Add(new InvalidOperationException($"账号 {accountId} 周期写回失败。", ex));
                 }
             }
+            // 角色写回后再刷新公共缓存，使本轮角色确认产生的公共变更可同轮落库。
+            FlushPublicStates(failures);
+            FlushOfflineHangupChanges(failures);
             if (failures.Count > 0)
-                throw new AggregateException("部分角色未能保存，待保存缓存已保留。", failures);
+                throw new AggregateException("部分角色或公共缓存未能保存，待保存缓存已保留。", failures);
         }
         finally { saveGate.Release(); }
     }

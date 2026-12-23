@@ -464,27 +464,31 @@ public sealed partial class NetworkEngine
                     // 没有脚本、效果或被动检查时只推进已批准路径，不为纯坐标插值锁住全场账号。
                     if (!await TryAdvanceClientSkillSummonMovementAsync(owner, due))
                     {
-                        await WithSkillSceneAsync(owner, async (_, sessions) =>
+                        foreach (SkillSummonInfo summon in due)
                         {
-                            foreach (SkillSummonInfo summon in due)
+                            if (stop.IsCancellationRequested)
+                                break;
+                            if (summon.Removed)
+                                continue;
+                            try
                             {
-                                if (stop.IsCancellationRequested)
-                                    break;
-                                if (summon.Removed)
-                                    continue;
-                                try
+                                // 每只宝宝单独拿场景门，缩短单次持门时间，避免多只宝宝阻塞玩家请求。
+                                await WithSkillSceneAsync(owner, async (ownerRole, sessions) =>
                                 {
-                                    // 前一只可能击杀、升级或改变主人状态；共享门不复用已过时的主人快照。
-                                    await AdvanceSkillSummonOwnedAsync(summon, roles.Get(owner), sessions);
-                                }
-                                catch (Exception exception) when (exception is not OperationCanceledException ||
-                                    !stop.IsCancellationRequested)
-                                {
-                                    summon.RetryTicks = 50;
-                                    UIMessage.SendLogger($"召唤 {summon.Handle} 时钟暂缓：{exception.GetType().Name}，{exception.Message}");
-                                }
+                                    // 等待门期间宝宝可能已被移除，进入回调后再确认一次。
+                                    if (summon.Removed)
+                                        return;
+                                    // 每次重新进入共享门都使用最新主人权威引用。
+                                    await AdvanceSkillSummonOwnedAsync(summon, ownerRole, sessions);
+                                });
                             }
-                        });
+                            catch (Exception exception) when (exception is not OperationCanceledException ||
+                                !stop.IsCancellationRequested)
+                            {
+                                summon.RetryTicks = 50;
+                                UIMessage.SendLogger($"召唤 {summon.Handle} 时钟暂缓：{exception.GetType().Name}，{exception.Message}");
+                            }
+                        }
                     }
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException ||
@@ -696,9 +700,9 @@ public sealed partial class NetworkEngine
                 return;
             long now = Environment.TickCount64;
             AdvanceSkillSummonClientMovement(summon, now);
-            // 请求只能核对已推进的可信坐标，不能跳到客户端未来落点再结算伤害。
-            if (Math.Abs((long)request.CurX - summon.X) > 1 ||
-                Math.Abs((long)request.CurY - summon.Y) > 1)
+            // 允许客户端预测坐标存在小幅偏差，实际范围仍按服务端权威坐标校验，避免抖动导致技能被静默丢弃。
+            if (Math.Abs((long)request.CurX - summon.X) > 2 ||
+                Math.Abs((long)request.CurY - summon.Y) > 2)
                 return;
             await TryCastSkillSummonOwnedAsync(summon, ownerRole, request.Id,
                 (long)request.TarHand, request.CenterX, request.CenterY, peers, now, clientDriven: true);
@@ -747,7 +751,10 @@ public sealed partial class NetworkEngine
             Volatile.Write(ref summon.LastClientDriveAt, now);
             Volatile.Write(ref summon.ClientDriveUntil, Math.Max(summon.ClientDriveUntil, checked(now + 1500)));
         }
-        if (now < summon.NextAttackAt || summon.Cooldowns.GetValueOrDefault(skill / 1000) > now)
+        // 客户端按固定节奏驱动宝宝技能，允许100ms时钟抖动避免边界请求被误拒造成掉血隔秒。
+        const long clientTimingTolerance = 100;
+        if (now + clientTimingTolerance < summon.NextAttackAt ||
+            summon.Cooldowns.GetValueOrDefault(skill / 1000) > now + clientTimingTolerance)
             return false;
         ISkillScript? script = SkillRegistry.Create(skill, config);
         if (script is null)
@@ -829,7 +836,11 @@ public sealed partial class NetworkEngine
     /// <param name="summon">当前实体。</param><returns>独立施法快照。</returns>
     private static RoleInfo CurrentSummonSnapshot(SkillSummonInfo summon)
     {
-        RoleInfo snapshot = summon.Snapshot.Clone();
+        // 只复制外壳、战斗状态、玩法外壳和属性字典，宝宝其他集合共享只读，避免高频深拷贝。
+        RoleInfo snapshot = summon.Snapshot.ShallowClone();
+        snapshot.Combat = summon.Snapshot.Combat.Clone();
+        snapshot.Game = summon.Snapshot.Game.ShallowClone();
+        snapshot.Game.Attributes = new(summon.Snapshot.Game.Attributes);
         snapshot.X = summon.X;
         snapshot.Y = summon.Y;
         snapshot.Hp = (long)Math.Min(BagHelper.MaximumExactInteger, summon.Hp);
@@ -1063,7 +1074,8 @@ public sealed partial class NetworkEngine
             ClientSession? sourceOwner = peers.FirstOrDefault(peer =>
                 peer.ActorId == effect.SourceActorId && peer.AccountId == effect.SourceAccountId);
             if (sourceOwner is not null)
-                amount = CombatEffectHelper.RecoveryAmount(roles.Get(sourceOwner), config, effect.Id,
+                // 参与者账号门已锁定，只读权威引用计算恢复量，不再克隆整角色。
+                amount = CombatEffectHelper.RecoveryAmount(roles.Peek(sourceOwner), config, effect.Id,
                     summon.Hp, summon.HpMax, amount / ticks) * ticks;
         }
         if (type == 1)
@@ -1071,8 +1083,9 @@ public sealed partial class NetworkEngine
             // 毒伤取施加时的攻击者面板；不能把受害宝宝自己的真伤当作毒的额外伤害。
             ClientSession owner = peers.FirstOrDefault(peer =>
                 peer.ActorId == effect.SourceActorId && peer.AccountId == effect.SourceAccountId) ?? summon.Owner;
+            // 已锁参与者账号门，来源只读权威引用后构造轻量面板快照。
             RoleInfo source = CombatEffectSource(effect, owner.ActorId == effect.SourceActorId
-                ? roles.Get(owner) : CurrentSummonSnapshot(summon));
+                ? roles.Peek(owner) : CurrentSummonSnapshot(summon));
             await SettleCombatEffectDamageOwnedAsync(owner, source,
                 new SkillTarget(summon.Handle, summon.X, summon.Y, Summon: summon),
                 effect, amount, peers, Environment.TickCount64, depth + 1, hitCount);
@@ -1095,7 +1108,8 @@ public sealed partial class NetworkEngine
         // 创建时的2已含主人常驻34；这里只把宝宝自身临时34的差量计入生命，不重复加继承基数。
         attributes[2] = attributes.GetValueOrDefault(2) + attributes.GetValueOrDefault(34) -
             summon.BaseAttributes.GetValueOrDefault(34);
-        RoleInfo owner = roles.Get(summon.Owner);
+        // 调用方已锁主人账号门，只读权威引用读取学习记录，避免重建面板时克隆整角色。
+        RoleInfo owner = roles.Peek(summon.Owner);
         foreach (CombatEffectInfo effect in summon.Combat.Effects.Values)
         {
             if (effect.ExpiresAt <= Environment.TickCount64 || effect.SourceActorId != summon.OwnerActorId ||
@@ -1330,12 +1344,13 @@ public sealed partial class NetworkEngine
             summon.ExpiresAt != 0 && summon.ExpiresAt <= now)
             return;
         // 宝宝目标不继承主人衣柜防守特技，来源也只在真实玩家句柄时读取独立特技。
-        var appearance = AppearanceCombatHelper.Multipliers(
-            sourceHandle == 0 || sourceHandle == EntityHandle(source) ? roles.Find(source.ActorId) : null,
-            null, config);
+        // 主人自身来源时直接读取已锁账号门的权威引用，其他来源才走跨账号只读查询。
+        RoleInfo? ownerRole = sourceHandle == 0 || sourceHandle == EntityHandle(source)
+            ? (source.ActorId == summon.OwnerActorId ? roles.Peek(summon.Owner) : roles.Find(source.ActorId))
+            : null;
+        var appearance = AppearanceCombatHelper.Multipliers(ownerRole, null, config);
         decimal astrolabeMultiplier = AstrolabeHelper.DamageMultiplier(
-            sourceHandle == 0 || sourceHandle == EntityHandle(source) ? roles.Find(source.ActorId) : null,
-            null, config, summon.Hp, summon.HpMax,
+            ownerRole, null, config, summon.Hp, summon.HpMax,
             CombatEffectHelper.HasStatus(summon.Combat, config, 1, 4, 9, 39, 52, 53, 63, 69));
         // 使用攻击实体快照而非主人面板，避免召唤或毒借用主人的额外真伤。
         damage = PermanentCombatHelper.Apply(damage, 0, source.Game.Attributes,
@@ -1343,7 +1358,7 @@ public sealed partial class NetworkEngine
             appearance.Damage * astrolabeMultiplier).Damage;
         // 神憎恶减伤属于实体自身，预测与真实扣血必须使用同一份折减后的伤害。
         if (summon.TemplateId == 99907000 &&
-            SkillUiRuleHelper.Has(roles.Get(summon.Owner), config, 11, 3, 1, god: true))
+            SkillUiRuleHelper.Has(roles.Peek(summon.Owner), config, 11, 3, 1, god: true))
             damage = decimal.Floor(Math.Max(0, damage) * .8m);
         // 防御预判使用深拷贝，保命成功时不能提前消费本体的盾或次数免伤。
         decimal predicted = CombatEffectHelper.Defend(summon.Snapshot.Clone().Combat, config,

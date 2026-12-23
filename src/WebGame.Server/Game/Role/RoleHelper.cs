@@ -249,15 +249,18 @@ public sealed partial class NetworkEngine
     /// <summary>注册基础查询；Protobuf空消息也使用真实生成类型，自定义格式单独登记。</summary>
     private void RegisterRoleHandlers()
     {
-        RegisterProtobuf(0, 14, Protocol.c2sServerTime.Parser, QueryServerTimeAsync, rejectUnknownFields: true);
-        RegisterProtobuf(0, 91, Protocol.c2sMd5Req.Parser, QueryProtocolHashAsync, rejectUnknownFields: true);
-        RegisterProtobuf(0, 92, Protocol.c2sAbsoluteLvInfo.Parser, QueryAbsoluteLevelAsync, rejectUnknownFields: true);
+        RegisterProtobuf(0, 14, Protocol.c2sServerTime.Parser, QueryServerTimeAsync, rejectUnknownFields: true,
+            bypassSerial: true);
+        RegisterProtobuf(0, 91, Protocol.c2sMd5Req.Parser, QueryProtocolHashAsync, rejectUnknownFields: true,
+            bypassSerial: true);
+        RegisterProtobuf(0, 92, Protocol.c2sAbsoluteLvInfo.Parser, QueryAbsoluteLevelAsync, rejectUnknownFields: true,
+            bypassSerial: true);
         RegisterEmpty(0, 71, QueryClientDataAsync);
         RegisterBinary(0, 61, SaveStrongerClientDataAsync);
-        RegisterEmpty(0, 89, QueryOnlineTimeAsync);
+        RegisterEmpty(0, 89, QueryOnlineTimeAsync, bypassSerial: true);
         RegisterBinary(0, 84, SetCancelledSpecialAttributeAsync);
-        RegisterEmpty(4, 141, QueryEquipmentHistoryAsync);
-        RegisterEmpty(0, 255, HeartbeatAsync, PacketStage.Authenticated);
+        RegisterEmpty(4, 141, QueryEquipmentHistoryAsync, bypassSerial: true);
+        RegisterEmpty(0, 255, HeartbeatAsync, PacketStage.Authenticated, bypassSerial: true);
     }
 
     /// <summary>每个会话上一次补推礼包活动的UTC+8日键，避免心跳里重复发包。</summary>
@@ -486,10 +489,10 @@ public sealed partial class NetworkEngine
     /// <returns>s2cServerTime 正文。</returns>
     private static byte[] ServerTime() => PacketHelper.Result((int)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
 
-    /// <summary>返回固定主脚本的协议摘要，客户端会进行严格比对。</summary>
+    /// <summary>返回导入快照主包的协议摘要，客户端会进行严格比对。</summary>
     /// <returns>s2cMd5Sync 正文。</returns>
-    private static byte[] ProtocolHash() => PacketHelper.Write(output =>
-        PacketHelper.Text(output, 1, "69d13be15819306f6a12ae7955bfbed3"));
+    private byte[] ProtocolHash() => PacketHelper.Write(output =>
+        PacketHelper.Text(output, 1, settings.Client.ProtoMd5));
 
     /// <summary>以两个空字符串明确结束当前无持久客户端设置的数据查询。</summary>
     /// <returns>合法的空客户端数据完成正文。</returns>

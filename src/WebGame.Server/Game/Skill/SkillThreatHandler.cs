@@ -22,7 +22,7 @@ public sealed partial class NetworkEngine
             if (!accounts.TryGetValue(effect.SourceAccountId, out ClientSession? owner) ||
                 owner.ActorId != effect.SourceActorId || !IsCombatOwner(owner))
                 continue;
-            RoleInfo role = roles.Get(owner);
+            RoleInfo role = roles.Peek(owner);
             if (role.Hp <= 0 || role.InstanceId != monster.InstanceId || role.MapId != monster.SceneId ||
                 SceneOwnerActorId(role) != monster.SceneOwnerActorId)
                 continue;
@@ -48,7 +48,7 @@ public sealed partial class NetworkEngine
             bool hidden = handle == EntityHandle(attacker) &&
                 accounts.TryGetValue(attacker.AccountId, out ClientSession? owner) &&
                 owner.ActorId == attacker.ActorId && IsCombatOwner(owner) &&
-                CombatEffectHelper.IsHidden(roles.Get(owner).Combat);
+                CombatEffectHelper.IsHidden(roles.Peek(owner).Combat);
             if (!hidden)
             {
                 monster.TargetActorId = attacker.ActorId;
@@ -65,7 +65,7 @@ public sealed partial class NetworkEngine
             ClearMonsterThreat(monster);
             return;
         }
-        RoleInfo target = roles.Get(targetOwner);
+        RoleInfo target = roles.Peek(targetOwner);
         long targetHandle = monster.TargetEntityHandle == 0 ? EntityHandle(target) : monster.TargetEntityHandle;
         if (target.Hp <= 0 || target.InstanceId != monster.InstanceId || target.MapId != monster.SceneId ||
             SceneOwnerActorId(target) != monster.SceneOwnerActorId ||
@@ -124,7 +124,8 @@ public sealed partial class NetworkEngine
     {
         if (context.SourceHandle != EntityHandle(context.Source) || entry.TryGetProperty("passive", out _))
             return false;
-        RoleInfo before = roles.Get(owner);
+        // 施法者账号门已持有，只读权威隐匿状态，避免每次直接攻击克隆整角色。
+        RoleInfo before = roles.Peek(owner);
         if (!CombatEffectHelper.IsHidden(before.Combat) || !SkillUiRuleHelper.Has(before, config, 12, 1, 3))
             return false;
         int[] removed = [];

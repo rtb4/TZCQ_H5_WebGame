@@ -6,8 +6,10 @@ import { fileURLToPath } from "node:url";
 const directory = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(directory, "../..");
 const tablesDirectory = path.join(directory, "decoded-config/tables");
-const mainFile = "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js";
-const mapsFile = "captures/objects/03/039fc2d85e3ec7f4cdf2cb16d5b782bdb5a8459e8a054d68fef3a850691a5533.data";
+// 主包与地图对象按导入快照读取，版本变化后不再指向旧对象。
+const snapshot = JSON.parse(await fs.readFile(path.join(directory, "client-snapshot.json"), "utf8"));
+const mainFile = "captures/objects/" + snapshot.sources.main.objectPath;
+const mapsFile = "captures/objects/" + snapshot.sources.maps.objectPath;
 const files = (await fs.readdir(tablesDirectory)).filter(file => file.endsWith(".json")).sort();
 const tables = new Map();
 for (const file of files)
