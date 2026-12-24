@@ -1,0 +1,113 @@
+{
+  "round": 65,
+  "date": "2026-12-19",
+  "target": "合成与锻造系统·宝石族 8 主动合成接入（ComposeTabConfig[7] 宝石页五域 55 条配方；C3/20 合成 + S3/26 全量状态 + S3/27 变更 + 重登持久化）",
+  "rootCause": "固定配置 ItemComposeCostConfig[8] 存在 5 页×11 条宝石进阶配方（火域/水域/金域/木域/土域宝石，2..12 级），客户端 ComposeTabConfig[7] 宝石页列出 compTypes:[8] 并在 initLogin 主动查询 C3/26(8)；但服务端 CompoundHelper.Types 主动合成白名单未包含 8，导致 C3/20(type=8) 被拒“该合成配方尚未开放”，仅能查询空状态不能合成。",
+  "configEvidence": {
+    "ComposeTabConfig[7]": {"id": 7, "name": "宝石", "compTypes": [8]},
+    "ComposeConfig[8]": {"id": 8, "type": 3, "role": [0, 1], "firstTab": "宝石", "secTab": ["火域宝石", "水域宝石", "金域宝石", "木域宝石", "土域宝石"], "unlockCond": [{"value": 1, "type": 1}, {"value": 1, "type": 2}]},
+    "ItemComposeCostConfig[8]": "5 pages (tab 1..5) × 11 recipes (index 1..11) = 55 recipes; all day=1, comType=8, isCompoundSelecte=1, isRed=1, thirdTab 名称, costItem=[同域低一级宝石×3 (2..7级) 或 ×2 (8..12级)], currency={type:0,id:1(元宝) 5000/10000/15000/20000 (index1..4) 或 id:33(灵符) 3000/6000/10000/15000/20000/30000/50000 (index5..11)}, giveItem={type:1,id:下一等级宝石,count:1,bindType:1}; 无随机/失败/限购/补材/投资字段",
+    "examples": [
+      {"key": "8/1/1", "thirdTab": "2级攻击宝石", "costItem": [{"id": 274101, "type": 1, "count": 3}], "currency": {"id": 1, "type": 0, "count": 5000}, "giveItem": {"id": 274102, "type": 1, "count": 1, "bindType": 1}},
+      {"key": "8/1/5", "thirdTab": "6级攻击宝石", "costItem": [{"id": 274105, "type": 1, "count": 3}], "currency": {"id": 33, "type": 0, "count": 3000}, "giveItem": {"id": 274106, "type": 1, "count": 1, "bindType": 1}},
+      {"key": "8/3/5", "thirdTab": "6级防御宝石", "costItem": [{"id": 274305, "type": 1, "count": 3}], "currency": {"id": 33, "type": 0, "count": 3000}, "giveItem": {"id": 274306, "type": 1, "count": 1, "bindType": 1}},
+      {"key": "8/4/5", "thirdTab": "6级生命宝石", "costItem": [{"id": 274405, "type": 1, "count": 3}], "currency": {"id": 33, "type": 0, "count": 3000}, "giveItem": {"id": 274406, "type": 1, "count": 1, "bindType": 1}},
+      {"key": "8/5/7", "thirdTab": "8级生命宝石", "costItem": [{"id": 274507, "type": 1, "count": 2}], "currency": {"id": 33, "type": 0, "count": 10000}, "giveItem": {"id": 274508, "type": 1, "count": 1, "bindType": 1}}
+    ],
+    "clientEvidence": "主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js: CompoundCC.sendCompoundData(roleId,type,tab,index,count,selectCosts,currency,...) 发 C3/20 PB c2sMerge；sendServerData(type) 发 C3/26；updateServerData/postOneServerData 消费 S3/26/S3/27；getProcessNum(8,tab,index) 读取该配方累计次数；ComposeTabConfig[7].compTypes=[8]",
+    "scopeNote": "ComposeConfig 92 族 + ItemComposeCostConfig 108 族；本轮前 CompoundHelper.Types 为 50 族（含不在 ComposeConfig 的 33 五行灵珠），本轮加入 8 后为 51 族；剩余未接入 44 个 ComposeConfig 族：ComposeTabConfig 合成页内 27 个族 1613 条（3,18,26,51,53,59,60,69,72,74,75,87,94,95,96,97,98,99,100,101,104,105,106,107,112,114,122；另有 1=2星装备 无配方），非 ComposeTabConfig 独立入口 16 个族 475 条（13,52,62,63,64,65,66,67,108,115,116,117,118,119,120,121）需逐一核对客户端入口与协议后接入，不臆造"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：Types 数组新增 8（注释说明 ComposeTabConfig[7] 宝石页五域 55 条、costItem+currency+giveItem 确定合成、ComposeConfig[8] unlockCond 等级1/个人日1）。未新增类/协议：复用 CompoundHelper.Recipe/Costs/RequireRecipe/Merge/Validate 通用逻辑与 CompoundHandler 的 C3/20、S3/20、S3/26、S3/27、登录 SendCompoundStateAsync/变更 SendCompoundChangesAsync 自动遍历 Types、Validate 存档校验。",
+    "未修改任何游戏配置/decoded-config/WebRoot/其他源码；未修改客户端。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "errors": 0,
+    "warnings": 10,
+    "log": "analysis/9377/compound-gem8-20261219/build.log"
+  },
+  "testEnvironment": {
+    "testService": "bin/Release/net10.0-windows/WebGame.Server.exe，临时 config.ini Port=9398；Run1 WMI Win32_Process.Create 启动测试服务 PID 19776，Run2 停 PID 19776 后 WMI 重启测试服务 PID 21156 保留 DB；两段均 CloseMainWindow 优雅停止；测后 config.ini 从 config.ini.bak 恢复 Port=18080",
+    "browser": "Microsoft Edge --headless=new --mute-audio --disable-gpu，独立临时 profile r65-profile-9498（Run1）/ r65-profile-9499（Run2），window.__localAudioMuted=true，测后 Browser.close + profile 清理，残留 0",
+    "account": "testuser01/test123456（Id=1 ActorId=1，1000 级道士 Job=3）",
+    "fixture": "RoleInfo.Id=1 StateJson 注入 Items：274101×3(Uid4194351,Index19,Bag1)、274201×3(Uid4194352,Index20)、274305×3(Uid4194353,Index21)、274507×2(Uid4194354,Index22)、274405×6(Uid4194355,Index23)，NextItemUid=4194356；货币基线 元宝(1)=60000 灵符(33)=74000；CreatedAt 保持 1797504144；fixture.json"
+  },
+  "verification": {
+    "clientRun1": {
+      "file": "analysis/9377/compound-gem8-20261219/run1-client.json / run1.png",
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["favicon.ico 404 (既有)"],
+      "env": {"compoundCC": true, "hasType8": true, "type8Tabs": 5},
+      "initial": {"money": {"c1": 60000, "c33": 74000}, "bag": {"274101": 3, "274201": 3, "274305": 3, "274507": 2, "274405": 6}, "process": {"8-1-1": 0, "8-2-1": 0, "8-3-5": 0, "8-5-7": 0, "8-4-5": 0, "8-1-2": 0}},
+      "steps": [
+        {"name": "A_tab1_idx1", "request": "C3/20 type=8 tab=1 index=1 count=1 currency=1", "waitOk": true, "elapsedMs": 1267, "after": {"money": {"c1": 55000, "c33": 74000}, "bag": {"274101": 0, "274102": 1}, "process_8_1_1": 1}},
+        {"name": "B_tab2_idx1", "request": "C3/20 type=8 tab=2 index=1 count=1 currency=1", "waitOk": true, "elapsedMs": 1228, "after": {"money": {"c1": 50000, "c33": 74000}, "bag": {"274201": 0, "274202": 1}, "process_8_2_1": 1}},
+        {"name": "C_tab3_idx5", "request": "C3/20 type=8 tab=3 index=5 count=1 currency=1（配置币种为灵符33×3000）", "waitOk": true, "elapsedMs": 1235, "after": {"money": {"c1": 50000, "c33": 71000}, "bag": {"274305": 0, "274306": 1}, "process_8_3_5": 1}},
+        {"name": "D_tab5_idx7", "request": "C3/20 type=8 tab=5 index=7 count=1 currency=1（配置币种为灵符33×10000）", "waitOk": true, "elapsedMs": 1267, "after": {"money": {"c1": 50000, "c33": 61000}, "bag": {"274507": 0, "274508": 1}, "process_8_5_7": 1}},
+        {"name": "E_tab4_idx5_batch2", "request": "C3/20 type=8 tab=4 index=5 count=2 currency=1（配置灵符33×3000/次）", "waitOk": true, "elapsedMs": 1372, "after": {"money": {"c1": 50000, "c33": 55000}, "bag": {"274405": 0, "274406": 2}, "process_8_4_5": 2}},
+        {"name": "F_reject_tab1_idx2", "request": "C3/20 type=8 tab=1 index=2 count=1（需 274102×3，仅持有1）", "rejected": true, "after": {"money": {"c1": 50000, "c33": 55000}, "bag": {"274102": 1}, "process_8_1_2": 0}}
+      ],
+      "final": {"money": {"c1": 50000, "c33": 55000}, "bag": {"274101": 0, "274102": 1, "274201": 0, "274202": 1, "274305": 0, "274306": 1, "274507": 0, "274508": 1, "274405": 0, "274406": 2}, "process": {"1-1": 1, "2-1": 1, "3-5": 1, "5-7": 1, "4-5": 2, "1-2": 0}},
+      "checks": {"muted": true, "A": true, "B": true, "C": true, "D": true, "E": true, "F": true, "money": true, "allSeedsConsumed": true}
+    },
+    "databaseRun1": {
+      "file": "analysis/9377/compound-gem8-20261219/dbcheck-run1.txt / .json",
+      "stateLen": 97616,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "compoundCounters": {"compound:8:1:1:count": 1, "compound:8:1:1:attempts": 1, "compound:8:2:1:count": 1, "compound:8:2:1:attempts": 1, "compound:8:3:5:count": 1, "compound:8:3:5:attempts": 1, "compound:8:5:7:count": 1, "compound:8:5:7:attempts": 1, "compound:8:4:5:count": 2, "compound:8:4:5:attempts": 2},
+      "currencies": {"1": 50000, "33": 55000},
+      "items": {"274102": "x1(uid4194356,idx19,bag1,bindtrue)", "274202": "x1(uid4194357,idx20,bag1,bindtrue)", "274306": "x1(uid4194358,idx21,bag1,bindtrue)", "274508": "x1(uid4194359,idx22,bag1,bindtrue)", "274406": "x2(uid4194360,idx24,bag1,bindtrue)", "seeds": "274101/274201/274305/274507/274405 全部消耗移除"},
+      "itemCount": 37,
+      "nextItemUid": 4194361
+    },
+    "clientRun2Relogin": {
+      "file": "analysis/9377/compound-gem8-20261219/run2-relogin-client.json / run2-relogin.png",
+      "story": "停测试服务 PID 19776 → WMI 重启测试服务 PID 21156 保留 DB，新 profile r65-profile-9499 登录",
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["favicon.ico 404 (既有)"],
+      "afterRelogin": {"money": {"c1": 50000, "c33": 55000}, "bag": {"274102": 1, "274202": 1, "274306": 1, "274508": 1, "274406": 2, "seeds": "全0"}, "process": {"1-1": 1, "2-1": 1, "3-5": 1, "5-7": 1, "4-5": 2, "1-2": 0}},
+      "rejectAgain": "重登后再次 C3/20(8,1,2,1) 被拒无副作用（process 8-1-2=0、274102=1、货币不变）",
+      "checks": {"muted": true, "counters": true, "bag": true, "consumedSeeds": true, "money": true, "rejectAgain": true}
+    },
+    "databaseRun2": {
+      "file": "analysis/9377/compound-gem8-20261219/dbcheck-run2-relogin.txt / .json",
+      "stateLen": 97616,
+      "identicalToRun1": true,
+      "compoundCounters": "与 Run1 相同（8/1/1=1、8/2/1=1、8/3/5=1、8/5/7=1、8/4/5=2，attempts 对应）",
+      "currencies": {"1": 50000, "33": 55000},
+      "itemCount": 37,
+      "nextItemUid": 4194361
+    }
+  },
+  "restore": {
+    "baselineDump": "analysis/9377/compound-gem8-20261219/baseline-roleinfo.sql (315231 bytes)",
+    "restoreSummary": "analysis/9377/compound-gem8-20261219/restore-final-db.txt：RowsCnt=5 SUM(CHAR_LENGTH(StateJson))=276029；Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3；Id2-5=50312/51481/56822/53373；CompoundTestMarkers=0/0/0",
+    "cleanup": "测试服务 PID 19776/21156 CloseMainWindow 优雅退出；config.ini 从 config.ini.bak 恢复 Port=18080；TEMP/opencode/r65 删除；r65-profile-* 与 r65 Edge 进程残留 0；未触碰用户可见 Edge、MySQL 3306 与其它采集进程"
+  },
+  "serverFinal": {
+    "pid": 15336,
+    "startedAt": "2026-12-19 15:24:53 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override）",
+    "http": "http://127.0.0.1:18080/ => 200",
+    "log": "Log/Log_20261219.txt：[15:24:53] WebGame GameServer 1.0 启动段至 [15:25:02] 服务已启动：http://127.0.0.1:18080，0 异常/错误（server-log-final-tail.txt）",
+    "statusApis": "/api/privilege-gift/status 200、/api/ai-assist/status 200、/api/daily-recharge-task/status 200、/api/imperium-battle-pass/status 200",
+    "mysql3306": "LISTEN PID 20796 保留",
+    "scheduledTask": "TianzunAutoRepairWatchdog State=Running Enabled=True（PT1M、IgnoreNew；本轮运行中 15:25:25 触发被忽略 LastResult=2147946720 正常，NextRun 15:26:26；watchdog.lock round=65 pid=17812）"
+  },
+  "limitations": [
+    "本轮仅接入 ComposeTabConfig 合成页中宝石族 8（55 条），未接入其余 44 个 ComposeConfig 族（合成页 27 族 1613 条：3,18,26,51,53,59,60,69,72,74,75,87,94-101,104-107,112,114,122；非合成页/独立入口 16 族 475 条：13,52,62-67,108,115-121，其中 115-121 待核对入口）；后续需逐族核对配置字段（如 94-99 useServerDay/day、95-99 costItem2 二维候选、53/87 概率与补材、69/72/74 chooseCostItemTxt、112 openMap、116-121 飞升装备入口）。",
+    "本轮验证使用真实客户端 CompoundCC.sendCompoundData/sendServerData 协议入口与静音无头 Edge，未做宝石合成原生面板人工点击与截图对照。",
+    "未执行任何线上操作（3820568/3820567 未触碰）；未修改游戏配置；特权系统其余项（teQuanRewards 累计账本仍缺线上/口径证据；503/192 通用减耗端到端复核；RechargePrivilegeConfig/useItemReward 属客户端展示；AI 助手 UI 联动）、怪物刷新机制、BOSS 刷新位置/时间、3284 每日必买实测、32/1321/1602 超倍返利、19 登录奖励、T15/T08b/T11/T16/T12/T13 全部保留。"
+  ]
+}

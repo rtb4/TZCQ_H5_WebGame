@@ -1,0 +1,531 @@
+{
+  "schemaVersion": 1,
+  "round": 111,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 轩辕皇城非决战每日 24 点（UTC+8 日界）结算对齐（所有进攻方阵营攻城值总和>守方→最高攻方阵营占领并清空皇城攻城数据，否则归属不变且不清空；KingSettles 持久化已结算日界；决战阶段即时占领且不清空保持）",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—147/* Imperium 剩余）执行。round 110 已完成 147/23 playerName 阵营前缀；本轮选取依据最完整、客户端消费明确的 147 剩余项——轩辕皇城非决战每日 24 点结算（ImperiumBaseConfig.wangzhezhengbaStrArr 规则文本 + 客户端 ImperialCityInfoWin.updateOccupyConditionText 皇城非决战文案「所有进攻方联盟攻城值总和>防守方攻城值」 + ImperialSys.isBattleReady 最后 openFinalAtkDay=2 天决战）。士气加成公式/归属加成/断路/联盟 147/3..6/9 仍留待后续（缺少线上真实样本/依赖多阵营角色）。",
+  "clientConfigBasis": "ImperiumBaseConfig.wangzhezhengbaStrArr：1) 赛季开启 7 天后可挥师攻打轩辕皇城，皇城每日 24 点才结算其归属；2) 结算时攻方总攻城值>守方攻城值即可占领，攻方中攻城值最高势力获得皇城归属权且清空皇城中的攻城数据；3) 攻方总攻城值<=守方则归属不变且不清空攻城数据；4) 皇城归属变更后无守护加成时间阶段；5) 赛季最后 2 天决战阶段与普通领地相同立即占领且不清空数据。客户端 ImperialCityInfoWin.updateOccupyConditionText：非决战皇城显示「占领条件：所有进攻方联盟攻城值总和>防守方攻城值」，普通/决战显示「占领条件：任意进攻方联盟攻城值>防守方攻城值」；ImperialSys.isBattleReady：赛季内且 seasonEndTime-now<=86400*openFinalAtkDay(2)；getDefenseSiegeValue：有主=守方阵营累计，无主=initShield；getMaxSiegeValueAmongAll 用于非决战皇城进度分母；ImperialCityInfoWin.updateMorale：Math.floor(defenderBonusPct/100)+\"%\"（0→0%）。",
+  "mapConfigBasis": "ImperiumMapConfig[1001] 轩辕皇城：nodeType=1、canOccupy=1、initShield=200000、openAtkCityDay=7、initialCampId=0、defenderName=轩辕城·轩辕大帝圣皇；ImperiumSeasonConfig[2]：2026-12-05 12:00~2026-12-17 00:00、openFinalAtkDay=2；ImperiumBaseConfig：costTroops=2000、troopsDelay=20、worldLogLimit=100。客户端协议：C147/27 c2sImperiumCityInfo→S147/27 s2cImperiumCityInfo(city)、147/22 占领历史、147/23 个人攻城值榜、147/26 阵营攻城统计、147/16 全服日志、147/2 派兵。",
+  "gap": "原实现 ResolveCity 对皇城(nodeType=1)非决战阶段直接 return，仅累积攻城值不改归属、没有每日 24 点结算；HasDue 仅在存在到期派兵时才推进，跨日界无派兵不会结算；公共实体无已结算日界记录。",
+  "changes": [
+    "新增 ImperiumPublicInfo.KingSettles(ListSafe<ImperiumKingSettleEntry>{SeasonId,NodeId,SettledDay}) 公共子表记录每赛季每皇城最近已结算 UTC+8 日界",
+    "ImperiumPublicState.cs：MaxKingSettles=50、State.KingSettles/KingSettleRecord、构造读取/Read/Save/Validate/赛季清理接入",
+    "ImperiumSettlementHelper.cs：HasDue 增加 NeedsKingSettlement；ChinaDayStart/KingCityNodes/FindKingSettle/SetKingSettled；Advance 按日界顺序先结算 EndTime<=day 派兵再执行 ResolveKingCityAtDay（攻方全部非守方阵营总和>守方（有主=守方阵营累计/无主=initShield）→最高攻方阵营（同值 campId 升序）占领并清空该城 Attackers；否则不变不清空；每赛季每皇城记录已结算日界；决战阶段或日界进入决战则不执行 24 点），余下到达按原 nowUnix 规则即时结算；提取 ApplyOccupation(clearAttackers) 与 SettleDispatch(resolveUnix)；Status kingCity/notImplemented/onlineBasis 同步",
+    "ImperiumMapHelper/ImperiumTroopsHelper/ImperiumBattlePassHelper/ImperiumAppointHelper/ImperiumFarmRewardHelper/ImperiumAttackOrderHelper 的 Status/note/blockers/notImplemented 文案同步；未改游戏配置/decoded-config/WebRoot/协议 proto/生成类型"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:53.73",
+    "log": "analysis/9377/imperium-kingcity-r111-20261221/build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 25,
+      "total": 25,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "clientTypes": true,
+        "seasonCamp": true,
+        "notBattleReadyA": true,
+        "conditionTextNonFinal": true,
+        "initialKingCity": true,
+        "initialEmpty": true,
+        "batch1DispatchAll": true,
+        "beforeArrival1NotCounted": true,
+        "batch1OwnerStill0": true,
+        "batch1Rank": true,
+        "batch1Stats": true,
+        "batch1NoHistoryNoLog": true,
+        "batch1Percent75": true,
+        "batch2DispatchAll": true,
+        "batch2OwnerStill0SameDay": true,
+        "batch2ExceedsShieldNotOccupied": true,
+        "batch2Rank": true,
+        "batch2Stats": true,
+        "batch2NoHistoryNoLog": true,
+        "batch2Percent100": true,
+        "batch2MoraleText": true,
+        "batch2NotDisconnected": true,
+        "batch2Base": true,
+        "panelOpenNoException": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "events": {
+        "cityInfoEvents": 4,
+        "rankEvents": 3,
+        "statsEvents": 3,
+        "historyEvents": 3,
+        "zoneLogEvents": 3,
+        "dispatchSuccess": 21,
+        "baseInfoEvents": 22
+      },
+      "condition": {
+        "isBattleReady": false,
+        "occupy": {
+          "mode": "native",
+          "text": "占领条件：所有进攻方联盟攻城值总和>防守方攻城值"
+        }
+      },
+      "keySteps": {
+        "afterBatch2City": {
+          "nodeId": 1001,
+          "ownerCampId": 0,
+          "initShield": 200000,
+          "defenderAid": 0,
+          "defenderSid": 0,
+          "defenderHp": 0,
+          "defenderJob": 0,
+          "defenderSex": 0,
+          "defenderBonusPct": 0,
+          "occupyTime": 0,
+          "occupantName": "",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 0,
+          "dispatchCount": 0,
+          "campAllianceAttackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 210000
+            }
+          ]
+        },
+        "afterBatch2Percent": {
+          "mode": "native",
+          "value": 100
+        },
+        "afterBatch2Morale": {
+          "mode": "native",
+          "percent": 0,
+          "textFlow": "士气加成:0%"
+        },
+        "panelSmoke": {
+          "openCalled": true,
+          "err": null
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 22,
+      "total": 22,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "notBattleReadyB": true,
+        "conditionTextNonFinalB": true,
+        "daySettleOwnerCamp1": true,
+        "daySettleOccupyTimeDayBoundary": true,
+        "daySettleAttackersCleared": true,
+        "daySettleAutoDefender": true,
+        "daySettleRankEmpty": true,
+        "daySettleStatsOwnerOnly": true,
+        "daySettleHistory": true,
+        "daySettleZoneLog": true,
+        "daySettlePercent0": true,
+        "daySettleMorale0": true,
+        "daySettleNotDisconnected": true,
+        "daySettleBase": true,
+        "sameDayRepeatNoNewSettle": true,
+        "sameDayDispatchOk": true,
+        "sameDayArrivalAccumulated": true,
+        "sameDayArrivalRank": true,
+        "sameDayArrivalStats": true,
+        "sameDayArrivalNoNewHistoryLog": true,
+        "panelOpenNoException": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "events": {
+        "cityInfoEvents": 3,
+        "rankEvents": 2,
+        "statsEvents": 2,
+        "historyEvents": 3,
+        "zoneLogEvents": 3,
+        "dispatchSuccess": 1,
+        "baseInfoEvents": 2
+      },
+      "condition": {
+        "isBattleReady": false,
+        "occupy": {
+          "mode": "native",
+          "text": "占领条件：所有进攻方联盟攻城值总和>防守方攻城值"
+        }
+      },
+      "keySteps": {
+        "afterDaySettleCity": {
+          "nodeId": 1001,
+          "ownerCampId": 1,
+          "initShield": 200000,
+          "defenderAid": 1,
+          "defenderSid": 1,
+          "defenderHp": 413630,
+          "defenderJob": 3,
+          "defenderSex": 0,
+          "defenderBonusPct": 0,
+          "occupyTime": 1797091200,
+          "occupantName": "?????185",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 1,
+          "dispatchCount": 0,
+          "campAllianceAttackList": []
+        },
+        "afterDaySettleRank": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1001,
+          "count": 0,
+          "entries": []
+        },
+        "afterDaySettleStats": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1001,
+          "count": 1,
+          "entries": [
+            {
+              "campId": 1,
+              "campName": "青龙1部",
+              "attackValue": 0,
+              "isOwner": 1,
+              "connected": 1
+            }
+          ]
+        },
+        "afterDaySettleHistory": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1001,
+          "count": 1,
+          "entries": [
+            {
+              "occupyTime": 1797091200,
+              "nodeId": 1001,
+              "campName": "青龙1部"
+            }
+          ]
+        },
+        "afterDaySettleZoneLogs": {
+          "ok": true,
+          "got": true,
+          "entries": [
+            {
+              "type": 1,
+              "time": 1797091200,
+              "params": [
+                "青龙1部",
+                "",
+                "轩辕皇城",
+                "?????185"
+              ]
+            }
+          ],
+          "count": 1
+        },
+        "afterDaySettlePercent": {
+          "mode": "native",
+          "value": 0
+        },
+        "afterDaySettleMorale": {
+          "mode": "native",
+          "percent": 0,
+          "textFlow": "士气加成:0%"
+        },
+        "sameDayArrivalCity": {
+          "nodeId": 1001,
+          "ownerCampId": 1,
+          "initShield": 200000,
+          "defenderAid": 1,
+          "defenderSid": 1,
+          "defenderHp": 413630,
+          "defenderJob": 3,
+          "defenderSex": 0,
+          "defenderBonusPct": 0,
+          "occupyTime": 1797091200,
+          "occupantName": "?????185",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 1,
+          "dispatchCount": 0,
+          "campAllianceAttackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 2000
+            }
+          ]
+        },
+        "sameDayArrivalRank": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1001,
+          "count": 1,
+          "entries": [
+            {
+              "playerName": "青龙1部.?????185",
+              "attackValue": 2000,
+              "rank": 1
+            }
+          ]
+        },
+        "panelSmoke": {
+          "openCalled": true,
+          "err": null
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "passed": 13,
+      "total": 13,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "battleReadyTrueC": true,
+        "conditionTextBattle": true,
+        "finalBattleOwnerRetained": true,
+        "finalBattleAttackRetained": true,
+        "finalBattleRankRetained": true,
+        "finalBattleHistoryLogRetained": true,
+        "finalBattleDispatchOk": true,
+        "finalBattleArrivalAccumulatedNotCleared": true,
+        "finalBattleArrivalRank": true,
+        "finalBattleArrivalStats": true,
+        "finalBattleNoNewHistoryLog": true,
+        "finalBattlePercent0": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "events": {
+        "cityInfoEvents": 2,
+        "rankEvents": 2,
+        "statsEvents": 2,
+        "historyEvents": 2,
+        "zoneLogEvents": 2,
+        "dispatchSuccess": 1,
+        "baseInfoEvents": 2
+      },
+      "condition": {
+        "isBattleReady": true,
+        "occupy": {
+          "mode": "native",
+          "text": "占领条件：任意进攻方联盟攻城值>防守方攻城值"
+        }
+      },
+      "keySteps": {
+        "finalBattleArrivalCity": {
+          "nodeId": 1001,
+          "ownerCampId": 1,
+          "initShield": 200000,
+          "defenderAid": 1,
+          "defenderSid": 1,
+          "defenderHp": 413630,
+          "defenderJob": 3,
+          "defenderSex": 0,
+          "defenderBonusPct": 0,
+          "occupyTime": 1797091200,
+          "occupantName": "?????185",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 1,
+          "dispatchCount": 0,
+          "campAllianceAttackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 4000
+            }
+          ]
+        },
+        "finalBattleArrivalRank": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1001,
+          "count": 1,
+          "entries": [
+            {
+              "playerName": "青龙1部.?????185",
+              "attackValue": 4000,
+              "rank": 1
+            }
+          ]
+        },
+        "finalBattleCondition": {
+          "mode": "native",
+          "text": "占领条件：任意进攻方联盟攻城值>防守方攻城值"
+        }
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA": {
+      "stateLen": 106818,
+      "imperiumCamp": {
+        "SeasonId": 2,
+        "ZoneId": 1,
+        "CampId": 1
+      },
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 90000,
+        "DailyTroops": 210000,
+        "SeasonTroops": 210000,
+        "DailyStamp": 20261212,
+        "dispatchCount": 21,
+        "lastDispatchOperation": "imperium-dispatch:893bf4644b384ac58916874735f6093d"
+      },
+      "markers": {
+        "r111-imperium-kingcity-marker": 1
+      },
+      "public": {
+        "tables": "10",
+        "commit": "ImperiumPublicInfo\t1\t46",
+        "dispatches": "21",
+        "pending": "0",
+        "cities": "",
+        "defenders": "0",
+        "defenderRows": "",
+        "attackers": "1",
+        "attackerRows": "1001|1|?????185|210000",
+        "zoneLogs": "0",
+        "zoneLogRows": "",
+        "historyRows": "",
+        "kingSettleRows": "2|1001|1797004800"
+      }
+    },
+    "phaseB": {
+      "stateLen": 107014,
+      "imperiumCamp": {
+        "SeasonId": 2,
+        "ZoneId": 1,
+        "CampId": 1
+      },
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 88000,
+        "DailyTroops": 2000,
+        "SeasonTroops": 212000,
+        "DailyStamp": 20261213,
+        "dispatchCount": 22,
+        "lastDispatchOperation": "imperium-dispatch:0ed93033086e4fc19c65c145fe727813"
+      },
+      "markers": {
+        "r111-imperium-kingcity-marker": 1
+      },
+      "public": {
+        "tables": "10",
+        "commit": "ImperiumPublicInfo\t1\t50",
+        "dispatches": "22",
+        "pending": "0",
+        "cities": "1001:1:1797091200:2",
+        "defenders": "1",
+        "defenderRows": "1001|1|?????185|413630|3|0",
+        "attackers": "1",
+        "attackerRows": "1001|1|?????185|2000",
+        "zoneLogs": "1",
+        "zoneLogRows": "2|1|1797091200|1|青龙1部\u001f\u001f轩辕皇城\u001f?????185",
+        "historyRows": "2|1001|1|青龙1部|1797091200",
+        "kingSettleRows": "2|1001|1797091200"
+      }
+    },
+    "phaseC": {
+      "stateLen": 107186,
+      "imperiumCamp": {
+        "SeasonId": 2,
+        "ZoneId": 1,
+        "CampId": 1
+      },
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 86000,
+        "DailyTroops": 2000,
+        "SeasonTroops": 214000,
+        "DailyStamp": 20261215,
+        "dispatchCount": 23,
+        "lastDispatchOperation": "imperium-dispatch:7f27192b07c84b918c52cb8eaa3f4b74"
+      },
+      "markers": {
+        "r111-imperium-kingcity-marker": 1
+      },
+      "public": {
+        "tables": "10",
+        "commit": "ImperiumPublicInfo\t1\t53",
+        "dispatches": "1",
+        "pending": "0",
+        "cities": "1001:1:1797091200:2",
+        "defenders": "1",
+        "defenderRows": "1001|1|?????185|413630|3|0",
+        "attackers": "1",
+        "attackerRows": "1001|1|?????185|4000",
+        "zoneLogs": "1",
+        "zoneLogRows": "2|1|1797091200|1|青龙1部\u001f\u001f轩辕皇城\u001f?????185",
+        "historyRows": "2|1001|1|青龙1部|1797091200",
+        "kingSettleRows": "2|1001|1797091200"
+      }
+    },
+    "restoreBaseline": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "testMarkers": "0 0 0 0",
+      "publicTables": "0",
+      "publicCommit": "0",
+      "source": "analysis/9377/imperium-kingcity-r111-20261221/restore-final-db.txt"
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 63983,
+      "markers": {},
+      "publicTables": "10",
+      "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "publicCommit": "ImperiumPublicInfo\t1\t1",
+      "dispatches": "0",
+      "cities": "",
+      "defenders": "0",
+      "attackers": "0",
+      "zoneLogs": "0",
+      "kingSettles": ""
+    }
+  },
+  "statusApi": {
+    "privilegeGift": "200/1317",
+    "aiAssist": "200/2248",
+    "dailyRechargeTask": "200/946",
+    "imperiumBattlePass": "200/55771",
+    "hasNewKingSettleText": true,
+    "hasKingSettles": true,
+    "hasResolveKingCityAtDay": true,
+    "oldPendingRemoved": true
+  },
+  "limitations": [
+    "仅实测单角色 testuser01（camp1 青龙1部）单阵营；无主皇城攻方总攻城值=本阵营 210000>initShield 200000 的占领路径已实测；有主后再被其他阵营（非守方）占领、多阵营攻方总和/最高阵营选择、同值 campId 升序仅代码路径核对，未构造多角色样本",
+    "Phase A 派兵批次间隔约 110ms（按秒级 CreatedAt 存储），Phase B 日界 occupyTime=1797091200（2026-12-13 00:00 +08:00）与 history/zoneLogs time 一致；Phase C 决战期（12-15 12:00+）仅验证守方阵营派兵累积不清空、不新增历史/日志，未实测决战期非守方即时占领皇城",
+    "被击败方阵营名（params[1]）为空仅实测无主皇城占领（previousOwner=0）；有主皇城易主时 params[1] 非空路径未测",
+    "跨多日离线后逐日循环结算与赛季切换清理旧赛季 KingSettles 仅代码路径核对，未实测新赛季旧记录清理",
+    "客户端 updateOccupyConditionText/updateMorale 通过原型方法 fake this 调用实测（native），getOccupyPercent 经 sys.getOccupyPercent 实测；openWin(ImperialCityInfoWin,1001) 冒烟无异常但未做真实鼠标点击",
+    "士气加成(defenderBonusPct/attackBonus/生命值对比/战令最低值125%)、归属加成(belongAdd/belongAddTime)、断路保护(cityBreakDelay/disconnectTime)、联盟 147/3..6/9 与藩王/副指挥、驻军护盾、mail=889 仍未实现（保持 0/空，不伪造）；本轮实测中 defenderBonusPct=0 时客户端 updateMorale 显示「士气加成:0%」（红/绿按 >=100 判定）",
+    "进程记录：Phase A 第1次成功（25/25 前为 24/25，batch2MoraleText 因 TF textFlow 为对象数组；改为提取文本后重跑 25/25）；第2次因 steps 前设置 __R111_PHASE 的 evaluate 5s 超时（页面加载卡顿）未执行步骤，改为 60s 后重跑成功；Phase B 首跑 19/21（daySettleBase/sameDayDispatchOk 断言误用不跨日 dailyTroops 累计值，实际跨日清零 DailyTroops=0/+2000），修正断言后重跑 A(25/25)/B(22/22)/C(13/13) 全绿",
+    "未登录线上 9377/未写线上驱动日志；未跑其它玩法全量回归（旧公共实体新增 kingsettles 子表需重建公共表，本轮 restore 已 drop 并由正式服务启动重建空图 SnapshotId=1）"
+  ],
+  "evidenceDir": "analysis/9377/imperium-kingcity-r111-20261221/",
+  "evidenceFile": "analysis/9377/imperium-kingcity-r111-verification-20261221.json"
+}

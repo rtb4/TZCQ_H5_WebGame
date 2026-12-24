@@ -1,0 +1,943 @@
+{
+  "schemaVersion": 1,
+  "round": 131,
+  "date": "2026-12-21",
+  "target": "T08b 210011 悬赏狼斥候（成就 type203 完成悬赏任务 / 系统517）：1460 配置裁剪核对（HuntTask 三表不存在、BountyPanel 未注册、MonstersConfig 无狼斥候、517 openday=9666）+ 成就列表下发对齐线上 10 条（state=0/value=0）+ 只读诊断 GET /api/legacy-bounty/status",
+  "status": "completed-list-alignment-with-gameplay-blocker",
+  "statusNote": "本轮完成 210011 在本地成就列表的下发对齐（测试角色 UserTask.achievementList 10 条与线上 9377 online-summary.json ach 10 条完全一致，210011 为 [支线]悬赏[狼斥候] achievementId=2100/type=203/state=0/value=0/autoReceive=1，列表顺序首位）与只读阻塞诊断 API；完整悬赏任务玩法（HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig + BountyPanel + 狼斥候怪物）在 1460 与 1402 配置中均不存在，属官方 1460 客户端裁剪遗留，按线上一致保持不可完成，不伪造事件或奖励。",
+  "onlineBasis": {
+    "configTask": "analysis/9377/decoded-config/tables/AchievementTaskConfig.json index 11：{taskId:210011, achievementId:2100, type:203, param:1, target:1, isFirst:1, autoReceive:1, achievementType:20, name:\"|C:0xc157fe&T:[支线]|悬赏[狼斥候]\", desc:\"击杀3只|C:0x35e62d&T:狼斥候|\", control:[11], controlTarget:[[36,\"BountyPanel\",1,1]], showCond:[{val:517,type:1}], nextId:[210012], awardList:[]}",
+    "configType203": "同表 type=203 共 70 条（index 11..80，taskId 210011..210080，achievementId=2100，desc 为击杀各旧悬赏目标 N 只，controlTarget 均指 BountyPanel），除 210011 外其余 69 条需前序领取/悬赏面板，保持原阻塞",
+    "configTables": "1460 config.cfg（captures-9377/objects/12/12400eca...cfg，10,348,489B）头部解析 1637 节，无 HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig；decoded-config/tables 共 1401 张表亦无 HuntTask*；1402 本地 decoded-config/tables 同样无 HuntTask*",
+    "bundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js（/h32/1460/main.min.js，15,531,416B）：GlobalConfig.keys 声明 HuntTaskClientConfig:1、HuntTaskClientGroupConfig:1、HuntTaskConfig:2（仅深度声明）；HuntTask 仅 10 处引用（keys 声明、MapEnterCondType.BountyTask 文案读 HuntTaskClientConfig、MapEnterCondType 枚举表与 AchievementType.emFinishHuntTask=203）；CustomWinConf 666 项无 cls=\"BountyPanel\"；GlobalFun.openByPanel/openCheckByPanel(\"BountyPanel\")→getTypeByPanel 遍历 CustomWinConf.cls 返回 -1",
+    "monsters": "decoded-config/tables/MonstersConfig.json 共 7560 条，name 精确含“狼斥候”0 条；含“狼”24 条为噬魂雪狼100013/断崖雪狼100040/古妖魔狼100063/古冢狼兵101019/霜月苍狼266003..266093/血煞·狼骑原住民39063/金环狼39075 等，无狼斥候",
+    "openSystem": "OpenSystemConfig[517]={funName:\"悬赏任务\",openlevel:100,openday:9666,openzs:0,opencheck:0}（openday=9666 永不开放）；OpenSystemConfig[265]={funName:\"悬赏任务\",openlevel:60,openday:1} 为另一旧系统号",
+    "onlineCapture": "captures-9377-compare/online-summary.json（线上 9377 只读抓包）ach 数组共 10 条：210011(state0,value0),230081,250002,240001,240006,240007,240009,260001,270000,280001；全部 state=0（本轮未重新登录线上）",
+    "clientConsumption": "UserTask S9/5（解析 readInt+readInts(4)→achievementId/taskId/state/value；配置 autoReceive 且 state==canGet(1) 时自动 sendGetAchieve(achievementId,taskId)）与 S9/7 增量；C9/3 领取八字节 achievementId+taskId；round 已上线 9 条 + 210011 后列表与线上一致"
+  },
+  "gapAnalysis": {
+    "before": "TaskConfigCache.Classify 对 achievement type203 无分支，落“缺玩法事件/缺条件语义” Blockers，不进入 RuntimeTasks，本地成就列表缺 210011（9 条）；r100 记录仅说明三张 HuntTask 表本地缺失、待补采线上配置",
+    "discovery": "本轮解析线上 1460 客户端 config.cfg 1637 节与主包确认：三表在 1460 官方配置中也不存在（非本地缺表），BountyPanel 未注册，狼斥候怪物不存在，系统 517 openday=9666；线上 210011 同样是 state=0 的遗留展示项。因此“补采三表实现悬赏玩法”无线上数据依据，正确对齐为：列表下发 210011 与线上 10 条一致 + 保留不可完成状态 + 提供只读诊断"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Task/LegacyBountyHelper.cs（新增）：TaskId=210011/AchievementId=2100/TaskType=203/LegacyParam=1/TaskEventKind=\"legacy-bounty\"；IsDisplayOnlyTask 精确匹配 taskId=210011、achievementId=2100、type=203、param=1、target=1、isFirst=1、autoReceive=1、awardList 空数组；Status(GameConfig) 只读诊断：legacyType203 统计（70 条/首尾 210011..210080）、task 原始字段、configTables 三表存在性（false）、monsters 总数 7560/狼斥候匹配 0/含狼名单、openSystem517、bountyPanel（CustomWinConf 扫描 cls=BountyPanel 计数 0）、clientContract、rules、onlineBasis、notImplemented 4 项、verification 路径。",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：Classify 的 achievement/system 分支新增 LegacyBountyHelper.IsDisplayOnlyTask(task.Raw) → EventKind=\"legacy-bounty\"、Protocol 标注仅列表停留下发对齐线上，无真实悬赏玩法事件。",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 对 legacy-bounty 明确 Progress=0（State 恒 0，不伪造完成）；OnEvent 跳过 legacy-bounty（忽略全部业务事件，不累计）。C9/3 领取走既有 State!=1 拒绝「任务尚未完成。」。",
+    "src/WebGame.Server/Data/GameConfig.cs：新增 HasTable(string name)（按 settings.ConfigRoot/tables/name.json 检查存在性，不触发缺失表异常），供 LegacyBountyHelper 诊断三张缺失表。",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/legacy-bounty/status（Results.Json(LegacyBountyHelper.Status(gameConfig))）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:39.23",
+    "log": "D:/Tianzun/analysis/9377/legacy-bounty210011-r131-20261221/build.log",
+    "note": "构建命令实际输出：0 个错误、10 个既有警告、已用时间 00:01:39.23、EXIT=0（最终构建；build.log 为 PowerShell 5 Tee-Object UTF-16 捕获，已转 UTF-8；前次构建 00:01:47.58 后仅追加覆盖报告 legacyDisplayOnly 标注并重跑全部测试）"
+  },
+  "testSetup": {
+    "edge": "--headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720（CDP 9510，A/B 两阶段各用独立临时 profile TEMP/opencode/r131/r131-profile-9510，结束后删除）",
+    "port": 9420,
+    "fixtures": "baseline-roleinfo.sql（r130 基线：RoleInfo 5 行/SUM 276029/Id1 64041/Id3 51481 等）导入后仅 patch Id1 CreatedAt=2026-12-18 00:30:00+08:00（1797525000，个人开服第 4 天）与 Counters[\"r131-legacy-bounty-marker\"]=1；B 阶段不重新注入，直接重启测试服务重登验证持久化；未改 local-game-rules.json",
+    "accounts": "testuser01（Id=1/ActorId=1，1000 级道士，AccountId=1）",
+    "scripts": "D:/Tianzun/analysis/9377/legacy-bounty210011-r131-20261221/scripts/（run-all.ps1、run-cdp.mjs、steps.js、fixture.cjs、audit.cjs、restore.cjs、config-port.mjs、start-test.ps1、stop-test.ps1）"
+  },
+  "phases": {
+    "A": {
+      "checks": "27/27",
+      "ok": true,
+      "failures": [],
+      "checksMap": {
+        "cfg_task_id_210011_achievement_2100_type203_param1": true,
+        "cfg_name_desc_controlTarget_awardEmpty_showCond517": true,
+        "client_hunt_tables_absent": true,
+        "client_customWin_no_BountyPanel": true,
+        "client_monsters_no_wolfScout": true,
+        "client_open517_openday9666": true,
+        "client_type203_count_70": true,
+        "online10_all_listed": true,
+        "baseline9_present": true,
+        "legacy210011_present_achievement2100_state0_value0": true,
+        "legacy210011_first_in_list": true,
+        "conf_name_desc_match": true,
+        "api_200_legacy_bounty": true,
+        "api_fields": true,
+        "api_task_config": true,
+        "api_tables_absent": true,
+        "api_monsters_no_wolfScout": true,
+        "api_bountyPanel_not_registered": true,
+        "api_open517": true,
+        "api_type203_70_range": true,
+        "api_notImplemented_lists_bounty_blockers": true,
+        "claim_sent": true,
+        "claim_rejected_not_finished_tip": true,
+        "claim_no_resource_change": true,
+        "claim_state_stays_0": true,
+        "stable_legacy_state0_after_wait": true,
+        "muted": true
+      },
+      "summary": {
+        "phase": "A",
+        "ok": true,
+        "checks": 27,
+        "failures": [],
+        "achievementCount": 10,
+        "achievementIds": [
+          210011,
+          230081,
+          250002,
+          240001,
+          240006,
+          240007,
+          240009,
+          260001,
+          270000,
+          280001
+        ],
+        "legacy210011": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        },
+        "apiStatus": 200,
+        "apiBytes": 3824,
+        "huntTablesClient": {
+          "HuntTaskConfig": {
+            "exists": false,
+            "kind": "undefined"
+          },
+          "HuntTaskClientConfig": {
+            "exists": false,
+            "kind": "undefined"
+          },
+          "HuntTaskClientGroupConfig": {
+            "exists": false,
+            "kind": "undefined"
+          }
+        },
+        "bountyPanelCount": 0,
+        "panelType": -1,
+        "monstersTotal": 7560,
+        "wolfScoutCount": 0,
+        "open517": {
+          "id": 517,
+          "funName": "悬赏任务",
+          "openlevel": 100,
+          "openday": 9666,
+          "openzs": 0,
+          "opencheck": 0
+        },
+        "newTips": [
+          "任务尚未完成。"
+        ]
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1797857297353,
+        "actorId": -1,
+        "level": 1000,
+        "job": 3,
+        "list": {
+          "count": 10,
+          "ids": [
+            210011,
+            230081,
+            250002,
+            240001,
+            240006,
+            240007,
+            240009,
+            260001,
+            270000,
+            280001
+          ],
+          "sortedIds": [
+            210011,
+            230081,
+            240001,
+            240006,
+            240007,
+            240009,
+            250002,
+            260001,
+            270000,
+            280001
+          ],
+          "sortedExpected": [
+            210011,
+            230081,
+            240001,
+            240006,
+            240007,
+            240009,
+            250002,
+            260001,
+            270000,
+            280001
+          ],
+          "legacyEntry": {
+            "id": 210011,
+            "achievementId": 2100,
+            "state": 0,
+            "value": 0,
+            "type": 20
+          },
+          "legacyFirst": true,
+          "conf210011": {
+            "name": "|C:0xc157fe&T:[支线]|悬赏[狼斥候]",
+            "desc": "击杀3只|C:0x35e62d&T:狼斥候|",
+            "type": 203,
+            "param": 1,
+            "autoReceive": 1
+          },
+          "tableProbe": {}
+        }
+      },
+      "final": {
+        "list": [
+          {
+            "id": 210011,
+            "achievementId": 2100,
+            "state": 0,
+            "value": 0,
+            "type": 20
+          },
+          {
+            "id": 230081,
+            "achievementId": 2300,
+            "state": 1,
+            "value": 1,
+            "type": 30
+          },
+          {
+            "id": 250002,
+            "achievementId": 2400,
+            "state": 0,
+            "value": 0,
+            "type": 40
+          },
+          {
+            "id": 240001,
+            "achievementId": 2500,
+            "state": 0,
+            "value": 0,
+            "type": 50
+          },
+          {
+            "id": 240006,
+            "achievementId": 2505,
+            "state": 0,
+            "value": 0,
+            "type": 55
+          },
+          {
+            "id": 240007,
+            "achievementId": 2506,
+            "state": 1,
+            "value": 1,
+            "type": 56
+          },
+          {
+            "id": 240009,
+            "achievementId": 2508,
+            "state": 1,
+            "value": 1,
+            "type": 58
+          },
+          {
+            "id": 260001,
+            "achievementId": 2600,
+            "state": 0,
+            "value": 0,
+            "type": 59
+          },
+          {
+            "id": 270000,
+            "achievementId": 2700,
+            "state": 0,
+            "value": 0,
+            "type": 60
+          },
+          {
+            "id": 280001,
+            "achievementId": 2800,
+            "state": 0,
+            "value": 0,
+            "type": 61
+          }
+        ],
+        "legacy": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        },
+        "resources": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "tips": [
+          "任务尚未完成。"
+        ]
+      },
+      "afterReRequest": {
+        "beforeCount": 10,
+        "afterCount": 10,
+        "legacy": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        }
+      },
+      "claimedProbe": {
+        "achievementClaimed": "undefined",
+        "achieveClaimed": "undefined",
+        "claimedAchievements": "undefined",
+        "achievementsClaimed": "undefined"
+      },
+      "claimAttempt": {
+        "sendRet": "sent",
+        "newTips": [
+          "任务尚未完成。"
+        ],
+        "beforeClaim": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "afterClaim": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "legacyAfter": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        }
+      },
+      "statusApiInPage": {
+        "status": 200,
+        "bytes": 3824
+      },
+      "tipsDuringSteps": [
+        "任务尚未完成。"
+      ],
+      "runner": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "pageErrors": [],
+        "error": null,
+        "screenshot": "D:\\Tianzun\\analysis\\9377\\legacy-bounty210011-r131-20261221\\phaseA-client.png"
+      },
+      "serverPid": 23140,
+      "serverStartedAt": "2026-12-21 20:46:51 +08:00",
+      "serverLogBytes": 1440
+    },
+    "B": {
+      "checks": "27/27",
+      "ok": true,
+      "failures": [],
+      "checksMap": {
+        "cfg_task_id_210011_achievement_2100_type203_param1": true,
+        "cfg_name_desc_controlTarget_awardEmpty_showCond517": true,
+        "client_hunt_tables_absent": true,
+        "client_customWin_no_BountyPanel": true,
+        "client_monsters_no_wolfScout": true,
+        "client_open517_openday9666": true,
+        "client_type203_count_70": true,
+        "online10_all_listed": true,
+        "baseline9_present": true,
+        "legacy210011_present_achievement2100_state0_value0": true,
+        "legacy210011_first_in_list": true,
+        "conf_name_desc_match": true,
+        "api_200_legacy_bounty": true,
+        "api_fields": true,
+        "api_task_config": true,
+        "api_tables_absent": true,
+        "api_monsters_no_wolfScout": true,
+        "api_bountyPanel_not_registered": true,
+        "api_open517": true,
+        "api_type203_70_range": true,
+        "api_notImplemented_lists_bounty_blockers": true,
+        "claim_sent": true,
+        "claim_rejected_not_finished_tip": true,
+        "claim_no_resource_change": true,
+        "claim_state_stays_0": true,
+        "stable_legacy_state0_after_wait": true,
+        "muted": true
+      },
+      "summary": {
+        "phase": "B",
+        "ok": true,
+        "checks": 27,
+        "failures": [],
+        "achievementCount": 10,
+        "achievementIds": [
+          210011,
+          230081,
+          250002,
+          240001,
+          240006,
+          240007,
+          240009,
+          260001,
+          270000,
+          280001
+        ],
+        "legacy210011": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        },
+        "apiStatus": 200,
+        "apiBytes": 3824,
+        "huntTablesClient": {
+          "HuntTaskConfig": {
+            "exists": false,
+            "kind": "undefined"
+          },
+          "HuntTaskClientConfig": {
+            "exists": false,
+            "kind": "undefined"
+          },
+          "HuntTaskClientGroupConfig": {
+            "exists": false,
+            "kind": "undefined"
+          }
+        },
+        "bountyPanelCount": 0,
+        "panelType": -1,
+        "monstersTotal": 7560,
+        "wolfScoutCount": 0,
+        "open517": {
+          "id": 517,
+          "funName": "悬赏任务",
+          "openlevel": 100,
+          "openday": 9666,
+          "openzs": 0,
+          "opencheck": 0
+        },
+        "newTips": [
+          "任务尚未完成。"
+        ]
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1797857408885,
+        "actorId": -1,
+        "level": 1000,
+        "job": 3,
+        "list": {
+          "count": 10,
+          "ids": [
+            210011,
+            230081,
+            250002,
+            240001,
+            240006,
+            240007,
+            240009,
+            260001,
+            270000,
+            280001
+          ],
+          "sortedIds": [
+            210011,
+            230081,
+            240001,
+            240006,
+            240007,
+            240009,
+            250002,
+            260001,
+            270000,
+            280001
+          ],
+          "sortedExpected": [
+            210011,
+            230081,
+            240001,
+            240006,
+            240007,
+            240009,
+            250002,
+            260001,
+            270000,
+            280001
+          ],
+          "legacyEntry": {
+            "id": 210011,
+            "achievementId": 2100,
+            "state": 0,
+            "value": 0,
+            "type": 20
+          },
+          "legacyFirst": true,
+          "conf210011": {
+            "name": "|C:0xc157fe&T:[支线]|悬赏[狼斥候]",
+            "desc": "击杀3只|C:0x35e62d&T:狼斥候|",
+            "type": 203,
+            "param": 1,
+            "autoReceive": 1
+          },
+          "tableProbe": {}
+        }
+      },
+      "final": {
+        "list": [
+          {
+            "id": 210011,
+            "achievementId": 2100,
+            "state": 0,
+            "value": 0,
+            "type": 20
+          },
+          {
+            "id": 230081,
+            "achievementId": 2300,
+            "state": 1,
+            "value": 1,
+            "type": 30
+          },
+          {
+            "id": 250002,
+            "achievementId": 2400,
+            "state": 0,
+            "value": 0,
+            "type": 40
+          },
+          {
+            "id": 240001,
+            "achievementId": 2500,
+            "state": 0,
+            "value": 0,
+            "type": 50
+          },
+          {
+            "id": 240006,
+            "achievementId": 2505,
+            "state": 0,
+            "value": 0,
+            "type": 55
+          },
+          {
+            "id": 240007,
+            "achievementId": 2506,
+            "state": 1,
+            "value": 1,
+            "type": 56
+          },
+          {
+            "id": 240009,
+            "achievementId": 2508,
+            "state": 1,
+            "value": 1,
+            "type": 58
+          },
+          {
+            "id": 260001,
+            "achievementId": 2600,
+            "state": 0,
+            "value": 0,
+            "type": 59
+          },
+          {
+            "id": 270000,
+            "achievementId": 2700,
+            "state": 0,
+            "value": 0,
+            "type": 60
+          },
+          {
+            "id": 280001,
+            "achievementId": 2800,
+            "state": 0,
+            "value": 0,
+            "type": 61
+          }
+        ],
+        "legacy": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        },
+        "resources": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "tips": [
+          "该客户端设置尚未接通。",
+          "任务尚未完成。"
+        ]
+      },
+      "afterReRequest": {
+        "beforeCount": 10,
+        "afterCount": 10,
+        "legacy": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        }
+      },
+      "claimedProbe": {
+        "achievementClaimed": "undefined",
+        "achieveClaimed": "undefined",
+        "claimedAchievements": "undefined",
+        "achievementsClaimed": "undefined"
+      },
+      "claimAttempt": {
+        "sendRet": "sent",
+        "newTips": [
+          "任务尚未完成。"
+        ],
+        "beforeClaim": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "afterClaim": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "legacyAfter": {
+          "id": 210011,
+          "achievementId": 2100,
+          "state": 0,
+          "value": 0,
+          "type": 20
+        }
+      },
+      "statusApiInPage": {
+        "status": 200,
+        "bytes": 3824
+      },
+      "tipsDuringSteps": [
+        "该客户端设置尚未接通。",
+        "任务尚未完成。"
+      ],
+      "runner": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "pageErrors": [],
+        "error": null,
+        "screenshot": "D:\\Tianzun\\analysis\\9377\\legacy-bounty210011-r131-20261221\\phaseB-client.png"
+      },
+      "serverPid": 21920,
+      "serverStartedAt": "2026-12-21 20:48:42 +08:00",
+      "serverLogBytes": 922
+    }
+  },
+  "keyFindings": [
+    "本地成就任务列表（UserTask.achievementList）在 A/B 两阶段均为 10 条：[210011,230081,250002,240001,240006,240007,240009,260001,270000,280001]，与线上 9377 online-summary.json ach 10 条 ID 集合完全一致，210011 位于列表首位（sortByState 稳定排序）；210011 条目 {id:210011, achievementId:2100, state:0, value:0, type:20}。",
+    "客户端配置 iConf.AchievementTaskConfig[\"11\"] 与方案一致（taskId 210011/achievementId 2100/type 203/param 1/target 1/isFirst 1/autoReceive 1/name/desc/controlTarget [[36,\"BountyPanel\",1,1]]/showCond [{val:517,type:1}]/awardList 长度 0）；UserTask.getAchieveConfById(210011) 返回同源配置。",
+    "1460 客户端实际数据：iConf.HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig 均 undefined（不存在）；CustomWinConf 无 cls=BountyPanel（GlobalFun.getTypeByPanel(\"BountyPanel\")=-1）；MonstersConfig 7560 条中“狼斥候”匹配 0；OpenSystemConfig[517]={funName:\"悬赏任务\",openlevel:100,openday:9666}；AchievementTaskConfig type=203 共 70 条。",
+    "尝试原生 C9/3 领取 `ut.sendGetAchieve(2100, 210011)`：服务端按未完成拒绝，客户端 tips 精确出现「任务尚未完成。」，无资源变化（货币1 60000、货币33 74000、10572=0、201000=5、202000=5 前后相同），210011 保持 state=0/value=0，重复等待稳定；服务端无异常日志。",
+    "只读诊断 GET /api/legacy-bounty/status 返回 200（测试服务 3824B、正式服务 4742B）：implemented=true/displayAligned=true/taskCompletable=false、allMissingTablesAbsent=true、monsters.total=7560/wolfScoutPresent=false、bountyPanel.registered=false/customWinConfBountyPanelCount=0、openSystem517 openday=9666、legacyType203.configCount=70、notImplemented 4 项。",
+    "DB 持久化：A/B 阶段 Id1 State 中 Tasks[\"AchievementTaskConfig/11\"]={Family:\"achievement\", Key:\"AchievementTaskConfig/11\", Id:210011, Progress:0, State:0, DayStamp:0}；Counters[\"r131-legacy-bounty-marker\"]=1；未写入任何 task:.../11 Claim 记录；资源/物品/装备无变化。"
+  ],
+  "dbEvidence": {
+    "fixtureA": {
+      "label": "A",
+      "createdAt": 1797525000,
+      "rows": 5,
+      "sumLen": 276001,
+      "id1StateLen": 64013,
+      "id1CreatedAtCol": 1797525000,
+      "hasLegacyTaskBeforeLogin": false,
+      "achievementTaskKeysOnce": [
+        "AchievementTaskConfig/1",
+        "AchievementTaskConfig/2",
+        "AchievementTaskConfig/3",
+        "AchievementTaskConfig/5",
+        "AchievementTaskConfig/10",
+        "AchievementTaskConfig/82",
+        "AchievementTaskConfig/83",
+        "AchievementTaskConfig/84",
+        "AchievementTaskConfig/85",
+        "AchievementTaskConfig/86",
+        "AchievementTaskConfig/87",
+        "AchievementTaskConfig/88",
+        "AchievementTaskConfig/89",
+        "AchievementTaskConfig/90",
+        "AchievementTaskConfig/91",
+        "AchievementTaskConfig/92",
+        "AchievementTaskConfig/93",
+        "AchievementTaskConfig/94",
+        "AchievementTaskConfig/95",
+        "AchievementTaskConfig/96",
+        "AchievementTaskConfig/97",
+        "AchievementTaskConfig/98",
+        "AchievementTaskConfig/99",
+        "AchievementTaskConfig/100",
+        "AchievementTaskConfig/101",
+        "AchievementTaskConfig/102",
+        "AchievementTaskConfig/103",
+        "AchievementTaskConfig/104",
+        "AchievementTaskConfig/105",
+        "AchievementTaskConfig/106",
+        "AchievementTaskConfig/107",
+        "AchievementTaskConfig/108",
+        "AchievementTaskConfig/109",
+        "AchievementTaskConfig/133",
+        "AchievementTaskConfig/135",
+        "AchievementTaskConfig/138",
+        "AchievementTaskConfig/139",
+        "AchievementTaskConfig/140",
+        "AchievementTaskConfig/81",
+        "AchievementTaskConfig/114",
+        "AchievementTaskConfig/115",
+        "AchievementTaskConfig/117"
+      ],
+      "counters": {
+        "r131-legacy-bounty-marker": 1
+      },
+      "currency33": 74000,
+      "items": 32
+    },
+    "phaseAFinal": {
+      "legacyTask": {
+        "Family": "achievement",
+        "Key": "AchievementTaskConfig/11",
+        "Id": 210011,
+        "Progress": 0,
+        "State": 0,
+        "DayStamp": 0
+      },
+      "legacyClaimed": false,
+      "achievementTaskKeyCount": 58,
+      "r131Counters": {
+        "r131-legacy-bounty-marker": 1
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "publicTables": 18,
+      "publicCommit": 1,
+      "id1StateLen": 103064
+    },
+    "phaseBFinal": {
+      "legacyTask": {
+        "Family": "achievement",
+        "Key": "AchievementTaskConfig/11",
+        "Id": 210011,
+        "Progress": 0,
+        "State": 0,
+        "DayStamp": 0
+      },
+      "legacyClaimed": false,
+      "achievementTaskKeyCount": 58,
+      "r131Counters": {
+        "r131-legacy-bounty-marker": 1
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "publicTables": 18,
+      "publicCommit": 1,
+      "id1StateLen": 103066
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "r131Counters": {},
+      "legacyTask": null,
+      "publicTables": 18,
+      "publicCommit": 1
+    },
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId2-5=50312/51481/56822/53373\nId1Markers=[]\nId1LegacyTask=none\nId3Markers=[]\nRulesSame=true\nRulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8\nPublicTables=0\nPublicCommit=0",
+    "rulesSame": true,
+    "rulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+    "droppedTables": 18
+  },
+  "service": {
+    "pid": 9508,
+    "wrapperPid": 16280,
+    "startedAt": "2026-12-21 20:50:36 +08:00 wrapper=16280 return=0",
+    "url": "http://127.0.0.1:18080/",
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "statusApis": {
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "legacyBountyStatusSummary": {
+      "implemented": true,
+      "displayAligned": true,
+      "taskCompletable": false,
+      "taskId": 210011,
+      "achievementId": 2100,
+      "type203Count": 70,
+      "firstTaskId": 210011,
+      "lastTaskId": 210080,
+      "configTables": {
+        "HuntTaskConfig": false,
+        "HuntTaskClientConfig": false,
+        "HuntTaskClientGroupConfig": false
+      },
+      "allMissingTablesAbsent": true,
+      "monstersTotal": 7560,
+      "wolfScoutPresent": false,
+      "openSystem517": {
+        "id": 517,
+        "funName": "悬赏任务",
+        "openlevel": 100,
+        "openday": 9666,
+        "openzs": 0,
+        "opencheck": 0
+      },
+      "bountyPanelRegistered": false,
+      "notImplemented": [
+        "悬赏任务完整玩法：HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig 三表在 1460 config.cfg 与 1402 配置中均不存在，无法还原悬赏轮次/奖励/接取协议",
+        "BountyPanel 入口交互：1460 CustomWinConf 666 项无 cls=BountyPanel，主包无独立面板实现，线上点击也只能按缺失面板路径处理",
+        "210011 完成推进与奖励：awardList=[]，MonstersConfig 7560 条无“狼斥候”，按线上一致保持 state=0，不伪造完成事件",
+        "后续 type203 悬赏成就 210012..210080 及系统 517（openday=9666）保持阻塞"
+      ]
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/enabled（PT1M/IgnoreNew + watchdog.lock），下一轮 round 132"
+  },
+  "limitations": "① 210011 完整悬赏任务玩法未实现且无线上可补采数据：1460 config.cfg 1637 节与 1402 配置均无 HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig，主包仅保留表名声明与文案引用，CustomWinConf 无 BountyPanel，MonstersConfig 7560 条无狼斥候，系统 517 openday=9666；本轮交付为列表下发对齐（与线上 10 条一致）与只读诊断，不改写为“210011 可完成”。② 未真实鼠标点击任务栏/成就面板条目或 BountyPanel 引导（仅原生协议 sendGetAchieve 拒绝 + 配置/客户端数据扫描 + GlobalFun.getTypeByPanel 纯函数返回 -1）；未验证 openByPanel(\"BountyPanel\") 的 UI 兜底表现（避免无依据触发 UI 异常）。③ 仅本地 testuser01(ActorId=1) 单角色；未登录线上 9377 重新抓包（依据已有 online-summary.json 与 1460 config.cfg/主包静态解包）；未对线上 9377 做任何写操作。④ 测试环境临时 patch Id1 CreatedAt=2026-12-18（个人第 4 天）与 marker，A/B 共两次测试服务启动（PID 27392/22644）均 CloseMainWindow 优雅停止，结束后 baseline 恢复且 RulesSame=true；正式服务 PID 25340 由 WMI 脱离 shell 启动。⑤ 页面 tips 中另有一条既有「该客户端设置尚未接通。」（来自客户端设置接口，非 210011 步骤触发；210011 步骤新增 tips 仅「任务尚未完成。」）；exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404。⑥ 仅实测 210011；后续 210012..210080（69 条）与系统 517 保持阻塞未下发；未跑其它玩法全量回归；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；无后台/无头 Edge 残留。",
+  "nextRoundNote": "下一轮 round 132 首项：T11 行会 S37/1（行会信息完整包与重登同步、加入行会/成员/审批/退出/技能）→ 122 图腾魂印/祖灵剩余实测 → 开服第3天活动剩余（373 线上 day4 红点/dayBuy 待跨日核对；12 必爆神宝 BOSS/2 沙城争霸归入怪物/BOSS/按天活动）→ 族89 → 霸主神装257 → 127/12 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业128/126 剩余类型/type → T16 全量点击抓包对照 → T12/T13 剩余细节。注：T08b 210011 本轮已完成列表下发对齐（与线上 10 条一致）并记录悬赏玩法阻塞（HuntTask 三表在 1460/1402 均不存在、BountyPanel 未注册、无狼斥候怪、517 openday=9666），勿重复“补采三表”或重复实现；260001/270000 已完成。"
+}

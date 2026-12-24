@@ -1,0 +1,125 @@
+{
+ "schemaVersion": 1,
+ "round": 88,
+ "date": "2026-12-20",
+ "target": "开服第3天活动对齐 — type8 超倍返利/福星高照（32/1321/1602/1604）开放+充值购买+逐天领奖+持久化",
+ "onlineEvidence": {
+  "captureDir": "captures-9377-compare/online-ascended-20261219/",
+  "onlineOpenActs1024": "S25/1 open 列表含 1602(type8) 与 1604(type8)；32/1321/33/1322/1603 未在线上 open 列表返回；1188/3284/1 仍 open；16/175/1606/7/173/1302/373 未开",
+  "onlineActData1024": "act1602: singleDataArr={}；cc8 其他方法=[sendBuyAct8Award, postUnFinishBuy]；ActivityBase.isOpen=checkOpenCond && timeDiff(startTime)<0 && timeDiff(endTime)>0",
+  "localConfig": {
+   "ActivityConfig": "32/1321/1602/1604 timeType=0 startTime=2-0:0 endTime=6-0:0 openLevel=602 activityType=8；tabName：32/1321/1602=超倍返利，1604=福星高照",
+   "ActivityType8Config": "每个活动单档 tab=1，day=1..4，无 cost/only/freeInvest；payId：32/1321/1602=17(RechargeListConfig 98元)，1604=311(328元)",
+   "ActivityBtnConfig": "32/1321/1602/1604 type=8 classify=22",
+   "RechargeListConfig": "17 rmb=98；311 rmb=328"
+  },
+  "clientModules": {
+   "bundle": "captures-9377-live/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+   "extracted": "analysis/9377/day3-activities-r88-20261220/ref/mod-469411.js (ActivityType8CC: sendBuyAct8Award -> sendInts(39,id,index)), mod-404115.js (ActivityType8Data: init readInt count + SingleData.parse readInts(4)), mod-320627.js (ActivityType8SingleData index/isBuy/nowDay/isGet bitmap/getCanGet), mod-443807.js (OSATarget8GetItem), mod-694245.js (OSATarget8Panel: payId 走 Recharge.showReCharge(payId, RechargeType.activity, 1000*id+index)；cost 道具才走 sendBuyAct8Award), mod-109871.js (Activity.handleAwardLogic t8 写 int id + short index + short day)"
+  }
+ },
+ "codeChanges": [
+  "src/WebGame.Server/Game/Activity/Type8ReturnHelper.cs（新增：Ids=[32,1321,1602,1604]；IsSupported/TryPayId/PayId/NowDay/Bought/ValidatePurchase/Buy/Claim/WriteState；购买事实 Activities.Progress[id:buy:index]=1；领取事实 Activities.Claimed id:index:day；S25/7 type8 正文 int档数 + 每档 int index,isBuy,nowDay,isGet位图）",
+  "src/WebGame.Server/Game/Activity/ActivityHelper.cs（SupportedIds 追加 32/1321/1602/1604，走通用 timeType0 时间窗与 openLevel=602 检查）",
+  "src/WebGame.Server/Game/Activity/ActivityHandler.cs（C25/2 增加 Type8ReturnHelper 分支：body 8字节 int id + short index + short day，提交后回 S25/2 bool+int 并推 S25/7；S25/7 SendActivityAsync 增加 type8 分支调用 WriteState）",
+  "src/WebGame.Server/Game/FlyingSword/FlyingSwordCommerceHandler.cs（C25/39 在保留 578 专用逻辑外分发 32/1321/1602/1604 到统一 27/110 充值检查：PayId 来自配置 day1 行，RechargeType=1，Param=id*1000+index）",
+  "src/WebGame.Server/Game/Recharge/RechargePurchaseHelper.cs（Resolve/Check/Buy 接入 Type8ReturnHelper：type=1 param=id*1000+index 校验 payId/开放/未购，本地内购成交写入购买事实并计真充）",
+  "src/WebGame.Server/Game/Recharge/RechargePurchaseHandler.cs（购买成功与幂等重传时推送对应活动 S25/7）",
+  "src/WebGame.Server/Game/Activity/TYPE8-RETURN.md（新增协议与业务口径文档）"
+ ],
+ "build": {
+  "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+  "errors": 0,
+  "warnings": 10,
+  "elapsedSec": 108.36,
+  "dotnetElapsed": "00:01:48",
+  "exitCode": 0,
+  "log": "analysis/9377/day3-activities-r88-20261220/build.log"
+ },
+ "phases": {
+  "A": {
+   "ok": true,
+   "checks": { "passed": 15, "total": 15, "failed": [] },
+   "serverPid": 16412,
+   "client": "phaseA-client.json",
+   "screenshot": "phaseA-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"],
+   "summary": "baseline 个人第4天、openSystems 含602、不含1144：四个活动(32/1321/1602/1604)均创建为 ActivityType8Data 且 isOpen/openAct/canShow=true，singleDataArr[1]={index:1,isBuy:0,nowDay:2,isGet:0}、canReward=false；配置校验 payId 17/311、tab=1、day=1..4、ActivityBtnConfig type8/classify22；未购领奖拒绝“请先购买该投资档位。”；无效档位 C25/39 9/0 拒绝“投资活动档位无效。”无副作用；C25/7 查询状态不变无提示。"
+  },
+  "B": {
+   "ok": true,
+   "checks": { "passed": 45, "total": 45, "failed": [] },
+   "serverPid": 16412,
+   "client": "phaseB-client.json",
+   "screenshot": "phaseB-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"],
+   "summary": "对 32/1321/1602/1604 逐一：经客户端真实付费入口 Recharge.ins().showReCharge(payId,1,id*1000+1)（本地内购模式自动经 27/110 检查与 3/19 确认，不涉及真实支付）购买成功：isBuy=1/nowDay=2/isGet=0/canReward=true/redPoint=true；dayRmbCard 增量分别 98000/98000/98000/328000（合计622000，98×3+328 元）；重复购买拒绝“该投资档位已经购买。”；day3/day4 未开放拒“该投资奖励尚未开放。”；day0/day5 拒“投资活动奖励天档无效。”；领取 day1/day2 成功写入 isGet 位图 1→3，背包增量逐项等于配置奖励（270326×10/5+20444×15×2 每个充值卡活动；1604 40011×1+300014×1200+360000×300；320802×1+300014×600+360000×300），重复领奖拒“该投资奖励已经领取。”；领完后 canReward=false/redPoint=false。最终背包 270326=45、20444=90、40011=1、300014=1800、360000=600、320802=1。",
+   "recharge": { "startDayRmbCard": 0, "endDayRmbCard": 622000, "deltas": { "1602": 98000, "1604": 328000, "32": 98000, "1321": 98000 } }
+  },
+  "C": {
+   "ok": true,
+   "checks": { "passed": 13, "total": 13, "failed": [] },
+   "serverPid": 23168,
+   "client": "phaseC-client.json",
+   "screenshot": "phaseC-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"],
+   "summary": "保留 Phase B DB 重启测试服务新进程重登：四个活动恢复 isBuy=1/nowDay=2/isGet=3/isOpen=true/canReward=false/redPoint=false/canGet=false；背包与充值状态(dayRmbCard=622000)持久；重复购买/无效档位/重复领 day1/day2/未开放 day3(32)/day4(1321) 全部可读拒绝且无副作用；C25/7 查询状态一致无提示；登录存在既有“该客户端设置尚未接通。”提示（非本轮错误）。"
+  }
+ },
+ "processNotes": [
+  "Phase A 首轮：脚本把 iConf.ActivityBtnConfig 行对象引用放入 out，JSON.stringify 触发客户端配置对象 getter 报错；改为显式标量/纯对象后通过。次轮仅断言 progressLogged 计数与未暴露的 RechargeType 全局导致个别检查失败，修正后 A 15/15。",
+  "Phase B 首轮 phaseB-firstrun-c25entry-client.json：直接用 ActivityType8CC.sendBuyAct8Award 触发 C25/39，因该配置无 cost 且未走 Recharge.showReCharge，客户端无 pending 意图，S27/110 被忽略未发 3/19；改走真实面板付费入口 Recharge.showReCharge(payId,1,1000*id+1) 后购买成功。",
+  "Phase B 次轮/三轮留档：仅测试断言将客户端内购累计字段误用 realRecharge（实际变化字段 dayRmbCard）、以及将 st.buy.bagsUnchanged 误挂到 single(id)；修正后 B 45/45。",
+  "Phase C 首轮 phaseC-firstrun-hasfield-client.json：single() 未返回 has 字段导致 restoredAllFour 误判与 progressLogged 计数；修正后 C 13/13。"
+ ],
+ "database": {
+  "phaseAFinal": { "stateLen": 97695, "type8Progress": [], "type8Claimed": [], "watchItems": "none", "itemCount": 32, "nextItemUid": 4194351, "currencies": [{ "Type": 1, "Amount": 60000 }, { "Type": 33, "Amount": 74000 }] },
+  "phaseBFinal": {
+   "stateLen": 98892,
+   "type8Progress": [["1321:buy:1", 1], ["1602:buy:1", 1], ["1604:buy:1", 1], ["32:buy:1", 1]],
+   "type8Claimed": ["1321:1:1", "1321:1:2", "1602:1:1", "1602:1:2", "1604:1:1", "1604:1:2", "32:1:1", "32:1:2"],
+   "items": "270326×45(uid4194351,bag1,idx19)、20444×90(uid4194352,bag1,idx20)、40011×1(uid4194353,bag1,idx21)、300014×1800(uid4194354,bag1,idx22)、360000×600(uid4194355,bag1,idx23)、320802×1(uid4194356,bag1,idx24)",
+   "itemCount": 38, "nextItemUid": 4194357, "currencies": [{ "Type": 1, "Amount": 60000 }, { "Type": 33, "Amount": 74000 }]
+  },
+  "phaseCFinal": "同 phaseBFinal（重登后仍 98892、4 buy、8 claimed、6物品、itemCount38、NextItemUid4194357；另记录 phaseC 过程中一次保存后仍 98892）",
+  "restore": { "rows": 5, "sumStateLen": 276029, "id1StateLen": 64041, "createdAt": 1797504144, "level": 1000, "job": 3, "testMarkers": [0, 0, 0, 0, 0, 0, 0] },
+  "postRestoreBaseline": { "stateLen": 64041, "type8Progress": [], "type8Claimed": [], "itemCount": 32, "nextItemUid": 4194351, "currencies": [{ "Type": 1, "Amount": 60000 }, { "Type": 33, "Amount": 74000 }] }
+ },
+ "cleanup": {
+  "testServers": ["pid 16412 closed=True", "pid 23168 closed=True"],
+  "config": "bin config.ini restored sameAsBak=True Port=18080",
+  "temp": "TEMP/opencode/day3-r88 与 day3-profile-9510 清理；9420/9510 无监听；day3-profile-9510 Edge 残留0"
+ },
+ "server": {
+  "pid": 22628,
+  "startedAt": "2026-12-20 11:11:38 +08:00",
+  "launch": "WMI Win32_Process.Create cmd /c set WEBGAME_AUTOSTART=1 && start WebGame.Server.exe（无 override）",
+  "http200": true,
+  "statusApi": {
+   "/api/privilege-gift/status": "200 (1317B)",
+   "/api/ai-assist/status": "200 (2248B)",
+   "/api/daily-recharge-task/status": "200 (946B)",
+   "/api/imperium-battle-pass/status": "200 (47745B)"
+  },
+  "mysql3306Pid": 15804,
+  "watchdogTask": "TianzunAutoRepairWatchdog Running（每1分钟，下一轮 round 89）"
+ },
+ "limitations": [
+  "未做真实鼠标点击 OSATarget8Panel/payBuy 按钮/充值确认框（以客户端原生 Recharge.ins().showReCharge + Activity.sendReward 协议函数驱动，本地内购模式自动确认，不涉及真实支付）。",
+  "baseline 角色个人开服第4天 nowDay=2，仅实测 day1/day2 领取与 day3/day4 未开放拒绝；个人第5/6天 nowDay=3/4 与第7天窗口关闭的跨日实测未做。",
+  "线上 9377 day3 S25/1 实际返回 type8 为 1602/1604；32/1321 按 1460 配置（同为 2-0:0~6-0:0、day1..4、payId=17）已接入并在本地开放，线上未返回 32/1321 的原因未从服务端日志取证。",
+  "C25/39 对 32/1321/1602/1604 仅在无效档位(9/0)拒绝路径实测（正常购买按真实面板走 Recharge.showReCharge→C3/19）；7 个购买/重复购买请求已实测。",
+  "1602/1604/32/1321 的充值卡 270326 仅验证入主包（本地未开启乾坤袋），未触发自动使用（按用户规则属于线上自动挂机行为）；40011 足迹道具入包未激活。",
+  "未测 day3 日历新增 12 必爆神宝、2 沙城争霸；未测 3284 每日必买购买/领奖实测；第4天 1302 零元购/373 特权专场（373 尚未接入）与 19 登录奖励仍为待办。",
+  "登录既有“该客户端设置尚未接通。”提示未处理。",
+  "其余看板保留：122 图腾魂印完整 Primordial 剩余（通灵套装128..132/商店/effAttr187-188/245..255/38件魂印/241满级/祖灵问卜后续/回收补充）、族89可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13。"
+ ],
+ "evidenceDir": "analysis/9377/day3-activities-r88-20261220/",
+ "evidenceFile": "analysis/9377/day3-activities-r88-verification-20261220.json"
+}

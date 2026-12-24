@@ -1,0 +1,811 @@
+{
+  "round": 225,
+  "title": "T15 其余项 — 948 魂兽领域 C55/7 世界频道求助（c2sNoticeItems{items,beastAreaId} 校验 + helpCd 冷却 + S30/1 富文本装备链接世界广播）",
+  "completedAt": "2026-12-24 07:50 +08:00",
+  "evidenceDir": "D:/Tianzun/analysis/9377/beast-area-help-r225-20261224",
+  "changedSourceFiles": [
+    "src/WebGame.Server/Game/BeastArea/beast-area.proto",
+    "src/WebGame.Server/Game/BeastArea/Generated/BeastArea.cs（构建自动重新生成 c2sNoticeItems）",
+    "src/WebGame.Server/Game/BeastArea/BeastAreaHelper.cs",
+    "src/WebGame.Server/Game/BeastArea/BeastAreaHandler.cs"
+  ],
+  "alignmentBasis": [
+    "本地 1460 decoded-config：BeastAreaBaseConfig.helpCd=30、helpId=217；LanguageConfig.beastArea1「即将向世界频道求助以下道具，是否确定？\\n$$」；BeastAreaConfig[1].name=玄龟御域/coreEquipId=700000/exclusiveEquipId=700001..700006/equipPosArr=1090..1096；ItemConfig[700001]=玄龟御域の头骨、[700002]=玄龟御域の胸骨",
+    "同版本主包 2d0e0a...js：910801 BeastAreaCC.sendAskForEquips(t,e){this.askForHelpTime=b.GameServer.serverTimeS;this.sendPb(7,{items:t,beastAreaId:e})}；onHelpGrp 读取 curConfig.equipPosArr 与 coreEquipId/exclusiveEquipId 收集缺失期望装备、Language.beastArea1 弹 ComWarnWin5；ensureAskForHelp(t,e){this.cc.sendAskForEquips(t,e);openWin(\"ChatsWin\", ChatPanelType.World)}；世界 S30/1 由 ChatMessageInfo.setChatInfo 解析，iChat.getChannelData(3).str 缓存（ChatPanelType.World=3）；物品富文本链接 |E:0,itemId&T:name|（ChatLinkEnum.Item_Tips=0，主包 11578413 掉宝播报）",
+    "mod-425935.js 55 包：c2sNoticeItems{items=1 repeated int32（客户端非 packed 逐项 tag8，decode 兼容 packed）、beastAreaId=2 required int32}",
+    "根因：r221-r224 已实现 C55/1/2/3/5/6 与领域属性/技能，但 RegisterBeastAreaHandlers 未注册 C55/7，服务端无求助校验/冷却/世界广播实现"
+  ],
+  "codeChanges": [
+    "beast-area.proto 新增 message c2sNoticeItems { repeated int32 items = 1; required int32 beastAreaId = 2; }；Generated/BeastArea.cs 由 Grpc.Tools 构建重新生成",
+    "BeastAreaHelper.cs：头注 r225；新增 HelpAtKey=\"beast-area:help-at\"、HelpCooldownEnv=\"WEBGAME_BEASTAREA_HELP_CD\"（仅测试覆盖，正式不设置）；AskForEquips(role,config,items,areaId) 校验 948 开放/领域 1..26/核心+专属期望集/items 非空≤期望数/属于期望集且去重/每项对应槽位未穿戴（「该魂兽装备已穿戴，无需再求助。」）/helpCd 冷却（Counters，提示「N秒后可再次求助。」）/按槽位规范化/生成世界文本含 |E:0,id&T:name|（≤500 字）；新增命名空间级 BeastAreaHelpResult(AreaId,AreaName,ItemIds,Text,CooldownSeconds,AtUnix)",
+    "BeastAreaHandler.cs：RegisterBeastAreaHandlers 注册 C55/7 c2sNoticeItems（rejectUnknownFields）；新增 AskForBeastAreaEquipsAsync：CommitGameplayAsync 内校验并写冷却，提交后 WorldChatState(role,result.Text,settings.ServerName,7) 经 ChatRecipients()/TrySendChatAsync(recipient,1,messageBody) 广播，写日志（r225 C55/7）",
+    "未改 WebRoot/WebServiceEngine/游戏配置/DB schema（GET /api 仍 37 个）；config.ini 测试临时 Port=9420 已恢复 Port=18080（SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）"
+  ],
+  "build": {
+    "attempt1": {
+      "log": "build.log",
+      "exitCode": 1,
+      "errors": 2,
+      "note": "BeastAreaHelpResult 为命名空间级类型，Handler 误写为 BeastAreaHelper.BeastAreaHelpResult"
+    },
+    "final": {
+      "log": "build2.log",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:00:56.62",
+      "note": "10 个警告均为既有 CS0649"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "stepsOk": true,
+      "passed": 26,
+      "total": 26,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "error": "",
+      "data": {
+        "init": {
+          "askTime": 0,
+          "helpCount": 0,
+          "worldCount": 0,
+          "tipsCount": 0,
+          "bag15": [
+            {
+              "id": 700000,
+              "uid": 4194352,
+              "count": 1
+            },
+            {
+              "id": 700001,
+              "uid": 4194353,
+              "count": 1
+            },
+            {
+              "id": 700002,
+              "uid": 4194354,
+              "count": 1
+            },
+            {
+              "id": 700003,
+              "uid": 4194355,
+              "count": 1
+            },
+            {
+              "id": 700004,
+              "uid": 4194356,
+              "count": 1
+            },
+            {
+              "id": 700005,
+              "uid": 4194357,
+              "count": 1
+            },
+            {
+              "id": 700006,
+              "uid": 4194358,
+              "count": 1
+            }
+          ],
+          "slot1090": 0,
+          "name": "",
+          "job": 3
+        },
+        "msg1": {
+          "channel": 7,
+          "name": "?????185",
+          "id": 1,
+          "uid": 0,
+          "str": "【魂兽领域求助】?????185 缺少玄龟御域专属装备，请各位勇士相助：|E:0,700001&T:玄龟御域の头骨| |E:0,700002&T:玄龟御域の胸骨|"
+        },
+        "cooldownTips": [
+          "showCenterTips:求助装备不属于该魂兽领域专属装备。",
+          "showCenterTips:已完成自动治疗",
+          "showCenterTips:求助装备重复。",
+          "showCenterTips:魂兽领域配置不存在。",
+          "showCenterTips:魂兽领域配置不存在。",
+          "showCenterTips:求助装备不属于该魂兽领域专属装备。",
+          "showCenterTips:求助装备不属于该魂兽领域专属装备。",
+          "showCenterTips:30秒后可再次求助。"
+        ],
+        "final": {
+          "askTime": 1798069240,
+          "helpCount": 1,
+          "worldCount": 1,
+          "tipsCount": 9,
+          "bag15": [
+            {
+              "id": 700000,
+              "uid": 4194352,
+              "count": 1
+            },
+            {
+              "id": 700001,
+              "uid": 4194353,
+              "count": 1
+            },
+            {
+              "id": 700002,
+              "uid": 4194354,
+              "count": 1
+            },
+            {
+              "id": 700003,
+              "uid": 4194355,
+              "count": 1
+            },
+            {
+              "id": 700004,
+              "uid": 4194356,
+              "count": 1
+            },
+            {
+              "id": 700005,
+              "uid": 4194357,
+              "count": 1
+            },
+            {
+              "id": 700006,
+              "uid": 4194358,
+              "count": 1
+            }
+          ],
+          "slot1090": 0,
+          "name": "",
+          "job": 3
+        },
+        "tips": [
+          "showCenterTips:请选择要求助的魂兽装备。",
+          "showCenterTips:求助装备不属于该魂兽领域专属装备。",
+          "showCenterTips:已完成自动治疗",
+          "showCenterTips:求助装备重复。",
+          "showCenterTips:魂兽领域配置不存在。",
+          "showCenterTips:魂兽领域配置不存在。",
+          "showCenterTips:求助装备不属于该魂兽领域专属装备。",
+          "showCenterTips:求助装备不属于该魂兽领域专属装备。",
+          "showCenterTips:30秒后可再次求助。"
+        ],
+        "area1Name": "玄龟御域"
+      }
+    },
+    "B": {
+      "ok": true,
+      "stepsOk": true,
+      "passed": 19,
+      "total": 19,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "error": "",
+      "data": {
+        "init": {
+          "askTime": 0,
+          "helpCount": 0,
+          "worldCount": 0,
+          "tipsCount": 0,
+          "bag15": [
+            {
+              "id": 700000,
+              "uid": 12582934,
+              "count": 1
+            },
+            {
+              "id": 700001,
+              "uid": 12582935,
+              "count": 1
+            },
+            {
+              "id": 700002,
+              "uid": 12582936,
+              "count": 1
+            },
+            {
+              "id": 700003,
+              "uid": 12582937,
+              "count": 1
+            },
+            {
+              "id": 700004,
+              "uid": 12582938,
+              "count": 1
+            },
+            {
+              "id": 700005,
+              "uid": 12582939,
+              "count": 1
+            },
+            {
+              "id": 700006,
+              "uid": 12582940,
+              "count": 1
+            }
+          ],
+          "slot1090": 0,
+          "name": "",
+          "job": 1
+        },
+        "msg1": {
+          "channel": 7,
+          "name": "閸曞洤锛?787",
+          "str": "【魂兽领域求助】閸曞洤锛?787 缺少玄龟御域专属装备，请各位勇士相助：|E:0,700001&T:玄龟御域の头骨|"
+        },
+        "msg2": {
+          "channel": 7,
+          "name": "閸曞洤锛?787",
+          "str": "【魂兽领域求助】閸曞洤锛?787 缺少玄龟御域专属装备，请各位勇士相助：|E:0,700002&T:玄龟御域の胸骨|"
+        },
+        "final": {
+          "askTime": 1798069282,
+          "helpCount": 2,
+          "worldCount": 2,
+          "tipsCount": 14,
+          "bag15": [
+            {
+              "id": 700001,
+              "uid": 12582935,
+              "count": 1
+            },
+            {
+              "id": 700002,
+              "uid": 12582936,
+              "count": 1
+            },
+            {
+              "id": 700003,
+              "uid": 12582937,
+              "count": 1
+            },
+            {
+              "id": 700004,
+              "uid": 12582938,
+              "count": 1
+            },
+            {
+              "id": 700005,
+              "uid": 12582939,
+              "count": 1
+            },
+            {
+              "id": 700006,
+              "uid": 12582940,
+              "count": 1
+            }
+          ],
+          "slot1090": 700000,
+          "name": "",
+          "job": 1
+        },
+        "tips": [
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の兽魂</font> ",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showCenterTips:该魂兽装备已穿戴，无需再求助。",
+          "showCenterTips:该魂兽装备已穿戴，无需再求助。",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showCenterTips:6秒后可再次求助。",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ],
+        "area1Name": "玄龟御域"
+      }
+    },
+    "C": {
+      "ok": true,
+      "stepsOk": true,
+      "passed": 9,
+      "total": 9,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "error": "",
+      "data": {
+        "init": {
+          "askTime": 0,
+          "helpCount": 0,
+          "worldCount": 0,
+          "tipsCount": 0,
+          "bag15": [
+            {
+              "id": 700001,
+              "uid": 12582935,
+              "count": 1
+            },
+            {
+              "id": 700002,
+              "uid": 12582936,
+              "count": 1
+            },
+            {
+              "id": 700003,
+              "uid": 12582937,
+              "count": 1
+            },
+            {
+              "id": 700004,
+              "uid": 12582938,
+              "count": 1
+            },
+            {
+              "id": 700005,
+              "uid": 12582939,
+              "count": 1
+            },
+            {
+              "id": 700006,
+              "uid": 12582940,
+              "count": 1
+            }
+          ],
+          "slot1090": 700000,
+          "name": "",
+          "job": 1
+        },
+        "cooldownTips": [
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showCenterTips:30秒后可再次求助。",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showCenterTips:29秒后可再次求助。",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ],
+        "final": {
+          "askTime": 1798069314,
+          "helpCount": 0,
+          "worldCount": 0,
+          "tipsCount": 5,
+          "bag15": [
+            {
+              "id": 700001,
+              "uid": 12582935,
+              "count": 1
+            },
+            {
+              "id": 700002,
+              "uid": 12582936,
+              "count": 1
+            },
+            {
+              "id": 700003,
+              "uid": 12582937,
+              "count": 1
+            },
+            {
+              "id": 700004,
+              "uid": 12582938,
+              "count": 1
+            },
+            {
+              "id": 700005,
+              "uid": 12582939,
+              "count": 1
+            },
+            {
+              "id": 700006,
+              "uid": 12582940,
+              "count": 1
+            }
+          ],
+          "slot1090": 700000,
+          "name": "",
+          "job": 1
+        },
+        "tips": [
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showCenterTips:30秒后可再次求助。",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showCenterTips:29秒后可再次求助。",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ],
+        "area1Name": "玄龟御域"
+      }
+    }
+  },
+  "clientTotals": {
+    "passed": 54,
+    "total": 54,
+    "muted": true,
+    "exceptions": [],
+    "consoleErrors": [],
+    "pageErrors": [],
+    "logErrors": "仅既有 favicon 404"
+  },
+  "aggregate": {
+    "ok": true,
+    "checks": 49,
+    "passed": 49,
+    "failures": [],
+    "detail": {
+      "phaseA_ok": true,
+      "phaseA_muted": true,
+      "phaseA_exceptions_clean": true,
+      "phaseA_logErrors_favicon_only": true,
+      "phaseB_ok": true,
+      "phaseB_muted": true,
+      "phaseB_exceptions_clean": true,
+      "phaseB_logErrors_favicon_only": true,
+      "phaseC_ok": true,
+      "phaseC_muted": true,
+      "phaseC_exceptions_clean": true,
+      "phaseC_logErrors_favicon_only": true,
+      "aggregate_client_total_54": true,
+      "dbA_id1_beast_7_unworn_bag15": true,
+      "dbA_id1_slots_empty_area1": true,
+      "dbA_id1_helpAt_recorded": true,
+      "dbA_id1_beastArea_empty_display0": true,
+      "dbA_id1_marker_only": true,
+      "dbA_id1_itemCount_39_currency_baseline": true,
+      "dbA_id1_open948": true,
+      "dbA_id3_baseline_untouched": true,
+      "dbB_id3_slot1090_700000": true,
+      "dbB_id3_beast_7_bag15": true,
+      "dbB_id3_helpAt_recorded_after_A": true,
+      "dbB_id3_itemCount_21_marker_currency": true,
+      "dbB_id3_open948": true,
+      "dbB_id1_baseline_untouched": true,
+      "dbC_id3_helpAt_persisted_unchanged": true,
+      "dbC_id3_slot1090_700000_bag6_unworn": true,
+      "dbC_id3_itemCount_21_marker_currency": true,
+      "dbC_id1_baseline_untouched": true,
+      "restore_rows_ids_sum": true,
+      "restore_accounts_same": true,
+      "restore_open_systems_same": true,
+      "restore_created_at_same": true,
+      "restore_beast_state_clean": true,
+      "restore_helpAt_markers_choices_empty": true,
+      "restore_item_counts": true,
+      "restore_privileges": true,
+      "restore_config_port_sha": true,
+      "restore_rules_same": true,
+      "restore_public_tables_zero": true,
+      "formal_db_rows_same": true,
+      "formal_id1_baseline": true,
+      "formal_id3_baseline": true,
+      "formal_id5_baseline": true,
+      "formal_beast_help_clean": true,
+      "api_root_and_37_routes": true,
+      "logcheck_r225_ok_3_lines": true
+    }
+  },
+  "db": {
+    "A": {
+      "rows": 3,
+      "sumLen": 210060,
+      "idLens": "1:105206/3:51481/5:53373",
+      "id1": {
+        "sha": "47BD6274",
+        "itemCount": 39,
+        "beastItemCount": 7,
+        "markers": {
+          "r225-marker": 1
+        },
+        "helpAt": 1798069241,
+        "slots": {},
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "open948": true,
+        "position": "7003/50003/330/327",
+        "createdAt": 1794613207
+      },
+      "id3": {
+        "sha": "984A204C",
+        "itemCount": 14,
+        "beastItemCount": 0,
+        "markers": {},
+        "helpAt": 0,
+        "slots": {},
+        "currencies": {},
+        "open948": false,
+        "position": "7003/50003/330/327",
+        "createdAt": 1797557197
+      },
+      "id5": {
+        "sha": "F5999255",
+        "itemCount": 28,
+        "helpAt": 0,
+        "beastItemCount": 0
+      }
+    },
+    "B": {
+      "rows": 3,
+      "sumLen": 256505,
+      "idLens": "1:103156/3:99976/5:53373",
+      "id1": {
+        "sha": "01EAD057",
+        "itemCount": 32,
+        "beastItemCount": 0,
+        "markers": {},
+        "helpAt": 0,
+        "slots": {},
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "open948": false,
+        "position": "7003/50003/330/327",
+        "createdAt": 1797504144
+      },
+      "id3": {
+        "sha": "2852495C",
+        "itemCount": 21,
+        "beastItemCount": 7,
+        "markers": {
+          "r225-marker": 1
+        },
+        "helpAt": 1798069284,
+        "slots": {
+          "1090": 700000
+        },
+        "currencies": {},
+        "open948": true,
+        "position": "7003/50003/330/327",
+        "createdAt": 1794613247
+      },
+      "id5": {
+        "sha": "F5999255",
+        "itemCount": 28,
+        "helpAt": 0,
+        "beastItemCount": 0
+      }
+    },
+    "C": {
+      "rows": 3,
+      "sumLen": 256505,
+      "idLens": "1:103156/3:99976/5:53373",
+      "id1": {
+        "sha": "01EAD057",
+        "itemCount": 32,
+        "beastItemCount": 0,
+        "markers": {},
+        "helpAt": 0,
+        "slots": {},
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "open948": false,
+        "position": "7003/50003/330/327",
+        "createdAt": 1797504144
+      },
+      "id3": {
+        "sha": "600A208E",
+        "itemCount": 21,
+        "beastItemCount": 7,
+        "markers": {
+          "r225-marker": 1
+        },
+        "helpAt": 1798069284,
+        "slots": {
+          "1090": 700000
+        },
+        "currencies": {},
+        "open948": true,
+        "position": "7003/50003/330/327",
+        "createdAt": 1794613247
+      },
+      "id5": {
+        "sha": "F5999255",
+        "itemCount": 28,
+        "helpAt": 0,
+        "beastItemCount": 0
+      }
+    },
+    "postFormal": {
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "id1": {
+        "sha": "01EAD057",
+        "itemCount": 32,
+        "beastItemCount": 0,
+        "markers": {},
+        "helpAt": 0,
+        "slots": {},
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "open948": false,
+        "position": "7003/50003/330/327",
+        "createdAt": 1797504144
+      },
+      "id3": {
+        "sha": "984A204C",
+        "itemCount": 14,
+        "beastItemCount": 0,
+        "markers": {},
+        "helpAt": 0,
+        "slots": {},
+        "currencies": {},
+        "open948": false,
+        "position": "7003/50003/328/335",
+        "createdAt": 1797557197
+      },
+      "id5": {
+        "sha": "F5999255",
+        "itemCount": 28,
+        "helpAt": 0,
+        "beastItemCount": 0
+      }
+    }
+  },
+  "restore": [
+    "RowsCnt=3",
+    "Ids=1,3,5",
+    "SUM=208010",
+    "IdLens=1:103156/3:51481/5:53373",
+    "AccountKeys=1:testuser01/3:3820568/4:testuser02/6:testuser03",
+    "AccountsSameAsPrepare=true",
+    "Id1CreatedAtSameAsPrepare=true",
+    "Id3CreatedAtSameAsPrepare=true",
+    "Id1Position=7003/50003/330/327",
+    "Id3Position=7003/50003/328/335",
+    "Id5Position=7003/50003/330/332",
+    "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies=[]",
+    "Id5Currencies=[{\"Type\":1,\"Amount\":42000},{\"Type\":33,\"Amount\":252300}]",
+    "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id5StateSha256=F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+    "Id1StateSameAsPrepare=true",
+    "Id3StateSameAsPrepare=true",
+    "Id1OpenSystemsSameAsPrepare=true",
+    "Id3OpenSystemsSameAsPrepare=true",
+    "Id1Privileges=[\"5\",\"7\",\"391\"]",
+    "Id3Privileges=[\"5\",\"7\",\"391\"]",
+    "Id1RecycleChoices={}",
+    "Id3RecycleChoices={}",
+    "Id1HelpAt=0",
+    "Id3HelpAt=0",
+    "Id1MarkersR225={}",
+    "Id3MarkersR225={}",
+    "Id1BeastAreaWarPos=[]",
+    "Id3BeastAreaWarPos=[]",
+    "Id1BeastAreaDisplay=[0,0]",
+    "Id3BeastAreaDisplay=[0,0]",
+    "Id1BeastItems=[]",
+    "Id3BeastItems=[]",
+    "Id1ItemCount=32",
+    "Id3ItemCount=14",
+    "RulesSame=true",
+    "ServerCalendarRulesSame=true",
+    "ConfigPort=Port=18080",
+    "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare=true",
+    "PublicTablesGuild=0",
+    "PublicTablesSilentFirst=0",
+    "PublicCommit=0",
+    "DroppedTables=10"
+  ],
+  "serverLog": "[07:40:41] 魂兽领域：角色1 求助领域1(玄龟御域) 缺少装备[700001,700002] 广播给1名在线玩家 冷却30秒（r225 C55/7）\n[07:41:16] 魂兽领域：角色3 求助领域1(玄龟御域) 缺少装备[700001] 广播给1名在线玩家 冷却6秒（r225 C55/7）\n[07:41:24] 魂兽领域：角色3 求助领域1(玄龟御域) 缺少装备[700002] 广播给1名在线玩家 冷却6秒（r225 C55/7）\n",
+  "logcheck": {
+    "ok": true,
+    "lines": 3,
+    "checks": {
+      "r225_total_3_parsed": true,
+      "r225_A_role1_ids_700001_700002_cd30": true,
+      "r225_B_role3_ids_700001_cd6": true,
+      "r225_B_role3_ids_700002_cd6": true,
+      "r225_no_C_success_and_all_area1": true,
+      "r225_all_tagged": true
+    },
+    "parsed": [
+      {
+        "actor": 1,
+        "area": 1,
+        "areaName": "玄龟御域",
+        "ids": [
+          700001,
+          700002
+        ],
+        "recipients": 1,
+        "cooldown": 30
+      },
+      {
+        "actor": 3,
+        "area": 1,
+        "areaName": "玄龟御域",
+        "ids": [
+          700001
+        ],
+        "recipients": 1,
+        "cooldown": 6
+      },
+      {
+        "actor": 3,
+        "area": 1,
+        "areaName": "玄龟御域",
+        "ids": [
+          700002
+        ],
+        "recipients": 1,
+        "cooldown": 6
+      }
+    ],
+    "source": "D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows\\Log\\Log_20261224.txt",
+    "startLine": 3068,
+    "freshLines": 71
+  },
+  "api": {
+    "rootStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "failed": []
+  },
+  "server": {
+    "pid": 24544,
+    "wrapperPid": 11876,
+    "startedAt": "2026-12-24 07:42:11 +08:00 wrapper=11876",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "mysqlPid": 11156,
+    "listeners": [
+      "18080(24544)",
+      "3306(11156)"
+    ],
+    "cleanup": "9420/9510/9237 无监听、无残留无头 Edge；TEMP r225 与 r225-profile-9510 已清理；计划任务 TianzunAutoRepairWatchdog Running/enabled；未登录线上 9377/未写线上/未做 CDP 探针/未触碰线上只读 Edge 9237 与驱动日志"
+  },
+  "prepare": {
+    "preparedAt": "2026-12-23T23:37:02.469Z",
+    "accounts": "1:testuser01/3:3820568/4:testuser02/6:testuser03",
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "id1Sha": "01EAD057",
+    "id3Sha": "984A204C",
+    "id5Sha": "F5999255",
+    "id1CreatedAt": 1797504144,
+    "id3CreatedAt": 1797557197
+  },
+  "attempts": [
+    {
+      "name": "attempt1",
+      "result": "A 23/25：客户端角色对象无 name 字段（init.name/roleName 空），失败 A_role_is_actor1_daoshi 与 A_msg1_sender_name；msg1.id=1/job=3/频道/链接/冷却均通过",
+      "archive": "attempts/attempt1/"
+    },
+    {
+      "name": "attempt2",
+      "result": "54/54 全绿；聚合 48/49 仅 logcheck 失败（误期望 4 条，实际 A 默认30秒成功1条+B成功2条=3条）",
+      "archive": "attempts/attempt2/"
+    },
+    {
+      "name": "attempt2-fix",
+      "result": "修正 slice-log 期望 3 条与 aggregate 断言名后重算：聚合 49/49 全绿，服务端源码未再修改",
+      "archive": "aggregate.json"
+    }
+  ],
+  "limits": [
+    "未登录线上 9377/未写线上/未做 CDP 探针（线上只读 Edge 9237 本轮无监听，未触碰驱动日志）",
+    "世界频道求助文案为服务端自行拼装，未从线上抓包核对精确模板；装备链接 |E:0,itemId&T:name| 依据主包 ChatLinkEnum.Item_Tips=0 构造，只在 iChat.getChannelData(3).str 核对原样文本，未真实点击 UI 链接/截图",
+    "仅实测领域1（玄龟御域 700000..700006）；其余 25 个领域的槽位/装备校验与领域名未逐一实测",
+    "未做客户端 onHelpGrp 面板按钮真实鼠标点击/ComWarnWin5/ChatsWin 弹窗验证，只以最终协议入口 cc.sendAskForEquips 实测；本地 askForHelpTime 冷却拦截未单独点击验证",
+    "冷却通过测试环境变量 WEBGAME_BEASTAREA_HELP_CD 覆盖为 6/60 秒验证到期与重启持久化；默认 30 秒仅验证冷却内拒绝，未等待 30 秒实测默认到期成功",
+    "广播接收方仅单会话（1 名在线玩家）实测，未多账号验证多会话广播",
+    "测试账号角色名在本地 DB 本身为既有乱码字符串（Id1 ?????185、Id3 閸曞洤锛?787），未修改；断言使用 setSame.id(1/3)、name 非空及正文包含 name/领域名",
+    "B 阶段客户端自动主线升级产生经验增加副作用（Id3 StateSha 2852495C→600A208E），restore 已恢复 baseline 141 级",
+    "未实现 S55/5 他人查看（0/16 查看玩家整包 OtherPlayerData.beastAreaData 未实现）、战位3/4/5法象境界成长、品阶比较/装备替换提示、41 领域技能逐条验证"
+  ]
+}

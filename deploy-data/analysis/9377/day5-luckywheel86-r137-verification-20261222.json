@@ -1,0 +1,1930 @@
+{
+  "schemaVersion": 1,
+  "round": 137,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 00:19 +08:00",
+  "endedAt": "2026-12-21T16:40:58.598Z",
+  "target": "开服第3天/第5天活动对齐 — 线上9377 day5只读抓包核对（373仍缺失；新增7下线2）+ 幸运转盘86(type66) 接入（C25/47顺序抽奖 + C25/2累计充值达标档领奖 + S25/7 type66 + GET /api/lucky-wheel/status）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 22/22、Phase B 12/12 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors仅既有favicon.ico 404；Release构建0错误10既有警告（00:01:48.20）；正式服务PID 7016（wrapper 26832）18080 HTTP 200，20/20 status API 200（新增 lucky-wheel 7328B）；baseline恢复一致、无残留。",
+  "selectionReason": "轮初按 nextPriority 首位执行线上 9377 day5 只读抓包核对（373/dayBuy/openIds）：day5 openDayAddOne=5、openCount=93，相对 day4 新增 81/83/84/85/86/3285/20001、下线 182/3284，373 仍 exists=false/open=false（day3/day4/day5 均缺失）。核对发现 86 幸运转盘(type66) 为本地完全未支持且配置/客户端协议清晰的 day5 新开活动，按“每轮至少落地一个可验证具体修复”完成 86 接入并静音无头实测；其余 day5 新增活动与 182 线上 open=false 入口状态写入下一轮优先。",
+  "onlineDay5": {
+    "capturedAt": "2026-12-21T16:20:49.239Z",
+    "evidence": [
+      "analysis/9377/day5-373-online-r137-20261222/online-day5-20261222.json",
+      "analysis/9377/day5-373-online-r137-20261222/online-day5-newacts-20261222.json"
+    ],
+    "evidenceCopy": [
+      "analysis/9377/day5-luckywheel86-r137-20261222/online-day5-20261222.json",
+      "analysis/9377/day5-luckywheel86-r137-20261222/online-day5-newacts-20261222.json"
+    ],
+    "script": [
+      "analysis/9377/day5-373-online-r137-20261222/scripts/grab-day5.cjs",
+      "analysis/9377/day5-373-online-r137-20261222/scripts/grab-day5-acts.cjs"
+    ],
+    "server": {
+      "serverID": 327030,
+      "serverOpenTime": 1797550754,
+      "serverOpenDay": 4,
+      "openDayAddOne": 5,
+      "serverTime": 1797870053346,
+      "serverZeroTime": 1797523200
+    },
+    "weekday": 2,
+    "openCount": 93,
+    "added": [
+      {
+        "id": 81,
+        "tabName": "火龙任务",
+        "type": 7,
+        "activityType": 7,
+        "openLevel": 602,
+        "canReward": true
+      },
+      {
+        "id": 83,
+        "tabName": "直购礼包",
+        "type": 2,
+        "activityType": 2,
+        "openLevel": 602,
+        "canReward": false
+      },
+      {
+        "id": 84,
+        "tabName": "火龙好礼",
+        "type": 2,
+        "activityType": 2,
+        "openLevel": 602,
+        "canReward": true
+      },
+      {
+        "id": 85,
+        "tabName": "火龙宝库",
+        "type": 43,
+        "activityType": 43,
+        "openLevel": 602,
+        "canReward": false
+      },
+      {
+        "id": 86,
+        "tabName": "幸运转盘",
+        "type": 66,
+        "activityType": 66,
+        "openLevel": 602,
+        "canReward": false
+      },
+      {
+        "id": 3285,
+        "tabName": "每日必买",
+        "type": 65,
+        "activityType": 65,
+        "openLevel": 602,
+        "canReward": false
+      },
+      {
+        "id": 20001,
+        "tabName": "闯关礼包",
+        "type": 2,
+        "activityType": 2,
+        "openLevel": 602,
+        "canReward": false
+      }
+    ],
+    "removed": [
+      {
+        "id": 182,
+        "tabName": "",
+        "type": 69,
+        "canReward": false
+      },
+      {
+        "id": 3284,
+        "tabName": "",
+        "type": 65,
+        "canReward": false
+      }
+    ],
+    "act373": {
+      "exists": false,
+      "open": false,
+      "cfg": {
+        "tabName": "特权专场",
+        "activityType": 65,
+        "startTime": "3-0:0",
+        "endTime": "10-0:0",
+        "openLevel": 602,
+        "timeType": 0
+      },
+      "btn": {
+        "type": 65,
+        "classify": 145,
+        "clsStr": "OSATarget65Panel2",
+        "activityHide": 1,
+        "tableName": "特权专场",
+        "redPoint": 1,
+        "sort": 1
+      }
+    },
+    "act86": {
+      "exists": true,
+      "open": true,
+      "isSendCreate": true,
+      "keys": [
+        "isSendCreate",
+        "cc",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker",
+        "rechargeNum",
+        "receiveState",
+        "hasGetIndexsArr"
+      ],
+      "vals": {
+        "isSendCreate": true,
+        "cc": "object{type,dataCls,storyId,sysId,activityId}",
+        "id": 86,
+        "startTime": 1797868800,
+        "endTime": 1798300800,
+        "comebackMarker": 1,
+        "rechargeNum": 0,
+        "receiveState": 0,
+        "hasGetIndexsArr": []
+      },
+      "canReward": false,
+      "loginCondRed": true,
+      "ctor": "e"
+    },
+    "act81": {
+      "exists": true,
+      "open": true,
+      "keys": [
+        "isSendCreate",
+        "listData",
+        "tabMap",
+        "score",
+        "scoreState",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker",
+        "isUnlockCostReward"
+      ],
+      "listCount": 17,
+      "canReward": true
+    },
+    "act83": {
+      "exists": true,
+      "open": true,
+      "keys": [
+        "isSendCreate",
+        "lifetimeBuyData",
+        "areabuyReward",
+        "serverBuyData",
+        "areaBuyData",
+        "bargainData",
+        "dailyData",
+        "guildBuyData",
+        "guoZhanRewardSideFirstDone",
+        "targetCnt",
+        "targetBit",
+        "cc",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker",
+        "sumRMB",
+        "trueByIndex"
+      ]
+    },
+    "act84": {
+      "exists": true,
+      "open": true,
+      "keys": [
+        "isSendCreate",
+        "lifetimeBuyData",
+        "areabuyReward",
+        "serverBuyData",
+        "areaBuyData",
+        "bargainData",
+        "dailyData",
+        "guildBuyData",
+        "guoZhanRewardSideFirstDone",
+        "targetCnt",
+        "targetBit",
+        "cc",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker",
+        "sumRMB",
+        "trueByIndex"
+      ]
+    },
+    "act85": {
+      "exists": true,
+      "open": true,
+      "keys": [
+        "isSendCreate",
+        "act43CC",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker"
+      ],
+      "canReward": false
+    },
+    "act20001": {
+      "exists": true,
+      "open": true,
+      "keys": [
+        "isSendCreate",
+        "lifetimeBuyData",
+        "areabuyReward",
+        "serverBuyData",
+        "areaBuyData",
+        "bargainData",
+        "dailyData",
+        "guildBuyData",
+        "guoZhanRewardSideFirstDone",
+        "targetCnt",
+        "targetBit",
+        "cc",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker",
+        "sumRMB",
+        "trueByIndex"
+      ]
+    },
+    "act3285": {
+      "exists": true,
+      "open": true,
+      "keys": [
+        "isSendCreate",
+        "dataMap",
+        "isAllPay",
+        "condBuyPos",
+        "id",
+        "startTime",
+        "endTime",
+        "comebackMarker"
+      ]
+    },
+    "act3284": {
+      "exists": false,
+      "open": false
+    },
+    "act182": {
+      "exists": true,
+      "open": false,
+      "vals": {
+        "isSendCreate": true,
+        "id": 182,
+        "startTime": 1797782400,
+        "endTime": 1798128000,
+        "comebackMarker": 1,
+        "pushState": 0,
+        "rewardState": 0,
+        "pullEndTime": 1797868800
+      },
+      "note": "线上 day5 exists=true/open=false（pullEndTime=1797868800 已过，存入日结束），本地 Type69 窗口 3-0:0~7-0:0 个人第6天仍 open，需下一轮核对入口状态"
+    },
+    "act828": {
+      "exists": false,
+      "open": false,
+      "cfg": {
+        "tabName": "合服预告",
+        "activityType": 71,
+        "startTime": "3-0:0",
+        "endTime": "5-0:0",
+        "openLevel": 602,
+        "timeType": 0
+      },
+      "btn": {
+        "type": 71,
+        "classify": 150,
+        "activityHide": 0,
+        "tableName": "合服预告",
+        "sort": 1
+      }
+    },
+    "act1302": {
+      "exists": true,
+      "open": true,
+      "canReward": true
+    },
+    "act578": {
+      "exists": true,
+      "open": true,
+      "canReward": false
+    },
+    "act1602": {
+      "exists": true,
+      "open": true,
+      "canReward": false
+    },
+    "act32": {
+      "exists": false,
+      "open": false,
+      "cfg": {
+        "tabName": "超倍返利",
+        "activityType": 8,
+        "startTime": "2-0:0",
+        "endTime": "6-0:0",
+        "openLevel": 602,
+        "timeType": 0
+      },
+      "btn": {
+        "type": 8,
+        "classify": 22,
+        "activityHide": 0,
+        "tableName": "寻宝投资",
+        "redPoint": 1,
+        "sort": 31
+      }
+    },
+    "act1321": {
+      "exists": false,
+      "open": false,
+      "cfg": {
+        "tabName": "超倍返利",
+        "activityType": 8,
+        "startTime": "2-0:0",
+        "endTime": "6-0:0",
+        "openLevel": 602,
+        "timeType": 0
+      },
+      "btn": {
+        "type": 8,
+        "classify": 22,
+        "activityHide": 0,
+        "tableName": "寻宝投资",
+        "redPoint": 1,
+        "sort": 31
+      }
+    },
+    "dayCfg": {
+      "d3": {
+        "day": 3,
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          2,
+          26,
+          9,
+          19,
+          35,
+          36
+        ]
+      },
+      "d4": {
+        "day": 4,
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          35,
+          36
+        ]
+      },
+      "d5": {
+        "day": 5,
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          35,
+          36
+        ]
+      },
+      "d6": {
+        "day": 6,
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          2,
+          26,
+          9,
+          19,
+          35,
+          36
+        ]
+      },
+      "d7": {
+        "day": 7,
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          35,
+          36
+        ]
+      },
+      "d8": null
+    },
+    "conclusion": "线上 9377 day5(openDayAddOne=5) openCount=93 相对 day4=88 新增 7 个活动、下线 2 个；373 特权专场 day3/day4/day5 均未下发（openIds 不含 373，exists=false）；86 幸运转盘 window startTime=1797868800/endTime=1798300800、rechargeNum=0、receiveState=0、hasGetIndexsArr=[]。"
+  },
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "firstAttempt": {
+      "exitCode": 1,
+      "errors": 1,
+      "error": "Type66Helper.cs(97,65): error CS0117: RechargeHelper 未包含 RealRecharge 的定义（实际位于 ChosenHelper）",
+      "fix": "RechargeAmount 改为直接读取 role.Game.Recharge.TotalItemAmount + TotalCardAmount（与 ChosenHelper.RealRecharge 同口径）"
+    },
+    "final": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:01:48.20",
+      "log": "build.log"
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/Type66Helper.cs（新增）：幸运转盘86(type66) 配置读取 DrawRows/GiftRows、状态存取 Counters act66:count:86/act66:receive:86/act66:lasttime:86/act66:receivetime:86:<index>、Turn(C25/47 顺序抽奖消耗cost+发rewards)、ClaimGift(C25/2 充值达标档领取+位图)、WriteState(S25/7 type66: rechargeNum+receiveState+count+hasGetIndexsArr)、RechargeAmount(=TotalItemAmount+TotalCardAmount)、Status只读诊断",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 追加 86 及注释（4-0:0~9-0:0 个人第5~9天，openLevel=602，classify=142/sort=31/helpId=212）",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs：RegisterActivityHandlers 注册 RegisterBinary(25, Type66Helper.TurnMessage=47, HandleType66TurnAsync)；新增 HandleType66TurnAsync；HandleActivityTargetRewardAsync 新增 Type66Helper 分支（C25/2 读 short index、回 S25/2=byte1+int86+short index、重推 S25/7、拒绝写日志）；SendActivityAsync 新增 activityType=66 分支",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/lucky-wheel/status → Type66Helper.Status(gameConfig)",
+    "src/WebGame.Server/Game/Activity/TYPE66-LUCKY-WHEEL.md（新增）：协议/配置/客户端契约/规则/线上 day5 依据说明",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "phases": {
+    "A": {
+      "ok": true,
+      "phase": "A",
+      "summary": {
+        "total": 22,
+        "passed": 22,
+        "failed": []
+      },
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "serverPid": 3804,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A-muted": true,
+        "A-envClasses": true,
+        "A-cfgOk": true,
+        "A-act86Open": true,
+        "A-initialState": true,
+        "A-initial360101": true,
+        "A-api200": true,
+        "A-apiFields": true,
+        "A-panelSmoke": true,
+        "A-turns10AllOk": true,
+        "A-costSum71": true,
+        "A-after10": true,
+        "A-turn11Rejected": true,
+        "A-badIdRejected": true,
+        "A-gift7NotReached": true,
+        "A-giftBadIndex": true,
+        "A-gift1Claimed": true,
+        "A-gift1DupRejected": true,
+        "A-gift2Claimed": true,
+        "A-gift3Claimed": true,
+        "A-rewardDeltas": true,
+        "A-finalState": true
+      },
+      "env": {
+        "muted": true,
+        "phase": "A",
+        "openDayAddOne": 6,
+        "serverTime": 1797870991061,
+        "actorId": 0,
+        "roleName": "",
+        "isSysOpen602": true,
+        "hasActivity66CC": true,
+        "hasActivity66DataClass": true,
+        "hasActivity66AwardDataClass": true,
+        "hasOSATarget66PanelClass": true,
+        "hasOSATarget66ItemClass": true,
+        "hasSendTurn": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "drawOk": true,
+        "rechargeOk": true,
+        "miscOk": true
+      },
+      "apiSummary": {
+        "implemented": true,
+        "activityId": 86,
+        "activityType": 66,
+        "rechargeRatio": 1000,
+        "activityCount": 76,
+        "drawTierCount": 10,
+        "drawHasCalendarDay5": false,
+        "rechargeTierCount": 10,
+        "firstDrawCost": {
+          "type": 1,
+          "id": 360101,
+          "count": 1
+        },
+        "lastDrawReward": {
+          "type": 1,
+          "id": 381190,
+          "count": 1
+        },
+        "firstRecharge": {
+          "recharge": 2000000,
+          "rechargeYuan": 2000
+        },
+        "lastRecharge": {
+          "recharge": 40000000,
+          "rechargeYuan": 40000
+        },
+        "miscAct66JumpItemId": 10099,
+        "button": {
+          "type": 66,
+          "classify": 142,
+          "sort": 31,
+          "helpId": 212,
+          "activityHide": 0,
+          "clsStr": "OSATarget66Panel",
+          "tableName": "幸运转盘"
+        },
+        "activity": {
+          "tabName": "幸运转盘",
+          "timeType": 0,
+          "startTime": "4-0:0",
+          "endTime": "9-0:0",
+          "openLevel": 602
+        },
+        "rulesKeys": 6,
+        "notImplemented": [
+          "ActivityType66Config 其余 75 个 id（88/97/161/...）未逐一接入；本轮仅对齐线上 day5 开放的 86",
+          "真实充值/支付严禁执行：66_1 累计充值档位在本地仅按角色已有累计真充账本（Recharge.TotalItemAmount+TotalCardAmount）判定，测试以夹具注入累计额度验证，不发起外部支付",
+          "原生 OSATarget66Panel 真实鼠标点击与旋转动画截图未自动化（原生协议 C25/47/C25/2 + S25/7 状态 + openWin 冒烟 + 截图）",
+          "day5 其余新增活动 81/83/84/85/20001 与 373 线上缺失为已知未接入/已记录项，后续轮次处理"
+        ]
+      },
+      "keySteps": {
+        "initial": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 1,
+            "curRcg": 1,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 0,
+            "hasGetIndexsArr": [],
+            "len": 0,
+            "canReward": true
+          },
+          "c3600": 90,
+          "loaded": true,
+          "rewardBase": {
+            "10754": 0,
+            "10755": 0,
+            "270375": 0,
+            "300014": 0,
+            "380233": 0,
+            "381190": 0,
+            "382017": 0,
+            "382214": 0,
+            "2000801": 0
+          }
+        },
+        "panel": {
+          "called": true
+        },
+        "rounds": [
+          {
+            "round": 1,
+            "ok": true,
+            "c3600Before": 90,
+            "c3600After": 89,
+            "expectedCost": 1,
+            "afterLen": 1,
+            "arr": [
+              1
+            ],
+            "curRound": 2,
+            "rewardId": 382017,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 2,
+            "ok": true,
+            "c3600Before": 89,
+            "c3600After": 87,
+            "expectedCost": 2,
+            "afterLen": 2,
+            "arr": [
+              1,
+              2
+            ],
+            "curRound": 3,
+            "rewardId": 10755,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 3,
+            "ok": true,
+            "c3600Before": 87,
+            "c3600After": 84,
+            "expectedCost": 3,
+            "afterLen": 3,
+            "arr": [
+              1,
+              2,
+              3
+            ],
+            "curRound": 4,
+            "rewardId": 382214,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 4,
+            "ok": true,
+            "c3600Before": 84,
+            "c3600After": 80,
+            "expectedCost": 4,
+            "afterLen": 4,
+            "arr": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "curRound": 5,
+            "rewardId": 270375,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 5,
+            "ok": true,
+            "c3600Before": 80,
+            "c3600After": 75,
+            "expectedCost": 5,
+            "afterLen": 5,
+            "arr": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "curRound": 6,
+            "rewardId": 300014,
+            "rewardDelta": 588,
+            "expectedRewardDelta": 588
+          },
+          {
+            "round": 6,
+            "ok": true,
+            "c3600Before": 75,
+            "c3600After": 68,
+            "expectedCost": 7,
+            "afterLen": 6,
+            "arr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "curRound": 7,
+            "rewardId": 300014,
+            "rewardDelta": 3888,
+            "expectedRewardDelta": 3888
+          },
+          {
+            "round": 7,
+            "ok": true,
+            "c3600Before": 68,
+            "c3600After": 60,
+            "expectedCost": 8,
+            "afterLen": 7,
+            "arr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "curRound": 8,
+            "rewardId": 2000801,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 8,
+            "ok": true,
+            "c3600Before": 60,
+            "c3600After": 51,
+            "expectedCost": 9,
+            "afterLen": 8,
+            "arr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ],
+            "curRound": 9,
+            "rewardId": 10754,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 9,
+            "ok": true,
+            "c3600Before": 51,
+            "c3600After": 41,
+            "expectedCost": 10,
+            "afterLen": 9,
+            "arr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9
+            ],
+            "curRound": 10,
+            "rewardId": 380233,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          },
+          {
+            "round": 10,
+            "ok": true,
+            "c3600Before": 41,
+            "c3600After": 29,
+            "expectedCost": 12,
+            "afterLen": 10,
+            "arr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "curRound": 10,
+            "rewardId": 381190,
+            "rewardDelta": 1,
+            "expectedRewardDelta": 1
+          }
+        ],
+        "after10": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 1,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 0,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 29,
+          "charging": {
+            "10754": 1,
+            "10755": 1,
+            "270375": 1,
+            "300014": 4476,
+            "380233": 1,
+            "381190": 1,
+            "382017": 1,
+            "382214": 1,
+            "2000801": 1
+          }
+        },
+        "turn11": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 1,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 0,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 29,
+          "tips": [
+            "幸运转盘已经全部抽完。"
+          ]
+        },
+        "badId": {
+          "tips": [
+            "幸运转盘活动编号无效。"
+          ],
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 1,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 0,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 29
+        },
+        "gift7": {
+          "tips": [
+            "累计充值未达到该幸运转盘奖励档位要求。"
+          ],
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 1,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 0,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 29
+        },
+        "giftBad": {
+          "tips0": [
+            "幸运转盘充值奖励档位无效。"
+          ],
+          "tips11": [
+            "幸运转盘充值奖励档位无效。"
+          ],
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 1,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 0,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          }
+        },
+        "gift1": {
+          "ok": true,
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 2,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 1,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 30,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">火龙奖券</font><font color =\"16767295\"> x 1</font>"
+          ],
+          "curRcg": 2
+        },
+        "gift1dup": {
+          "tips": [
+            "该幸运转盘充值奖励已经领取。"
+          ],
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 2,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 1,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 30
+        },
+        "gift2": {
+          "ok": true,
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 3,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 3,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 32,
+          "curRcg": 3
+        },
+        "gift3": {
+          "ok": true,
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 4,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 7,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 35,
+          "curRcg": 4
+        },
+        "final": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 4,
+            "id": 86,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 7,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 35,
+          "rewardDeltas": {
+            "10754": 1,
+            "10755": 1,
+            "270375": 1,
+            "300014": 4476,
+            "380233": 1,
+            "381190": 1,
+            "382017": 1,
+            "382214": 1,
+            "2000801": 1
+          },
+          "expectedAdds": {
+            "10754": 1,
+            "10755": 1,
+            "270375": 1,
+            "300014": 4476,
+            "380233": 1,
+            "381190": 1,
+            "382017": 1,
+            "382214": 1,
+            "2000801": 1
+          }
+        }
+      },
+      "fixture": {
+        "mode": "A",
+        "rows": 5,
+        "sumLen": 276159,
+        "id1StateLen": 64171,
+        "id1Level": 1000,
+        "id1Recharge": {
+          "TotalItemAmount": 0,
+          "TotalCardAmount": 20000000
+        },
+        "injectedItem": {
+          "uid": 4194351,
+          "itemId": 360101,
+          "count": 90,
+          "index": 19,
+          "bagType": 1
+        },
+        "bag360101": 90,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "marker": 1,
+        "rewardBaseline": {
+          "10754": 0,
+          "10755": 0,
+          "270375": 0,
+          "300014": 0,
+          "380233": 0,
+          "381190": 0,
+          "382017": 0,
+          "382214": 0,
+          "2000801": 0
+        }
+      },
+      "screenshot": "phaseA-client.png",
+      "evidence": "phaseA-client.json"
+    },
+    "B": {
+      "ok": true,
+      "phase": "B",
+      "summary": {
+        "total": 12,
+        "passed": 12,
+        "failed": []
+      },
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "serverPid": 14564,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B-muted": true,
+        "B-act86Open": true,
+        "B-persistedState": true,
+        "B-persisted360101": true,
+        "B-rewardPersisted": true,
+        "B-api200": true,
+        "B-turnStillRejected": true,
+        "B-dup1Rejected": true,
+        "B-gift4Claimed": true,
+        "B-gift7StillRejected": true,
+        "B-panelSmoke": true,
+        "B-finalState": true
+      },
+      "env": {
+        "muted": true,
+        "phase": "B",
+        "openDayAddOne": 6,
+        "actorId": 0,
+        "hasSendTurn": true
+      },
+      "apiSummary": {
+        "implemented": true,
+        "activityId": 86,
+        "activityType": 66,
+        "rechargeRatio": 1000,
+        "drawTierCount": 10,
+        "rechargeTierCount": 10,
+        "notImplemented": 4
+      },
+      "keySteps": {
+        "initial": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 4,
+            "id": 86,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 7,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 35,
+          "loaded": true,
+          "rewardNow": {
+            "10754": 1,
+            "10755": 1,
+            "270375": 1,
+            "300014": 4476,
+            "380233": 1,
+            "381190": 1,
+            "382017": 1,
+            "382214": 1,
+            "2000801": 1
+          },
+          "baselineRewards": {
+            "10754": 0,
+            "10755": 0,
+            "270375": 0,
+            "300014": 0,
+            "380233": 0,
+            "381190": 0,
+            "382017": 0,
+            "382214": 0,
+            "2000801": 0
+          }
+        },
+        "turnAfterRelogin": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 4,
+            "id": 86,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 7,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 35,
+          "tips": [
+            "幸运转盘已经全部抽完。"
+          ]
+        },
+        "dup1AfterRelogin": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 4,
+            "id": 86,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 7,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 35,
+          "tips": [
+            "该幸运转盘充值奖励已经领取。"
+          ]
+        },
+        "gift4AfterRelogin": {
+          "ok": true,
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 5,
+            "id": 86,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 15,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 39,
+          "curRcg": 5
+        },
+        "gift7AfterRelogin": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "curRound": 10,
+            "curRcg": 5,
+            "id": 86,
+            "clsOk": true,
+            "rechargeNum": 20000000,
+            "receiveState": 15,
+            "hasGetIndexsArr": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "len": 10,
+            "canReward": true
+          },
+          "c3600": 39,
+          "tips": [
+            "累计充值未达到该幸运转盘奖励档位要求。"
+          ]
+        },
+        "panel": {
+          "called": true
+        }
+      },
+      "fixture": {
+        "mode": "B",
+        "note": "read-only，不重新注入，保留 Phase A 存档",
+        "rows": 5,
+        "sumLen": 317430,
+        "id1StateLen": 105442,
+        "bag360101": 35,
+        "recharge": {
+          "TotalItemAmount": 0,
+          "TotalCardAmount": 20000000
+        },
+        "counters": {
+          "r137-luckywheel-marker": 1,
+          "act66:count:86": 10,
+          "act66:lasttime:86": 1797871000,
+          "act66:receive:86": 7,
+          "act66:receivetime:86:1": 1797871007,
+          "act66:receivetime:86:2": 1797871009,
+          "act66:receivetime:86:3": 1797871009
+        },
+        "rewardCounts": {
+          "10754": 1,
+          "10755": 1,
+          "270375": 1,
+          "300014": 4476,
+          "380233": 1,
+          "381190": 1,
+          "382017": 1,
+          "382214": 1,
+          "2000801": 1
+        }
+      },
+      "screenshot": "phaseB-client.png",
+      "evidence": "phaseB-client.json"
+    }
+  },
+  "attempts": {
+    "attempt1": "首次 Phase A（测试服务 PID 27484，Log_20261222.txt 00:33:20..00:33:57）11 项断言失败全部源于测试脚本期望值误算：把10档消耗总和写成 71（实际 1+2+3+4+5+7+8+9+10+12=61），连带后续 360101 期望 19/20/22/25 全部偏低 6（实际 29/30/32/35）；服务端/DB/客户端行为均正确（日志显示10轮抽奖、第11次拒绝、非法活动号拒绝、未达标/非法档位拒绝、1/2/3档领取成功）。attempt1 的 client.json 已被结果覆盖未单独留存；日志留档 attempts/server-log-attempt1.txt 与 server-log-lucky-wheel.txt 前20行。fix-steps.cjs 修正 A 14 处、B 8 处后重新从干净 fixture 运行：A 22/22、B 12/12。"
+  },
+  "verificationEvidence": {
+    "serverLog": "server-log-lucky-wheel.txt",
+    "attempt1Log": "attempts/server-log-attempt1.txt"
+  },
+  "database": {
+    "A": {
+      "tag": "A-final",
+      "rows": 5,
+      "sumLen": 317430,
+      "id1StateLen": 105442,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "recharge": {
+        "TotalItemAmount": 0,
+        "TotalCardAmount": 20000000,
+        "PurchaseSequence": 0
+      },
+      "counters": {
+        "r137-luckywheel-marker": 1,
+        "act66:count:86": 10,
+        "act66:lasttime:86": 1797871000,
+        "act66:receive:86": 7,
+        "act66:receivetime:86:1": 1797871007,
+        "act66:receivetime:86:2": 1797871009,
+        "act66:receivetime:86:3": 1797871009
+      },
+      "markers": {
+        "r137-luckywheel-marker": 1
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "bag360101": 35,
+      "stack360101": [
+        {
+          "uid": 4194351,
+          "itemId": 360101,
+          "count": 35,
+          "index": 19,
+          "bagType": 1,
+          "equipSlot": -1,
+          "bind": true
+        }
+      ],
+      "itemsCount": 28,
+      "itemTotal": 42,
+      "NextItemUid": 4194361,
+      "rewardCounts": {
+        "10754": 1,
+        "10755": 1,
+        "270375": 1,
+        "300014": 4476,
+        "360101": 35,
+        "380233": 1,
+        "381190": 1,
+        "382017": 1,
+        "382214": 1,
+        "2000801": 1
+      },
+      "openSystemsHas602": true,
+      "activitiesProgressKeys": []
+    },
+    "B": {
+      "tag": "B-final",
+      "rows": 5,
+      "sumLen": 317470,
+      "id1StateLen": 105482,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "recharge": {
+        "TotalItemAmount": 0,
+        "TotalCardAmount": 20000000,
+        "PurchaseSequence": 0
+      },
+      "counters": {
+        "r137-luckywheel-marker": 1,
+        "act66:count:86": 10,
+        "act66:lasttime:86": 1797871000,
+        "act66:receive:86": 15,
+        "act66:receivetime:86:1": 1797871007,
+        "act66:receivetime:86:2": 1797871009,
+        "act66:receivetime:86:3": 1797871009,
+        "act66:receivetime:86:4": 1797871126
+      },
+      "markers": {
+        "r137-luckywheel-marker": 1
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "bag360101": 39,
+      "stack360101": [
+        {
+          "uid": 4194351,
+          "itemId": 360101,
+          "count": 39,
+          "index": 19,
+          "bagType": 1,
+          "equipSlot": -1,
+          "bind": true
+        }
+      ],
+      "itemsCount": 28,
+      "itemTotal": 42,
+      "NextItemUid": 4194361,
+      "rewardCounts": {
+        "10754": 1,
+        "10755": 1,
+        "270375": 1,
+        "300014": 4476,
+        "360101": 39,
+        "380233": 1,
+        "381190": 1,
+        "382017": 1,
+        "382214": 1,
+        "2000801": 1
+      },
+      "openSystemsHas602": true,
+      "activitiesProgressKeys": []
+    },
+    "postFormalStart": {
+      "tag": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "recharge": {
+        "TotalItemAmount": 0,
+        "TotalCardAmount": 2000,
+        "PurchaseSequence": 0
+      },
+      "counters": {},
+      "markers": {},
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "bag360101": 0,
+      "stack360101": [],
+      "itemsCount": 18,
+      "itemTotal": 32,
+      "NextItemUid": 4194351,
+      "rewardCounts": {
+        "10754": 0,
+        "10755": 0,
+        "270375": 0,
+        "300014": 0,
+        "360101": 0,
+        "380233": 0,
+        "381190": 0,
+        "382017": 0,
+        "382214": 0,
+        "2000801": 0
+      },
+      "openSystemsHas602": true,
+      "activitiesProgressKeys": []
+    },
+    "restore": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Markers={}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+    ],
+    "rules": "restore 后 RulesSame=true；RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+    "config": {
+      "restoredFromBak": true,
+      "port": 18080,
+      "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    }
+  },
+  "formalServer": {
+    "pid": 7016,
+    "wrapperPid": 26832,
+    "startedAt": "2026-12-22 00:39:22 +08:00 wrapper=26832 return=0",
+    "http200": true,
+    "rootBytes": 978,
+    "statusApisTotal": 20,
+    "statusApisAll200": true,
+    "count200": 20,
+    "newStatusApi": "lucky-wheel 7328B",
+    "luckySummary": {
+      "implemented": true,
+      "activityId": 86,
+      "activityType": 66,
+      "rechargeRatio": 1000,
+      "activityCount": 76,
+      "drawTierCount": 10,
+      "drawHasCalendarDay5": false,
+      "rechargeTierCount": 10,
+      "firstDrawCost": {
+        "type": 1,
+        "id": 360101,
+        "count": 1
+      },
+      "lastDrawReward": {
+        "type": 1,
+        "id": 381190,
+        "count": 1
+      },
+      "firstRecharge": {
+        "recharge": 2000000,
+        "rechargeYuan": 2000
+      },
+      "lastRecharge": {
+        "recharge": 40000000,
+        "rechargeYuan": 40000
+      },
+      "miscAct66JumpItemId": 10099,
+      "button": {
+        "type": 66,
+        "classify": 142,
+        "sort": 31,
+        "helpId": 212,
+        "activityHide": 0,
+        "clsStr": "OSATarget66Panel",
+        "tableName": "幸运转盘"
+      },
+      "activity": {
+        "tabName": "幸运转盘",
+        "timeType": 0,
+        "startTime": "4-0:0",
+        "endTime": "9-0:0",
+        "openLevel": 602
+      },
+      "rulesKeys": 6,
+      "day5Online": {
+        "at": "2026-12-22 00:20 +08:00（线上抓包 UTC 2026-12-21T16:21Z）",
+        "openDayAddOne": 5,
+        "openCount": 93,
+        "added": [
+          81,
+          83,
+          84,
+          85,
+          86,
+          3285,
+          20001
+        ],
+        "removed": [
+          182,
+          3284
+        ],
+        "act86": {
+          "exists": true,
+          "open": true,
+          "rechargeNum": 0,
+          "receiveState": 0,
+          "hasGetIndexsArr": []
+        },
+        "act373": {
+          "exists": false,
+          "open": false
+        },
+        "note": "day5 相对 day4(openCount=88) 新增 81火龙任务/83直购礼包/84火龙好礼/85火龙宝库/86幸运转盘/3285每日必买/20001闯关礼包，下线 182招财进宝与 3284每日必买；373 特权专场在线上 day3/day4/day5 均未下发，本地按 1460 配置保留 r89 入口。"
+      },
+      "notImplemented": [
+        "ActivityType66Config 其余 75 个 id（88/97/161/...）未逐一接入；本轮仅对齐线上 day5 开放的 86",
+        "真实充值/支付严禁执行：66_1 累计充值档位在本地仅按角色已有累计真充账本（Recharge.TotalItemAmount+TotalCardAmount）判定，测试以夹具注入累计额度验证，不发起外部支付",
+        "原生 OSATarget66Panel 真实鼠标点击与旋转动画截图未自动化（原生协议 C25/47/C25/2 + S25/7 状态 + openWin 冒烟 + 截图）",
+        "day5 其余新增活动 81/83/84/85/20001 与 373 线上缺失为已知未接入/已记录项，后续轮次处理"
+      ],
+      "verification": {
+        "round": 137,
+        "date": "2026-12-22",
+        "evidence": "analysis/9377/day5-luckywheel86-r137-verification-20261222.json",
+        "evidenceDir": "analysis/9377/day5-luckywheel86-r137-20261222/"
+      }
+    },
+    "statusApis": {
+      "lucky-wheel": {
+        "status": 200,
+        "bytes": 7328
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19365
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 7460
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "mysql3306Pid": 15804,
+    "watchdog": "TianzunAutoRepairWatchdog Running/enabled（PT1M/IgnoreNew，下一轮 round 138；本轮未触碰线上驱动 node 10544）",
+    "onlineDriverPid": 10544,
+    "cleanup": {
+      "tempR137Removed": true,
+      "ports9420_9510_9511Listening": [],
+      "r137HeadlessEdgeResidue": 0
+    }
+  },
+  "limitations": [
+    "仅本地 testuser01(Id=1) 静音无头实测；未跑其它玩法全量回归；未改配置/decoded-config/WebRoot/proto/Generated/DB schema",
+    "充值达标档 66_1 累计真充门槛通过夹具注入 Recharge.TotalCardAmount=20,000,000（20,000元档，千分之一元）验证，未发起任何真实支付/内购；rechargeNum 口径按 Recharge.TotalItemAmount+TotalCardAmount（与 ChosenHelper.RealRecharge 一致），线上仅观测到未充值账号 rechargeNum=0，无法进一步区分活动期/终身口径",
+    "仅接入 86 幸运转盘；ActivityType66Config 其余 75 个活动未逐一接入",
+    "线上 day5 其余新增活动 81火龙任务/83直购礼包/84火龙好礼/85火龙宝库/20001闯关礼包本地未接入；3285每日必买已在 SupportedIds，day5 真实入口未单独实测；线上 182 招财进宝 day5 exists=true/open=false（本地窗口 3-0:0~7-0:0 个人第6天仍 open）待下一轮核对",
+    "373 特权专场线上 day3/day4/day5 均 exists=false/open=false，本地保留 r89 按 1460 配置的预埋入口，未对接线上缺失原因",
+    "原生 OSATarget66Panel 真实鼠标点击与 4 秒旋转动画未自动化（以原生协议 C25/47/C25/2 + S25/7 状态 + openWin(OSATarget66Panel,86) 冒烟 + 截图验证）",
+    "未登录线上 9377 做任何写操作/互动，仅通过现有 CDP 9237 只读 Runtime.evaluate 抓取 day5 状态，未修改线上驱动日志"
+  ],
+  "nextRoundTargets": [
+    "1) 开服第5天活动剩余：81 火龙任务(type7, OSATarget7Panel11/classify142/related82)、85 火龙宝库(type43/一龙焰币360102)、83 直购礼包/84 火龙好礼(type2/showType2/火龙直购)、20001 闯关礼包(type2/activityHide=1/classify160) 逐项配置+客户端消费对齐（86 幸运转盘 r137 已完成勿重复；3285 每日必买本地已支持，核对 day5 3285 开放/3284 下线/182 线上 open=false 与本地 Type69 入口差异）",
+    "2) 霸主神装257 剩余（cond=12 治疗龙珠/subCond=7 麻痹龙戒与复活龙戒语义保持关闭、56016xxx/56021xxx 等 cond2 其它技能、ExclusiveSkillSourceUid/缴械返还/EquipSuitHelper top SupId 独立黑盒、满包替换/乾坤袋/死亡掉落边界、原生 UI 点击；勿重复 r136 63005000）",
+    "3) 127/12 剩余细节（乾坤袋满格卸下回退主包/替换边界、重登持久化、更多槽119/134装备）",
+    "4) 特权其余（503/192 端到端复核、RechargePrivilegeConfig/useItemReward 展示、AI 助手 UI 联动）",
+    "5) 怪物刷新/BOSS刷新位置/时间/按天活动（12 必爆神宝 BOSS、2 沙城争霸逐鹿皇城 338、残器 311201..311204 归属 2464）",
+    "6) 皇图霸业 128 剩余、126 剩余类型/type",
+    "7) T16 全量点击抓包对照",
+    "8) T12/T13 剩余细节",
+    "9) T11 行会扩展后续剩余（捐献累计奖励领取 GuildDonRewardConfig 500/1250/2500/4000 与 S37/32、职位变更 C37/9、禅让 C37/10、踢人 C37/11、公告 C37/14、改名 C37/31、行会任务 C37/19-21、聊天 C37/26/27、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）",
+    "已完成勿重复：族89 r134、122图腾魂印 r133、T08b210011 r131、战魂遗留 r130、T15其余项 147/* Imperium 与 9/86..87 战令剩余边角 r128、828 r129、T11行会核心 r132 与 C37/13 捐献/技能/练功房 r135、霸主神装 cond2 r136、373本地 r89、86幸运转盘 r137"
+  ],
+  "evidenceDir": "analysis/9377/day5-luckywheel86-r137-20261222/",
+  "evidenceFile": "analysis/9377/day5-luckywheel86-r137-verification-20261222.json"
+}

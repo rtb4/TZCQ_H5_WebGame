@@ -1,0 +1,1300 @@
+{
+  "schemaVersion": 1,
+  "round": 100,
+  "date": "2026-12-20",
+  "target": "T08b 270000 装备投保 — 系统923 NewInsurePanel / C4/125 投保 / C4/126 自动续保 / S127/11/12 equipBaseProto field18-20 + 成就 type413 接入 + 静音无头实测",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T08b 剩余任务：先核对 210011 悬赏狼斥候（type203 系统517）发现其依赖 HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig 三张表在本地 decoded-config/tables 缺失，无法完整还原悬赏面板协议；因此本轮选择同优先级、配置与客户端协议完整可验证的 270000 装备投保（type413 系统923）：客户端 NewInsureCC(C4/125/126 PB)、NewInsurePanel、EquipTypeConfig 13 个 insure 槽位、EquipTypeBaseConfig.insureTime=32/insureHelp=208、HelpInfoConfig[208] 自动续保说明、OpenSystemConfig[923]、CustomWinConf[1/12]、AchievementTaskConfig[132]。",
+  "gapAnalysis": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js：模块235411 NewInsureCC sysId=PackageID.Equip=4，initPosList 取 EquipTypeConfig insure==1 共 13 槽位（0..9/117/118/120）；sendInsure(pos)=sendPb(125,{pos})→clt2srv.c2sPosInsure{required pos=1}；sendInsureAuto(pos,isAutoRenew)=sendPb(126,{pos,isAutoRenew})→c2sPosInsureAutoRenew{required pos=1,isAutoRenew=2}；无 regPb(125/126) 回包，完全依赖 S127/11/12 equipBaseProto field18=isInsured/field19=isAutoInsure/field20=insureFlag 同步；getCost(pos) 在 GameServer.openDayAddOne>=insureTime(32) 时合并两套 insuranceCost 方案，否则方案0（追魂玉）足够用方案0、不足用方案1（MoneyConfig[2] 流通灵符）；onBtnClick：已投保 TipsFail(Lang.insure8 此部位已处于保护中)，insuranceFF=1 && !insureFlag 时免费投保，否则任一方案足够才发 C4/125；onInsureBox：未投保 TipsFail(Lang.insure9 投保成功后可勾选自动续保)，否则发 C4/126；模块679562 NewInsurePanel 与 EquipTypeSlotData.isInsured/isAutoInsure/insureFlag/parserStructure；模块935325 TypeTaskData.isReceive 要求 state==yetGet(2)，isShow showCond systemId 走 isSysOpen；OpenSystem.checkSysOpen 先校验 propLimitInfo 与 taskLimit([[92,1,10]] 需 UserTask.getTaskData(92,1,10).isReceive())，再查 serverOpenList；客户端系统任务按需 C9/31(92) 懒加载。",
+    "config": "EquipTypeConfig 13 个 insure=1 槽位：0 武器/1 头盔/2 衣服/3 项链/4,5 手镯/6,7 戒指/8 腰带/9 战靴 insuranceCost=[[追魂玉11127×1],[流通灵符2×300000]]（0/2 剑甲11126+货币2 1,000,000；117 复活特戒/118 战鼓/120 治疗宝珠 神饰11128+货币2 100,000），全部 insuranceFF=1；EquipTypeBaseConfig.insureTime=32、insureHelp=208；HelpInfoConfig[208] 自动续保说明（先投保才可勾选，失效时自动重投，优先追魂玉）；OpenSystemConfig[923] funName=装备投保/openlevel=0/openzs=0/openday=1/propLimitInfo 大陆165>=10/taskLimit [[92,1,10]]；CustomWinConf[1/12] cls=NewInsurePanel/limitSysId=923；AchievementTaskConfig[132] taskId=270000/achievementId=2700/type=413/index=132/target=1/isFirst=1/showCond [{val:923,type:1}]/desc=进行一次装备投保/awardList 灵符33×1000/无 autoReceive；SystemTypeTaskConfig[92][1][10] type=10 param=50011 desc=进入第10大陆。",
+    "serverBefore": "src/WebGame.Server 无 EquipInsure/系统923处理：无 C4/125/126 注册；EquipmentState 将 field18/19/20 固定写0；ItemInfo 无 Insured/AutoInsure/InsureFlag 持久化；TaskConfigCache 无 achievement type413 分支（270000 落 blockers 不下发）；GameplaySystemHelper.required 无923。旧 bin Phase P 实测 sysOpen(923)=false、achievementList 无270000、sendInsure(0)/sendInsureAuto(0,1) 无变化且材料货币未扣（gapObserved=true）。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Equip/EquipInsureHelper.cs（新增）：SystemId=923/TaskType=413/TaskEventKind=equip-insure/CounterKey=equip-insure:count；IsInsurableSlot 校验 EquipTypeConfig.insure==1；CostPlans/SelectedCosts 与客户端 getCost 同口径（PersonalOpenDay>=insureTime 合并两方案，否则方案0足够用方案0、不足回退方案1）；Insure 校验部位/已穿戴/未投保，insuranceFF=1&&!InsureFlag 免费否则 RewardHelper.Consume，成功后置 Insured/InsureFlag 并累计 Counter；SetAutoRenew 校验 0/1 且已投保后写 AutoInsure。",
+    "src/WebGame.Server/Data/Protocol/equip-enhance.proto：新增 c2sPosInsure{required int32 pos=1} 与 c2sPosInsureAutoRenew{required int32 pos=1; required int32 isAutoRenew=2}（生成 Data/Protocol/Generated/EquipEnhance.cs）。",
+    "src/WebGame.Server/Game/Equip/EquipHandler.cs：RegisterEquipHandlers 注册 RegisterProtobuf(4,125,c2sPosInsure.Parser,InsureEquipmentAsync,rejectUnknownFields:true) 与 (4,126,c2sPosInsureAutoRenew.Parser,InsureAutoRenewAsync,rejectUnknownFields:true)；EquipmentState 写 field18/19/20 真实值并从零字段循环移除；SendEquipmentChangesAsync 跳过条件加入 Insured/AutoInsure/InsureFlag 比较。",
+    "src/WebGame.Server/Models/RoleGameState.cs：ItemInfo 新增 bool Insured/AutoInsure/InsureFlag 并纳入 Clone（StateJson 持久化，旧档缺省 false 兼容）。",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：achievement type413 && target==1 识别为 EventKind=equip-insure。",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 按 Counters[equip-insure:count] 重算绝对进度；OnEvent 跳过该绝对条件类型。",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs：required 追加 923（按真实大陆>=10与任务92/1/10领取评估开放）。",
+    "src/WebGame.Server/Game/Equip/PROTOCOL.md：追加第100轮装备投保与成就270000说明。未改游戏配置/decoded-config/WebRoot/协议生成类型。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 109.88,
+    "dotnetElapsed": "00:01:49.47",
+    "log": "build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r100/r100-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "fixtures": "P/A: baseline + mainland:land=10 + mainland:entered:10=1 + Claims task:SystemTypeTaskConfig/92/1/10 + 货币2=400000 + 追魂玉11126/11127/11128各1 + 槽1/117/118/9/6 InsureFlag=true；B: 保留A DB重启重登；C: CreatedAt=now-32*86400(个人第33天>=insureTime32) + 货币2=5000000 + 追魂玉各2 + 槽2/3 InsureFlag=true。"
+  },
+  "preFixProbe": {
+    "done": true,
+    "phase": "P",
+    "oldBin": "round99 Release",
+    "gapObserved": true,
+    "summary": {
+      "checks": {
+        "muted": true,
+        "posList13": true,
+        "cfg0": true,
+        "insureTime32": true,
+        "gapSys923Closed": true,
+        "gapAchMissing": true,
+        "gapSlot0Uninsured": true,
+        "gapObserved": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "sysOpen923": false,
+        "money": {
+          "c1": 60000,
+          "c2": 400000,
+          "c33": 74000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 1,
+          "11128": 1
+        },
+        "job": 3,
+        "actorId": 0,
+        "posListLen": 13,
+        "posList": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          117,
+          118,
+          120
+        ],
+        "insureTime": 32,
+        "roleName": ""
+      }
+    }
+  },
+  "phases": {
+    "P": {
+      "ok": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checksTotal": 8,
+      "checksPassed": 8,
+      "nonBooleanKeys": [],
+      "failed": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "sysOpen923": false,
+        "money": {
+          "c1": 60000,
+          "c2": 400000,
+          "c33": 74000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 1,
+          "11128": 1
+        },
+        "job": 3,
+        "actorId": 0,
+        "posListLen": 13,
+        "posList": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          117,
+          118,
+          120
+        ],
+        "insureTime": 32,
+        "roleName": ""
+      },
+      "rejects": {},
+      "steps": {
+        "P_sendInsure0": {
+          "ok": false,
+          "latencyMs": 5104,
+          "unchanged": true,
+          "tips": []
+        },
+        "P_sendAuto0_1": {
+          "ok": false,
+          "latencyMs": 4121,
+          "unchanged": true,
+          "tips": []
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c2": 400000,
+          "c33": 74000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 1,
+          "11128": 1
+        },
+        "slots": {
+          "0": {
+            "exists": true,
+            "itemId": 1000041,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "1": {
+            "exists": true,
+            "itemId": 1000053,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "2": {
+            "exists": true,
+            "itemId": 1000042,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "3": {
+            "exists": true,
+            "itemId": 1000004,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "5": {
+            "exists": true,
+            "itemId": 0,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "6": {
+            "exists": true,
+            "itemId": 1000056,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "9": {
+            "exists": true,
+            "itemId": 1000008,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "117": {
+            "exists": true,
+            "itemId": 204001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "118": {
+            "exists": true,
+            "itemId": 205001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "120": {
+            "exists": true,
+            "itemId": 207001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          }
+        },
+        "ach": null
+      },
+      "tipsTail": []
+    },
+    "A": {
+      "ok": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checksTotal": 30,
+      "checksPassed": 30,
+      "nonBooleanKeys": [
+        "allTips"
+      ],
+      "failed": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "sysOpen923": true,
+        "money": {
+          "c1": 60000,
+          "c2": 400000,
+          "c33": 74000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 1,
+          "11128": 1
+        },
+        "job": 3,
+        "actorId": 0,
+        "posListLen": 13,
+        "posList": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          117,
+          118,
+          120
+        ],
+        "insureTime": 32,
+        "roleName": ""
+      },
+      "diagTask92": {
+        "state": 2,
+        "isReceive": true
+      },
+      "rejects": {
+        "slot10": {
+          "expect": "该装备部位无法投保。",
+          "tips": [
+            "showCenterTips:该装备部位无法投保。"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        },
+        "slot999": {
+          "expect": "该装备部位无法投保。",
+          "tips": [
+            "showCenterTips:该装备部位无法投保。"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        },
+        "emptySlot5": {
+          "expect": "请先穿戴装备。",
+          "tips": [
+            "showCenterTips:请先穿戴装备。"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        },
+        "autoNotInsured": {
+          "expect": "投保成功后可勾选自动续保",
+          "tips": [
+            "showCenterTips:投保成功后可勾选自动续保"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        },
+        "autoBadValue": {
+          "expect": "自动续保状态无效。",
+          "tips": [
+            "showCenterTips:自动续保状态无效。"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        },
+        "repeatSlot0": {
+          "expect": "此部位已处于保护中",
+          "tips": [
+            "showCenterTips:此部位已处于保护中"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        },
+        "insufficientSlot6": {
+          "expect": "货币不足。",
+          "tips": [
+            "showCenterTips:货币不足。"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        }
+      },
+      "steps": {
+        "freeSlot0": {
+          "ok": true,
+          "latencyMs": 236,
+          "unchanged": false,
+          "tips": []
+        },
+        "auto0_on": {
+          "ok": true,
+          "latencyMs": 466,
+          "unchanged": false,
+          "tips": []
+        },
+        "auto0_off": {
+          "ok": true,
+          "latencyMs": 738,
+          "unchanged": false,
+          "tips": []
+        },
+        "auto0_on2": {
+          "ok": true,
+          "latencyMs": 272,
+          "unchanged": false,
+          "tips": []
+        },
+        "paySlot1_jade11127": {
+          "ok": true,
+          "latencyMs": 514,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">饰品追魂玉</font> "
+          ]
+        },
+        "paySlot117_jade11128": {
+          "ok": true,
+          "latencyMs": 531,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">神饰追魂玉</font> "
+          ]
+        },
+        "paySlot118_currency2": {
+          "ok": true,
+          "latencyMs": 321,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 100000</font>"
+          ]
+        },
+        "paySlot9_currency2": {
+          "ok": true,
+          "latencyMs": 528,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 300000</font>"
+          ]
+        },
+        "claim270000": {
+          "ok": true,
+          "latencyMs": 545,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000</font>"
+          ]
+        },
+        "repeatClaim270000": {
+          "ok": true,
+          "latencyMs": 0,
+          "unchanged": true,
+          "tips": []
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c2": 0,
+          "c33": 75000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 0,
+          "11128": 0
+        },
+        "slots": {
+          "0": {
+            "exists": true,
+            "itemId": 1000041,
+            "isInsured": true,
+            "isAutoInsure": true,
+            "insureFlag": true
+          },
+          "1": {
+            "exists": true,
+            "itemId": 1000053,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "2": {
+            "exists": true,
+            "itemId": 1000042,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "3": {
+            "exists": true,
+            "itemId": 1000004,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "5": {
+            "exists": true,
+            "itemId": 0,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "6": {
+            "exists": true,
+            "itemId": 1000056,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "9": {
+            "exists": true,
+            "itemId": 1000008,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "117": {
+            "exists": true,
+            "itemId": 204001,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "118": {
+            "exists": true,
+            "itemId": 205001,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "120": {
+            "exists": true,
+            "itemId": 207001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          }
+        },
+        "ach": null
+      },
+      "tipsTail": [
+        "showCenterTips:该装备部位无法投保。",
+        "showCenterTips:该装备部位无法投保。",
+        "showCenterTips:请先穿戴装备。",
+        "showCenterTips:投保成功后可勾选自动续保",
+        "showCenterTips:自动续保状态无效。",
+        "showCenterTips:此部位已处于保护中",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">饰品追魂玉</font> ",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">神饰追魂玉</font> ",
+        "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 100000</font>",
+        "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 300000</font>",
+        "showCenterTips:货币不足。",
+        "showTips:<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000</font>"
+      ]
+    },
+    "B": {
+      "ok": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checksTotal": 17,
+      "checksPassed": 17,
+      "nonBooleanKeys": [],
+      "failed": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "sysOpen923": true,
+        "money": {
+          "c1": 60000,
+          "c2": 0,
+          "c33": 75000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 0,
+          "11128": 0
+        },
+        "job": 3,
+        "actorId": 0,
+        "posListLen": 13,
+        "posList": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          117,
+          118,
+          120
+        ],
+        "insureTime": 32,
+        "roleName": ""
+      },
+      "diagTask92": {
+        "state": 2,
+        "isReceive": true
+      },
+      "rejects": {
+        "repeatSlot0Persist": {
+          "expect": "此部位已处于保护中",
+          "tips": [
+            "showCenterTips:此部位已处于保护中"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        }
+      },
+      "steps": {
+        "repeatClaim270000Persist": {
+          "ok": true,
+          "latencyMs": 0,
+          "unchanged": true,
+          "tips": []
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c2": 0,
+          "c33": 75000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 0,
+          "11128": 0
+        },
+        "slots": {
+          "0": {
+            "exists": true,
+            "itemId": 1000041,
+            "isInsured": true,
+            "isAutoInsure": true,
+            "insureFlag": true
+          },
+          "1": {
+            "exists": true,
+            "itemId": 1000053,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "2": {
+            "exists": true,
+            "itemId": 1000042,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "3": {
+            "exists": true,
+            "itemId": 1000004,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "5": {
+            "exists": true,
+            "itemId": 0,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "6": {
+            "exists": true,
+            "itemId": 1000056,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "9": {
+            "exists": true,
+            "itemId": 1000008,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "117": {
+            "exists": true,
+            "itemId": 204001,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "118": {
+            "exists": true,
+            "itemId": 205001,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "120": {
+            "exists": true,
+            "itemId": 207001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          }
+        },
+        "ach": null
+      },
+      "tipsTail": [
+        "showCenterTips:该客户端设置尚未接通。",
+        "showCenterTips:此部位已处于保护中"
+      ]
+    },
+    "C": {
+      "ok": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checksTotal": 19,
+      "checksPassed": 19,
+      "nonBooleanKeys": [],
+      "failed": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 33,
+        "sysOpen923": true,
+        "money": {
+          "c1": 60000,
+          "c2": 5000000,
+          "c33": 74000
+        },
+        "items": {
+          "11126": 2,
+          "11127": 2,
+          "11128": 2
+        },
+        "job": 3,
+        "actorId": 0,
+        "posListLen": 13,
+        "posList": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          117,
+          118,
+          120
+        ],
+        "insureTime": 32,
+        "roleName": ""
+      },
+      "diagTask92": {
+        "state": 2,
+        "isReceive": true
+      },
+      "rejects": {
+        "repeatSlot2_day33": {
+          "expect": "此部位已处于保护中",
+          "tips": [
+            "showCenterTips:此部位已处于保护中"
+          ],
+          "unchanged": true,
+          "tipOk": true,
+          "ok": true
+        }
+      },
+      "steps": {
+        "freeSlot0_day33": {
+          "ok": true,
+          "latencyMs": 1123,
+          "unchanged": false,
+          "tips": []
+        },
+        "paySlot2_merge": {
+          "ok": true,
+          "latencyMs": 1430,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">剑甲追魂玉</font><font color =\"16767295\"> x 1</font>",
+            "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 1000000</font>"
+          ]
+        },
+        "paySlot3_merge": {
+          "ok": true,
+          "latencyMs": 1280,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">饰品追魂玉</font><font color =\"16657709\"> x 1</font>",
+            "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 300000</font>"
+          ]
+        },
+        "auto2_on": {
+          "ok": true,
+          "latencyMs": 1093,
+          "unchanged": false,
+          "tips": []
+        },
+        "claim270000_day33": {
+          "ok": true,
+          "latencyMs": 1129,
+          "unchanged": false,
+          "tips": [
+            "showTips:<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000</font>"
+          ]
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c2": 3700000,
+          "c33": 75000
+        },
+        "items": {
+          "11126": 1,
+          "11127": 1,
+          "11128": 2
+        },
+        "slots": {
+          "0": {
+            "exists": true,
+            "itemId": 1000041,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "1": {
+            "exists": true,
+            "itemId": 1000053,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "2": {
+            "exists": true,
+            "itemId": 1000042,
+            "isInsured": true,
+            "isAutoInsure": true,
+            "insureFlag": true
+          },
+          "3": {
+            "exists": true,
+            "itemId": 1000004,
+            "isInsured": true,
+            "isAutoInsure": false,
+            "insureFlag": true
+          },
+          "5": {
+            "exists": true,
+            "itemId": 0,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "6": {
+            "exists": true,
+            "itemId": 1000056,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "9": {
+            "exists": true,
+            "itemId": 1000008,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "117": {
+            "exists": true,
+            "itemId": 204001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "118": {
+            "exists": true,
+            "itemId": 205001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          },
+          "120": {
+            "exists": true,
+            "itemId": 207001,
+            "isInsured": false,
+            "isAutoInsure": false,
+            "insureFlag": false
+          }
+        },
+        "ach": null
+      },
+      "tipsTail": [
+        "showCenterTips:该客户端设置尚未接通。",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">剑甲追魂玉</font><font color =\"16767295\"> x 1</font>",
+        "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 1000000</font>",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">饰品追魂玉</font><font color =\"16657709\"> x 1</font>",
+        "showTips:<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 300000</font>",
+        "showCenterTips:此部位已处于保护中",
+        "showTips:<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000</font>"
+      ]
+    }
+  },
+  "dbAudit": {
+    "phaseP-final": {
+      "stateLen": 100978,
+      "createdAt": 1797504144,
+      "openSystemsCount": 70,
+      "has923": false,
+      "claim92": true,
+      "mainlandLand": 10,
+      "insureCounters": {},
+      "task270000": null,
+      "claim270000": false,
+      "equippedInsured": [],
+      "itemCount": 38,
+      "nextItemUid": 4194357,
+      "materials": {
+        "11126": 1,
+        "11127": 1,
+        "11128": 1
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        },
+        {
+          "Type": 2,
+          "Amount": 400000
+        }
+      ],
+      "markers": {
+        "r100Marker": 1,
+        "insureCounter": 0,
+        "insuredTrue": 0,
+        "task270000Claim": 0,
+        "currency2": 1
+      }
+    },
+    "phaseA-final": {
+      "stateLen": 101865,
+      "createdAt": 1797504144,
+      "openSystemsCount": 71,
+      "has923": true,
+      "claim92": true,
+      "mainlandLand": 10,
+      "insureCounters": {
+        "equip-insure:count": 5
+      },
+      "task270000": {
+        "Progress": 1,
+        "State": 2
+      },
+      "claim270000": true,
+      "equippedInsured": [
+        {
+          "slot": 9,
+          "uid": 4194314,
+          "id": 1000008,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 118,
+          "uid": 4194319,
+          "id": 205001,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 117,
+          "uid": 4194325,
+          "id": 204001,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 0,
+          "uid": 4194326,
+          "id": 1000041,
+          "insured": true,
+          "autoInsure": true,
+          "insureFlag": true
+        },
+        {
+          "slot": 1,
+          "uid": 4194328,
+          "id": 1000053,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 6,
+          "uid": 4194331,
+          "id": 1000056,
+          "insured": false,
+          "autoInsure": false,
+          "insureFlag": true
+        }
+      ],
+      "itemCount": 33,
+      "nextItemUid": 4194354,
+      "materials": {
+        "11126": 1,
+        "11127": 0,
+        "11128": 0
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 75000
+        },
+        {
+          "Type": 2,
+          "Amount": 0
+        }
+      ],
+      "markers": {
+        "r100Marker": 1,
+        "insureCounter": 1,
+        "insuredTrue": 1,
+        "task270000Claim": 1,
+        "currency2": 1
+      }
+    },
+    "phaseB-final": {
+      "stateLen": 101865,
+      "createdAt": 1797504144,
+      "openSystemsCount": 71,
+      "has923": true,
+      "claim92": true,
+      "mainlandLand": 10,
+      "insureCounters": {
+        "equip-insure:count": 5
+      },
+      "task270000": {
+        "Progress": 1,
+        "State": 2
+      },
+      "claim270000": true,
+      "equippedInsured": [
+        {
+          "slot": 9,
+          "uid": 4194314,
+          "id": 1000008,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 118,
+          "uid": 4194319,
+          "id": 205001,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 117,
+          "uid": 4194325,
+          "id": 204001,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 0,
+          "uid": 4194326,
+          "id": 1000041,
+          "insured": true,
+          "autoInsure": true,
+          "insureFlag": true
+        },
+        {
+          "slot": 1,
+          "uid": 4194328,
+          "id": 1000053,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 6,
+          "uid": 4194331,
+          "id": 1000056,
+          "insured": false,
+          "autoInsure": false,
+          "insureFlag": true
+        }
+      ],
+      "itemCount": 33,
+      "nextItemUid": 4194354,
+      "materials": {
+        "11126": 1,
+        "11127": 0,
+        "11128": 0
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 75000
+        },
+        {
+          "Type": 2,
+          "Amount": 0
+        }
+      ],
+      "markers": {
+        "r100Marker": 1,
+        "insureCounter": 1,
+        "insuredTrue": 1,
+        "task270000Claim": 1,
+        "currency2": 1
+      }
+    },
+    "phaseC-final": {
+      "stateLen": 102547,
+      "createdAt": 1794998122,
+      "openSystemsCount": 79,
+      "has923": true,
+      "claim92": true,
+      "mainlandLand": 10,
+      "insureCounters": {
+        "equip-insure:count": 3
+      },
+      "task270000": {
+        "Progress": 1,
+        "State": 2
+      },
+      "claim270000": true,
+      "equippedInsured": [
+        {
+          "slot": 3,
+          "uid": 4194310,
+          "id": 1000004,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 0,
+          "uid": 4194326,
+          "id": 1000041,
+          "insured": true,
+          "autoInsure": false,
+          "insureFlag": true
+        },
+        {
+          "slot": 2,
+          "uid": 4194333,
+          "id": 1000042,
+          "insured": true,
+          "autoInsure": true,
+          "insureFlag": true
+        }
+      ],
+      "itemCount": 35,
+      "nextItemUid": 4194354,
+      "materials": {
+        "11126": 1,
+        "11127": 1,
+        "11128": 2
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 75000
+        },
+        {
+          "Type": 2,
+          "Amount": 3700000
+        }
+      ],
+      "markers": {
+        "r100Marker": 1,
+        "insureCounter": 1,
+        "insuredTrue": 1,
+        "task270000Claim": 1,
+        "currency2": 1
+      }
+    },
+    "restore-baseline": {
+      "stateLen": 63983,
+      "createdAt": 1797504144,
+      "openSystemsCount": 54,
+      "has923": false,
+      "claim92": false,
+      "mainlandLand": 1,
+      "insureCounters": {},
+      "task270000": null,
+      "claim270000": false,
+      "equippedInsured": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "materials": {
+        "11126": 0,
+        "11127": 0,
+        "11128": 0
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "markers": {
+        "r100Marker": 0,
+        "insureCounter": 0,
+        "insuredTrue": 0,
+        "task270000Claim": 0,
+        "currency2": 0
+      }
+    }
+  },
+  "writeLatencyNote": "r99 记录的写提交回包延迟（Phase A 12s/40s/90s、Phase B >180s）本轮未复现：本轮 A 阶段所有 C4/125/126 写操作 236~738ms 返回，C9/3 领奖 545ms；Phase C 合并扣费写操作 1.1~1.4s 返回。根因仍未定位，r99 延迟可能与 MainLandGift 写路径或当时测试服务/数据库状态有关，保留下一轮继续观察，不虚报已修复。",
+  "restore": {
+    "summary": "RowsCnt=5 SUM=276029 Id1 CHAR_LENGTH=64041 CreatedAt=1797504144 Level=1000 Job=3 Id2-5=50312/51481/56822/53373 TestMarkers=0 0 0 0 0；dbcheck-restore-baseline has923=false/claim92=false/mainlandLand=1/insureCounters={}/task270000=null/itemCount=32/nextItemUid=4194351/materials=0/0/0/currencies 60000+74000/markers全0；bin config Port=18080 sameAsBackup=true sha256=22985C22..."
+  },
+  "cleanup": {
+    "testServerPids": [
+      26912,
+      12144,
+      10064,
+      8736,
+      12732,
+      27636,
+      27572
+    ],
+    "note": "全部 CloseMainWindow 优雅退出（phase P=26912、A firstrun=12144、B firstrun=10064、B rerun=8736、A rerun=12732、B rerun=27636、C=27572）；TEMP/opencode/r100 与 r100-profile-9510 已删除；9420/9510 无 LISTENING；r100 无头 Edge 残留 0；用户可见 Edge 9226 与线上只读 9237 未触碰。"
+  },
+  "server": {
+    "pid": 26168,
+    "wrapperPid": 20276,
+    "startedAt": "2026-12-20 18:38:04 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe (no override)",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "sameAsBackup": true,
+    "http200": true,
+    "rootBytes": 978,
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 101）"
+  },
+  "limitations": [
+    "仅实测 testuser01(Id1)；仅实测槽位0/1/2/3/6/9/117/118，槽4/5/7/8/120 未逐一投保（同配置类型）；空槽仅测槽5，未测其余空槽。",
+    "自动续保仅实现开关保存与 S127/11/12 同步；HelpInfoConfig[208] 所述“投保失效时自动消耗追魂玉续保/材料不足则爆出风险”依赖装备死亡爆出/失效机制，本地未实现爆装/失效，故未实测自动续保触发路径。",
+    "未实现旧版 InsureCC（C4/120/121/122 二进制投保/解保/按uid解保，CustomWinConf[86] limitSysId=340 且 OpenSystemConfig[340] 全 9666 未开放）与物品 isInsure 字段。",
+    "系统923客户端 isSysOpen 依赖 propLimitInfo(165>=10)、taskLimit(92/1/10 已领取) 与 C9/31(92) 系统任务懒加载：测试脚本按客户端真实入口先发送 ut.sendTaskData(92) 拉取 92 组任务后才变为 true（未发前客户端本地默认 state=0 导致 isSysOpen=false，属客户端按需加载机制，非服务端缺口）。",
+    "未做真实鼠标坐标点击 NewInsurePanel 投保按钮/自动续保勾选框（原生 NewInsureCC.sendInsure/sendInsureAuto + openWin 无异常 + 截图）。",
+    "210011 悬赏狼斥候（type203 系统517）本轮未实现：本地 decoded-config/tables 缺失 HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig，无法还原 BountyPanel 协议与轮次配置，保留下一轮（需先补采线上配置/抓包）。",
+    "r99 写提交回包延迟本轮未复现（本轮写操作 236ms~1.4s），根因仍未定位；未修改相关公共预留代码。",
+    "未登录线上 9377 对照装备投保/系统923（线上当前 day3 未到大陆10），未写线上自动驱动日志；未改游戏配置/decoded-config/WebRoot/协议生成类型。",
+    "其余看板保留：T15 其余项（147/* Imperium 剩余、80/223..230 原始抽奖/翻牌、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升）、T11 行会 S37/1、122 剩余实测、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T16、T12/T13。"
+  ],
+  "evidenceDir": "analysis/9377/equip-insure-r100-20261220/",
+  "evidenceFiles": [
+    "build.log",
+    "config.ini.bak",
+    "baseline-roleinfo.sql",
+    "fixture-P.json",
+    "fixture-A.json",
+    "fixture-C.json",
+    "phaseP-client.json/.png",
+    "phaseA-client.json/.png",
+    "phaseB-client.json/.png",
+    "phaseC-client.json/.png",
+    "phase*-server-pid.txt",
+    "phase*-server-started-at.txt",
+    "dbcheck-phase*-final.json/.txt",
+    "dbcheck-restore-baseline.json/.txt",
+    "restore-final-db.txt",
+    "scripts/*"
+  ]
+}

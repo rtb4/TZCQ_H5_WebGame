@@ -1,0 +1,1363 @@
+{
+  "round": 41,
+  "date": "2026-12-18",
+  "project": "D:/Tianzun",
+  "target": "T15 神威战令高级直购 advancedPayId=395（RechargeType.imperiumBattlePassCC=40）+ 高级奖励领取 + 150916/150917 特权激活 + 重登恢复 + 非赛季拒绝",
+  "nativeReference": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "module_RechargeType": "主包 11841683：RechargeType.imperiumBattlePassCC=40（默认 0=default），imperiumBattlePassCC 仅此枚举值",
+    "module_ImperiumBattlePassPanel_855957": "activeBtn onTouchTap 调 Recharge.showReCharge(iConf.ImperiumBattlePassBaseConfig.advancedPayId, RechargeType.imperiumBattlePassCC) 不传第三参（param=0）",
+    "module_ImperiumBattlePassShowWin": "onBtn 若 cc.isBuyAdvanced 提示“已购买”，否则 showReCharge(advancedPayId=395, 40)",
+    "config_ImperiumBattlePassBaseConfig": {
+      "mail": 889,
+      "advancedPayId": 395,
+      "taskType": 126
+    },
+    "config_RechargeListConfig_395": {
+      "id": 395,
+      "rmb": 328,
+      "yb": 328000
+    },
+    "config_round2_rewards": {
+      "lv1": {
+        "freeAward": [],
+        "advancedAward": [
+          {
+            "id": 150916,
+            "count": 1
+          },
+          {
+            "id": 150917,
+            "count": 1
+          }
+        ]
+      },
+      "lv2": {
+        "freeAward": [
+          {
+            "id": 150905,
+            "count": 3
+          }
+        ],
+        "advancedAward": [
+          {
+            "id": 150910,
+            "count": 2
+          },
+          {
+            "id": 150905,
+            "count": 10
+          }
+        ]
+      },
+      "levelExp": 1000
+    },
+    "itemConfig": "150914 useType=100/autoUse=2（战令经验）；150916/150917 useType=38/autoUse=2/useArg=543/544（[特权]兵力暴涨/士气暴涨，获取后自动使用激活）；150905 祈魂符、150910 [传说]魂珀·碎片",
+    "config_TeQuanConfig_543_544": "543 specAttr[{type:580,value:2000},{type:581,value:10000}]；544 specAttr[{type:574,value:2500}]",
+    "config_ChongZhiBaseConfig": "rechargeRatio=1000；AddPurchaseReal 按 rmb*1000 计入 TotalCardAmount/DayCardAmount 与黄金购物日账"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Recharge/RechargePurchaseHelper.cs：新增 ImperiumBattlePassRechargeType=40；Resolve 允许 type=40 时 param=0 并校验 payId==ImperiumBattlePassBaseConfig.advancedPayId(395) 与 RechargeListConfig 真实价格；Check/Buy 接入 ValidateAdvancedPurchase/PurchaseAdvanced，购买成功统一 AddPurchaseReal（328 元）并记 PurchaseSequence/LastPurchaseKey",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：新增 AdvancedRechargeType=40、AdvancedPayId(config)、ValidateAdvancedPurchase（RequireOpen+Ensure+本赛季未购买校验）、PurchaseAdvanced（同一候选置 Advanced=1）；Status 增加 advancedRechargeType/advancedPurchaseImplemented=true/advancedClaimImplemented=true 并更新 note"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告",
+  "seasonPhase": {
+    "testService": {
+      "pid": 20956,
+      "env": "WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00",
+      "note": "仅测试进程环境变量；赛季2 active，API activeSeasonId=2,round=2,advancedPayId=395,advancedRechargeType=40,advancedPurchaseImplemented=true,advancedClaimImplemented=true"
+    },
+    "testData": "测试前恢复 RoleInfo 基线后仅向 Id=1 StateJson 添加 150914×1000（Uid=4194351,Index=19,NextItemUid=4194352；未改任何配置文件）",
+    "autoUse": {
+      "wait": {
+        "ok": true,
+        "value": true,
+        "elapsed": 2939
+      },
+      "timeline": [
+        {
+          "t": 110,
+          "ig": false,
+          "round": 1,
+          "level": 0,
+          "adv": false,
+          "f2": null,
+          "a1": null,
+          "a2": null,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 1271,
+          "ig": false,
+          "round": 1,
+          "level": 0,
+          "adv": false,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 2482,
+          "ig": false,
+          "round": 2,
+          "level": 1,
+          "exp": 0,
+          "adv": false,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 4427,
+          "ig": false,
+          "round": 2,
+          "level": 1,
+          "exp": 0,
+          "adv": false,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 1000,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 5102,
+          "ig": false,
+          "round": 2,
+          "level": 1,
+          "exp": 500,
+          "adv": false,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 500,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 5305,
+          "ig": false,
+          "round": 2,
+          "level": 1,
+          "exp": 500,
+          "adv": false,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 5407,
+          "ig": false,
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "adv": false,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 6111,
+          "ig": false,
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "adv": true,
+          "f2": false,
+          "a1": false,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 7006,
+          "ig": false,
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "adv": true,
+          "f2": false,
+          "a1": true,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 1,
+          "i917": 1,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 7351,
+          "ig": false,
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "adv": true,
+          "f2": false,
+          "a1": true,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 1,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 7432,
+          "ig": false,
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "adv": true,
+          "f2": false,
+          "a1": true,
+          "a2": false,
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        },
+        {
+          "t": 9104,
+          "ig": false,
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "adv": true,
+          "f2": true,
+          "a1": true,
+          "a2": true,
+          "i905": 13,
+          "i910": 2,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0,
+          "seq": null,
+          "muted": true
+        }
+      ]
+    },
+    "beforeBuy": {
+      "cfgReady": true,
+      "bp": {
+        "round": 2,
+        "level": 2,
+        "exp": 0,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": false,
+        "freeHad3": false,
+        "freeCan1": false,
+        "freeCan2": true,
+        "freeCan3": false,
+        "advHad1": false,
+        "advHad2": false,
+        "advCan1": false,
+        "advCan2": false,
+        "freeMap": "{}",
+        "advMap": "{}"
+      },
+      "items": {
+        "i905": 0,
+        "i910": 0,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0
+      },
+      "msgs": [],
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800
+      }
+    },
+    "dbBeforeBuy": {
+      "bp": {
+        "SeasonId": 2,
+        "Round": 2,
+        "Level": 2,
+        "Experience": 0,
+        "Advanced": 0,
+        "FreeClaimed": [],
+        "AdvancedClaimed": []
+      },
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "DayGoldShoppingAmount": 0,
+        "PurchaseSequence": 0,
+        "LastPurchaseKey": "",
+        "NormalFirstPurchases": []
+      },
+      "privileges": {
+        "p543": null,
+        "p544": null
+      },
+      "items": {},
+      "nextItemUid": 4194352,
+      "openSystemsHas147": true,
+      "claimsImperium": [],
+      "stateLen": 60935
+    },
+    "buyCall": "sent",
+    "buyWait": {
+      "ok": true,
+      "value": true,
+      "elapsed": 236
+    },
+    "afterBuy": {
+      "cfgReady": true,
+      "bp": {
+        "round": 2,
+        "level": 2,
+        "exp": 0,
+        "isBuyAdvanced": true,
+        "freeHad1": false,
+        "freeHad2": false,
+        "freeHad3": false,
+        "freeCan1": false,
+        "freeCan2": true,
+        "freeCan3": false,
+        "advHad1": false,
+        "advHad2": false,
+        "advCan1": true,
+        "advCan2": true,
+        "freeMap": "{}",
+        "advMap": "{}"
+      },
+      "items": {
+        "i905": 0,
+        "i910": 0,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0
+      },
+      "msgs": [
+        {
+          "k": "S27/110-hex",
+          "t": "08 8b 03 10 28 18 00 20 01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+          "at": 1797609095003
+        }
+      ],
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800
+      }
+    },
+    "dbAfterBuy": {
+      "bp": {
+        "SeasonId": 2,
+        "Round": 2,
+        "Level": 2,
+        "Experience": 0,
+        "Advanced": 1,
+        "FreeClaimed": [],
+        "AdvancedClaimed": []
+      },
+      "recharge": {
+        "TotalCardAmount": 330000,
+        "DayCardAmount": 330000,
+        "DayGoldShoppingAmount": 328000,
+        "PurchaseSequence": 1,
+        "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+        "NormalFirstPurchases": []
+      },
+      "privileges": {
+        "p543": null,
+        "p544": null
+      },
+      "items": {},
+      "nextItemUid": 4194352,
+      "openSystemsHas147": true,
+      "claimsImperium": [],
+      "stateLen": 60984
+    },
+    "claimLv1": {
+      "call": "sent",
+      "wait": {
+        "ok": true,
+        "value": true,
+        "elapsed": 246
+      },
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": true,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": false,
+          "advCan1": false,
+          "advCan2": true,
+          "freeMap": "{}",
+          "advMap": "{\"1\":1}"
+        },
+        "items": {
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609095003
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "db": {
+        "bp": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 2,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [],
+          "AdvancedClaimed": [
+            1
+          ]
+        },
+        "recharge": {
+          "TotalCardAmount": 330000,
+          "DayCardAmount": 330000,
+          "DayGoldShoppingAmount": 328000,
+          "PurchaseSequence": 1,
+          "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+          "NormalFirstPurchases": []
+        },
+        "privileges": {
+          "p543": {
+            "Id": 543,
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "p544": {
+            "Id": 544,
+            "EndTime": 253402300799,
+            "Count": 1
+          }
+        },
+        "items": {},
+        "nextItemUid": 4194354,
+        "openSystemsHas147": true,
+        "claimsImperium": [],
+        "stateLen": 61089
+      }
+    },
+    "claimLv1Repeat": {
+      "call": "sent",
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": true,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": false,
+          "advCan1": false,
+          "advCan2": true,
+          "freeMap": "{}",
+          "advMap": "{\"1\":1}"
+        },
+        "items": {
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609095003
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "db": {
+        "bp": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 2,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [],
+          "AdvancedClaimed": [
+            1
+          ]
+        },
+        "recharge": {
+          "TotalCardAmount": 330000,
+          "DayCardAmount": 330000,
+          "DayGoldShoppingAmount": 328000,
+          "PurchaseSequence": 1,
+          "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+          "NormalFirstPurchases": []
+        },
+        "privileges": {
+          "p543": {
+            "Id": 543,
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "p544": {
+            "Id": 544,
+            "EndTime": 253402300799,
+            "Count": 1
+          }
+        },
+        "items": {},
+        "nextItemUid": 4194354,
+        "openSystemsHas147": true,
+        "claimsImperium": [],
+        "stateLen": 61089
+      },
+      "note": "重复 C9/87(2,[1]) 幂等，无新发奖、DB 与上次一致"
+    },
+    "oneKeyLv2": {
+      "call": "sent",
+      "wait": {
+        "ok": true,
+        "value": true,
+        "elapsed": 236
+      },
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": true,
+          "advCan1": false,
+          "advCan2": false,
+          "freeMap": "{\"1\":2}",
+          "advMap": "{\"1\":3}"
+        },
+        "items": {
+          "i905": 13,
+          "i910": 2,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609095003
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "db": {
+        "bp": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 2,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [
+            2
+          ],
+          "AdvancedClaimed": [
+            1,
+            2
+          ]
+        },
+        "recharge": {
+          "TotalCardAmount": 330000,
+          "DayCardAmount": 330000,
+          "DayGoldShoppingAmount": 328000,
+          "PurchaseSequence": 1,
+          "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+          "NormalFirstPurchases": []
+        },
+        "privileges": {
+          "p543": {
+            "Id": 543,
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "p544": {
+            "Id": 544,
+            "EndTime": 253402300799,
+            "Count": 1
+          }
+        },
+        "items": {
+          "150905": 13,
+          "150910": 2
+        },
+        "nextItemUid": 4194356,
+        "openSystemsHas147": true,
+        "claimsImperium": [],
+        "stateLen": 61405
+      },
+      "note": "oneKeyBtn 对应 cc.getAward() 自动收集 [2]；免费 150905×3 + 高级 150910×2/150905×10 一次领取，freeMap={\"1\":2}、advMap={\"1\":3}(bit0=Lv1 高级, bit1=Lv2 高级)"
+    },
+    "oneKeyRepeat": {
+      "call": "sent",
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": true,
+          "advCan1": false,
+          "advCan2": false,
+          "freeMap": "{\"1\":2}",
+          "advMap": "{\"1\":3}"
+        },
+        "items": {
+          "i905": 13,
+          "i910": 2,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609095003
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "msgs": [],
+      "note": "无更多可领时不重复发奖，物品与位图不变"
+    },
+    "repeatBuy": {
+      "call": "sent",
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": true,
+          "advCan1": false,
+          "advCan2": false,
+          "freeMap": "{\"1\":2}",
+          "advMap": "{\"1\":3}"
+        },
+        "items": {
+          "i905": 13,
+          "i910": 2,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 01 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609095003
+          },
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609099736
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "db": {
+        "bp": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 2,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [
+            2
+          ],
+          "AdvancedClaimed": [
+            1,
+            2
+          ]
+        },
+        "recharge": {
+          "TotalCardAmount": 330000,
+          "DayCardAmount": 330000,
+          "DayGoldShoppingAmount": 328000,
+          "PurchaseSequence": 1,
+          "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+          "NormalFirstPurchases": []
+        },
+        "privileges": {
+          "p543": {
+            "Id": 543,
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "p544": {
+            "Id": 544,
+            "EndTime": 253402300799,
+            "Count": 1
+          }
+        },
+        "items": {
+          "150905": 13,
+          "150910": 2
+        },
+        "nextItemUid": 4194356,
+        "openSystemsHas147": true,
+        "claimsImperium": [],
+        "stateLen": 61405
+      },
+      "messages": [
+        {
+          "k": "S27/110-hex",
+          "t": "08 8b 03 10 28 18 00 20 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+          "at": 1797609099736
+        }
+      ],
+      "note": "S27/110 检查返回 canBuy=0（hex 20 00），未进入 3/19 扣款；PurchaseSequence 仍 1、真充仍 330000"
+    },
+    "s27_110_frames": {
+      "firstCheckCanBuy1": "08 8b 03 10 28 18 00 20 01（payId=395,type=40,param=0,canBuy=1）",
+      "repeatCheckCanBuy0": "08 8b 03 10 28 18 00 20 00（payId=395,type=40,param=0,canBuy=0）"
+    },
+    "errors": {
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        "http://127.0.0.1:18080/favicon.ico Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    }
+  },
+  "reloginPhase": {
+    "testServicePid": 20956,
+    "note": "关闭旧无头 Edge 后用全新 profile 重登 testuser01，等待 S9/86、物品同步与 S147/1",
+    "enter": {
+      "login": "OK",
+      "configReadyElapsed": 5379,
+      "hooks": "hooks-ok",
+      "enterCall": "enter-requested isEnterGame=false",
+      "cfgReady": {
+        "ok": true,
+        "value": true,
+        "elapsed": 906
+      }
+    },
+    "bagReady": {
+      "ok": true,
+      "value": true,
+      "elapsed": 1995
+    },
+    "initial": {
+      "cfgReady": true,
+      "bp": {
+        "round": 2,
+        "level": 2,
+        "exp": 0,
+        "isBuyAdvanced": true,
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeHad3": false,
+        "freeCan1": false,
+        "freeCan2": false,
+        "freeCan3": false,
+        "advHad1": true,
+        "advHad2": true,
+        "advCan1": false,
+        "advCan2": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{\"1\":3}"
+      },
+      "items": {
+        "i905": 13,
+        "i910": 2,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0
+      },
+      "msgs": [],
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800
+      }
+    },
+    "dbInitial": {
+      "bp": {
+        "SeasonId": 2,
+        "Round": 2,
+        "Level": 2,
+        "Experience": 0,
+        "Advanced": 1,
+        "FreeClaimed": [
+          2
+        ],
+        "AdvancedClaimed": [
+          1,
+          2
+        ]
+      },
+      "recharge": {
+        "TotalCardAmount": 330000,
+        "DayCardAmount": 330000,
+        "DayGoldShoppingAmount": 328000,
+        "PurchaseSequence": 1,
+        "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+        "NormalFirstPurchases": []
+      },
+      "privileges": {
+        "p543": {
+          "Id": 543,
+          "EndTime": 253402300799,
+          "Count": 1
+        },
+        "p544": {
+          "Id": 544,
+          "EndTime": 253402300799,
+          "Count": 1
+        }
+      },
+      "items": {
+        "150905": 13,
+        "150910": 2
+      },
+      "nextItemUid": 4194356,
+      "openSystemsHas147": true,
+      "claimsImperium": [],
+      "stateLen": 61405
+    },
+    "getAward": {
+      "call": "sent",
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": true,
+          "advCan1": false,
+          "advCan2": false,
+          "freeMap": "{\"1\":2}",
+          "advMap": "{\"1\":3}"
+        },
+        "items": {
+          "i905": 13,
+          "i910": 2,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "messages": [],
+      "note": "重登后一键领取不重复发奖"
+    },
+    "repeatBuy": {
+      "call": "sent",
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 2,
+          "level": 2,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan3": false,
+          "advHad1": true,
+          "advHad2": true,
+          "advCan1": false,
+          "advCan2": false,
+          "freeMap": "{\"1\":2}",
+          "advMap": "{\"1\":3}"
+        },
+        "items": {
+          "i905": 13,
+          "i910": 2,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+            "at": 1797609136106
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800
+        }
+      },
+      "messages": [
+        {
+          "k": "S27/110-hex",
+          "t": "08 8b 03 10 28 18 00 20 00 18 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+          "at": 1797609136106
+        }
+      ],
+      "db": {
+        "bp": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 2,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [
+            2
+          ],
+          "AdvancedClaimed": [
+            1,
+            2
+          ]
+        },
+        "recharge": {
+          "TotalCardAmount": 330000,
+          "DayCardAmount": 330000,
+          "DayGoldShoppingAmount": 328000,
+          "PurchaseSequence": 1,
+          "LastPurchaseKey": "fbb212d22b9c411b96afb1d39a68195d",
+          "NormalFirstPurchases": []
+        },
+        "privileges": {
+          "p543": {
+            "Id": 543,
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "p544": {
+            "Id": 544,
+            "EndTime": 253402300799,
+            "Count": 1
+          }
+        },
+        "items": {
+          "150905": 13,
+          "150910": 2
+        },
+        "nextItemUid": 4194356,
+        "openSystemsHas147": true,
+        "claimsImperium": [],
+        "stateLen": 61405
+      },
+      "note": "重登后重复购买同样在 27/110 被拒（canBuy=0）"
+    },
+    "timeline": [
+      {
+        "t": 116,
+        "ig": false,
+        "round": 1,
+        "level": 0,
+        "adv": false,
+        "f2": null,
+        "a1": null,
+        "a2": null,
+        "i905": 0,
+        "i910": 0,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0,
+        "seq": null,
+        "muted": true
+      },
+      {
+        "t": 1240,
+        "ig": false,
+        "round": 1,
+        "level": 0,
+        "adv": false,
+        "f2": false,
+        "a1": false,
+        "a2": false,
+        "i905": 0,
+        "i910": 0,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0,
+        "seq": null,
+        "muted": true
+      },
+      {
+        "t": 2597,
+        "ig": false,
+        "round": 2,
+        "level": 2,
+        "exp": 0,
+        "adv": true,
+        "f2": true,
+        "a1": true,
+        "a2": true,
+        "i905": 0,
+        "i910": 0,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0,
+        "seq": null,
+        "muted": true
+      },
+      {
+        "t": 4448,
+        "ig": false,
+        "round": 2,
+        "level": 2,
+        "exp": 0,
+        "adv": true,
+        "f2": true,
+        "a1": true,
+        "a2": true,
+        "i905": 13,
+        "i910": 2,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0,
+        "seq": null,
+        "muted": true
+      }
+    ],
+    "errors": {
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        "http://127.0.0.1:18080/favicon.ico Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    }
+  },
+  "offseasonPhase": {
+    "testService": {
+      "pid": 8060,
+      "env": "WEBGAME_AUTOSTART=1（无 override，真实时间 2026-12-18 23:52 +08:00；两配置赛季均已结束，147 不在 OpenSystems）",
+      "api": {
+        "overrideActive": false,
+        "isOpen": false,
+        "activeSeasonId": 0,
+        "round": 0,
+        "maxLevel": 0,
+        "advancedPayId": 395,
+        "advancedRechargeType": 40,
+        "advancedPurchaseImplemented": true,
+        "advancedClaimImplemented": true
+      }
+    },
+    "initial": {
+      "cfgReady": true,
+      "bp": {
+        "round": 1,
+        "level": 0,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": false,
+        "freeHad3": false,
+        "freeCan1": false,
+        "freeCan2": false,
+        "freeCan3": false,
+        "advHad1": false,
+        "advHad2": false,
+        "freeMap": "{}",
+        "advMap": "{}"
+      },
+      "items": {
+        "i905": 0,
+        "i910": 0,
+        "i914": 0,
+        "i916": 0,
+        "i917": 0
+      },
+      "msgs": [],
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 0,
+        "seasonStartTime": 0,
+        "seasonEndTime": 0
+      }
+    },
+    "dbInitial": {
+      "bp": {
+        "SeasonId": 0,
+        "Round": 0,
+        "Level": 1,
+        "Experience": 0,
+        "Advanced": 0,
+        "FreeClaimed": [],
+        "AdvancedClaimed": []
+      },
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "DayGoldShoppingAmount": 0,
+        "PurchaseSequence": 0,
+        "LastPurchaseKey": "",
+        "NormalFirstPurchases": []
+      },
+      "privileges": {
+        "p543": null,
+        "p544": null
+      },
+      "items": {},
+      "nextItemUid": 4194351,
+      "openSystemsHas147": false,
+      "claimsImperium": [],
+      "stateLen": 60931
+    },
+    "buy": {
+      "call": "sent",
+      "after": {
+        "cfgReady": true,
+        "bp": {
+          "round": 1,
+          "level": 0,
+          "isBuyAdvanced": false,
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad3": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan3": false,
+          "advHad1": false,
+          "advHad2": false,
+          "freeMap": "{}",
+          "advMap": "{}"
+        },
+        "items": {
+          "i905": 0,
+          "i910": 0,
+          "i914": 0,
+          "i916": 0,
+          "i917": 0
+        },
+        "msgs": [
+          {
+            "k": "S27/110-hex",
+            "t": "08 8b 03 10 28 18 00 20 00",
+            "at": 1797609178451
+          }
+        ],
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 0,
+          "seasonStartTime": 0,
+          "seasonEndTime": 0
+        }
+      },
+      "messages": [
+        {
+          "k": "S27/110-hex",
+          "t": "08 8b 03 10 28 18 00 20 00",
+          "at": 1797609178451
+        }
+      ],
+      "db": {
+        "bp": {
+          "SeasonId": 0,
+          "Round": 0,
+          "Level": 1,
+          "Experience": 0,
+          "Advanced": 0,
+          "FreeClaimed": [],
+          "AdvancedClaimed": []
+        },
+        "recharge": {
+          "TotalCardAmount": 2000,
+          "DayCardAmount": 2000,
+          "DayGoldShoppingAmount": 0,
+          "PurchaseSequence": 0,
+          "LastPurchaseKey": "",
+          "NormalFirstPurchases": []
+        },
+        "privileges": {
+          "p543": null,
+          "p544": null
+        },
+        "items": {},
+        "nextItemUid": 4194351,
+        "openSystemsHas147": false,
+        "claimsImperium": [],
+        "stateLen": 60931
+      },
+      "note": "非赛季 27/110 返回 canBuy=0（08 8b 03 10 28 18 00 20 00），服务端拒绝“皇图霸业尚未开放。”；客户端 isBuyAdvanced=false、物品与真充均无变化；DB ImperiumBattlePass={SeasonId:0,Round:0,Level:1}（不建虚构赛季）"
+    },
+    "errors": {
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        "http://127.0.0.1:18080/favicon.ico Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ]
+    }
+  },
+  "restoreAndCleanup": "三阶段测试服务（PID 20956/8060）均 CloseMainWindow 退出；RoleInfo 恢复测试前 5 行 mysqldump 备份（TRUNCATE+导入），最终 5 行与基线一致（Id1 Level=1000,MapId=7003,InstanceId=50003,X=330,Y=332,StateLen=60809,CreatedAt=1797504144,NextItemUid=4194351,LOCATE('150914')=0；Id2-5 一致）；未修改任何游戏配置文件或 decoded-config；临时 t15-r41 中 profile/脚本/备份已清理；无 t15-r41 残留无头 Edge 进程与 9237-9239 监听。",
+  "finalServer": {
+    "pid": 15112,
+    "launch": "WMI Win32_Process.Create 脱离 shell（无 override，WEBGAME_AUTOSTART=1）",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-18 23:53:23 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, advancedPayId=395, advancedRechargeType=40, advancedPurchaseImplemented=true, advancedClaimImplemented=true, taskType=126, taskGroupImplemented=false",
+    "mysql3306": "LISTEN PID 20796",
+    "logCheck": "服务端日志 23:53 启动后仅正常资源加载/地图/道具使用登记/服务启动记录，无 Exception/Error；前段 WebSocket 断开提示仅测试浏览器关闭所致"
+  },
+  "evidenceFiles": [
+    "analysis/9377/imperium-battle-pass-advanced-verification-20261218.json",
+    "analysis/9377/imperium-battle-pass-advanced-raw-season-20261218.json",
+    "analysis/9377/imperium-battle-pass-advanced-raw-relogin-20261218.json",
+    "analysis/9377/imperium-battle-pass-advanced-raw-offseason-20261218.json"
+  ],
+  "remaining": [
+    "神威战令高级奖励其余等级（Lv3..31 free/advanced）、满级 31 与高级特权下赛季重置语义（当前 PrivilegeHelper 以永久特权激活 543/544）",
+    "ImperiumBattlePassBaseConfig.mail=889 未领奖励补发邮件、126 任务族（imperiumOpenDay 1..10 悬赏任务与战令经验/兵力来源）、147/* 皇图霸业联盟/兵力/攻城/地图/排行/奖励/日志",
+    "T15 其余：80/223..230 原始抽奖/翻牌、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、172 火龙之心 366 页签完整成长",
+    "T08b（260001/210011/270000）、T11（S37/1 等行会）、T16 全量点击抓包对照、T12/T13 剩余"
+  ]
+}

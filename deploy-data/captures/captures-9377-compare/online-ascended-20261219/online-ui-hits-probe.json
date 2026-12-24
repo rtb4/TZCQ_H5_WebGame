@@ -1,0 +1,505 @@
+{
+ "count": 100,
+ "hits": [
+  {
+   "k": "PersonalZGItem3",
+   "m": "sendGet",
+   "code": "function(){this.isGet&&p.iBag.checkBag()&&this.sendReward().then()}"
+  },
+  {
+   "k": "OSAGuoZhanDailyRechargeItem",
+   "m": "onTap",
+   "code": "function(){var t=this.data,e=t.num,i=t.cfg,o=i.target,n=i.turn,s=i.reward,a=i.id,r=i.index;if(e<o||!this.data.isOpen()){if(e>=o&&!this.data.isOpen(!0))return;if(!n)return;var c=h.iConf.GainItemConfig[n];if((0,h.Assert)(c,\"未配置打开途径或配置错误：\".concat(n)))return;l.GlobalFun.gainItemTap(c)}else if(this.data.canReward()){var d=(s?s.length:0)+(i.specRewards?i.specRewards.length:0);if(d>0&&!p.iBag.checkBag(d))return;p.iActivity.sendReward(a,r)}}"
+  },
+  {
+   "k": "OSATarget7Item",
+   "m": "onTap",
+   "code": "function(){var t=this.data,e=t.num,i=t.cfg,o=i.target,n=i.turn,s=i.reward,a=i.id,r=i.index;if(e<o||!this.data.isOpen()){if(e>=o&&!this.data.isOpen(!0))return;if(!n)return;var c=h.iConf.GainItemConfig[n];if((0,h.Assert)(c,\"未配置打开途径或配置错误：\".concat(n)))return;l.GlobalFun.gainItemTap(c)}else if(this.data.canReward()){if(!p.iBag.checkBag(s.length))return;p.iActivity.sendReward(a,r)}}"
+  },
+  {
+   "k": "OSATarget7ScoreItem",
+   "m": "onTouchSelf",
+   "code": "function(){var t,e,i;if(this.data.isReceived())return(0,s.TipsFail)(\"该奖励已经领取\"),void this.item.singleClick();this.data.isCanRec()?a.iBag.checkBag(null===(i=null===(e=null===(t=this.data)||void 0===t?void 0:t.cfg)||void 0===e?void 0:e.awards)||void 0===i?void 0:i.length)&&(0,s.getSys)(\"ActivityType7CC\").sendRecScoreReward(this.data.actData.id,this.data.cfg.idx):((0,s.TipsFail)(\"积分不足无法领取\"),this.item.singleClick())}"
+  },
+  {
+   "k": "OSATarget7MixItem",
+   "m": "onClick",
+   "code": "function(){var t=this.data;if(this.get.label!==d.Lang.c23){if(this.data.canReward()){if(!c.iBag.checkBag(this.data.cfg.reward.length))return;t.cfg.isNoGetAmi?c.iActivity.sendReward(t.cfg.id,t.cfg.index):this.sendReward(t).then()}}else{var e=t.cfg.turn,i=l.iConf.GainItemConfig[e];if((0,l.Assert)(i,\"未配置打开途径或配置错误：\".concat(e)))return;u.GlobalFun.gainItemTap(i)}}"
+  },
+  {
+   "k": "OSATarget7MixItem",
+   "m": "sendReward",
+   "code": "function(t){return n(this,void 0,Promise,(function(){var e;return s(this,(function(i){switch(i.label){case 0:return e=this.tweenRemove(y.CustomShowDir.left),[4,(0,p.sleep)(e)];case 1:return i.sent(),c.iActivity.sendReward(t.cfg.id,t.cfg.index),[2]}}))}))}"
+  },
+  {
+   "k": "OSAGuoZhanRoulettePanel79",
+   "m": "onDraw",
+   "code": "function(){var t=this;this.isClick||this.actData&&(this.actData.isCurRoundAllGot()?(0,l.TipsFail)(\"已获取所有奖励，感谢参与！\"):this.actData.getDrawTimes()<=0?(0,l.TipsFail)(\"抽奖次数不足\"):(this.isClick=!0,this.lotteryPhase=1,this.drawSnapWinIndex=this.actData.winIndex,this.playDrawEff((function(){t.actCC.sendReward(t.activityID,t.actData.curRound||1)}))))}"
+  },
+  {
+   "k": "OSAGuoZhanRoulettePanel79",
+   "m": "tryConsumeResult",
+   "code": "function(){if(this.isClick&&this.actData){var t,e,i=this.actData,o=i.gotIndexList||[];if(1===this.lotteryPhase){if(o.length>this.lastGotIndexList.length)return void this.finishDrawWithNewGotList(o);if(!(t=i,e=this.drawSnapWinIndex,t.winIndex>0&&t.winIndex!==e))return;return this.lotteryPhase=2,void this.actCC.sendReward(this.activityID,i.curRound||1)}if(2===this.lotteryPhase){if(o.length<=this.lastGotIndexList.length)return;this.finishDrawWithNewGotList(o)}}}"
+  },
+  {
+   "k": "OSADailyRechargeRender",
+   "m": "onTap",
+   "code": "function(){l.iActivity.sendReward(this.data[0].Id,this.data[0].index)}"
+  },
+  {
+   "k": "OSANewDailyRechargeRender",
+   "m": "onTap",
+   "code": "function(){this.sendReward().then()}"
+  },
+  {
+   "k": "OSANewDailyRechargeRender1",
+   "m": "onTapGet",
+   "code": "function(){this.canGet?u.iBag.checkBag(this.data.awardList.length)&&this.sendReward().then():f.GlobalFun.openRechargePanel()}"
+  },
+  {
+   "k": "OSATargetDays42ItemRender",
+   "m": "onTap",
+   "code": "function(){if(this.click){var t=this.data,e=t.type,i=t.id,o=r.Recharge.ins().getRechargeTotalData(e);i>o.totalDay||o.hasGetDays.indexOf(i)>=0||this.sendReward().then()}}"
+  },
+  {
+   "k": "OSATarget0Panel2",
+   "m": "onTapGet",
+   "code": "function(){if(this.canGet){var t=this.list_reward.selectedItem;g.iBag.checkBag(t.awardList.length)&&this.sendReward().then()}else C.GlobalFun.openRechargePanel()}"
+  },
+  {
+   "k": "OSATargetItemRender",
+   "m": "onClick",
+   "code": "function(){n.iActivity.sendReward(this.actId,this.index)}"
+  },
+  {
+   "k": "OSATarget10Item",
+   "m": "onBtnTap",
+   "code": "function(){var t=this.data,e=t.Id,i=t.index,o=t.swept,n=l.iActivity.getActData(e).getState(i);2!==n&&(1===n&&void 0!==o&&u.GameServer.openDayAddOne>=o?l.iActivity.sendReward(e,i):(p.iView.closeUIPopup(),p.iView.closeAllFloat(),0===n?c.GlobalFun.openRechargePanel():1===n&&(h.ActivityType10CC.ins().record10Act=[e,i],l.iActivity.sendReward(e,i),p.iView.closeTopLevel())))}"
+  },
+  {
+   "k": "ActivityType11BuyWin",
+   "m": "buy",
+   "code": "function(){if(0!==this.maxNum)if(0!==this.cnt)if(this.getMaxCostNum()<this.cnt)(0,s.TipsFail)(\"兑换材料不足\");else if(c.iBag.isFull(!0))(0,s.TipsFail)(\"背包已满，请先清理后兑换\");else{this.CLOSE();var t=this.actData,e=t.actId,i=t.index;c.iActivity.sendReward(e,i,1,this.cnt)}else(0,s.TipsFail)(\"请输入数量\");else(0,s.TipsFail)(\"兑换次数已达上限\")}"
+  },
+  {
+   "k": "OSATarget12Panel",
+   "m": "onBtnWish",
+   "code": "function(){var t=this.actData.getWishCostCfg();t&&c.iBag.isConsumeEnough(t.cost,!0)&&c.iActivity.sendReward(this.actData.id,0)}"
+  },
+  {
+   "k": "OSATarget13Item",
+   "m": "onTapBuy",
+   "code": "function(){var t=this.data,e=t.id,i=t.count,o=t.cost,n=t.cost2,p=t.rewards,d=s.iBag.isConsumeEnough(o,void 0===n);if(this.getCanTenFree()||d)return s.iActivity.sendReward(e,i,1),void(s.iSetting.getValue(this.setType)&&(0,c.closeWin)(\"ActivityType13RewardWin\"));if(void 0!==n){if(!s.iBag.isConsumeEnough(n,!0))return;var h=\"是否消耗\".concat(r.RewardData.getNumAndName(n[0],!0,!0),\"购买\"),u=\"\".concat(r.RewardData.getNumAndName(p[0],!1,!0),\",\"),f=\"赠送\".concat(r.RewardData.getNumAndName(null==o?void 0:o[0],!1,!0),\"，并自动使用\");if(s.iSetting.getValue(a.ClientSet.LotteryBuy))return void s.iActivity.sendReward(e,i,2);(0,l.showComWarn)({desc:h+u+f,okFunc:function(){s.iActivity.sendReward(e,i,2)},callObj:this,cbxC"
+  },
+  {
+   "k": "OSATarget13Kpi8RedItem",
+   "m": "onTap",
+   "code": "function(){var t=this.data;t&&t.redBo&&s.iActivity.sendReward(t.itemActData.actId,t.itemActData.index)}"
+  },
+  {
+   "k": "OSATarget13Panel11",
+   "m": "onBuy",
+   "code": "function(){var t,e=null===(t=s.iConf.ActivityType13Config[this.activityID])||void 0===t?void 0:t[1];e&&p.iBag.isConsumeEnough(e.cost,!0)&&p.iActivity.sendReward(this.activityID,e.count,1)}"
+  },
+  {
+   "k": "OSATarget16Panel",
+   "m": "onTap",
+   "code": "function(){this.actData.canGetMoney()>0?r.iActivity.sendReward(this.activityID,0):l.GlobalFun.openRechargePanel()}"
+  },
+  {
+   "k": "OSATarget17Panel",
+   "m": "onBuy",
+   "code": "function(){var t=s.iConf.ActivityType17Config[this.activityID][this.curIndex];if(t)return t.needMoney>this.actData.lfNum?((0,s.Tips)(f.Lang.act11),void this.gotoRechargeView()):void(1==t.purchaseInfo.type?l.iBag.isConsumeEnough(t.purchaseInfo.cost)?l.iActivity.sendReward(this.activityID,this.curIndex):this.gotoRechargeView():p.Recharge.ins().showReCharge(t.purchaseInfo.payId))}"
+  },
+  {
+   "k": "OSATarget19Panel",
+   "m": "onBtnWish",
+   "code": "function(){var t,e=this,i=this.actData.getWishCostCfg();i?this.actData.bigItemData.reward?s.iBag.isConsumeEnough(i.cost,!0)&&((null===(t=this.actData.bigItemData)||void 0===t?void 0:t.isReceived)&&this.actData.isConfirmReset?(0,r.showComWarn)({desc:\"已获得本轮大奖，是否继续抽奖\",callObj:this,okFunc:function(t){e.actData.isConfirmReset=!t,s.iActivity.sendReward(e.actData.id,0)},cbState:!1}):s.iActivity.sendReward(this.actData.id,0)):(0,r.TipsFail)(\"请先选择终极大奖\"):(0,r.TipsFail)(\"本轮奖励已全部获得，请重置奖池\")}"
+  },
+  {
+   "k": "OSATargetItemRender1",
+   "m": "sendGet",
+   "code": "function(){var t=this.data;if(t.cond&&0===r.iFnc.getPassCondIndex(t.cond)){var e=r.iFnc.getCondTip(t.cond);(0,p.TipsFail)(e)}else this.isGet?this.sendReward().then():t&&(0,p.Tips)(d.UserVip.ins().lv<t.vip?\"|C:\".concat(y.Colors.RED,\"&T:贵族等级不满足要求|\"):\"|C:\".concat(y.Colors.RED,\"&T:\").concat(S.GlobalFun.getItemCName(t.cost.id,!1)+\"不足\",\"|\"))}"
+  },
+  {
+   "k": "OSATargetItemRender1",
+   "m": "sendReward",
+   "code": "function(){return n(this,void 0,Promise,(function(){var t,e,i,o,n,a,l=this;return s(this,(function(s){if(this.getActData(),this.data instanceof c.ActivityType2Config){for(t=this.data,e=t.payId,i=(0,p.filterAwardByJobAndSex)(t.rewards),o=0,n=i;o<n.length;o++)if(a=n[o],!r.iBag.checkSpecialBuyLimit(a,!0,a.id))return[2];if(e)return C.Recharge.ins().showReCharge(e,T.RechargeType.activity,1e3*t.Id+t.index),[2];if(void 0!==t.count)return r.iActivity.sendReward(this.actId,this.index,0,1),[2];r.iWarn.buySpGoods(i[0].id,this.curCost,this.curCanBuyCnt,0,(function(t){r.iActivity.sendReward(l.actId,l.index,0,t)}),this)}return[2]}))}))}"
+  },
+  {
+   "k": "OSATarget2Panel2",
+   "m": "onTap",
+   "code": "function(){var t=this.config;if(t)if(t.vip&&a.UserVip.ins().lv<t.vip)(0,s.Tips)(\"vip等级不足\");else{for(var e=0,i=(0,s.filterAwardByJobAndSex)(t.rewards);e<i.length;e++){var o=i[e];if(!n.iBag.checkSpecialBuyLimit(o,!0,o.id))return}var r=t.payId;if(r)return void this.openRecharge(r,1e3*t.Id+t.index);n.iBag.isConsumeEnough(t.cost,!0)&&this.actCC.sendReward(this.activityID,t.index)}}"
+  },
+  {
+   "k": "OSATarget20Item",
+   "m": "onTouchClick",
+   "code": "function(t){var e;switch(t.target){case this.eBtn:if(!(null===(e=this.data)||void 0===e?void 0:e.config))break;for(var i=this.data,o=i.price,n=i.config,a=n.id,r=n.index,l=0,p=n.goods;l<p.length;l++){var c=p[l];if(!s.iBag.checkSpecialBuyLimit(c,!0,c.id))return}if(s.iBag.isConsumeEnough(o,!0)){if(s.iBag.isFull(!0))return;s.iActivity.sendReward(a,r,1)}}}"
+  },
+  {
+   "k": "Act21DayItem",
+   "m": "onGet",
+   "code": "function(){var t=this.data,e=t.id,i=t.day;r.iActivity.sendReward(e,i)}"
+  },
+  {
+   "k": "OSATarget22Item",
+   "m": "onTouch",
+   "code": "function(t){var e,i=null===(e=this.data)||void 0===e?void 0:e.cfg;if(i){var o=i.index,n=i.gainId,s=i.reward;switch(this.btnGo.label){case\"领取\":this.data.canReward()&&c.iBag.checkBag(null==s?void 0:s.length)&&c.iActivity.sendReward(this.data.id,o);break;case\"前往\":n>0&&p.GlobalFun.gainItemTap(n)}}}"
+  },
+  {
+   "k": "OSATarget28Item",
+   "m": "sendReward",
+   "code": "function(t){var e=this.data;0!==p.iGuild.guildID?p.iActivity.sendReward(e.id,e.num,t):(0,h.TipsFail)(\"请先加入行会\")}"
+  },
+  {
+   "k": "OSATarget28Item",
+   "m": "onTouchTap",
+   "code": "function(t){var e,i=this.data;switch(t.target){case this.btnCall:this.sendReward(0);break;case this.btnDonate:p.iBag.isConsumeEnough(null==i?void 0:i.donateCost,!0)&&this.sendReward(1);break;case this.labGet:p.iWarn.buyGoods(null===(e=null==i?void 0:i.donateCost[0])||void 0===e?void 0:e.id)}}"
+  },
+  {
+   "k": "OSATarget29ItemRender",
+   "m": "doSendReward",
+   "code": "function(){u.iBag.checkBag()&&this.sendReward().then()}"
+  },
+  {
+   "k": "OSATarget29ItemRender",
+   "m": "sendReward",
+   "code": "function(){return n(this,void 0,Promise,(function(){return s(this,(function(t){return u.iActivity.sendReward(this.actId,this.index),[2]}))}))}"
+  },
+  {
+   "k": "OSATarget3Item",
+   "m": "onBtnGet",
+   "code": "function(){var t=this.data.data,e=this.data.cfg;t.isReceived(e.index)||(t.isCanRec(e.index)?p.iActivity.sendReward(e.Id,e.index,0,0):(c.iView.closeTopLevel(),d.GlobalFun.openRechargePanel()))}"
+  },
+  {
+   "k": "OSATarget31Item",
+   "m": "onGetTap",
+   "code": "function(){var t=this.data,e=t.id,i=t.index;this.canGet?d.iActivity.sendReward(e,i):c.GlobalFun.openRechargePanel()}"
+  },
+  {
+   "k": "OSATarget31Panel",
+   "m": "onItemTap",
+   "code": "function(){var t,e=null===(t=a.iConf.ActivityType31Config[this.activityID])||void 0===t?void 0:t[2];e&&this.actData.checkGet(e)&&p.iActivity.sendReward(e.id,e.index)}"
+  },
+  {
+   "k": "OSATarget32DayCompItem",
+   "m": "onTap",
+   "code": "function(){var t=this.data;if(this.data.canReward()){if(!l.iBag.checkBag(this.data.cfg.reward.length))return;var e=t.cfg,i=e.id,o=e.index;l.iActivity.sendReward(i,o)}else(0,u.TipsFail)(f.Lang.actType32desc1)}"
+  },
+  {
+   "k": "OSATarget32Panel",
+   "m": "onTouchTap",
+   "code": "function(t){var e=this;if(t.target===this.sealG){var i=this.actData.dMap[this.eTab.selectedIndex+1];if(!i)return;var o=i.state,n=i.day;n<this.actData.startDay()&&!o&&(v.iTimer.once(100,(function(){e.sealG.visible=!1}),this),(0,y.playEff)(this.effG,\"zhaocaibao_open\",1,(function(){e.sealG.visible=!0,d.iActivity.sendReward(e.activityID,n)}),!0))}}"
+  },
+  {
+   "k": "OSATarget33Panel1FirstKillItem",
+   "m": "onBtnChallenge",
+   "code": "function(){var t=this.data.actData,e=this.data.actConf;\"common_32btn_13\"===this.btnChallenge.icon?this.actBaseCC.sendReward(t.id,0,e.reward?1:2,e.objId):d.GlobalFun.gainItemTap(e.jumpId)}"
+  },
+  {
+   "k": "OSATarget33PanelEquipItem",
+   "m": "challengeFun",
+   "code": "function(){var t=this.newD;this.bo&&this.actBaseCC.sendReward(this.actD.id,0,this.data.index?1:2,t.id)}"
+  },
+  {
+   "k": "OSATarget33Panel2",
+   "m": "onChallengeBtn",
+   "code": "function(){(0,m.reportAlipayLoaded)(m.AlipayReportEvent.FirstGetReceiveAllClick);var t=h.iActivity.getActData(this.activityID);(null==t?void 0:t.isAllAward())&&(0,s.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,1),this.advanceAlipayGuide()}"
+  },
+  {
+   "k": "OSATarget33Panel2",
+   "m": "allReward",
+   "code": "function(){h.iActivity.getActData(this.activityID).canReward()?(0,s.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,this.index):(0,s.TipsSuc)(\"暂无可领取奖励\")}"
+  },
+  {
+   "k": "OSATarget33Panel1",
+   "m": "onChallengeBtn",
+   "code": "function(){var t=this.actData;t&&(this.activityID===t.serverSkillActId?t.isAllKillSerAward()&&(0,n.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,2):t.isAllAward()&&(0,n.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,1))}"
+  },
+  {
+   "k": "OSATarget34Panel",
+   "m": "onTouchTap",
+   "code": "function(t){if(t.target===this.eGoBtn){if(!this.actData.gotAward&&this.actData.checkQuestionnaireFinish())return void p.iActivity.sendReward(this.activityID,0);(0,l.openCheckWin)(\"QuestionnairePanel\",this.activityID)}}"
+  },
+  {
+   "k": "ActivityType37Data",
+   "m": "init",
+   "code": "function(t){var e;e=t.readInts(5),this.turnCounts=e[0],this.rechargeNum=e[1],this.getIndex=e[2],this.state=e[3],this.freeCnt=e[4];var i=t.readInt();this.hasGetIndexs=[];for(var o=0;o<i;o++)this.hasGetIndexs.push(t.readInt())}"
+  },
+  {
+   "k": "ActivityType37Data",
+   "m": "getLeftFreeCnt",
+   "code": "function(){var t;return(null===(t=this.getShowCfg())||void 0===t?void 0:t.free)-this.freeCnt}"
+  },
+  {
+   "k": "OSATarget37Panel",
+   "m": "beginLottery",
+   "code": "function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.zhenImg),n=(0,s.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((function(){e.actCC.sendReward(e.activityID,e.round)}),this).wait(500).call((function(){var i,o;e.rolling=!1,e.isClick=!1,e.updateData(e.activityID);var n=null===(i=a.iConf.ActivityType37Config[e.activityID][1])||void 0===i?void 0:i.info,s=null===(o=null==n?void 0:n[t-1])||void 0===o?void 0:o.item;if(s){var r=[y.RewardData.create(s.id,s.count,s.type)],p=l.iFb.getResultDataByParam(r,2);(0,g.openAwardResultWin)(p)}else console.error(\"获取不到奖励数据\")}),this)}"
+  },
+  {
+   "k": "OSATarget37Panel",
+   "m": "onTouchTap",
+   "code": "function(t){if(t.target==this.turnBtn){if(!this.round)return(0,a.Tips)(I.Lang.actType37desc3),void(this.isClick=!1);var e=this.actData,i=a.iConf.ActivityType37Config[this.activityID][this.round];if(e&&!e.getCondition(this.round)){var o=Math.ceil((i.recharge-e.rechargeNum)/a.iConf.ChongZhiBaseConfig.rechargeRatio);return(0,a.Tips)((0,a.langF)(I.Lang.actType37desc4,o)),void(this.isClick=!1)}if(this.rolling)return void(0,a.Tips)(\"正在抽奖，请稍候\");if(this.isClick)return void(0,a.Tips)(\"等待抽奖结果 请稍后\");if(!l.iBag.checkBag(1))return;if(!l.iBag.isConsumeEnough(i.consume,!0))return void(this.isClick=!1);this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}else t.target==this.rechargeBtn?p.Rechar"
+  },
+  {
+   "k": "OSATarget37Panel2",
+   "m": "reqLotteryReward",
+   "code": "function(){this.actCC.sendReward(this.activityID,this.round)}"
+  },
+  {
+   "k": "OSATarget37Panel2",
+   "m": "onItemTap",
+   "code": "function(t){var e,i=this.taskList.selectedItem,o=this.taskData.getListData(i.index),n=null==o?void 0:o.cfg;if(n&&o&&o.canReward()){if(!r.iBag.checkBag(null===(e=n.reward)||void 0===e?void 0:e.length))return;r.iActivity.sendReward(n.id,n.index)}}"
+  },
+  {
+   "k": "OSATarget37Panel3",
+   "m": "updateData",
+   "code": "function(t){if(t===this.activityID){if(this.showCfg=this.actData.getShowCfg(),void 0!==this.btnCfg.related&&(this.gift.visible=!0,this.gift.setData(this.activityID,this.btnCfg.related)),this.showCost(),1!==this.state&&1===this.actData.state){this.state=2;var e=this.actData.getRound();return\"直接发奖：id \".concat(this.activityID,\"   round \").concat(e),void this.actCC.sendReward(this.activityID,e)}if(1===this.state)return\"播放动画：id \".concat(this.activityID),void this.play();this.showAwardResult(this.actData.getIndex)}}"
+  },
+  {
+   "k": "OSATarget37Panel3",
+   "m": "play",
+   "code": "function(){var t=this,e=function(){t.state=2;var e=t.actData.getRound();\"开始领奖：id \".concat(t.activityID,\"   round \").concat(e),t.actCC.sendReward(t.activityID,e)};this.eCheckBox.selected?e():(this.lottery.visible=!1,this.mc||(this.mc=(0,h.playEff)(this.GrpEff,\"act37panel3_eff1\",1,(function(){t.awardEff||(t.awardEff=(0,h.playEff)(t.GrpAward,\"act37panel3_eff2\",1,(function(){t.awardEff=void 0,(0,g.removeSelf)(t.mc),t.mc=void 0,e()})))}),!1)))}"
+  },
+  {
+   "k": "OSATarget37Panel3",
+   "m": "startLottery",
+   "code": "function(){var t=this.actData.getRound();if(0!==t){var e=this.actData.getCurChargeCfg().recharge-this.actData.rechargeNum;if(e>0&&!this.actData.getCondition(t))(0,l.Tips)(\"再充值\".concat((0,l.toRMB)(e),\"元可扭蛋\"));else{var i=l.iConf.ActivityType37Config[this.activityID][t];r.iBag.isConsumeEnough(i.consume,!0)&&r.iBag.checkBag(1)&&(this.awardItem.visible=!1,this.state=1,this.turnBtn.enabled=!1,this.actCC.sendReward(this.activityID,t))}}else(0,l.Tips)(\"奖励已抽完！！！\")}"
+  },
+  {
+   "k": "OSATarget37Panel4",
+   "m": "updateData",
+   "code": "function(t){t===this.activityID&&(this.showCfg=this.actData.getShowCfg(),this.showCost(),1!==this.state||1!==this.actData.state?this.showAwardResult():this.actCC.sendReward(this.activityID,this.actData.getRound()))}"
+  },
+  {
+   "k": "OSATarget37Panel4",
+   "m": "lottery",
+   "code": "function(){var t=this.actData.getRound();if(0!==t){if(p.iBag.checkBag(1)){if(this.actData.getLeftFreeCnt()<=0){var e=this.actData.getCurChargeCfg().recharge-this.actData.rechargeNum;if(e>0&&!this.actData.getCondition(t))return void(0,s.Tips)(\"再充值\".concat((0,s.toRMB)(e),\"元可抽奖\"));var i=s.iConf.ActivityType37Config[this.activityID][t];if(!p.iBag.isConsumeEnough(i.consume,!0))return}this.state=1,this.lotteryBtn.enabled=!1,this.actCC.sendReward(this.activityID,t)}}else(0,s.Tips)(\"奖励已抽完！！！\")}"
+  },
+  {
+   "k": "OSATarget37Panel5",
+   "m": "handleStartLottery",
+   "code": "function(){this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}"
+  },
+  {
+   "k": "OSATarget37Panel5",
+   "m": "reqLotteryReward",
+   "code": "function(){this.actCC.sendReward(this.activityID,this.round)}"
+  },
+  {
+   "k": "OSATarget37Panel5",
+   "m": "onTouchTap",
+   "code": "function(t){if(t.target==this.turnBtn){if(!this.round)return void(0,r.Tips)(u.Lang.actType37desc5);var e=this.actData,i=r.iConf.ActivityType37_1Config[this.activityID];if(e&&!e.getCondition(this.round))return a.iWarn.buyGoods(i.costItem.id,i.costItem.count),void(this.isClick=!1);if(this.rolling)return void(0,r.Tips)((0,r.langF)(u.Lang.actType37desc7));if(this.isClick)return void(0,r.Tips)((0,r.langF)(u.Lang.actType37desc8));if(!a.iBag.checkBag(1))return;this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}else if(t.target==this.rechargeBtn){var o=r.iConf.ActivityType37Config[this.actData.id][1].gainId;f.GlobalFun.gainItemTap(o)}}"
+  },
+  {
+   "k": "OSATarget37Panel5",
+   "m": "onItemTap",
+   "code": "function(){var t,e=this.taskList.selectedItem,i=this.taskData.getListData(e.index),o=null==i?void 0:i.cfg;if(o&&i&&i.canReward()){if(!a.iBag.checkBag(null===(t=o.reward)||void 0===t?void 0:t.length))return;a.iActivity.sendReward(o.id,o.index)}}"
+  },
+  {
+   "k": "OSATarget38Panel",
+   "m": "onBuy",
+   "code": "function(){void 0!==this.conf.payId?(0,p.getSys)(\"Recharge\").showReCharge(this.conf.payId,c.RechargeType.activity,1e3*this.activityID+this.actData.turn):l.iActivity.sendReward(this.activityID,this.conf.turn)}"
+  },
+  {
+   "k": "OSATarget40Item",
+   "m": "onBtnTouchEvent",
+   "code": "function(){var t=this.data,e=t.id,i=t.index,o=t.tasktype,n=(t.rewards,t.costs),s=t.jump,a=(t.everyDayRewards,t.rewardTitle,this.getExtTipSource()),r=p.iActivity.getActData(e),l=null==r?void 0:r.isFreeTaskFinish(i);if(o)if(l){var c=this.isTaskLimit?2:1;p.iActivity.sendReward(e,i,c)}else this.buyCb.selected?p.iBag.isConsumeEnough(n,!0)&&p.iActivity.sendReward(e,i,2):(0,d.showComWarn)({desc:a,okFunc:function(){v.GlobalFun.gainItemTap(s)},callObj:this});else p.iBag.isConsumeEnough(n,!0)&&p.iActivity.sendReward(e,i,2)}"
+  },
+  {
+   "k": "OSATarget40Item1",
+   "m": "onBtnTouchEvent",
+   "code": "function(){var t=this.data,e=t.id,i=t.index,o=t.tasktype,n=(t.rewards,t.costs),a=t.jump,l=(t.everyDayRewards,t.rewardTitle,this.getExtTipSource(),s.iActivity.getActData(e)),p=null==l?void 0:l.isFreeTaskFinish(i);if(o)if(p){var c=this.isTaskLimit?2:1;s.iActivity.sendReward(e,i,c)}else this.buyCb.selected?s.iBag.isConsumeEnough(n,!0)&&s.iActivity.sendReward(e,i,2):r.GlobalFun.gainItemTap(a);else s.iBag.isConsumeEnough(n,!0)&&s.iActivity.sendReward(e,i,2)}"
+  },
+  {
+   "k": "ActivityType42Item",
+   "m": "onTapGet",
+   "code": "function(){var t=this.data;if(t){var e=this.data,i=e.id,o=e.cfg;l.iActivity.getActData(o.id).rechargeNum>=o.allAwardRecharge?l.iActivity.sendReward(o.id,i):(l.iActivity.sendGetInfo(t.cfg.id),l.iGame.sendPlayerTime(),p.iTimer.doTimer(100,1,this.goToGet,this))}}"
+  },
+  {
+   "k": "ActivityType42Item",
+   "m": "goToGet",
+   "code": "function(){var t=this.data,e=t.id,i=t.cfg,o=l.iActivity.getActData(i.id);if(o){var n=o.dayTime,s=o.isGet;n<i.onlineTime?(0,c.TipsFail)(\"你的在线时间为：\".concat((0,d.fmtBySecF5)(n,1))):s?(0,c.TipsFail)(\"你今日已领取过奖励\"):l.iActivity.sendReward(i.id,e)}}"
+  },
+  {
+   "k": "OSATarget43Item",
+   "m": "onTouchEvent",
+   "code": "function(t){var e=this.data,i=e.id,o=e.index,n=e.costInfo,r=e.limit,l=e.goods,p=function(){for(var t=0,e=l;t<e.length;t++){var a=e[t];if(!s.iBag.checkSpecialBuyLimit(a,!0,a.id))return}s.iBag.isConsumeEnough(n,!0)&&s.iActivity.sendReward(i,o,1)};if(t.target===this.eBtn){var d=s.iActivity.getActData(i).act43CC;if(0===r.type)return void p();if(d[o]<=0)return void(0,a.TipsRed)(c.Lang.escort7);if(!s.iBag.checkBag(1))return;p()}}"
+  },
+  {
+   "k": "OSATarget43Item2",
+   "m": "onTouchEvent",
+   "code": "function(t){var e=this.data,i=e.id,o=e.index,n=e.costInfo,r=e.limit,l=e.goods,p=function(){for(var t=0,e=l;t<e.length;t++){var a=e[t];if(!s.iBag.checkSpecialBuyLimit(a,!1,a.id))return void(0,f.openWin)(\"OSATarget43CheckTypeTips\",i,o)}s.iBag.isConsumeEnough(n,!0)&&s.iActivity.sendReward(i,o,1)};switch(t.target){case this.touchGrp:case this.condNumLab:var d=s.iActivity.getActData(i).act43CC;if(0===r.type)return void p();if(d[o]<=0)return void(0,a.TipsRed)(c.Lang.escort7);if(!s.iBag.checkBag(1))return;p()}}"
+  },
+  {
+   "k": "OSATarget44Item",
+   "m": "onTap",
+   "code": "function(t){switch(t.currentTarget){case this.freeItem:case this.costItem:(this.freeCanGet||this.costCanGet)&&n.iActivity.sendReward(this.actData.id,0)}}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "doSend",
+   "code": "function(){this.data?s.iBag.getGoodsCount(this.data.items[0].type,this.data.items[0].id)<=0?this.onEnd():this.sendDonate():this.onEnd()}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "sendDonate",
+   "code": "function(){this.flyTo();var t=0!=this.time&&f.iTimer.getCurrTime()-this.time>this.touchTime?Math.min(this.count2,s.iBag.getGoodsCount(this.data.items[0].type,this.data.items[0].id)):this.count1;n.ActivityType48CC.ins().sendDonate(this.data.id,this.data.idx,t)}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "donate",
+   "code": "function(){var t=this;if(s.iGuild.guildID)if(s.iBag.isFull()){var e={desc:\"背包已满，如不清理背包直接捐献不能获得贺岁币\",callObj:this,okFunc:function(){t.sendDonate()}};(0,r.showComWarn)(e)}else{if((s.iActivity.getActData(this.data.id).donateCount[this.data.idx-1]||0)<this.data.limit||s.iSetting.getValue(g.ClientSet.ActivityType48))this.sendDonate();else{var i=y.GlobalFun.GetItemColorName(this.data.items[0].id),o={desc:\"本日\".concat(i,\"捐献已达上限，继续捐献将不再获得|C:0x1ec83c&T:行会经验|，可继续获得|C:0x1ec83c&T:功勋|，确认继续捐献吗？\"),callObj:this,okFunc:function(){t.sendDonate()},cbxClient:g.ClientSet.ActivityType48,cbState:!1,cbxDesc:\"本次登录不再提醒\"};(0,r.showComWarn)(o),this.onEnd()}}}"
+  },
+  {
+   "k": "OSATarget49Panel",
+   "m": "beginLottery",
+   "code": "function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.pointerImg),n=(0,s.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((function(){e.actCC.sendReward(e.activityID,e.round)}),this).wait(500).call((function(){e.rolling=!1,e.isClick=!1,e.updateData(e.activityID)}),this)}"
+  },
+  {
+   "k": "OSATarget49Panel",
+   "m": "onTouchTap",
+   "code": "function(t){if(t.target==this.turnBtn){if(!this.round)return(0,a.Tips)(g.Lang.lingfuDraw2),void(this.isClick=!1);var e=this.actData,i=a.iConf.ActivityType49Config[this.activityID][this.round];if(e&&!e.getCondition(this.round))return(0,a.Tips)((0,a.langF)(g.Lang.lingfuDraw4,i.recharge-e.rechargeNum)),void(this.isClick=!1);if(this.rolling)return void(0,a.Tips)(g.Lang.lingfuDraw8);if(this.isClick)return void(0,a.Tips)(g.Lang.lingfuDraw9);if(!r.iBag.checkBag(1))return;if(!r.iBag.isConsumeEnough(i.cost,!0))return void(this.isClick=!1);this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}else t.target==this.rechargeBtn&&l.Recharge.checkOpen()}"
+  },
+  {
+   "k": "OSATarget5Item",
+   "m": "onBtnGet",
+   "code": "function(){var t,e,i;if(!(null===(t=this.data)||void 0===t?void 0:t.isReceived())){var o=(null===(i=null===(e=this.data)||void 0===e?void 0:e.rewards)||void 0===i?void 0:i.length)||0;p.iBag.checkBag(o)&&p.iActivity.sendReward(this.data.actId,this.data.index,0,0)}}"
+  },
+  {
+   "k": "OSATarget5Item4",
+   "m": "onTouchTap",
+   "code": "function(e){t.prototype.onTouchTap.call(this,e),e.target,this.getBtn;var i=this.data.cfg,o=i.Id,s=i.index;n.iActivity.getActData(o)&&n.iActivity.sendReward(o,s,this.data.day)}"
+  },
+  {
+   "k": "OSATarget5Item5",
+   "m": "onTouchTap",
+   "code": "function(e){var i;if(t.prototype.onTouchTap.call(this,e),e.target==this.getBtn){var o=this.data.cfg,s=o.Id,a=o.index,r=o.day;if(!n.iActivity.getActData(s))return;var l=r?this.data.day-(a-(null===(i=this.data.cfg.day)||void 0===i?void 0:i[0])):0;n.iActivity.sendReward(s,a,l)}}"
+  },
+  {
+   "k": "OSATarget5Panel1",
+   "m": "onTapGet",
+   "code": "function(){var t,e=this.list_day.selectedItem;if(!(null==e?void 0:e.isReceived())){var i=(null===(t=e.rewards)||void 0===t?void 0:t.length)||0;d.iBag.checkBag(i)&&d.iActivity.sendReward(e.actId,e.index,0,0)}}"
+  },
+  {
+   "k": "OSATarget5Panel2",
+   "m": "onTouchTap",
+   "code": "function(e){t.prototype.onTouchTap.call(this,e);var i=this.curData;if(i&&e.target==this.btnGet){if(!p.iBag.checkBag((0,a.filterAwardByDay)(i.rewards).length))return;p.iActivity.sendReward(this.activityID,i.index,0,0)}}"
+  },
+  {
+   "k": "OSATarget50Panel",
+   "m": "onBtnWish",
+   "code": "function(){var t,e=this,i=this.actData.getWishCostCfg();i?this.actData.bigItemData.reward?h.iBag.isConsumeEnough(i.cost,!0)&&((null===(t=this.actData.bigItemData)||void 0===t?void 0:t.isReceived)&&this.actData.isConfirmReset?(0,r.showComWarn)({desc:\"已获得本轮大奖，是否继续抽奖\",callObj:this,okFunc:function(t){e.actData.isConfirmReset=!t,h.iActivity.sendReward(e.actData.id,0)},cbState:!1}):h.iActivity.sendReward(this.actData.id,0)):(0,r.TipsFail)(\"请先选择终极大奖\"):(0,r.TipsFail)(\"本轮奖励已全部获得，请重置奖池\")}"
+  },
+  {
+   "k": "OSATarget54EggItem",
+   "m": "onOpenTap",
+   "code": "function(){var t,e=this.data,i=e.rData,o=e.actId,n=e.cost,s=e.index;i||this.sys.isPlayEgg||a.iBag.isConsumeEnough(n,!0)&&((null===(t=a.iSetting.getDataByKey(p.ClientDataKey.Act54))||void 0===t?void 0:t[o])?a.iActivity.sendReward(o,s):this.playEff())}"
+  },
+  {
+   "k": "OSATarget54EggItem",
+   "m": "playEff",
+   "code": "function(){var t=this,e=this.data,i=e.actId,o=e.index;this.sys.isPlayEgg=!0,this.img_hammer.rotation=0,this.img_hammer.visible=!0;var n=(0,r.getTw)(this.img_hammer),s=this.sys.getShowCfg(i).eff;n.to({rotation:-40},300).call((function(){t.img_hammer.visible=!1,t.img_egg.visible=!1,(0,l.playEff)(t.eff,s,1,(function(){a.iActivity.sendReward(i,o)}))}))}"
+  },
+  {
+   "k": "OSATarget54EggItem2",
+   "m": "playEff",
+   "code": "function(){var t=this,e=this.data,i=e.actId,o=e.index;this.sys.isPlayEgg=!0,this.img_hammer.rotation=0,this.img_hammer.visible=!0;var n=(0,s.getTw)(this.img_hammer),l=this.sys.getShowCfg(i).eff;n.to({rotation:-40},300).call((function(){t.img_hammer.visible=!1,(0,r.playEff)(t.eff,l,1,(function(){a.iActivity.sendReward(i,o),t.img_egg.visible=!1}))}))}"
+  },
+  {
+   "k": "OSATarget55Panel",
+   "m": "onTapTurn",
+   "code": "function(){if(!this.isTurn){this.hideArrow();var t=this.actData;if(t.leftTimes<=0)(0,a.TipsFail)(f.Lang.actType55desc6);else{var e=t.actJoinConf();this.actCC.sendReward(this.activityID,e.index)}}}"
+  },
+  {
+   "k": "OSATarget58Item",
+   "m": "onTap",
+   "code": "function(){var t=this.data;if(t.canReward()){var e=t.cfg;s.iBag.checkBag(e.rewards.length)&&s.iActivity.sendReward(e.id,e.index)}}"
+  },
+  {
+   "k": "OSATarget7AchItem10",
+   "m": "onTouchItem",
+   "code": "function(){var t=this.data;if(t&&!t.isReceived()){var e=t.num,i=t.cfg;if(!(e<i.target)&&t.isOpen()&&t.canReward()){if(!a.iBag.checkBag(i.reward.length))return;a.iActivity.sendReward(i.id,i.index)}}}"
+  },
+  {
+   "k": "OSATarget59Item",
+   "m": "onBtn",
+   "code": "function(){var t=this.data,e=this.data.cfg;switch(t.btnState()){case r.ActivityType59BtnType.goto:if(!this.cc.getIsOpenCond(e.jumpId))return void(0,y.TipsCenter)(g.Lang.BossOfferReward1);c.GlobalFun.gainItemTap(e.jumpId);break;case r.ActivityType59BtnType.receive:l.iActivity.sendReward(t.actId,t.index)}}"
+  },
+  {
+   "k": "OSATarget59Panel",
+   "m": "onTouchTap",
+   "code": "function(t){if(t.target===this.getBtn)r.iActivity.sendReward(this.actData.id,0)}"
+  },
+  {
+   "k": "OSATarget6Panel",
+   "m": "onTap",
+   "code": "function(t){var e,i;switch(t.currentTarget){case this.leftBtn:if(--this.index,!(i=this.calcIndex(this.index)))return;(!(e=a.iConf.ActivityType6Config[this.activityID][i])||this.index-1<=0)&&(this.index=1,this.leftBtn.visible=!1),this.rightBtn.visible=!0,this.updateData(this.index);break;case this.rightBtn:if(++this.index,!(i=this.calcIndex(this.index)))return;(!(e=a.iConf.ActivityType6Config[this.activityID][i])||this.index+1>this.maxIndex)&&(this.index=this.maxIndex,this.rightBtn.visible=!1),this.leftBtn.visible=!0,this.updateData(this.index);break;case this.goBtn:if(!(i=this.calcIndex(this.index)))return;\"前往击杀\"==this.goBtn.label?(r.iView.closeTopLevel(),(e=a.iConf.ActivityType6Config[this."
+  },
+  {
+   "k": "OSATarget63Panel",
+   "m": "getAward",
+   "code": "function(){a.iActivity.sendReward(this.activityID,0)}"
+  },
+  {
+   "k": "ActType64AwardRedItem",
+   "m": "onTap",
+   "code": "function(){var t=this.data;t&&t.redBo&&s.iActivity.sendReward(t.itemActData.actId,t.itemActData.index)}"
+  },
+  {
+   "k": "OSATarget65Item",
+   "m": "onTapBuy",
+   "code": "function(){var t,e=this.data;if(e){var i=l.iActivity.getActData(e.id);if(i){var o=i.getRewardIndex(e.index),n=null===(t=e.payId)||void 0===t?void 0:t[o];if(n)(0,a.getSys)(\"Recharge\").showReCharge(n,p.RechargeType.activity,1e3*e.id+e.index);else{var s=e.cost[o];l.iBag.isConsumeEnough(s,!0)&&l.iActivity.sendReward(e.id,e.index)}}}}"
+  },
+  {
+   "k": "OSATarget65Item",
+   "m": "onTapFree",
+   "code": "function(){var t=this.data;if(t){var e=t.id,i=t.index,o=t.totalCnt,n=t.dailyCnt,s=l.iActivity.getActData(e);if(s){var r=s.dataMap[i],p=r.dayBuy,c=r.totalBuy,d=(!n||p<n)&&(!o||c<o),h=s.getPreBo(t);d&&h?l.iActivity.sendReward(t.id,t.index):(0,a.TipsFail)(\"未达到领取条件\")}}}"
+  },
+  {
+   "k": "OSATarget65Panel2",
+   "m": "onTouchTap",
+   "code": "function(e){if(t.prototype.onTouchTap.call(this,e),e.target===this.buyBtn){var i=this.freeCfg,o=i.id,n=i.index;if(this.canGet)return void v.iActivity.sendReward(o,n);if(!this.canBuyAll)return void(0,l.TipsFail)(f.Lang.packGift1);this.rechargeSys.showReCharge(this.actData.getShowCfg().allPayId,y.RechargeType.activity,1e3*this.activityID)}}"
+  },
+  {
+   "k": "OSATarget65Panel_1",
+   "m": "onTouchTap",
+   "code": "function(e){if(t.prototype.onTouchTap.call(this,e),e.target==this.btnBuy){var i=this.actData;if(this.canAllPay&&!i.isAllPay)return void d.iActivity.sendReward(this.activityID,0);if(!this.allPayRMBState)return void(0,a.TipsFail)(c.Lang.packGift2);(0,a.getSys)(\"Recharge\").showReCharge(this.allPayId,p.RechargeType.activity,1e3*this.activityID)}}"
+  },
+  {
+   "k": "OSATarget66Panel",
+   "m": "onRechargeBtn",
+   "code": "function(){if(this.actData=s.iActivity.getActData(this.activityID),this.actData){var t=this.cc.getCurRcgCfgIndex(this.activityID),e=r.iConf.ActivityType66_1Config[this.activityID][t];if((0,r.toRMB)(this.actData.rechargeNum)>=(0,r.toRMB)(e.recharge))this.actBaseCC.sendReward(this.activityID,t);else{var i=r.iConf.MiscConfig.act66JumpItemId;s.iWarn.buyGoods(i)}}}"
+  },
+  {
+   "k": "OSATarget68CommitWin",
+   "m": "onClickBtn",
+   "code": "function(){for(var t=0,e=(0,l.getSys)(\"ActivityType68CC\").selectedItems;t<e.length;t++){var i=e[t];s.iActivity.sendReward(this.actGiftData.actId,this.actGiftData.index,i.item.uid,i.type)}this.CLOSE()}"
+  },
+  {
+   "k": "OSATarget69Panel",
+   "m": "onTouchTap",
+   "code": "function(t){var e=this,i=n.iConf.ActivityType69Config[this.activityID];if(i){var o=this.actData,s=i.deposit,a=i.linkId,l=i.rewardDays;switch(t.target){case this.btn_push:if(this.pulling||(null==o?void 0:o.pushState))return;if(!r.iBag.isConsumeEnough(s))return void c.GlobalFun.gainItemTap(n.iConf.GainItemConfig[a]);var p=function(){(0,u.playEff)(e.effG6,\"zcjb_eff3\",1),e.typeCC.sendPush(e.activityID),e.pulling=!1};this.pulling=!0,(0,u.playEff)(this.effG1,\"zcjb_eff1\",1),h.iTimer.doTimer(500,1,(function(){(0,u.playEff)(e.effG2,\"zcjb_eff2\",1,p,!0)}),this);break;case this.btn_reward:if(null==o?void 0:o.rewardState)return;var d=null==o?void 0:o.endDay();if(d>l)return void(0,n.TipsFail)(\"未到领取时间\");!o"
+  },
+  {
+   "k": "OSATarget7Item1",
+   "m": "onGetBtn",
+   "code": "function(){var t=this.data.cfg,e=t.reward,i=t.id,o=t.index;if(this.data.canReward()){if(!r.iBag.checkBag(e.length))return;r.iActivity.sendReward(i,o)}}"
+  },
+  {
+   "k": "OSATarget7Item8",
+   "m": "onTap",
+   "code": "function(){var t=this.data,e=t.num,i=t.cfg.target;if(e<i||!t.isOpen()){if(e>=i&&!t.isOpen(!0))return;var o=t.cfg.turn,n=r.iConf.GainItemConfig[o];if((0,r.Assert)(n,\"未配置打开途径或配置错误：\".concat(o)))return;l.GlobalFun.gainItemTap(n)}else if(t.canReward()){if(!p.iBag.checkBag(t.cfg.reward.length))return;p.iActivity.sendReward(t.cfg.id,t.cfg.index)}}"
+  },
+  {
+   "k": "OSATarget7Item12",
+   "m": "onTap",
+   "code": "function(){this.data;var t=this.data,e=t.num,i=t.cfg,o=i.id,n=i.index,l=i.target,p=i.turn,c=i.reward;if(e<l||!this.data.isOpen()){if(e>=l&&!this.data.isOpen(!0))return;var d=s.iConf.GainItemConfig[p];if((0,s.Assert)(d,\"未配置打开途径或配置错误：\".concat(p)))return;a.GlobalFun.gainItemTap(d)}else if(this.data.canReward()){if(!r.iBag.checkBag(c.length))return;r.iActivity.sendReward(o,n)}}"
+  },
+  {
+   "k": "OSATarget7Item14",
+   "m": "onTouchTap",
+   "code": "function(t){if(t.target===this.getBtn){var e=this.data,i=e.num,o=e.cfg,n=o.id,a=o.index,r=o.target,l=(o.turn,o.reward),p=o.name,c=o.landId;if(i<r||!this.data.isOpen()){if(i>=r&&!this.data.isOpen(!0))return;(0,h.TipsFail)(\"需要\".concat(p));var d=c<=9?1:2;return(0,u.closeCustomUI)(this.customType),(0,u.openCustomUI)([365,d]),void(0,f.openWin)(\"TransmitPanel\",c)}if(this.data.canReward()){if(!s.iBag.checkBag(l.length))return;s.iActivity.sendReward(n,a)}}}"
+  }
+ ]
+}

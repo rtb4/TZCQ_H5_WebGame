@@ -1,0 +1,2344 @@
+============================================================================
+FILE: src/WebGame.Server/Game/Activity/ActivityHelper.cs (conflicts=2)
+
+----- conflict #1 at line 317 -----
+  C305:             DateTimeOffset namingTime = role.PersonalOpenTime;
+  C306:             DateTimeOffset namingOrigin = new(namingTime.Date, namingTime.Offset);
+  C307:             return (ReadTime(namingOrigin, "0-0:0"), ReadTime(namingOrigin, "3-0:0"));
+  C308:         }
+  C309:         // 欢庆周年五页签本地常驻展示。
+  C310:         if (id is 8888 or 8889 or 8890 or 8891 or 8892 or 8893)
+  C311:             return (checked((int)role.PersonalOpenTime.ToUnixTimeSeconds()), int.MaxValue);
+  C312:         if (LoginRewardHelper.IsSupported(id)) return LoginRewardHelper.Times(role, config, id);
+  C313:         if (FireDragonTaskHelper.IsSupported(id)) return FireDragonTaskHelper.Times(role, config);
+  C314:         if (id == 578) return FlyingSwordCommerceHelper.InvestmentTimes(role);
+  C315:         if (FortuneSignHelper.IsSupported(id))
+  C316:         {
+  >>> <<<<<<< LOCAL
+  318:             DateTimeOffset originFortune = new(role.PersonalOpenTime.Date, role.PersonalOpenTime.Offset);
+  319:             JsonElement entryFortune = config.Table("ActivityConfig").GetProperty(id.ToString(CultureInfo.InvariantCulture));
+  320:             return (ReadTime(originFortune, entryFortune.GetProperty("startTime").GetString()!),
+  321:                 ReadTime(originFortune, entryFortune.GetProperty("endTime").GetString()!));
+  322: ||||||| BASE
+  323:             DateTimeOffset origin888 = new(role.PersonalOpenTime.Date, role.PersonalOpenTime.Offset);
+  324:             JsonElement entry888 = config.Table("ActivityConfig").GetProperty("888");
+  325:             return (ReadTime(origin888, entry888.GetProperty("startTime").GetString()!),
+  326:                 ReadTime(origin888, entry888.GetProperty("endTime").GetString()!));
+  327: =======
+  328:             DateTimeOffset origin888 = new(role.PersonalOpenTime.Date, role.PersonalOpenTime.Offset);
+  329:             JsonElement entry888 = config.Entry("ActivityConfig", 888);
+  330:             return (ReadTime(origin888, entry888.GetProperty("startTime").GetString()!),
+  331:                 ReadTime(origin888, entry888.GetProperty("endTime").GetString()!));
+  332: >>>>>>> UPSTREAM
+  [after context]
+  C333:         }
+  C334:         if (StrongerActivityHelper.Ids.Contains(id)) return StrongerActivityHelper.Times();
+  C335:         JsonElement entry = config.Entry("ActivityConfig", id);
+  C336:         if (entry.GetProperty("timeType").GetInt32() != 0)
+  C337:             throw new InvalidDataException("首批活动存在未适配的时间类型。");
+  C338:         // 活动天档仍沿用客户端零点语义，晚加入角色拥有自己的完整活动日程。
+  C339:         DateTimeOffset personalTime = role.PersonalOpenTime;
+  C340:         DateTimeOffset origin = new(personalTime.Date, personalTime.Offset);
+  [after context]
+  C341:         return (ReadTime(origin, entry.GetProperty("startTime").GetString()!),
+  C342:             ReadTime(origin, entry.GetProperty("endTime").GetString()!));
+  C343:     }
+  C344: 
+  C345:     /// <summary>严格解析已确认的日-时:分字符串。</summary>
+  C346:     /// <param name="origin">固定开服日零点。</param><param name="text">配置时间。</param>
+  C347:     /// <returns>可编码的Unix秒。</returns>
+  C348:     private static int ReadTime(DateTimeOffset origin, string text)
+  [after context]
+  C349:     {
+  C350:         string[] values = text.Split(['-', ':']);
+  C351:         if (values.Length != 3 || !int.TryParse(values[0], NumberStyles.None, CultureInfo.InvariantCulture, out int day) ||
+  C352:             !int.TryParse(values[1], NumberStyles.None, CultureInfo.InvariantCulture, out int hour) ||
+  C353:             !int.TryParse(values[2], NumberStyles.None, CultureInfo.InvariantCulture, out int minute) ||
+  C354:             day < 0 || hour is < 0 or > 23 || minute is < 0 or > 59)
+  C355:             throw new InvalidDataException("活动起止时间格式无效。");
+  C356:         return checked((int)origin.AddDays(day).AddHours(hour).AddMinutes(minute).ToUnixTimeSeconds());
+  [after context]
+  C357:     }
+  C358: 
+  C359:     /// <summary>领取开服目标，普通分支和次数已由协议入口严格验证。</summary>
+  C360:     /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+  C361:     /// <param name="id">62至65或1221活动号。</param><param name="index">真实配置条目。</param>
+  C362:     public static void ClaimTarget(RoleInfo role, GameConfig config, int id, int index)
+  C363:     {
+  C364:         RequireOpen(role, config, id);
+
+----- conflict #2 at line 365 -----
+  C353:             !int.TryParse(values[2], NumberStyles.None, CultureInfo.InvariantCulture, out int minute) ||
+  C354:             day < 0 || hour is < 0 or > 23 || minute is < 0 or > 59)
+  C355:             throw new InvalidDataException("活动起止时间格式无效。");
+  C356:         return checked((int)origin.AddDays(day).AddHours(hour).AddMinutes(minute).ToUnixTimeSeconds());
+  C357:     }
+  C358: 
+  C359:     /// <summary>领取开服目标，普通分支和次数已由协议入口严格验证。</summary>
+  C360:     /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+  C361:     /// <param name="id">62至65或1221活动号。</param><param name="index">真实配置条目。</param>
+  C362:     public static void ClaimTarget(RoleInfo role, GameConfig config, int id, int index)
+  C363:     {
+  C364:         RequireOpen(role, config, id);
+  >>> <<<<<<< LOCAL
+  366:         if (CelebrationRechargeHelper.IsSupported(id))
+  367:         {
+  368:             CelebrationRechargeHelper.ClaimTarget(role, config, index);
+  369:             return;
+  370:         }
+  371:         if (LoginRewardHelper.IsSupported(id))
+  372:         {
+  373:             LoginRewardHelper.ClaimTarget(role, config, id, index);
+  374:             return;
+  375:         }
+  376:         if (FireDragonTaskHelper.IsSupported(id))
+  377:         {
+  378:             FireDragonTaskHelper.ClaimTarget(role, config, index);
+  379:             return;
+  380:         }
+  381:         if (id is not (62 or 63 or 64 or 65 or 1221 or 8891 or 172 or 1702) ||
+  382:             !config.Table("ActivityType7Config").GetProperty(id.ToString()).TryGetProperty(index.ToString(), out JsonElement rule))
+  383: ||||||| BASE
+  384:         if (id is not (62 or 63 or 64 or 65 or 1221) ||
+  385:             !config.Table("ActivityType7Config").GetProperty(id.ToString()).TryGetProperty(index.ToString(), out JsonElement rule))
+  386: =======
+  387:         if (id is not (62 or 63 or 64 or 65 or 1221) ||
+  388:             !config.Entry("ActivityType7Config", id).TryGetProperty(index.ToString(), out JsonElement rule))
+  389: >>>>>>> UPSTREAM
+  [after context]
+  C390:             throw new GameplayException("开服目标不存在。");
+  C391:         Refresh(role, config);
+  C392:         string key = Key(id, index);
+  C393:         if (role.Game.Activities.Claimed.Contains(key) ||
+  C394:             role.Game.Activities.Progress.GetValueOrDefault(key) < rule.GetProperty("target").GetInt32())
+  C395:             throw new GameplayException("目标尚未达成或奖励已经领取。");
+  C396:         RewardInfo[] rewards = RewardHelper.Read(rule.GetProperty("reward"));
+  C397:         RewardHelper.Apply(role, config, rewards);
+  [after context]
+  C398:         role.Game.Activities.Claimed.Add(key);
+  C399:         if (id == 1702)
+  C400:             UIMessage.SendLogger($"法象犒赏领取：角色{role.ActorId}（{role.Name}）活动1702第{index}档（{rule.GetProperty("name").GetString()}），获得 " +
+  C401:                 string.Join("+", rewards.Select(item => $"{item.Count}×{item.Id}(type{item.Type})")) + "（r186 法象犒赏）。");
+  C402:         Refresh(role, config);
+  C403:     }
+  C404: 
+  C405:     /// <summary>领取累计在线目标，累计值不因领取或跨日清零。</summary>
+  [after context]
+  C406:     /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+  C407:     /// <param name="index">在线目标条目号。</param>
+  C408:     public static void ClaimOnline(RoleInfo role, GameConfig config, int index)
+  C409:     {
+  C410:         RequireOpen(role, config, 66);
+  C411:         if (!config.Table("ActivityType58Config").GetProperty("66").TryGetProperty(index.ToString(), out JsonElement rule))
+  C412:             throw new GameplayException("在线目标不存在。");
+  C413:         string key = Key(66, index);
+  [after context]
+  C414:         if (role.Game.Activities.Claimed.Contains(key) ||
+  C415:             role.Game.Activities.OnlineSeconds < rule.GetProperty("onlineTime").GetInt32())
+  C416:             throw new GameplayException("在线时间不足或奖励已经领取。");
+  C417:         RewardHelper.Apply(role, config, RewardHelper.Read(rule.GetProperty("rewards")));
+  C418:         role.Game.Activities.Claimed.Add(key);
+  C419:         Refresh(role, config);
+  C420:     }
+  C421: 
+  [after context]
+  C422:     /// <summary>领取开放日档的固定奖励并保存一次抽取数字，允许同日补领多个已开放档。</summary>
+  C423:     /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+  C424:     /// <param name="day">一至七的天档。</param>
+  C425:     public static void ClaimSevenDay(RoleInfo role, GameConfig config, int day)
+  C426:     {
+  C427:         RequireOpen(role, config, 73);
+  C428:         Refresh(role, config);
+  C429:         ActivityStateInfo state = role.Game.Activities;
+  [after context]
+  C430:         int online = config.Table("ActivityType62_2Config").GetProperty("73").GetProperty("onlineTime").GetInt32();
+  C431:         if (day is < 1 or > 7 || state.SevenDayDigits[day - 1] != -1 ||
+  C432:             !state.SevenDayUnlocked && (day > role.PersonalOpenDay || state.SevenDayOnline[day - 1] < online))
+  C433:             throw new GameplayException("该天档尚未满足领取条件或已经领取。");
+  C434:         RewardHelper.Apply(role, config, RewardHelper.Read(config.Table("ActivityType62_1Config")
+  C435:             .GetProperty("73").GetProperty(day.ToString()).GetProperty("reward")));
+  C436:         // 本地规则已获授权：0..9等概率，仅生成一次并与每日奖励一起持久化。
+  C437:         state.SevenDayDigits[day - 1] = RandomNumberGenerator.GetInt32(10);
+  [after context]
+  C438:         state.SevenDayOpened = true;
+  C439:     }
+  C440: 
+  C441:     /// <summary>角色个人第八天起按客户端day7至day1的显示位序组成灵符，传奇只翻倍最终奖。</summary>
+  C442:     /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+  C443:     public static void ClaimSevenDayFinal(RoleInfo role, GameConfig config)
+  C444:     {
+  C445:         RequireOpen(role, config, 73);
+  [after context]
+  C446:         ActivityStateInfo state = role.Game.Activities;
+  C447:         if (role.PersonalOpenDay < 8 || state.SevenDayFinalClaimed || state.SevenDayDigits.Any(value => value < 0))
+  C448:             throw new GameplayException("请于第八天起领取已集齐的七日登录大奖。");
+  C449:         long amount = 0;
+  C450:         // OSATarget62Panel将天档reverse后横向展示：day1为个位，day7为百万位。
+  C451:         foreach (int digit in state.SevenDayDigits.Reverse())
+  C452:             amount = checked(amount * 10 + digit);
+  C453:         if (SponsorHelper.IsActive(role, 5))
+  [after context]
+  C454:             amount = checked(amount * 2);
+  C455:         // 七个零的合法结果为零，不将预览sevenDayReward重复发放。
+  C456:         if (amount > 0)
+  C457:             RewardHelper.Apply(role, config, [new RewardInfo(0, 2, amount)]);
+  C458:         state.SevenDayFinalClaimed = true;
+  C459:     }
+  C460: 
+  C461:     /// <summary>活动总览与本轮 1702 法象犒赏 / 2580 登录奖励对齐只读诊断（GET /api/activity/status），不写角色数据。</summary>
+  [after context]
+  C462:     /// <param name="config">固定配置。</param>
+  C463:     /// <returns>活动支持列表、1702/2580 配置、协议、规则、保留缺口与验证口径。</returns>
+  C464:     public static object Status(GameConfig config)
+  C465:     {
+  C466:         JsonElement ac1702 = config.Table("ActivityConfig").GetProperty("1702");
+  C467:         JsonElement btn1702 = config.Table("ActivityBtnConfig").GetProperty("1702");
+  C468:         JsonElement tiers1702 = config.Table("ActivityType7Config").GetProperty("1702");
+  C469:         object[] tiers = tiers1702.EnumerateObject().Select(pair => pair.Value)
+  [after context]
+  C470:             .OrderBy(rule => rule.GetProperty("index").GetInt32())
+  C471:             .Select(rule => (object)new Dictionary<string, object?>
+  C472:             {
+  C473:                 ["index"] = rule.GetProperty("index").GetInt32(),
+  C474:                 ["type"] = rule.GetProperty("type").GetInt32(),
+  C475:                 ["name"] = rule.GetProperty("name").GetString(),
+  C476:                 ["target"] = rule.GetProperty("target").GetInt32(),
+  C477:                 ["turn"] = rule.GetProperty("turn").GetInt32(),
+  [after context]
+  C478:                 ["payId"] = rule.TryGetProperty("payId", out JsonElement pay) ? pay.GetInt32() : 0,
+  C479:                 ["param"] = rule.TryGetProperty("param", out JsonElement range) ? range.Clone() : null,
+  C480:                 ["reward"] = RewardHelper.Read(rule.GetProperty("reward"))
+  C481:                     .Select(item => new { item.Type, item.Id, item.Count }).ToArray(),
+  C482:                 ["costReward"] = rule.TryGetProperty("costReward", out JsonElement cost) ? RewardHelper.Read(cost)
+  C483:                     .Select(item => new { item.Type, item.Id, item.Count }).ToArray() : null,
+  C484:                 ["kaoshangRewardCount"] = rule.TryGetProperty("kaoshangReward", out JsonElement ks) && ks.ValueKind == JsonValueKind.Array
+  C485:                     ? ks.GetArrayLength() : 0
+  [after context]
+  C486:             }).ToArray();
+  C487:         JsonElement ac19 = config.Table("ActivityConfig").GetProperty("19");
+  C488:         JsonElement ac2580 = config.Table("ActivityConfig").GetProperty("2580");
+  C489:         JsonElement t19 = config.Table("ActivityType7Config").GetProperty("19");
+  C490:         JsonElement t2580 = config.Table("ActivityType7Config").GetProperty("2580");
+  C491:         bool sameShape = SameActivityShape(ac19, ac2580) && SameActivityShape(t19, t2580);
+  C492:         object[] loginViews = new[] { 19, 2580 }.Select(id =>
+  C493:         {
+  [after context]
+  C494:             JsonElement ac = config.Table("ActivityConfig").GetProperty(id.ToString());
+  C495:             JsonElement btn = config.Table("ActivityBtnConfig").GetProperty(id.ToString());
+  C496:             JsonElement entries = config.Table("ActivityType7Config").GetProperty(id.ToString());
+  C497:             return (object)new
+  C498:             {
+  C499:                 id,
+  C500:                 tabName = ac.TryGetProperty("tabName", out JsonElement tab) ? tab.GetString() : null,
+  C501:                 activityType = ac.GetProperty("activityType").GetInt32(),
+  [after context]
+  C502:                 timeType = ac.GetProperty("timeType").GetInt32(),
+  C503:                 startTime = ac.GetProperty("startTime").GetString(),
+  C504:                 endTime = ac.GetProperty("endTime").GetString(),
+  C505:                 openLevel = ac.GetProperty("openLevel").GetInt32(),
+  C506:                 classify = btn.TryGetProperty("classify", out JsonElement cls) ? cls.GetInt32() : 0,
+  C507:                 showType = btn.TryGetProperty("showType", out JsonElement st) ? st.GetInt32() : 0,
+  C508:                 tiers = entries.EnumerateObject().Select(p => p.Value).OrderBy(r => r.GetProperty("index").GetInt32())
+  C509:                     .Select(r => new
+  [after context]
+  C510:                     {
+  C511:                         index = r.GetProperty("index").GetInt32(),
+  C512:                         type = r.GetProperty("type").GetInt32(),
+  C513:                         name = r.GetProperty("name").GetString(),
+  C514:                         target = r.GetProperty("target").GetInt32(),
+  C515:                         reward = RewardHelper.Read(r.GetProperty("reward")).Select(item => new { item.Type, item.Id, item.Count }).ToArray()
+  C516:                     }).ToArray()
+  C517:             };
+  [after context]
+  C518:         }).ToArray();
+  C519:         return new
+  C520:         {
+  C521:             systemId = 25,
+  C522:             packageId = "PackageID.Activity",
+  C523:             implemented = true,
+  C524:             supportedIds = SupportedIds,
+  C525:             supportedCount = SupportedIds.Length,
+  [after context]
+  C526:             protocols = new
+  C527:             {
+  C528:                 s25 = new[] { 1, 2, 3, 7, 47, 125, 142 },
+  C529:                 s2c1 = "活动开放列表：int count + count×int id",
+  C530:                 s2c7 = "单条活动状态：int id + int startTime + int endTime + int flag(1) + short activityType + int payloadLen + payload",
+  C531:                 c25 = new[] { 2, 47, 125 },
+  C532:                 claimBody = "C25/2 默认type7领奖：int id + short index + short 0 + int 1（12字节），回执 S25/2 = byte(1)+int(id)+short(index)"
+  C533:             },
+  [after context]
+  C534:             dharmaBounty = new
+  C535:             {
+  C536:                 id = 1702,
+  C537:                 activityConfig = new
+  C538:                 {
+  C539:                     tabName = ac1702.TryGetProperty("tabName", out JsonElement n) ? n.GetString() : null,
+  C540:                     openLevel = ac1702.GetProperty("openLevel").GetInt32(),
+  C541:                     timeType = ac1702.GetProperty("timeType").GetInt32(),
+  [after context]
+  C542:                     startTime = ac1702.GetProperty("startTime").GetString(),
+  C543:                     endTime = ac1702.GetProperty("endTime").GetString(),
+  C544:                     activityType = ac1702.GetProperty("activityType").GetInt32()
+  C545:                 },
+  C546:                 btnConfig = new
+  C547:                 {
+  C548:                     type = btn1702.GetProperty("type").GetInt32(),
+  C549:                     classify = btn1702.TryGetProperty("classify", out JsonElement cls) ? cls.GetInt32() : 0,
+  [after context]
+  C550:                     sort = btn1702.TryGetProperty("sort", out JsonElement sort) ? sort.GetInt32() : 0,
+  C551:                     clsStr = btn1702.TryGetProperty("clsStr", out JsonElement cs) ? cs.GetString() : null,
+  C552:                     activityHide = btn1702.TryGetProperty("activityHide", out JsonElement hide) ? hide.GetInt32() : 0
+  C553:                 },
+  C554:                 tiers,
+  C555:                 rules = "C25/2 12字节（int id=1702 + short index + short 0 + int 1）→ ActivityHelper.ClaimTarget（通用type7白名单含1702）→ 校验已领/进度[1702:index]>=target → 发放 reward（灵符33×1,000,000 档1..3 / 2,000,000 档4）→ Claimed+1702:index；日志『法象犒赏领取』。S25/7
+  C556:                 progress = "Progress[1702:owners] 累计归属次数（上限6）；Refresh 投影到 Key(1702,index)=min(target,owners)。真实法象BOSS归属击杀：DragonDungeonHandler.ApplyDragonDungeonMonsterKill 中 公共法象403001..403024(除403015)且 DharmaRemaining>0 或 个人法象 kind=10/11 
+  C557:             },
+  [after context]
+  C558:             loginReward = new
+  C559:             {
+  C560:                 ids = new[] { 19, 2580 },
+  C561:                 localAndOnlineSameShape = sameShape,
+  C562:                 shapeRule = "19 与 2580 的 ActivityConfig/ActivityType7Config JSON 完全一致（timeType=3, 2-0:0~4-4, 四档 type237 target 1..4）；各自独立状态键 login-reward:{id}:days 与 Claimed Key(id,index)",
+  C563:                 views = loginViews
+  C564:             },
+  C565:             clientContract = new
+  [after context]
+  C566:             {
+  C567:                 helm = "OSATarget7Panel1（clsStr=titileImg_huobao，classify=9 sort=26）/ ActivityType7Data（模块696944）读取 isUnlockCostReward+count+每档(index,num,rewardBits,-1,isTaskFinsh)+score/scoreState；type7 领奖默认分支写 int(id)+short(index)+short(0
+  C568:                 login = "OSATarget7Panel（clsStr=OSATarget7Panel，classify=22 sort=1，showType=2，light=1）/ ActivityType7Data 同上"
+  C569:             },
+  C570:             onlineBasis = "线上 9377 2026-12-23 openDayAddOne=6 只读审计（analysis/9377/unimplemented-audit-20261223/online-activity-objects.json、today-activity-alignment.json）：act1702 exists isOpenAct=true startTime=1797955200/endTime=1798128000（
+  C571:             notImplemented = new[]
+  C572:             {
+  C573:                 "1702 付费档 costReward/kaoshangReward（payId=1009）为付费解锁档，服务端不提供购买/解锁入口且不扣除费用，仅实现免费档 reward 进度与领取（不充值/不内购/不真实支付）。",
+  [after context]
+  C574:                 "2580 仅按与 19 同构的登录奖励规则登记个人日登录与领奖，不引入新规则；线上 9377 是否使用 19 或 2580 以线上下发 id 为准（本地两条并存、状态独立）。",
+  C575:                 "未对线上 9377 进行登录抓包或写操作；本轮依据 2026-12-23 只读审计 JSON 与本地 1460 配置/主包模块。"
+  C576:             },
+  C577:             verification = "round186（2026-12-23）：静音无头 Edge 3 阶段验证 1702/2580 活动开放列表、S25/7 type7 状态编码、C25/2 领奖/拒绝、法象BOSS归属进度（真实击杀/事件测试）与恢复 baseline；详见 analysis/9377/dharma-bounty-r186-verification-20261223.json。"
+  C578:         };
+  C579:     }
+  C580: 
+  C581:     /// <summary>比较两份活动配置形状是否一致（忽略活动编号字段 Id/id），供 19 与 2580 同构核对。</summary>
+  [after context]
+  C582:     /// <param name="a">左配置节点。</param><param name="b">右配置节点。</param>
+  C583:     /// <returns>忽略 Id/id 后结构和值一致为真。</returns>
+  C584:     private static bool SameActivityShape(JsonElement a, JsonElement b)
+  C585:     {
+  C586:         if (a.ValueKind != b.ValueKind) return false;
+  C587:         if (a.ValueKind == JsonValueKind.Object)
+  C588:         {
+  C589:             Dictionary<string, JsonElement> left = a.EnumerateObject()
+  [after context]
+  C590:                 .Where(pair => pair.Name is not ("Id" or "id"))
+  C591:                 .ToDictionary(pair => pair.Name, pair => pair.Value);
+  C592:             Dictionary<string, JsonElement> right = b.EnumerateObject()
+  C593:                 .Where(pair => pair.Name is not ("Id" or "id"))
+  C594:                 .ToDictionary(pair => pair.Name, pair => pair.Value);
+  C595:             return left.Count == right.Count && left.All(pair =>
+  C596:                 right.TryGetValue(pair.Key, out JsonElement other) && SameActivityShape(pair.Value, other));
+  C597:         }
+  [after context]
+  C598:         if (a.ValueKind == JsonValueKind.Array)
+  C599:         {
+  C600:             if (a.GetArrayLength() != b.GetArrayLength()) return false;
+  C601:             for (int index = 0; index < a.GetArrayLength(); index++)
+  C602:                 if (!SameActivityShape(a[index], b[index])) return false;
+  C603:             return true;
+  C604:         }
+  C605:         return a.GetRawText() == b.GetRawText();
+  [after context]
+  C606:     }
+  C607: 
+  C608:     /// <summary>统一拒绝未知、未开或已经关闭的活动操作。</summary>
+  C609:     /// <param name="role">候选角色。</param><param name="config">固定配置。</param>
+  C610:     /// <param name="id">活动编号。</param>
+  C611:     private static void RequireOpen(RoleInfo role, GameConfig config, int id)
+  C612:     {
+  C613:         if (!IsOpen(role, config, id))
+  [after context]
+  C614:             throw new GameplayException("该活动尚未开放或已经结束。");
+  C615:     }
+  C616: }
+  C617: 
+============================================================================
+FILE: src/WebGame.Server/Game/Equip/EquipHelper.cs (conflicts=1)
+
+----- conflict #1 at line 466 -----
+  C454:             JsonElement level = SkillHelper.LevelConfig(config, skill.Index, skill.Level, role.Job, role.Game.SubJob);
+  C455:             JsonElement ids = default;
+  C456:             if (!(skill.IsGod > 0 && level.TryGetProperty("godskill", out ids) &&
+  C457:                 ids.ValueKind == JsonValueKind.Array && ids.GetArrayLength() > 0))
+  C458:                 level.TryGetProperty("skill", out ids);
+  C459:             if (ids.ValueKind == JsonValueKind.Array && ids.EnumerateArray().Any(id => id.GetInt32() == skillId))
+  C460:                 return 0;
+  C461:         }
+  C462:         // 同号多件装备以稳定槽位和UID确定来源；刻印也须绑定本次真实穿戴实例。
+  C463:         // 霸主神装融合后技能由supId配置提供，来源仍绑定承载底座实例以保持卸下/替换后的失效语义。
+  C464:         foreach (ItemInfo item in role.Game.Items.Where(item => item.EquipSlot >= 0)
+  C465:                      .OrderBy(item => item.EquipSlot).ThenBy(item => item.Uid))
+  >>> <<<<<<< LOCAL
+  467:             if ((config.Table("EquipConfig").GetProperty(EffectiveItemId(config, item).ToString(CultureInfo.InvariantCulture))
+  468: ||||||| BASE
+  469:             if ((config.Table("EquipConfig").GetProperty(item.ItemId.ToString(CultureInfo.InvariantCulture))
+  470: =======
+  471:             if ((config.Entry("EquipConfig", item.ItemId)
+  472: >>>>>>> UPSTREAM
+  [after context]
+  C473:                     .TryGetProperty("skills", out JsonElement ids) &&
+  C474:                 ids.EnumerateArray().Any(id => id.GetInt32() == skillId)) ||
+  C475:                 MainlandEngravingHelper.SkillIds(role, config, item.EquipSlot, item.Uid).Contains(skillId))
+  C476:                 return item.Uid;
+  C477:         return 0;
+  C478:     }
+  C479: 
+  C480:     /// <summary>复制原始属性行，不在装备模块提前合并百分比或展开组合属性。</summary>
+  [after context]
+  C481:     /// <param name="target">本次独立来源清单。</param><param name="source">准确职业属性数组。</param>
+  C482:     private static void AppendAttributes(List<KeyValuePair<int, double>> target, JsonElement source)
+  C483:     {
+  C484:         if (source.ValueKind == JsonValueKind.Undefined)
+  C485:             return;
+  C486:         foreach (JsonElement row in source.EnumerateArray())
+  C487:             target.Add(new(row.GetProperty("type").GetInt32(), row.GetProperty("value").GetDouble()));
+  C488:     }
+  [after context]
+  C489: }
+  C490: 
+============================================================================
+FILE: src/WebGame.Server/Game/FlyingSword/FlyingSwordHelper.cs (conflicts=1)
+
+----- conflict #1 at line 387 -----
+  C375:         // 30天多倍经验卡按获得即用处理，直接激活446，不占用背包。
+  C376:         if (id == 21502010)
+  C377:         {
+  C378:             ActivateExperiencePrivilege(role, 446, 30, count);
+  C379:             return true;
+  C380:         }
+  C381:         // 经验球上限道具获得后直接计入永久容量，不进入背包。
+  C382:         if (IsBallCapacityItem(id))
+  C383:         {
+  C384:             AddBallCapacity(role, id, count);
+  C385:             return true;
+  C386:         }
+  >>> <<<<<<< LOCAL
+  388:         // r220：10 条飞剑经验道具（useType=84，desc 获得后自动使用）直接结算经验，不进入背包。
+  389:         if (!AutomaticExperienceItemIds.Contains(id) && id != 21502003) return false;
+  390:         UseConsumedItem(role, config, config.Table("ItemConfig").GetProperty(id.ToString(CultureInfo.InvariantCulture)), count);
+  391: ||||||| BASE
+  392:         if (id is not (21283 or 21284 or 21285 or 21502003)) return false;
+  393:         UseConsumedItem(role, config, config.Table("ItemConfig").GetProperty(id.ToString(CultureInfo.InvariantCulture)), count);
+  394: =======
+  395:         if (id is not (21283 or 21284 or 21285 or 21502003)) return false;
+  396:         UseConsumedItem(role, config, config.Entry("ItemConfig", id), count);
+  397: >>>>>>> UPSTREAM
+  [after context]
+  C398:         return true;
+  C399:     }
+  C400: 
+  C401:     /// <summary>累计跨段所需经验与本段经验，生成经验来源切割，避免以当前门槛乘段位。</summary>
+  C402:     /// <param name="role">真实段位。</param><param name="config">固定配置。</param>
+  C403:     /// <returns>经验来源切割，不含其他来源。</returns>
+  C404:     internal static double ExperienceCutting(RoleInfo role, GameConfig config)
+  C405:     {
+  [after context]
+  C406:         long sum = role.Game.FlyingSword.Experience;
+  C407:         for (int level = 0; level < Level(role); level++)
+  C408:             sum = checked(sum + config.Table("HiddenWeaponLvConfig")
+  C409:                 .GetProperty(level.ToString(CultureInfo.InvariantCulture)).GetProperty("exp").GetInt64());
+  C410:         return sum * config.Table("HiddenWeaponMiscConfig").GetProperty("expExHurtRate").GetDouble() *
+  C411:             (FlyingSwordAdventureHelper.Has(role, 32) ? 2 : 1);
+  C412:     }
+  C413: 
+  [after context]
+  C414:     /// <summary>重建剑位及经验属性，不重复添加奖励道具的展示属性。</summary>
+  C415:     /// <param name="role">角色事实。</param><param name="config">固定配置。</param>
+  C416:     /// <returns>普通面板的原始属性来源。</returns>
+  C417:     internal static IEnumerable<KeyValuePair<int, double>> Attributes(RoleInfo role, GameConfig config)
+  C418:     {
+  C419:         yield return new(68, ExperienceCutting(role, config));
+  C420:         foreach (int id in Enumerable.Range(1, 5))
+  C421:             if (LevelGrowthHelper.Level(role, 208, id) > 0)
+  [after context]
+  C422:                 foreach (var attr in LevelGrowthHelper.Attributes(role, LevelGrowthHelper.Current(role, config, 208, id)))
+  C423:                     yield return attr;
+  C424:         // 继承、固定伤害卡查询接口已有准确映射，按真实使用次数重建属性。
+  C425:         yield return new(288, PermanentItemRuleHelper.FlyingSwordAttackInheritanceBonus(role) * 10000);
+  C426:         yield return new(289, PermanentItemRuleHelper.FlyingSwordCuttingInheritanceBonus(role) * 10000);
+  C427:         yield return new(290, PermanentItemRuleHelper.FlyingSwordFixedDamage(role));
+  C428:     }
+  C429: 
+  [after context]
+  C430:     /// <summary>读取准确特权期限，不把历史领取记录永久视为有效。</summary>
+  C431:     /// <param name="role">角色事实。</param><param name="id">特权编号。</param>
+  C432:     /// <returns>当前仍有效。</returns>
+  C433:     internal static bool Active(RoleInfo role, int id) =>
+  C434:         role.Game.Privileges.TryGetValue(id, out var state) && PrivilegeHelper.IsActive(state);
+  C435: 
+  C436:     /// <summary>按已批准本地规则验证首日开放，不沿用原服9666哨兵。</summary>
+  C437:     /// <param name="role">真实个人日历。</param>
+  [after context]
+  C438:     internal static void RequireOpen(RoleInfo role)
+  C439:     {
+  C440:         if (role.PersonalOpenDay < 1)
+  C441:             throw new GameplayException("飞剑系统尚未开放。");
+  C442:     }
+  C443: }
+  C444: 
+============================================================================
+FILE: src/WebGame.Server/Game/Role/GameplayHandler.cs (conflicts=4)
+
+----- conflict #1 at line 93 -----
+  C81:             await FirstAchievementReleaseAsync(firstReservation);
+  C82:             throw;
+  C83:         }
+  C84:         FlippingFunReservation flippingFunReservation;
+  C85:         try { flippingFunReservation = await FlippingFunReserveAsync(before, candidate); }
+  C86:         catch
+  C87:         {
+  C88:             CountryWarRelease(warReservation);
+  C89:             try { await FirstAchievementReleaseAsync(firstReservation); }
+  C90:             finally { await MarkSixReleaseAsync(markSixReservation); }
+  C91:             throw;
+  C92:         }
+  >>> <<<<<<< LOCAL
+  94:         ImperiumReservation imperiumReservation;
+  95:         try { imperiumReservation = await ImperiumReserveAsync(before, candidate); }
+  96:         catch
+  97:         {
+  98:             CountryWarRelease(warReservation);
+  99:             try { await FirstAchievementReleaseAsync(firstReservation); }
+  100:             finally
+  101:             {
+  102:                 try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  103:                 finally { await MarkSixReleaseAsync(markSixReservation); }
+  104:             }
+  105:             throw;
+  106:         }
+  107:         // 普通死亡只更新脏角色缓存；任何全服预留均保持同步提交，避免提前发布未落库的公共事实。
+  108:         if (deferPersistence && firstReservation.Key.Length == 0 && !warReservation.Held &&
+  109:             markSixReservation.Key.Length == 0 &&
+  110:             flippingFunReservation.Key.Length == 0 &&
+  111:             imperiumReservation.Key.Length == 0)
+  112:         {
+  113:             try
+  114:             {
+  115:                 roles.PublishDirty(session, candidate);
+  116:             }
+  117:             catch
+  118:             {
+  119:                 CountryWarRelease(warReservation);
+  120:                 try { await FirstAchievementReleaseAsync(firstReservation); }
+  121:                 finally
+  122:                 {
+  123:                     try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  124:                     finally
+  125:                     {
+  126:                         try { await MarkSixReleaseAsync(markSixReservation); }
+  127:                         finally { await ImperiumReleaseAsync(imperiumReservation); }
+  128:                     }
+  129:                 }
+  130:                 throw;
+  131:             }
+  132:             // 首杀首获公共赢家仍保持待确认，SaveRoleBatch在角色行落库后再发布公共目录。
+  133:             if (notify)
+  134:                 await NotifyCommittedGameplayAsync(session, before, candidate);
+  135:             return candidate.Clone();
+  136:         }
+  137:         // 仅同步事务需要持久领取键供提交结果不明时恢复；普通死亡不累积永久键。
+  138: ||||||| BASE
+  139:         // 普通死亡只更新脏角色缓存；任何全服预留均保持同步提交，避免提前发布未落库的公共事实。
+  140:         if (deferPersistence && firstReservation.Key.Length == 0 && !warReservation.Held &&
+  141:             markSixReservation.Key.Length == 0 &&
+  142:             flippingFunReservation.Key.Length == 0)
+  143:         {
+  144:             try
+  145:             {
+  146:                 roles.PublishDirty(session, candidate);
+  147:             }
+  148:             catch
+  149:             {
+  150:                 CountryWarRelease(warReservation);
+  151:                 try { await FirstAchievementReleaseAsync(firstReservation); }
+  152:                 finally
+  153:                 {
+  154:                     try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  155:                     finally { await MarkSixReleaseAsync(markSixReservation); }
+  156:                 }
+  157:                 throw;
+  158:             }
+  159:             // 首杀首获公共赢家仍保持待确认，SaveRoleBatch在角色行落库后再发布公共目录。
+  160:             if (notify)
+  161:                 await NotifyCommittedGameplayAsync(session, before, candidate);
+  162:             return candidate.Clone();
+  163:         }
+  164:         // 仅同步事务需要持久领取键供提交结果不明时恢复；普通死亡不累积永久键。
+  165: =======
+  166:         // 幂等领取键随候选一起进入缓存，后续由周期存档落库，防止重复请求再次发奖。
+  167: >>>>>>> UPSTREAM
+
+----- conflict #2 at line 172 -----
+  C160:             if (notify)
+  C161:                 await NotifyCommittedGameplayAsync(session, before, candidate);
+  C162:             return candidate.Clone();
+  C163:         }
+  C164:         // 仅同步事务需要持久领取键供提交结果不明时恢复；普通死亡不累积永久键。
+  C165: =======
+  C166:         // 幂等领取键随候选一起进入缓存，后续由周期存档落库，防止重复请求再次发奖。
+  C167: >>>>>>> UPSTREAM
+  C168:         if (operationKey is not null)
+  C169:             candidate.Game.Claims.Add(operationKey);
+  C170:         try
+  C171:         {
+  >>> <<<<<<< LOCAL
+  173:             // 共享玩法提交门可能补齐阵营等候选事实，写入前再次核对派生状态和容器约束。
+  174:             GameplayEventHelper.Refresh(candidate, config);
+  175:             RoleAttrHelper.Recalculate(candidate, config);
+  176:             // 玩法对象序列化到RoleInfo.StateJson，与基础字段使用同一条UPDATE保存。
+  177:             await Task.Run(() => repository.SaveRole(candidate)).ConfigureAwait(false);
+  178:         }
+  179:         catch (SaveUncertainException ex)
+  180:         {
+  181:             FirstAchievementFreeze(firstReservation);
+  182:             CountryWarFreeze(warReservation);
+  183:             roles.Freeze(ex.Snapshot);
+  184:             session.Movement = null;
+  185:             UIMessage.SendUIMsg($"角色 {before.ActorId} 提交结果不明，已冻结写入；保存操作将锁定确认并重载。");
+  186:             throw;
+  187:         }
+  188:         catch (Exception ex) when (ex is MySqlException or InvalidOperationException)
+  189:         {
+  190:             CountryWarRelease(warReservation);
+  191:             // 每个玩法的撤销都必须尝试，首位公共库异常不能遗留其他玩法的预留。
+  192:             try { await FirstAchievementReleaseAsync(firstReservation); }
+  193:             finally
+  194:             {
+  195:                 try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  196:                 finally
+  197:                 {
+  198:                     try { await MarkSixReleaseAsync(markSixReservation); }
+  199:                     finally { await ImperiumReleaseAsync(imperiumReservation); }
+  200:                 }
+  201:             }
+  202:             UIMessage.SendUIMsg($"角色 {before.ActorId} 数据保存失败：{ex.GetType().Name}。");
+  203:             throw new GameplayException("角色数据保存失败，请检查服务端日志。");
+  204: ||||||| BASE
+  205:             // 共享玩法提交门可能补齐阵营等候选事实，写入前再次核对派生状态和容器约束。
+  206:             GameplayEventHelper.Refresh(candidate, config);
+  207:             RoleAttrHelper.Recalculate(candidate, config);
+  208:             // 玩法对象序列化到RoleInfo.StateJson，与基础字段使用同一条UPDATE保存。
+  209:             await Task.Run(() => repository.SaveRole(candidate)).ConfigureAwait(false);
+  210:         }
+  211:         catch (SaveUncertainException ex)
+  212:         {
+  213:             FirstAchievementFreeze(firstReservation);
+  214:             CountryWarFreeze(warReservation);
+  215:             roles.Freeze(ex.Snapshot);
+  216:             session.Movement = null;
+  217:             UIMessage.SendUIMsg($"角色 {before.ActorId} 提交结果不明，已冻结写入；保存操作将锁定确认并重载。");
+  218:             throw;
+  219:         }
+  220:         catch (Exception ex) when (ex is MySqlException or InvalidOperationException)
+  221:         {
+  222:             CountryWarRelease(warReservation);
+  223:             // 每个玩法的撤销都必须尝试，首位公共库异常不能遗留其他玩法的预留。
+  224:             try { await FirstAchievementReleaseAsync(firstReservation); }
+  225:             finally
+  226:             {
+  227:                 try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  228:                 finally { await MarkSixReleaseAsync(markSixReservation); }
+  229:             }
+  230:             UIMessage.SendUIMsg($"角色 {before.ActorId} 数据保存失败：{ex.GetType().Name}。");
+  231:             throw new GameplayException("角色数据保存失败，请检查服务端日志。");
+  232: =======
+  233:             // 先发布到角色缓存并保留待保存标记，后续通知和响应不再等待数据库往返。
+  234:             roles.PublishOwned(session, candidate);
+  235: >>>>>>> UPSTREAM
+  [after context]
+  C236:         }
+  C237:         catch
+  C238:         {
+  C239:             // 发布前失败需要撤销全部公共预留，保持与旧事务失败路径一致。
+  C240:             CountryWarRelease(warReservation);
+  C241:             try { await FirstAchievementReleaseAsync(firstReservation); }
+  C242:             finally
+  C243:             {
+  [after context]
+  C244:                 try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  C245:                 finally
+  C246:                 {
+  C247:                     try { await MarkSixReleaseAsync(markSixReservation); }
+  C248:                     finally { await ImperiumReleaseAsync(imperiumReservation); }
+  C249:                 }
+  C250:             }
+  C251:             throw;
+
+----- conflict #3 at line 253 -----
+  C241:             try { await FirstAchievementReleaseAsync(firstReservation); }
+  C242:             finally
+  C243:             {
+  C244:                 try { await FlippingFunReleaseAsync(flippingFunReservation); }
+  C245:                 finally
+  C246:                 {
+  C247:                     try { await MarkSixReleaseAsync(markSixReservation); }
+  C248:                     finally { await ImperiumReleaseAsync(imperiumReservation); }
+  C249:                 }
+  C250:             }
+  C251:             throw;
+  C252:         }
+  >>> <<<<<<< LOCAL
+  254:         try
+  255:         {
+  256:             await FirstAchievementPublishAsync(firstReservation, candidate);
+  257:             CountryWarPublish(warReservation, candidate);
+  258:             await MarkSixPublishAsync(markSixReservation, candidate);
+  259:             await FlippingFunPublishAsync(flippingFunReservation, candidate);
+  260:             await ImperiumPublishAsync(imperiumReservation, candidate);
+  261:             roles.Publish(session, candidate);
+  262:         }
+  263:         catch (Exception ex)
+  264:         {
+  265:             // 数据库已提交；发布任何共享事实失败时冻结候选，禁止旧缓存再次覆盖权威行。
+  266:             FirstAchievementFreeze(firstReservation);
+  267:             CountryWarFreeze(warReservation);
+  268:             roles.Freeze(candidate);
+  269:             session.Movement = null;
+  270:             session.Cancel();
+  271:             UIMessage.SendUIMsg($"角色 {candidate.ActorId} 已保存但缓存发布失败，已冻结并要求重登：{ex.GetType().Name}。");
+  272:             throw new SaveUncertainException(candidate, ex);
+  273:         }
+  274: ||||||| BASE
+  275:         try
+  276:         {
+  277:             await FirstAchievementPublishAsync(firstReservation, candidate);
+  278:             CountryWarPublish(warReservation, candidate);
+  279:             await MarkSixPublishAsync(markSixReservation, candidate);
+  280:             await FlippingFunPublishAsync(flippingFunReservation, candidate);
+  281:             roles.Publish(session, candidate);
+  282:         }
+  283:         catch (Exception ex)
+  284:         {
+  285:             // 数据库已提交；发布任何共享事实失败时冻结候选，禁止旧缓存再次覆盖权威行。
+  286:             FirstAchievementFreeze(firstReservation);
+  287:             CountryWarFreeze(warReservation);
+  288:             roles.Freeze(candidate);
+  289:             session.Movement = null;
+  290:             session.Cancel();
+  291:             UIMessage.SendUIMsg($"角色 {candidate.ActorId} 已保存但缓存发布失败，已冻结并要求重登：{ex.GetType().Name}。");
+  292:             throw new SaveUncertainException(candidate, ex);
+  293:         }
+  294: =======
+  295:         // 公共预留按已发布候选确认；单项发布失败只记录，不回退已发布数据。
+  296:         try { await FirstAchievementPublishAsync(firstReservation, candidate); }
+  297:         catch (Exception ex) { UIMessage.SendLogger($"角色 {candidate.ActorId} 首杀公共事实发布失败：{ex.GetType().Name}，{ex.Message}"); }
+  298:         CountryWarPublish(warReservation, candidate);
+  299:         try { await MarkSixPublishAsync(markSixReservation, candidate); }
+  300:         catch (Exception ex) { UIMessage.SendLogger($"角色 {candidate.ActorId} 六合彩公共事实发布失败：{ex.GetType().Name}，{ex.Message}"); }
+  301:         try { await FlippingFunPublishAsync(flippingFunReservation, candidate); }
+  302:         catch (Exception ex) { UIMessage.SendLogger($"角色 {candidate.ActorId} 翻翻乐公共事实发布失败：{ex.GetType().Name}，{ex.Message}"); }
+  303: >>>>>>> UPSTREAM
+  [after context]
+  C304:         // 切图时由EnterScene发送新实体，避免对已删除实体推属性。
+  C305:         if (notify)
+  C306:             await NotifyCommittedGameplayAsync(session, before, candidate);
+  C307:         // 通知已入队后直接返回已发布权威引用，数据库写回完全交由周期时钟处理。
+  C308:         return candidate;
+  C309:     }
+  C310: 
+  C311:     /// <summary>击杀、泡点经验、拾取奖励等纯内存进度：只发布候选并标记待保存，不执行公共预留、全量刷新和数据库写入。</summary>
+  [after context]
+  C312:     /// <param name="session">准确角色所有者。</param>
+  C313:     /// <param name="change">只修改候选内存，不得访问数据库或网络。</param>
+  C314:     /// <returns>变更前引用与发布后的候选，供调用方做差分通知。</returns>
+  C315:     private async Task<(RoleInfo Before, RoleInfo After)> ApplyMemoryProgressAsync(ClientSession session,
+  C316:         Action<RoleInfo> change)
+  C317:     {
+  C318:         // 与完整提交共用所有权校验，切换账号或已停止时不能继续推进击杀奖励。
+  C319:         if (stopping || session.Superseded || session.ActorId == 0 ||
+  [after context]
+  C320:             !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || owner != session)
+  C321:             throw new GameplayException("当前连接不能操作角色。");
+  C322:         // 冻结期间写入会覆盖待确认的数据库结果，直接拒绝本次击杀推进。
+  C323:         if (roles.IsFrozen(session))
+  C324:             throw new GameplayException("数据库提交待确认，角色写入暂时关闭；请使用保存角色重试确认。");
+  C325:         // 变更前引用只读作为差分基线；候选独占克隆一次，异常时不会污染权威角色。
+  C326:         RoleInfo before = roles.Peek(session);
+  C327:         RoleInfo candidate = before.Clone();
+  [after context]
+  C328:         candidate.Game.ExperienceGain = 0;
+  C329:         change(candidate);
+  C330:         // 红包自动开启与飞剑自动领取是特权行为，击杀路径也必须即时结算。
+  C331:         RedPacketHelper.ProcessAutoOpen(candidate, config);
+  C332:         FlyingSwordHelper.ProcessPending(candidate, config);
+  C333:         // 击杀奖励可能跨级；升级必须立即刷新系统和面板，不能等到周期存档。
+  C334:         if ((long)candidate.Level + candidate.Game.ExtraLevel > (long)before.Level + before.Game.ExtraLevel)
+  C335:         {
+  [after context]
+  C336:             GameplayEventHelper.Refresh(candidate, config);
+  C337:             RoleAttrHelper.Recalculate(candidate, config);
+  C338:             candidate.Hp = candidate.HpMax;
+  C339:             candidate.Mp = candidate.MpMax;
+  C340:             candidate.Game.Attributes[0] = candidate.Hp;
+  C341:             candidate.Game.Attributes[1] = candidate.Mp;
+  C342:         }
+  C343:         // 天劫期间禁止任何回血，升级回满也不能绕过试炼规则。
+
+----- conflict #4 at line 351 -----
+  C339:             candidate.Mp = candidate.MpMax;
+  C340:             candidate.Game.Attributes[0] = candidate.Hp;
+  C341:             candidate.Game.Attributes[1] = candidate.Mp;
+  C342:         }
+  C343:         // 天劫期间禁止任何回血，升级回满也不能绕过试炼规则。
+  C344:         if (MainlandTrialIsActive(session) && candidate.Hp > before.Hp)
+  C345:         {
+  C346:             candidate.Hp = Math.Min(before.Hp, candidate.HpMax);
+  C347:             candidate.Game.Attributes[0] = candidate.Hp;
+  C348:         }
+  C349:         // 首杀首获需要跨玩家公共凭据；只有命中时才走轻量首获提交，不重跑其他经济系统。
+  C350:         if (NeedsFirstAchievementReservation(before, candidate))
+  >>> <<<<<<< LOCAL
+  352:             return (before, await CommitGameplayAsync(session, change, notify: false, deferPersistence: true));
+  353:         // 拾取首爆装备时沉默首爆状态版本递增，需要落库并通过 NotifyGameplayAsync 推送 S61/5（r197）。
+  354:         if (SilentFirstHelper.Revision(candidate) != SilentFirstHelper.Revision(before))
+  355:             return (before, await CommitGameplayAsync(session, change, notify: true, deferPersistence: true));
+  356:         // 普通击杀只发布内存候选，由60秒周期存档批量写回。
+  357: ||||||| BASE
+  358:             return (before, await CommitGameplayAsync(session, change, notify: false, deferPersistence: true));
+  359:         // 普通击杀只发布内存候选，由60秒周期存档批量写回。
+  360: =======
+  361:             return (before, await CommitFirstAchievementProgressAsync(session, before, candidate));
+  362:         // 普通击杀只发布内存候选，由周期存档批量写回。
+  363: >>>>>>> UPSTREAM
+  [after context]
+  C364:         return (before, roles.PublishOwned(session, candidate));
+  C365:     }
+  C366: 
+  C367:     /// <summary>发布已独立克隆并完成计算的受击候选，不重复克隆整份角色。</summary>
+  C368:     /// <param name="session">准确角色所有者，调用方已持账号门。</param>
+  C369:     /// <param name="candidate">独占且已完成修改的候选。</param>
+  C370:     /// <returns>发布后的角色引用。</returns>
+  C371:     private RoleInfo PublishPreparedMemoryProgress(ClientSession session, RoleInfo candidate)
+  [after context]
+  C372:     {
+  C373:         // 与完整提交共用所有权校验，切换账号或已停止时不能发布受击结果。
+  C374:         if (stopping || session.Superseded || session.ActorId == 0 ||
+  C375:             !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || owner != session)
+  C376:             throw new GameplayException("当前连接不能操作角色。");
+  C377:         // 冻结期间写入会覆盖待确认的数据库结果，直接拒绝本次受击推进。
+  C378:         if (roles.IsFrozen(session))
+  C379:             throw new GameplayException("数据库提交待确认，角色写入暂时关闭；请使用保存角色重试确认。");
+  [after context]
+  C380:         candidate.Game.ExperienceGain = 0;
+  C381:         return roles.PublishOwned(session, candidate);
+  C382:     }
+  C383: 
+  C384:     /// <summary>只修改血蓝等高频运行时值的轻量内存推进，不执行自动开红包或飞剑待办扫描。</summary>
+  C385:     /// <param name="session">准确角色所有者，调用方已持账号门。</param>
+  C386:     /// <param name="change">只修改血蓝等轻量字段。</param>
+  C387:     /// <returns>发布后的角色引用。</returns>
+  [after context]
+  C388:     private RoleInfo ApplyVitalMemoryProgress(ClientSession session, Action<RoleInfo> change)
+  C389:     {
+  C390:         // 与完整提交共用所有权校验，避免切换账号后继续写入。
+  C391:         if (stopping || session.Superseded || session.ActorId == 0 ||
+  C392:             !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || owner != session)
+  C393:             throw new GameplayException("当前连接不能操作角色。");
+  C394:         // 冻结期间写入会覆盖待确认的数据库结果，直接拒绝本次轻量推进。
+  C395:         if (roles.IsFrozen(session))
+  [after context]
+  C396:             throw new GameplayException("数据库提交待确认，角色写入暂时关闭；请使用保存角色重试确认。");
+  C397:         // 高频轻量字段直接原地推进，避免整角色深拷贝，变更由周期存档统一写回。
+  C398:         return roles.MutateRuntime(session, role =>
+  C399:         {
+  C400:             role.Game.ExperienceGain = 0;
+  C401:             change(role);
+  C402:         });
+  C403:     }
+  [after context]
+  C404: 
+  C405:     /// <summary>纯击杀/拾取进度命中首杀首获时的轻量提交：只处理首获公共预留并发布候选。</summary>
+  C406:     /// <param name="session">准确角色所有者，调用方已持账号门。</param>
+  C407:     /// <param name="before">变更前权威角色快照。</param>
+  C408:     /// <param name="candidate">已完成击杀/拾取变更和升级刷新的独立候选。</param>
+  C409:     /// <returns>发布后的角色快照，数据库写回仍由周期存档统一完成。</returns>
+  C410:     private async Task<RoleInfo> CommitFirstAchievementProgressAsync(ClientSession session, RoleInfo before,
+  C411:         RoleInfo candidate)
+  [after context]
+  C412:     {
+  C413:         // 与完整提交共用所有权校验，避免发布前连接已被顶替或停止。
+  C414:         if (stopping || session.Superseded || session.ActorId == 0 ||
+  C415:             !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || owner != session)
+  C416:             throw new GameplayException("当前连接不能操作角色。");
+  C417:         // 冻结期间不能覆盖待确认的数据库结果。
+  C418:         if (roles.IsFrozen(session))
+  C419:             throw new GameplayException("数据库提交待确认，角色写入暂时关闭；请使用保存角色重试确认。");
+  [after context]
+  C420:         // 先确认同角色旧预留，避免新首获凭据覆盖尚未恢复的操作键。
+  C421:         await PrepareFirstAchievementChangeAsync(before);
+  C422:         FirstAchievementReservation reservation = await FirstAchievementReserveAsync(candidate);
+  C423:         try
+  C424:         {
+  C425:             // 先发布角色候选并保留待保存标记，后续周期存档会写入同一条角色行。
+  C426:             roles.PublishOwned(session, candidate);
+  C427:         }
+  [after context]
+  C428:         catch
+  C429:         {
+  C430:             // 发布失败时撤销首获预留，避免公共赢家指向未发布角色。
+  C431:             await FirstAchievementReleaseAsync(reservation);
+  C432:             throw;
+  C433:         }
+  C434:         // 公共预留按已发布候选确认；发布失败只记录，不回退已发布数据。
+  C435:         try { await FirstAchievementPublishAsync(reservation, candidate); }
+  [after context]
+  C436:         catch (Exception ex)
+  C437:         {
+  C438:             UIMessage.SendLogger($"角色 {candidate.ActorId} 首杀公共事实发布失败：{ex.GetType().Name}，{ex.Message}");
+  C439:         }
+  C440:         return candidate;
+  C441:     }
+  C442: 
+  C443:     /// <summary>判断击杀候选是否产生需要公共预留的首杀首获变化（活动号75或77）。</summary>
+  [after context]
+  C444:     /// <param name="before">变更前权威角色。</param>
+  C445:     /// <param name="after">已完成击杀变更的候选。</param>
+  C446:     /// <returns>需要走公共预留流程时为真。</returns>
+  C447:     private static bool NeedsFirstAchievementReservation(RoleInfo before, RoleInfo after)
+  C448:     {
+  C449:         FirstAchievementStateInfo previous = before.Game.FirstAchievements;
+  C450:         FirstAchievementStateInfo next = after.Game.FirstAchievements;
+  C451:         // 没有新增达成或领取时不需要进入公共门。
+  [after context]
+  C452:         return next.Achieved.Except(previous.Achieved)
+  C453:             .Concat(next.Claimed.Except(previous.Claimed).Where(next.Winners.Contains))
+  C454:             .Any(key => FirstAchievementHelper.TryKey(key, out int id, out _) && id is 75 or 77);
+  C455:     }
+  C456: 
+  C457:     /// <summary>通知已发布候选的差分；发包失败只结束会话，不让调用方将已提交操作误判为回滚。</summary>
+  C458:     /// <param name="session">准确角色会话；尚未入游时由入场全量恢复。</param>
+  C459:     /// <param name="before">提交前的独立快照。</param>
+  [after context]
+  C460:     /// <param name="after">已保存并发布的独立快照。</param>
+  C461:     /// <returns>差分通知或通知失败后的会话取消完成的任务。</returns>
+  C462:     private async Task NotifyCommittedGameplayAsync(ClientSession session, RoleInfo before, RoleInfo after)
+  C463:     {
+  C464:         if (!session.Ready)
+  C465:             return;
+  C466:         try { await NotifyGameplayAsync(session, before, after); }
+  C467:         catch (Exception ex)
+  [after context]
+  C468:         {
+  C469:             // 死亡结算延后通知也沿同一失败处理，不能因成长通知故障重新生成死亡奖励。
+  C470:             UIMessage.SendLogger($"角色 {after.ActorId} 已提交，通知失败需重登：{ex.GetType().Name}。");
+  C471:             session.Cancel();
+  C472:         }
+  C473:     }
+  C474: 
+  C475:     /// <summary>将击杀/拾取差分排入会话通知队列后立即返回，避免重差分占用账号门阻塞战斗回包。</summary>
+  [after context]
+  C476:     /// <param name="session">准确角色会话。</param>
+  C477:     /// <param name="before">提交前独立快照。</param>
+  C478:     /// <param name="after">已发布独立快照。</param>
+  C479:     private void EnqueueCommittedGameplayNotification(ClientSession session, RoleInfo before, RoleInfo after)
+  C480:     {
+  C481:         // 尚未入游由入场全量恢复，不需要排队差分。
+  C482:         if (!session.Ready)
+  C483:             return;
+  [after context]
+  C484:         // 后台差分可能晚于后续原地修改，复制所有会原地变化的进度模块，避免与权威共享集合并发读写。
+  C485:         RoleInfo snapshot = PickupBaseline(after);
+  C486:         _ = session.EnqueueNotification(async () =>
+  C487:         {
+  C488:             try { await SendGameplayDiffAsync(session, before, snapshot); }
+  C489:             catch (Exception ex)
+  C490:             {
+  C491:                 // 后台差分失败不能回退已发布数据，断开连接让客户端重新同步。
+  [after context]
+  C492:                 UIMessage.SendLogger($"角色 {after.ActorId} 后台差分失败需重登：{ex.GetType().Name}，{ex.Message}。");
+  C493:                 session.Cancel();
+  C494:             }
+  C495:         });
+  C496:     }
+  C497: 
+  C498:     /// <summary>拾取命中首杀首获时把公共预留排入后台队列，避免公共门和落盘阻塞攻击回包。</summary>
+  C499:     /// <param name="session">角色会话。</param>
+  [after context]
+  C500:     /// <param name="baseline">拾取前首获基线。</param>
+  C501:     /// <param name="after">已原地发布的权威角色。</param>
+  C502:     private void EnqueuePickupFirstAchievements(ClientSession session, RoleInfo baseline, RoleInfo after)
+  C503:     {
+  C504:         // 尚未入游由入场全量恢复，不需要后台预留。
+  C505:         if (!session.Ready)
+  C506:             return;
+  C507:         // 只固定首获状态，后台公共预留不与后续原地修改共享可变集合。
+  [after context]
+  C508:         RoleInfo previous = baseline.ShallowClone();
+  C509:         previous.Game = baseline.Game.ShallowClone();
+  C510:         previous.Game.FirstAchievements = baseline.Game.FirstAchievements.Clone();
+  C511:         RoleInfo candidate = after.ShallowClone();
+  C512:         candidate.Game = after.Game.ShallowClone();
+  C513:         candidate.Game.FirstAchievements = after.Game.FirstAchievements.Clone();
+  C514:         _ = session.EnqueueNotification(async () =>
+  C515:         {
+  [after context]
+  C516:             try
+  C517:             {
+  C518:                 await PrepareFirstAchievementChangeAsync(previous);
+  C519:                 FirstAchievementReservation reservation = await FirstAchievementReserveAsync(previous, candidate);
+  C520:                 // 预留成功后把公共赢家合并回权威角色；失败只记录日志，不回退已发布奖励。
+  C521:                 if (reservation.Key.Length > 0)
+  C522:                 {
+  C523:                     roles.MutateRuntime(session, role =>
+  [after context]
+  C524:                     {
+  C525:                         foreach (string winner in candidate.Game.FirstAchievements.Winners)
+  C526:                             role.Game.FirstAchievements.Winners.Add(winner);
+  C527:                     });
+  C528:                     await FirstAchievementPublishAsync(reservation, candidate);
+  C529:                 }
+  C530:             }
+  C531:             catch (Exception ex)
+  [after context]
+  C532:             {
+  C533:                 // 后台公共预留失败不能回退已发布拾取奖励，只记录供排查。
+  C534:                 UIMessage.SendLogger($"角色 {after.ActorId} 拾取首获公共预留失败：{ex.GetType().Name}，{ex.Message}");
+  C535:             }
+  C536:         });
+  C537:     }
+  C538: 
+  C539:     /// <summary>仅下发生命和魔法属性变化，供高频消耗或恢复路径使用，避免全模块差分扫描。</summary>
+  [after context]
+  C540:     /// <param name="session">准确角色会话。</param>
+  C541:     /// <param name="role">已发布的权威角色。</param>
+  C542:     /// <returns>属性包发送完成。</returns>
+  C543:     private async Task NotifyVitalAttributesAsync(ClientSession session, RoleInfo role)
+  C544:     {
+  C545:         await SendAsync(session, 0, 8, AttributeState(role));
+  C546:         byte[] entity = EntityAttributeState(role);
+  C547:         await SendAsync(session, 0, 24, entity);
+  [after context]
+  C548:         await BroadcastSceneAsync(session, 0, 24, entity);
+  C549:     }
+  C550: 
+  C551:     /// <summary>非致死受击和技能消耗只同步血蓝及被移除效果，避免高频触发全模块差分。</summary>
+  C552:     /// <param name="session">准确角色会话。</param>
+  C553:     /// <param name="before">变更前角色引用。</param>
+  C554:     /// <param name="after">已发布的角色。</param>
+  C555:     /// <param name="removedEffects">原地修改时记录的已移除效果编号；为空时按前后快照比较。</param>
+  [after context]
+  C556:     /// <returns>轻量通知完成。</returns>
+  C557:     private async Task NotifyCombatVitalAsync(ClientSession session, RoleInfo before, RoleInfo after,
+  C558:         IReadOnlyCollection<int>? removedEffects = null)
+  C559:     {
+  C560:         // 未就绪会话只更新缓存，由入场快照统一同步。
+  C561:         if (!session.Ready)
+  C562:             return;
+  C563:         try
+  [after context]
+  C564:         {
+  C565:             await NotifyVitalAttributesAsync(session, after);
+  C566:             // 原地推进时前后为同一权威对象，只发送调用方记录的移除效果。
+  C567:             if (ReferenceEquals(before, after))
+  C568:             {
+  C569:                 // 调用方已比较出被移除的效果，逐条补发避免客户端残留。
+  C570:                 if (removedEffects is not null)
+  C571:                     foreach (int effectId in removedEffects)
+  [after context]
+  C572:                         await BroadcastCombatAsync(after, 2, 3, RemoveCombatEffect(EntityHandle(after), effectId));
+  C573:             }
+  C574:             else
+  C575:             {
+  C576:                 // 受击可能移除护盾或控制效果，补发效果移除避免客户端残留。
+  C577:                 foreach (CombatEffectInfo effect in before.Combat.Effects.Values.Where(effect =>
+  C578:                              !after.Combat.Effects.Values.Any(current => current.Id == effect.Id)))
+  C579:                     await BroadcastCombatAsync(after, 2, 3, RemoveCombatEffect(EntityHandle(after), effect.Id));
+  [after context]
+  C580:             }
+  C581:         }
+  C582:         catch (Exception ex)
+  C583:         {
+  C584:             // 通知失败不能回退已发布数据，断开连接让客户端重新同步。
+  C585:             UIMessage.SendLogger($"角色 {after.ActorId} 高频状态通知失败需重登：{ex.GetType().Name}。");
+  C586:             session.Cancel();
+  C587:         }
+  [after context]
+  C588:     }
+  C589: 
+  C590:     /// <summary>按会话顺序等待玩法差分通知，保证与后台击杀/拾取通知严格有序。</summary>
+  C591:     /// <param name="session">当前在线角色。</param><param name="before">提交前快照。</param>
+  C592:     /// <param name="after">已提交快照。</param><returns>全部通知完成。</returns>
+  C593:     private Task NotifyGameplayAsync(ClientSession session, RoleInfo before, RoleInfo after) =>
+  C594:         session.EnqueueNotification(() => SendGameplayDiffAsync(session, before, after));
+  C595: 
+  [after context]
+  C596:     /// <summary>在已提交状态上按背包、装备、表现、属性、经验和任务顺序发送差分。</summary>
+  C597:     /// <param name="session">当前在线角色。</param><param name="before">提交前快照。</param>
+  C598:     /// <param name="after">已提交快照。</param><returns>全部差分发送完成。</returns>
+  C599:     private async Task SendGameplayDiffAsync(ClientSession session, RoleInfo before, RoleInfo after)
+  C600:     {
+  C601:         await SendStorageChangesAsync(session, before, after);
+  C602:         await SendItemChangesAsync(session, before, after);
+  C603:         if (PkFactHelper.Value(before) != PkFactHelper.Value(after) ||
+  [after context]
+  C604:             PkFactHelper.Color(before) != PkFactHelper.Color(after))
+  C605:             await SendPkFactsAsync(session, after);
+  C606:         await SendEquipmentChangesAsync(session, before, after);
+  C607:         // 装备和任务门槛可撤销入口；原生全量状态同时清除客户端已经失效的系统。
+  C608:         if (before.Game.OpenSystems.Except(after.Game.OpenSystems).Any())
+  C609:             await SendAsync(session, 0, 68, Integers(new[] { after.Game.OpenSystems.Count }
+  C610:                 .Concat(after.Game.OpenSystems.Order()).ToArray()));
+  C611:         // 同次激活可能开启新外观位置，先更新客户端入口资格再发送装扮状态。
+  [after context]
+  C612:         foreach (int system in after.Game.OpenSystems.Except(before.Game.OpenSystems).Order())
+  C613:         {
+  C614:             // 0/40会确认点击，996仍须穿齐八件后由真实C0/66保存解锁。
+  C615:             if (system != 996)
+  C616:                 await SendAsync(session, 0, 40, Integers(system));
+  C617:             await SendAsync(session, 0, 83, Integers(system));
+  C618:         }
+  C619:         await SendDressChangesAsync(session, before, after);
+  [after context]
+  C620:         await SendTitleChangesAsync(session, before, after);
+  C621:         await SendPrivilegeChangesAsync(session, before, after);
+  C622:         await SendRecycleChangesAsync(session, before, after);
+  C623:         await SendSmeltChangesAsync(session, before, after);
+  C624:         await SendShopChangesAsync(session, before, after);
+  C625:         await SendAutoPlayChangesAsync(session, before, after);
+  C626:         await SendFirstAchievementChangesAsync(session, before, after);
+  C627:         // 沉默首爆状态变化（获得首爆装备/领奖/回收）时重推 S61/5，供 SilenceFirstCC.postInfo 刷新与提示（r197）。
+  [after context]
+  C628:         await SendSilentFirstChangesAsync(session, before, after);
+  C629:         await SendCountryWarChangesAsync(session, before, after);
+  C630:         await SendCountryWarPassChangesAsync(session, before, after);
+  C631:         await SendImperiumBattlePassChangesAsync(session, before, after);
+  C632:         await SendImperiumTroopsChangesAsync(session, before, after);
+  C633:         await SendMailChangesAsync(session, before, after);
+  C634:         // 平台本地门槛采用真实显示等级，跨过1000时即时刷新可领取资格。
+  C635:         if (ExpHelper.DisplayLevel(before) < 1000 && ExpHelper.DisplayLevel(after) >= 1000)
+  [after context]
+  C636:             await SendPlatformRewardsAsync(session, after);
+  C637:         // 客户端先切换job/subJob，再按复合职业解析技能全量，不能沿用旧分支图标和说明。
+  C638:         await SendChangeJobChangesAsync(session, before, after);
+  C639:         await SendSkillChangesAsync(session, before, after);
+  C640:         await SendRebirthChangesAsync(session, before, after);
+  C641:         await SendAscensionChangesAsync(session, before, after);
+  C642:         await SendStrongerWelfareChangesAsync(session, before, after);
+  C643:         await SendTaoistDemonChangesAsync(session, before, after);
+  [after context]
+  C644:         await SendStrongerGrowthChangesAsync(session, before, after);
+  C645:         await SendEquipEnhanceChangesAsync(session, before, after);
+  C646:         await SendStrongerTreasureChangesAsync(session, before, after);
+  C647:         await SendRechargeChangesAsync(session, before, after);
+  C648:         await SendItemUseCountChangesAsync(session, before, after);
+  C649:         await SendActivityChangesAsync(session, before, after);
+  C650:         await SendRedPacketActivityChangesAsync(session, before, after);
+  C651:         await SendRedPacketChangesAsync(session, before, after);
+  [after context]
+  C652:         await SendFlyingSwordChangesAsync(session, before, after);
+  C653:         await SendMarkSixChangesAsync(session, before, after);
+  C654:         await SendStrongerActivityChangesAsync(session, before, after);
+  C655:         await SendCollectionChangesAsync(session, before, after);
+  C656:         await SendSponsorChangesAsync(session, before, after);
+  C657:         await SendCompoundChangesAsync(session, before, after);
+  C658:         await SendAstrolabeChangesAsync(session, before, after);
+  C659:         await SendSwordWallChangesAsync(session, before, after);
+  [after context]
+  C660:         await SendOfficeChangesAsync(session, before, after);
+  C661:         await SendBladeChangesAsync(session, before, after);
+  C662:         await SendMainlandChangesAsync(session, before, after);
+  C663:         if (before.Game.DragonDungeons.Day != after.Game.DragonDungeons.Day ||
+  C664:             before.Game.DragonDungeons.DharmaUsed != after.Game.DragonDungeons.DharmaUsed ||
+  C665:             before.Game.DragonDungeons.SoulUsed != after.Game.DragonDungeons.SoulUsed ||
+  C666:             !before.Game.DragonDungeons.SoulCleared.SetEquals(after.Game.DragonDungeons.SoulCleared) ||
+  C667:             !before.Game.DragonDungeons.SoulSweepUnlocked.SetEquals(after.Game.DragonDungeons.SoulSweepUnlocked))
+  [after context]
+  C668:             await SendDragonDungeonStateAsync(session, after);
+  C669:         // 卸装重算可能撤销装备产生的自身Buff；复用原生移除消息，不自造客户端状态编号。
+  C670:         foreach (CombatEffectInfo effect in before.Combat.Effects.Values.Where(effect =>
+  C671:                      !after.Combat.Effects.Values.Any(current => current.Id == effect.Id)))
+  C672:             await BroadcastCombatAsync(after, 2, 3, RemoveCombatEffect(EntityHandle(after), effect.Id));
+  C673:         bool equipmentChanged = !before.Game.Items.Where(item => item.EquipSlot >= 0)
+  C674:             .Select(item => (item.Uid, item.ItemId, item.EquipSlot, item.WhiteStar, item.GoldStar)).OrderBy(item => item.EquipSlot)
+  C675:             .SequenceEqual(after.Game.Items.Where(item => item.EquipSlot >= 0)
+  [after context]
+  C676:                 .Select(item => (item.Uid, item.ItemId, item.EquipSlot, item.WhiteStar, item.GoldStar)).OrderBy(item => item.EquipSlot));
+  C677:         bool attributesChanged = !before.Game.Attributes.OrderBy(item => item.Key)
+  C678:             .SequenceEqual(after.Game.Attributes.OrderBy(item => item.Key));
+  C679:         if (equipmentChanged || !Appearance(before).SequenceEqual(Appearance(after)) ||
+  C680:             ExpHelper.DisplayLevel(before) != ExpHelper.DisplayLevel(after) ||
+  C681:             before.Game.RebirthLevel != after.Game.RebirthLevel ||
+  C682:             before.Game.ExtraRebirthLevel != after.Game.ExtraRebirthLevel ||
+  C683:             before.Game.SubJob != after.Game.SubJob)
+  [after context]
+  C684:         {
+  C685:             // 官方升级后先单独下发等级14与真实等级171，避免全量属性解析中断导致handleLevel未执行。
+  C686:             if (ExpHelper.DisplayLevel(before) != ExpHelper.DisplayLevel(after))
+  C687:             {
+  C688:                 int level = ExpHelper.DisplayLevel(after);
+  C689:                 await SendAsync(session, 0, 42, PropertyUpdateState(after, 14, level));
+  C690:                 await SendAsync(session, 0, 42, PropertyUpdateState(after, 171, level));
+  C691:             }
+  [after context]
+  C692:             byte[] properties = PropertyState(after);
+  C693:             await SendAsync(session, 0, 42, properties);
+  C694:             await BroadcastSceneAsync(session, 0, 42, properties);
+  C695:         }
+  C696:         if (attributesChanged)
+  C697:         {
+  C698:             await SendAsync(session, 0, 8, AttributeState(after));
+  C699:             byte[] entity = EntityAttributeState(after);
+  [after context]
+  C700:             await SendAsync(session, 0, 24, entity);
+  C701:             await BroadcastSceneAsync(session, 0, 24, entity);
+  C702:         }
+  C703:         if (!before.Game.Currencies.OrderBy(item => item.Type).Select(item => (item.Type, item.Amount))
+  C704:                 .SequenceEqual(after.Game.Currencies.OrderBy(item => item.Type).Select(item => (item.Type, item.Amount))))
+  C705:             await SendAsync(session, 0, 41, CurrencyState(after));
+  C706:         await SendExperienceChangesAsync(session, before, after);
+  C707:         // 0/7已让客户端_level递增并派发postLevelChange；再发0/1让postInit兜底刷新主界面与转生按钮内的等级文本。
+  [after context]
+  C708:         if (ExpHelper.DisplayLevel(before) != ExpHelper.DisplayLevel(after))
+  C709:         {
+  C710:             await SendAsync(session, 0, 1, ActorState(after));
+  C711:             // 转生面板只监听LevelTypeAttr事件；重发127/1让已打开的转生界面按最新状态重绘。
+  C712:             await SendRebirthStateAsync(session, after);
+  C713:         }
+  C714:         if (!before.Game.Tasks.OrderBy(item => item.Key).Select(item => (item.Key, item.Value.Progress, item.Value.State))
+  C715:                 .SequenceEqual(after.Game.Tasks.OrderBy(item => item.Key)
+  [after context]
+  C716:                     .Select(item => (item.Key, item.Value.Progress, item.Value.State))) ||
+  C717:             !before.Game.Claims.SetEquals(after.Game.Claims))
+  C718:             await SendTasksAsync(session, after);
+  C719:     }
+  C720: 
+  C721:     /// <summary>编码SubRoles的属性全量更新及尾随double power；属性编号严格使用short。</summary>
+  C722:     /// <param name="role">已重算的角色。</param><returns>0/8正文。</returns>
+  C723:     private static byte[] AttributeState(RoleInfo role)
+  [after context]
+  C724:     {
+  C725:         using GameByteWriter writer = new();
+  C726:         writer.Int(0);
+  C727:         (int Type, double Value)[] attributes = Attributes(role);
+  C728:         writer.Short(checked((short)attributes.Length));
+  C729:         foreach ((int type, double value) in attributes)
+  C730:         {
+  C731:             writer.Short(checked((short)type));
+  [after context]
+  C732:             writer.Double(value);
+  C733:         }
+  C734:         // SubRoles.doAtt在属性项后读取power；穿脱、升级及道具效果与面板一起更新。
+  C735:         writer.Double(RoleAttrHelper.GetPower(role));
+  C736:         return writer.ToArray();
+  C737:     }
+  C738: 
+  C739:     /// <summary>编码客户端doAttChange所读的场景实体属性。</summary>
+  [after context]
+  C740:     /// <param name="role">提交后的角色。</param><returns>0/24正文。</returns>
+  C741:     private static byte[] EntityAttributeState(RoleInfo role)
+  C742:     {
+  C743:         using GameByteWriter writer = new();
+  C744:         writer.Double(EntityHandle(role));
+  C745:         (int Type, double Value)[] attributes = Attributes(role);
+  C746:         writer.Short(checked((short)attributes.Length));
+  C747:         foreach ((int type, double value) in attributes)
+  [after context]
+  C748:         {
+  C749:             writer.Int(type);
+  C750:             writer.Double(value);
+  C751:         }
+  C752:         return writer.ToArray();
+  C753:     }
+  C754: 
+  C755:     /// <summary>编码模块updateAvatar使用的s2cPropertyList，表现来源与入场实体一致。</summary>
+  [after context]
+  C756:     /// <param name="role">提交后的角色。</param><returns>0/42 Protobuf。</returns>
+  C757:     private byte[] PropertyState(RoleInfo role) => PacketHelper.Write(output =>
+  C758:     {
+  C759:         PacketHelper.Double(output, 1, EntityHandle(role));
+  C760:         foreach ((int type, double value) in Appearance(role))
+  C761:             PacketHelper.Nested(output, 2, Attribute(type, value));
+  C762:     });
+  C763: 
+  [after context]
+  C764:     /// <summary>编码单个表现属性更新，供升级时按官方拆分下发等级和真实等级。</summary>
+  C765:     /// <param name="role">提交后的角色。</param><param name="type">表现属性编号。</param>
+  C766:     /// <param name="value">要下发的属性值。</param>
+  C767:     /// <returns>只含一个属性的0/42 Protobuf。</returns>
+  C768:     private byte[] PropertyUpdateState(RoleInfo role, int type, double value) => PacketHelper.Write(output =>
+  C769:     {
+  C770:         PacketHelper.Double(output, 1, EntityHandle(role));
+  C771:         PacketHelper.Nested(output, 2, Attribute(type, value));
+  [after context]
+  C772:     });
+  C773: 
+  C774:     /// <summary>生成装备基础外形，再以仍有效的衣柜幻化和称号覆盖同号表现字段。</summary>
+  C775:     /// <param name="role">已恢复的角色。</param><returns>表现属性数组。</returns>
+  C776:     private (int Type, double Value)[] Appearance(RoleInfo role)
+  C777:     {
+  C778:         int coat = 1010002, weapon = 0, helmet = 0;
+  C779:         // ItemDescConfig：desc1的pos[0]为武器，desc3的pos[2]为衣服，slot1是头盔。
+  [after context]
+  C780:         foreach (ItemInfo item in role.Game.Items.Where(item => item.EquipSlot is 0 or 1 or 2))
+  C781:         {
+  C782:             if (!config.TryEntry("EquipConfig", item.ItemId, out var entry) ||
+  C783:                 !entry.TryGetProperty("appearanceId", out var appearance))
+  C784:                 continue;
+  C785:             if (item.EquipSlot == 0) weapon = appearance.GetInt32();
+  C786:             else if (item.EquipSlot == 2) coat = appearance.GetInt32();
+  C787:             else helmet = appearance.GetInt32();
+  [after context]
+  C788:         }
+  C789:         // EnProp180表示剑修境界，值来自成长155；不能与同号的剑魂成长180混淆。
+  C790:         // 171(realLevel)必须走表现属性，客户端properyLimit读取的enProp只由0/4表现字段写入。
+  C791:         // r222 魂兽领域：EnProp.beastArea=190 当前幻化领域编号、areaSkill=191 当前选中领域技能（BeastAreaCC 消费）。
+  C792:         (int Area, int Skill) beastArea = BeastAreaHelper.DisplayState(role, config);
+  C793:         Dictionary<int, double> result = new (int Type, double Value)[] {
+  C794:             (5, role.Direction), (12, role.Sex), (14, ExpHelper.DisplayLevel(role)),
+  C795:             (171, ExpHelper.DisplayLevel(role)),
+  [after context]
+  C796:             (190, beastArea.Area), (191, beastArea.Skill),
+  C797:             (13, 0), (17, coat), (18, weapon), (19, helmet), (20, 0), (29, role.Job), (31, PkFactHelper.Color(role)),
+  C798:             (134, 0), (140, 0), (149, 0), (151, 0), (153, 0), (159, 0), (192, 0), (194, 0),
+  C799:             (180, LevelGrowthHelper.Level(role, 155, 1)),
+  C800:             (183, LevelGrowthHelper.Level(role, 208, 1)), (184, LevelGrowthHelper.Level(role, 208, 2)),
+  C801:             (185, LevelGrowthHelper.Level(role, 208, 3)), (186, LevelGrowthHelper.Level(role, 208, 4)),
+  C802:             (187, LevelGrowthHelper.Level(role, 208, 5)),
+  C803:             (214, AscensionHelper.TotalLevel(role)), (215, AscensionHelper.BaseLevel(role)),
+  [after context]
+  C804:             (209, role.Game.Counters.GetValueOrDefault("mainland:choice")),
+  C805:             (210, role.Combat.Stronger.CreationForm),
+  C806:             (211, role.Combat.Stronger.CreationEnd > 0 ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() +
+  C807:                 Math.Max(0, role.Combat.Stronger.CreationEnd - Environment.TickCount64) / 1000 : 0),
+  C808:             (212, LevelGrowthHelper.Level(role, 257, 1)), (213, LevelGrowthHelper.Level(role, 257, 2)),
+  C809:             (33, checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel)),
+  C810:             (46, GameplayConditionHelper.Appearance(role, 46, config)),
+  C811:             // r218：装备品阶与圣龙之魂表现属性（客户端 checkPropLimit 从 enProp[id] 读取；不改变旧字段）。
+  [after context]
+  C812:             (47, GameplayConditionHelper.Appearance(role, 47, config)),
+  C813:             (48, GameplayConditionHelper.Appearance(role, 48, config)),
+  C814:             (50, GameplayConditionHelper.Appearance(role, 50, config)),
+  C815:             (51, GameplayConditionHelper.Appearance(role, 51, config)),
+  C816:             (52, GameplayConditionHelper.Appearance(role, 52, config)),
+  C817:             (53, GameplayConditionHelper.Appearance(role, 53, config)),
+  C818:             (55, GameplayConditionHelper.Appearance(role, 55, config)),
+  C819:             (165, GameplayConditionHelper.Appearance(role, 165)), (169, role.Game.SubJob),
+  [after context]
+  C820:             // EnProp.warSoul=219 当前唤醒战魂（客户端创建/更新 EntityType.WarSoul 跟随实体）；
+  C821:             // EnProp.warSoulState=220 战魂技能释放后的 lastTime 战斗特效/附加伤害窗口（1/0）。
+  C822:             (219, WarSoulCombatHelper.VisualSoulId(role)),
+  C823:             (220, WarSoulCombatHelper.VisualBattleState(role))
+  C824:         }.ToDictionary(pair => pair.Type, pair => pair.Value);
+  C825:         // 只取当前幻化，不将衣柜里每件激活外形同时下发给同一个实体。
+  C826:         foreach ((int type, double value) in DressHelper.GetAppearance(role, config))
+  C827:             result[type] = value;
+  [after context]
+  C828:         foreach ((int type, double value) in TitleHelper.GetAppearance(role, config))
+  C829:             result[type] = value;
+  C830:         // 准确形态和稳定截止时间参与差分，开始、到期与死亡使用同一外观布局。
+  C831:         foreach ((int type, double value) in CelestialDharmakayaCombatHelper.Appearance(role, config))
+  C832:             result[type] = value;
+  C833:         return result.OrderBy(pair => pair.Key).Select(pair => (pair.Key, pair.Value)).ToArray();
+  C834:     }
+  C835: }
+  [after context]
+  C836: 
+============================================================================
+FILE: src/WebGame.Server/Game/Role/RoleSaveHandler.cs (conflicts=1)
+
+----- conflict #1 at line 62 -----
+  C50:                     roles.MarkSaved(role, pending[index].Version);
+  C51:                     // 首杀首获凭据随角色行确认后更新公共缓存，具体落库交给周期时钟。
+  C52:                     if (role.Game.FirstAchievements.LastPublicOperation.Length > 0)
+  C53:                     {
+  C54:                         try { ResolveFirstAchievementRole(role); }
+  C55:                         catch (Exception ex)
+  C56:                         {
+  C57:                             // 公共赢家确认失败只记录，不回退已发布角色数据。
+  C58:                             UIMessage.SendLogger($"角色 {role.ActorId} 首杀首获公共状态确认失败：{ex.GetType().Name}，{ex.Message}");
+  C59:                         }
+  C60:                     }
+  C61:                 }
+  >>> <<<<<<< LOCAL
+  63:                 if (role.Game.ImperiumTroops.LastDispatchOperation.Length > 0)
+  64:                 {
+  65:                     try { ResolveImperiumRole(role); }
+  66:                     catch (Exception ex)
+  67:                     {
+  68:                         // 角色行已保存但派兵公共记录未确认时冻结，下一轮按权威角色行恢复预留。
+  69:                         roles.Freeze(role);
+  70:                         if (accounts.TryGetValue(role.AccountId, out ClientSession? session) &&
+  71:                             session.ActorId == role.ActorId)
+  72:                         {
+  73:                             session.Movement = null;
+  74:                             session.Cancel();
+  75:                         }
+  76:                         failures.Add(new InvalidOperationException(
+  77:                             $"角色 {role.ActorId} 皇图霸业派兵公共状态确认失败。", ex));
+  78:                     }
+  79:                 }
+  80: ||||||| BASE
+  81: =======
+  82:                 catch (Exception ex)
+  83:                 {
+  84:                     // 数据库已写回但缓存版本确认失败时保留冻结状态，下轮周期存档继续确认。
+  85:                     UIMessage.SendLogger($"角色 {role.ActorId} 写回确认失败：{ex.GetType().Name}，{ex.Message}");
+  86:                     failures.Add(new InvalidOperationException($"角色 {role.ActorId} 写回确认失败：{ex.Message}", ex));
+  87:                 }
+  88: >>>>>>> UPSTREAM
+  [after context]
+  C89:             }
+  C90:             else
+  C91:             {
+  C92:                 // 保存失败只保留待保存状态等待下轮重试，不回退已发布数据。
+  C93:                 UIMessage.SendLogger($"角色 {role.ActorId} 保存失败：{error.GetType().Name}，{error.Message}");
+  C94:                 failures.Add(new InvalidOperationException($"角色 {role.ActorId} 保存失败：{error.Message}", error));
+  C95:             }
+  C96:         }
+  [after context]
+  C97:     }
+  C98: 
+  C99:     /// <summary>周期保存单个账号：账号门内只做快照与确认，数据库写入在账号门外执行。</summary>
+  C100:     /// <param name="accountId">目标账号主键。</param>
+  C101:     /// <param name="cancellationToken">周期存档取消令牌。</param>
+  C102:     /// <param name="failures">接收本账号错误，不中断其他账号保存。</param>
+  C103:     /// <returns>本账号本轮快照写回完成的任务。</returns>
+  C104:     private async Task SaveAccountPeriodicAsync(int accountId, CancellationToken cancellationToken,
+  [after context]
+  C105:         List<Exception> failures)
+  C106:     {
+  C107:         SemaphoreSlim gate = AccountGate(accountId);
+  C108:         List<(RoleInfo Role, long Version)> pending;
+  C109:         await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+  C110:         try
+  C111:         {
+  C112:             try
+  [after context]
+  C113:             {
+  C114:                 ConfirmAccountSaves(accountId);
+  C115:                 // 离线登记只允许在周期存档中联合写库，在线账号通常没有待登记项。
+  C116:                 RetryOfflineRegistration(accountId);
+  C117:                 // 在线且未冻结角色在快照前结算已到期移动时间。
+  C118:                 if (accounts.TryGetValue(accountId, out ClientSession? session) && session.Ready &&
+  C119:                     !session.Superseded && !session.InputStop.IsCancellationRequested &&
+  C120:                     !roles.IsFrozen(session))
+  [after context]
+  C121:                     AdvanceMovement(session);
+  C122:                 pending = roles.Pending(accountId);
+  C123:             }
+  C124:             catch (Exception ex)
+  C125:             {
+  C126:                 failures.Add(new InvalidOperationException($"账号 {accountId} 存档准备失败。", ex));
+  C127:                 return;
+  C128:             }
+  [after context]
+  C129:         }
+  C130:         finally { gate.Release(); }
+  C131: 
+  C132:         // 没有待保存角色时直接结束，不占用数据库连接。
+  C133:         if (pending.Count == 0)
+  C134:             return;
+  C135: 
+  C136:         IReadOnlyList<(RoleInfo Role, Exception? Error)> results;
+  [after context]
+  C137:         try
+  C138:         {
+  C139:             // 数据库批量写入放在账号门外，周期存档不再长时间阻塞在线玩法交互。
+  C140:             results = await Task.Run(() => repository.SaveRoles(pending.Select(entry => entry.Role).ToArray()),
+  C141:                 cancellationToken).ConfigureAwait(false);
+  C142:         }
+  C143:         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+  C144:         {
+  [after context]
+  C145:             throw;
+  C146:         }
+  C147:         catch (Exception ex)
+  C148:         {
+  C149:             failures.Add(new InvalidOperationException($"账号 {accountId} 角色批量保存失败。", ex));
+  C150:             return;
+  C151:         }
+  C152: 
+  [after context]
+  C153:         // 重新进入账号门登记写回结果，期间到达的新提交由版本号保护不会被误标已保存。
+  C154:         await gate.WaitAsync().ConfigureAwait(false);
+  C155:         try { ApplyRoleSaveResults(pending, results, failures); }
+  C156:         finally { gate.Release(); }
+  C157:     }
+  C158: 
+  C159:     /// <summary>由周期时钟将公共缓存写回数据库，单项失败只记录并保留待写快照。</summary>
+  C160:     /// <param name="failures">接收公共写回错误。</param>
+  [after context]
+  C161:     private void FlushPublicStates(List<Exception> failures)
+  C162:     {
+  C163:         FlushPublicState("首杀首获", () => { firstAchievementPublic?.Flush(); }, failures);
+  C164:         FlushPublicState("翻翻乐", () => { flippingFunPublic?.Flush(); }, failures);
+  C165:         FlushPublicState("宝彩", () => { markSixPublic?.Flush(); }, failures);
+  C166:         FlushPublicState("国战", () => { countryWarPublic?.Flush(); }, failures);
+  C167:         try { MainlandHelper.PublicState(config).Flush(); }
+  C168:         catch (Exception ex)
+  [after context]
+  C169:         {
+  C170:             UIMessage.SendLogger($"大陆公共状态写回失败：{ex.GetType().Name}，{ex.Message}");
+  C171:             failures.Add(new InvalidOperationException("大陆公共状态写回失败。", ex));
+  C172:         }
+  C173:     }
+  C174: 
+  C175:     /// <summary>执行单项公共缓存写回并汇总错误，避免一项失败阻断其他公共状态。</summary>
+  C176:     /// <param name="name">日志中的公共状态名称。</param>
+  [after context]
+  C177:     /// <param name="flush">待执行的写回委托；尚未初始化时为空。</param>
+  C178:     /// <param name="failures">接收写回错误。</param>
+  C179:     private static void FlushPublicState(string name, Action? flush, List<Exception> failures)
+  C180:     {
+  C181:         // 公共状态尚未初始化时无需写回。
+  C182:         if (flush is null)
+  C183:             return;
+  C184:         try { flush(); }
+  [after context]
+  C185:         catch (Exception ex)
+  C186:         {
+  C187:             UIMessage.SendLogger($"{name}公共状态写回失败：{ex.GetType().Name}，{ex.Message}");
+  C188:             failures.Add(new InvalidOperationException($"{name}公共状态写回失败。", ex));
+  C189:         }
+  C190:     }
+  C191: 
+  C192:     /// <summary>统一周期写回缓存账号、公共状态与离线池；与手动和停服保存防重入。</summary>
+  [after context]
+  C193:     /// <param name="cancellationToken">取消后不开始下一账号；已开始的数据库操作必须完成并登记结果。</param>
+  C194:     /// <returns>全部写回完成的任务；失败汇总抛出，保留未保存状态供下次重试。</returns>
+  C195:     public async Task SaveAllAsync(CancellationToken cancellationToken = default)
+  C196:     {
+  C197:         await saveGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+  C198:         try
+  C199:         {
+  C200:             List<Exception> failures = [];
+  [after context]
+  C201:             // 按固定账号顺序逐个快照写回，数据库写入在账号门外执行，不冻结全服在线操作。
+  C202:             foreach (int accountId in roles.AccountIds().Order())
+  C203:             {
+  C204:                 cancellationToken.ThrowIfCancellationRequested();
+  C205:                 try { await SaveAccountPeriodicAsync(accountId, cancellationToken, failures).ConfigureAwait(false); }
+  C206:                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+  C207:                 {
+  C208:                     throw;
+  [after context]
+  C209:                 }
+  C210:                 catch (Exception ex)
+  C211:                 {
+  C212:                     failures.Add(new InvalidOperationException($"账号 {accountId} 周期写回失败。", ex));
+  C213:                 }
+  C214:             }
+  C215:             // 角色写回后再刷新公共缓存，使本轮角色确认产生的公共变更可同轮落库。
+  C216:             FlushPublicStates(failures);
+  [after context]
+  C217:             FlushOfflineHangupChanges(failures);
+  C218:             if (failures.Count > 0)
+  C219:                 throw new AggregateException("部分角色或公共缓存未能保存，待保存缓存已保留。", failures);
+  C220:         }
+  C221:         finally { saveGate.Release(); }
+  C222:     }
+  C223: }
+  C224: 
+============================================================================
+FILE: src/WebGame.Server/Game/Skill/SkillExecutionHandler.cs (conflicts=2)
+
+----- conflict #1 at line 257 -----
+  C245:                     throw new GameplayException("技能位移落点不可通行或已被占用。");
+  C246:                 if (teleport == 6 && !MapHelper.CanMove(config.GetMap(role.InstanceId, role.MapId),
+  C247:                         role.X, role.Y, x, y))
+  C248:                     throw new GameplayException("冲锋路径受到阻挡。");
+  C249:                 long now = Environment.TickCount64;
+  C250:                 if (!CanConsumeSkillCooldown(role, entry, castSkill, now))
+  C251:                     return;
+  C252:                 role = await ConsumeSkillCostAsync(session, role, entry);
+  C253:                 if (!TryUseCombatCooldown(session, role, entry, SkillDescription(entry), castSkill, now, peers))
+  C254:                     return;
+  C255:                 // 施法打断移动前先结算已广播路径，保证权威坐标与客户端继续走完的落点一致。
+  C256:                 CompleteMovement(session);
+  >>> <<<<<<< LOCAL
+  258:                 role = roles.Get(session);
+  259:                 SkillContext context = MakeSkillContext(role, castSkill, EntityHandle(role), targetHandle, x, y, now, target);
+  260:                 ISkillScript script = SkillRegistry.Create(castSkill, config)!;
+  261: ||||||| BASE
+  262:                 role = roles.Get(session);
+  263:                 SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), targetHandle, x, y, now, target);
+  264:                 ISkillScript script = SkillRegistry.Create(skill, config)!;
+  265: =======
+  266:                 // 施法上下文直接引用权威缓存，技能脚本读取实时角色数据，不再复制整角色。
+  267:                 role = roles.Peek(session);
+  268:                 SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), targetHandle, x, y, now, target);
+  269:                 ISkillScript script = SkillRegistry.Create(skill, config)!;
+  270: >>>>>>> UPSTREAM
+
+----- conflict #2 at line 273 -----
+  C261: ||||||| BASE
+  C262:                 role = roles.Get(session);
+  C263:                 SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), targetHandle, x, y, now, target);
+  C264:                 ISkillScript script = SkillRegistry.Create(skill, config)!;
+  C265: =======
+  C266:                 // 施法上下文直接引用权威缓存，技能脚本读取实时角色数据，不再复制整角色。
+  C267:                 role = roles.Peek(session);
+  C268:                 SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), targetHandle, x, y, now, target);
+  C269:                 ISkillScript script = SkillRegistry.Create(skill, config)!;
+  C270: >>>>>>> UPSTREAM
+  C271:                 SkillCastRuntime runtime = new()
+  C272:                 {
+  >>> <<<<<<< LOCAL
+  274:                     Context = context, Chain = new SkillExecution(castSkill),
+  275:                     RetainUntil = Math.Max(now + 100, roles.Get(session).SkillCooldownEnds.GetValueOrDefault(castSkill / 1000))
+  276: ||||||| BASE
+  277:                     Context = context, Chain = new SkillExecution(skill),
+  278:                     RetainUntil = Math.Max(now + 100, roles.Get(session).SkillCooldownEnds.GetValueOrDefault(skill / 1000))
+  279: =======
+  280:                     Context = context, Chain = new SkillExecution(skill),
+  281:                     RetainUntil = Math.Max(now + 100, roles.Peek(session).SkillCooldownEnds.GetValueOrDefault(skill / 1000))
+  282: >>>>>>> UPSTREAM
+  [after context]
+  C283:                 };
+  C284:                 runtime.Chain.TryEnter(castSkill, 0);
+  C285:                 runtime.Scripts.Add((script, context));
+  C286:                 session.SkillExecutions.Add(runtime);
+  C287:                 int chant = CombatEffectHelper.Number(SkillDescription(entry), "chantTime");
+  C288:                 if (chant > 0)
+  C289:                 {
+  C290:                     // 吟唱动作留给角色实例时钟，到期前不能造成伤害或施加效果。
+  [after context]
+  C291:                     runtime.ChantEndsAt = checked(now + chant);
+  C292:                     runtime.ChantPosition = (role.X, role.Y);
+  C293:                     runtime.RetainUntil = Math.Max(runtime.RetainUntil, runtime.ChantEndsAt + 100);
+  C294:                     await SendSkillChantStateAsync(context, 1);
+  C295:                 }
+  C296:                 else
+  C297:                 {
+  C298:                     await CompleteSkillCastUiAsync(session, context);
+  [after context]
+  C299:                     await StartOriginalSkillScriptAsync(session, runtime, context, script, peers);
+  C300:                 }
+  C301:                 if (BeastAreaHelper.CanCastAreaSkill(role, config, castSkill))
+  C302:                 {
+  C303:                     (int castArea, _) = BeastAreaHelper.DisplayState(role, config);
+  C304:                     UIMessage.SendLogger(
+  C305:                         $"魂兽领域技能：角色{session.ActorId} 展开领域{castArea} 释放技能{castSkill}（r224 C2/1）");
+  C306:                 }
+  [after context]
+  C307:             });
+  C308:     }
+  C309: 
+  C310:     /// <summary>原始出手消费心灵剩余次数；落空也保留已经支付的成本与冷却，不执行任何技能动作。</summary>
+  C311:     /// <param name="owner">持账号门及场景门的来源。</param><param name="runtime">本次根施法。</param>
+  C312:     /// <param name="context">吟唱完成后的施法快照。</param><param name="script">尚未开始的根脚本。</param>
+  C313:     /// <param name="peers">已锁定参与者。</param><returns>落空表现或根脚本动作完成。</returns>
+  C314:     private async Task StartOriginalSkillScriptAsync(ClientSession owner, SkillCastRuntime runtime,
+  [after context]
+  C315:         SkillContext context, ISkillScript script, ClientSession[] peers)
+  C316:     {
+  C317:         JsonElement entry = config.Entry("SkillsConfig", context.SkillId);
+  C318:         int cast = CombatEffectHelper.Number(entry, "castType", 2);
+  C319:         bool hostile = cast is 2 or 6 or 8 ||
+  C320:             cast == 3 && CombatEffectHelper.Number(entry, "targetType", 2) == 2;
+  C321:         if (hostile && await ConsumeThanosMindHitAsync(owner, runtime, context, peers))
+  C322:         {
+  [after context]
+  C323:             await BroadcastCombatAsync(context.Source, 2, 1, SkillResult(context.SourceHandle,
+  C324:                 context.TargetHandle, context.SkillId, context.TargetX, context.TargetY, []));
+  C325:             StopSkillRuntime(runtime, context.Now);
+  C326:             return;
+  C327:         }
+  C328:         await ExecuteSkillActionsAsync(owner, runtime, context, script.Start(context), peers, 0);
+  C329:     }
+  C330: 
+  [after context]
+  C331:     /// <summary>创建脚本只读上下文；调用方必须传入独立施法快照，避免每次施法重复克隆整份角色。</summary>
+  C332:     /// <param name="source">调用方已克隆的施法快照。</param><param name="skill">技能号。</param>
+  C333:     /// <param name="sourceHandle">来源实体。</param><param name="targetHandle">目标实体。</param>
+  C334:     /// <param name="x">目标横坐标。</param><param name="y">目标纵坐标。</param>
+  C335:     /// <param name="now">当前毫秒。</param><param name="target">本次目标。</param>
+  C336:     /// <param name="learnedSkillIds">已计算的技能池；为空时从快照计算。</param>
+  C337:     /// <returns>独立上下文。</returns>
+  C338:     private SkillContext MakeSkillContext(RoleInfo source, int skill, long sourceHandle, long targetHandle,
+  [after context]
+  C339:         int x, int y, long now, SkillTarget? target, IReadOnlySet<int>? learnedSkillIds = null) =>
+  C340:         new(config, source, skill, sourceHandle, targetHandle, x, y, now,
+  C341:             learnedSkillIds ?? SkillHelper.AllSkillIdSet(source, config))
+  C342:     {
+  C343:         TargetEffects = SnapshotSkillTargetEffects(target, now),
+  C344:         FlyingSwordCount = FlyingSwordHelper.SwordCount(source),
+  C345:         OwnedSummonCount = accounts.TryGetValue(source.AccountId, out ClientSession? owner)
+  C346:             ? CountOwnedSkillSummons(owner) : 0,
+  [after context]
+  C347:         MovementMilliseconds = accounts.TryGetValue(source.AccountId, out ClientSession? moving) &&
+  C348:             moving.ContinuousMoveStartedAt > 0 && now <= moving.ContinuousMoveEndsAt + 100
+  C349:                 ? (int)Math.Min(int.MaxValue, Math.Max(0,
+  C350:                     Math.Min(now, moving.ContinuousMoveEndsAt) - moving.ContinuousMoveStartedAt)) : 0
+  C351:     };
+  C352: 
+  C353:     /// <summary>读取当前目标自己的效果集合，返回空集合代表无有效实体。</summary>
+  C354:     /// <param name="target">锁内目标引用。</param><returns>本次回调内使用的效果。</returns>
+  [after context]
+  C355:     private IEnumerable<CombatEffectInfo> TargetSkillEffects(SkillTarget? target) =>
+  C356:         target?.Monster is MonsterInfo monster ? monster.Combat.Effects.Values :
+  C357:         target?.Session is ClientSession peer ? roles.Peek(peer).Combat.Effects.Values :
+  C358:         target?.Summon is SkillSummonInfo summon ? summon.Combat.Effects.Values : [];
+  C359: 
+  C360:     /// <summary>同时保留效果编号与配置组别，神话替换效果仍满足读取原组的子技能条件。</summary>
+  C361:     /// <param name="target">本次锁内目标。</param><param name="now">当前截止时间。</param>
+  C362:     /// <returns>编号和组别映射到最大有效层数，别名不重复累计。</returns>
+  [after context]
+  C363:     private IReadOnlyDictionary<int, int> SnapshotSkillTargetEffects(SkillTarget? target, long now)
+  C364:     {
+  C365:         Dictionary<int, int> result = [];
+  C366:         foreach (CombatEffectInfo effect in TargetSkillEffects(target).Where(value => value.ExpiresAt > now))
+  C367:         {
+  C368:             result[effect.Id] = Math.Max(result.GetValueOrDefault(effect.Id), effect.Stacks);
+  C369:             if (config.TryEntry("EffectsConfig", effect.Id, out JsonElement entry))
+  C370:             {
+  [after context]
+  C371:                 int group = CombatEffectHelper.Number(entry, "group", effect.Id);
+  C372:                 result[group] = Math.Max(result.GetValueOrDefault(group), effect.Stacks);
+  C373:             }
+  C374:         }
+  C375:         return result;
+  C376:     }
+  C377: 
+  C378:     /// <summary>按准确场景和已锁定参与者解析实体，不跨图寻找客户端伪造句柄。</summary>
+  [after context]
+  C379:     /// <param name="source">确定场景归属。</param><param name="handle">目标句柄。</param>
+  C380:     /// <param name="peers">本次已锁定的准确会话。</param><returns>存活实体或空。</returns>
+  C381:     private SkillTarget? FindSkillTarget(RoleInfo source, long handle, ClientSession[] peers)
+  C382:     {
+  C383:         foreach (ClientSession peer in peers)
+  C384:         {
+  C385:             // 参与者账号门已锁定，只读权威引用即可解析目标，不再逐个深拷贝。
+  C386:             RoleInfo role = roles.Peek(peer);
+  [after context]
+  C387:             if (EntityHandle(role) == handle && role.Hp > 0 && role.InstanceId == source.InstanceId &&
+  C388:                 role.MapId == source.MapId &&
+  C389:                 SceneOwnerActorId(role) == SceneOwnerActorId(source))
+  C390:                 return new(handle, role.X, role.Y, Session: peer);
+  C391:         }
+  C392:         if (monsters.TryGetValue((source.InstanceId, source.MapId, SceneOwnerActorId(source)), out List<MonsterInfo>? list))
+  C393:         {
+  C394:             MonsterInfo? monster = list.FirstOrDefault(value => value.Handle == handle &&
+  [after context]
+  C395:                 value.Hp > 0 && !value.Reserved);
+  C396:             if (monster is not null)
+  C397:                 return new(handle, monster.Spawn.X, monster.Spawn.Y, Monster: monster);
+  C398:         }
+  C399:         if (TryGetSkillSummon(handle, out SkillSummonInfo? summon) && summon is not null &&
+  C400:             summon.Hp > 0 && summon.InstanceId == source.InstanceId && summon.SceneId == source.MapId &&
+  C401:             summon.SceneOwnerActorId == SceneOwnerActorId(source) &&
+  C402:             peers.Any(peer => ReferenceEquals(peer, summon.Owner) && IsCombatOwner(peer) &&
+  [after context]
+  C403:                 peer.ActorId == summon.OwnerActorId))
+  C404:             return new(handle, summon.X, summon.Y, Summon: summon);
+  C405:         return null;
+  C406:     }
+  C407: 
+  C408:     /// <summary>统一校验敌友、安全区和配置目标分类。</summary>
+  C409:     /// <param name="source">施法者。</param><param name="target">锁内真实目标。</param>
+  C410:     /// <param name="entry">准确技能配置。</param><returns>可以影响此目标时为真。</returns>
+  [after context]
+  C411:     private bool IsLegalSkillTarget(RoleInfo source, SkillTarget target, JsonElement entry, long sourceHandle = 0)
+  C412:     {
+  C413:         bool owned = target.Session?.ActorId == source.ActorId || target.Summon?.OwnerActorId == source.ActorId;
+  C414:         int cast = CombatEffectHelper.Number(entry, "castType", 2);
+  C415:         // 向自身周围施放的敌对范围技能，cast3只决定中心，targetType仍决定敌友。
+  C416:         int type = CombatEffectHelper.Number(entry, "targetType", 2);
+  C417:         bool friend = cast is 1 or 4 or 5 or 7 or 9 || cast == 3 && type is 1 or 13 or 15 or 20;
+  C418:         if (StrongerPkMechanicsHelper.IsHeavenThunder(CombatEffectHelper.Number(entry, "id")))
+  [after context]
+  C419:             friend = false;
+  C420:         if (friend != owned)
+  C421:             return false;
+  C422:         if (cast == 3 && friend && target.Handle != (sourceHandle == 0 ? EntityHandle(source) : sourceHandle) ||
+  C423:             cast == 7 && target.Summon is null || cast == 8 && (owned || target.Summon is null))
+  C424:             return false;
+  C425:         if (type == 21 && target.Session is null || type == 22 && target.Monster is null ||
+  C426:             type == 11 && target.Summon is null || type == 10 && target.Summon is not null ||
+  [after context]
+  C427:             type is 8 or 18 && (!owned || target.Summon is null))
+  C428:             return false;
+  C429:         if (!friend && target.Session is ClientSession peer)
+  C430:             return CanAttackPlayer(source, roles.Peek(peer));
+  C431:         if (!friend && target.Summon is SkillSummonInfo summon)
+  C432:         {
+  C433:             RoleInfo? owner = roles.Find(summon.OwnerActorId);
+  C434:             return owner is not null && CanAttackPlayer(source, owner);
+  [after context]
+  C435:         }
+  C436:         return true;
+  C437:     }
+  C438: 
+  C439:     /// <summary>公共禁控和技能沉默豁免的统一入口。</summary>
+  C440:     /// <param name="role">当前角色。</param><param name="entry">技能配置。</param>
+  C441:     /// <returns>角色存活且未受到本技能不可豁免控制时为真。</returns>
+  C442:     private bool CanRoleUseSkill(RoleInfo role, JsonElement entry) =>
+  [after context]
+  C443:         role.Hp > 0 && CombatEffectHelper.CanCastSkill(role, config, CombatEffectHelper.Number(entry, "id")) &&
+  C444:         CelestialDharmakayaCombatHelper.CanCast(role, config,
+  C445:             CombatEffectHelper.Number(entry, "id"), Environment.TickCount64) &&
+  C446:         (CombatEffectHelper.Number(entry, "ignoreSilent") == 1 ||
+  C447:             !CombatEffectHelper.HasStatus(role, config, 19));
+  C448: 
+  C449:     /// <summary>纯验证冷却，资源提交失败时不能提前写入截止时间。</summary>
+  C450:     /// <param name="role">当前快照。</param><param name="entry">技能配置。</param>
+  [after context]
+  C451:     /// <param name="skill">准确编号。</param><param name="now">单调毫秒。</param>
+  C452:     /// <returns>两种冷却均允许施法时为真。</returns>
+  C453:     private static bool CanConsumeSkillCooldown(RoleInfo role, JsonElement entry, int skill, long now) =>
+  C454:         role.SkillCooldownEnds.GetValueOrDefault(skill / 1000) <= now &&
+  C455:         (CombatEffectHelper.Number(entry, "noPublicCD") == 1 || role.PublicAttackCooldownEnd <= now);
+  C456: 
+  C457:     /// <summary>在同一角色候选保存生命和魔法消耗；比例单位使用明确登记的本地万分比规则。</summary>
+  C458:     /// <param name="session">持账号门的准确来源。</param><param name="role">当前角色。</param>
+  [after context]
+  C459:     /// <param name="entry">技能配置。</param><returns>成本提交后的快照；免费技能不触发存档。</returns>
+  C460:     private async Task<RoleInfo> ConsumeSkillCostAsync(ClientSession session, RoleInfo role, JsonElement entry)
+  C461:     {
+  C462:         if (!entry.TryGetProperty("castCost", out JsonElement cost))
+  C463:             return role;
+  C464:         double value = CombatEffectHelper.Value(cost, "value");
+  C465:         if (value == 0)
+  C466:             return role;
+  [after context]
+  C467:         int type = CombatEffectHelper.Number(cost, "type");
+  C468:         // 百分比成本保留decimal到资源充足校验之后，避免高血蓝强转int溢出或过早裁剪。
+  C469:         decimal amount = decimal.Ceiling(type switch
+  C470:         {
+  C471:             1 or 3 => (decimal)value,
+  C472:             2 => role.HpMax * (decimal)value / 10000m,
+  C473:             4 => role.MpMax * (decimal)value / 10000m,
+  C474:             _ => throw new GameplayException("技能消耗所依赖的资源系统尚未接通。")
+  [after context]
+  C475:         });
+  C476:         if (type is 1 or 2 ? role.Hp <= amount : role.Mp < amount)
+  C477:             throw new GameplayException("生命或魔法不足，无法使用技能。");
+  C478:         // 技能消耗只在内存扣减并立即下发属性差分，由周期存档统一写回。
+  C479:         RoleInfo before = roles.Peek(session);
+  C480:         RoleInfo after = ApplyVitalMemoryProgress(session, candidate =>
+  C481:         {
+  C482:             // 生命消耗同步属性镜像，客户端才能收到0/8与0/24。
+  [after context]
+  C483:             if (type is 1 or 2)
+  C484:             {
+  C485:                 candidate.Hp -= (long)amount;
+  C486:                 candidate.Game.Attributes[0] = candidate.Hp;
+  C487:             }
+  C488:             else
+  C489:             {
+  C490:                 candidate.Mp -= (long)amount;
+  [after context]
+  C491:                 candidate.Game.Attributes[1] = candidate.Mp;
+  C492:             }
+  C493:         });
+  C494:         await NotifyCombatVitalAsync(session, before, after);
+  C495:         return after;
+  C496:     }
+  C497: 
+  C498:     /// <summary>由玩家自己的100ms时钟推进本会话脚本，每个脚本每次回调至多执行一段。</summary>
+  [after context]
+  C499:     /// <param name="session">准确在线会话。</param><returns>到期脚本和被动状态检查完成的任务。</returns>
+  C500:     private Task AdvanceSkillExecutionsAsync(ClientSession session)
+  C501:     {
+  C502:         // 没有在途脚本且未受恐惧控制时直接完成，避免每100ms空取整个场景的全部账号门。
+  C503:         if (session.SkillExecutions.Count == 0 &&
+  C504:             roles.Read(session.ActorId, role => CanAdvanceSkillFear(role.Combat, Environment.TickCount64)) != true)
+  C505:             return Task.CompletedTask;
+  C506:         return AdvanceSkillExecutionsOwnedAsync(session);
+  [after context]
+  C507:     }
+  C508: 
+  C509:     /// <summary>在统一账号门与场景门内推进本会话脚本，每个脚本每次回调至多执行一段。</summary>
+  C510:     /// <param name="session">准确在线会话。</param><returns>到期脚本和被动状态检查完成的任务。</returns>
+  C511:     private Task AdvanceSkillExecutionsOwnedAsync(ClientSession session) => WithSkillSceneAsync(session, async (role, peers) =>
+  C512:     {
+  C513:         long now = Environment.TickCount64;
+  C514:         // 恐惧由玩家自己的回调推进，先发布真实位置再刷新本轮脚本上下文。
+  [after context]
+  C515:         // 恐惧结算后只读权威引用，脚本循环不再复制整份角色。
+  C516:         await AdvanceRoleSkillFearOwnedAsync(session, role, peers, now);
+  C517:         role = roles.Peek(session);
+  C518:         foreach (SkillCastRuntime runtime in session.SkillExecutions.ToArray())
+  C519:         {
+  C520:             if (role.Hp <= 0 || runtime.Context.Source.MapId != role.MapId ||
+  C521:                 runtime.Context.Source.InstanceId != role.InstanceId || runtime.Stopped)
+  C522:             {
+  [after context]
+  C523:                 if (runtime.ChantEndsAt > 0)
+  C524:                     await SendSkillChantStateAsync(runtime.Context, 2);
+  C525:                 StopSkillRuntime(runtime, now);
+  C526:                 session.SkillExecutions.Remove(runtime);
+  C527:                 continue;
+  C528:             }
+  C529:             if (runtime.ChantEndsAt > 0)
+  C530:             {
+  [after context]
+  C531:                 await AdvanceSkillChantOwnedAsync(session, runtime, role, peers, now);
+  C532:                 continue;
+  C533:             }
+  C534:             foreach ((ISkillScript script, SkillContext original) in runtime.Scripts.ToArray())
+  C535:             {
+  C536:                 if (script.IsFinished)
+  C537:                     continue;
+  C538:                 SkillContext current = RefreshSkillContext(original, role, peers, now);
+  [after context]
+  C539:                 await ExecuteSkillActionsAsync(session, runtime, current, script.Tick(current), peers, 0);
+  C540:             }
+  C541:             if (now >= runtime.RetainUntil && runtime.Scripts.All(value => value.Script.IsFinished))
+  C542:             {
+  C543:                 StopSkillRuntime(runtime, now);
+  C544:                 session.SkillExecutions.Remove(runtime);
+  C545:             }
+  C546:         }
+  [after context]
+  C547:         // 字段推进可能发布新角色，判定存活使用最新权威引用。
+  C548:         if (roles.Peek(session).Hp <= 0)
+  C549:             return;
+  C550:         await AdvanceRoleSkillFieldsOwnedAsync(session, roles.Peek(session), peers, now);
+  C551:         await AdvanceAscensionRoadSkillsOwnedAsync(session, roles.Peek(session), peers, now);
+  C552:         await AdvanceFlyingSwordsOwnedAsync(session, peers, now);
+  C553:         // 被动检查上下文直接读取当前权威角色，避免每次100ms时钟深拷贝整角色。
+  C554:         RoleInfo latest = roles.Peek(session);
+  [after context]
+  C555:         SkillContext state = MakeSkillContext(latest, 10001, EntityHandle(latest),
+  C556:             EntityHandle(latest), latest.X, latest.Y, now, FindSkillTarget(latest, EntityHandle(latest), peers));
+  C557:         SkillCastRuntime passive = new() { Context = state, Chain = new SkillExecution(0), RetainUntil = now };
+  C558:         await TriggerSkillPassivesAsync(session, passive, state,
+  C559:             new SkillEvent(SkillEventKind.StateCheck, 0, EntityHandle(latest)), peers, 0);
+  C560:         if (passive.Scripts.Any(value => !value.Script.IsFinished))
+  C561:             session.SkillExecutions.Add(passive);
+  C562:     });
+  [after context]
+  C563: 
+  C564:     /// <summary>刷新技能上下文：角色来源读取实时权威缓存，召唤和地物来源保留独立视图。</summary>
+  C565:     /// <param name="original">原施法上下文。</param><param name="role">当前角色。</param>
+  C566:     /// <param name="peers">已锁参与者。</param><param name="now">本次毫秒。</param>
+  C567:     /// <returns>来源与目标均为当前值的上下文。</returns>
+  C568:     private SkillContext RefreshSkillContext(SkillContext original, RoleInfo role, ClientSession[] peers, long now)
+  C569:     {
+  C570:         RoleInfo snapshot;
+  [after context]
+  C571:         if (TryGetSkillSummon(original.SourceHandle, out SkillSummonInfo? summon) && summon is not null)
+  C572:         {
+  C573:             snapshot = original.Source.ShallowClone();
+  C574:             snapshot.X = summon.X;
+  C575:             snapshot.Y = summon.Y;
+  C576:             snapshot.Hp = (long)Math.Min(BagHelper.MaximumExactInteger, summon.Hp);
+  C577:             snapshot.Combat = summon.Combat.Clone();
+  C578:         }
+  [after context]
+  C579:         else if (TryGetSkillFieldSource(original.SourceHandle, out RoleInfo? fieldSource) && fieldSource is not null)
+  C580:         {
+  C581:             snapshot = original.Source.ShallowClone();
+  C582:             snapshot.X = fieldSource.X;
+  C583:             snapshot.Y = fieldSource.Y;
+  C584:         }
+  C585:         else if (original.SourceHandle == EntityHandle(role))
+  C586:         {
+  [after context]
+  C587:             // 角色来源直接浅克隆最新权威对象，读写实时缓存，不再复制整角色。
+  C588:             snapshot = role.ShallowClone();
+  C589:             snapshot.Combat = role.Combat.Clone();
+  C590:         }
+  C591:         else
+  C592:         {
+  C593:             snapshot = original.Source.ShallowClone();
+  C594:             snapshot.X = role.X;
+  [after context]
+  C595:             snapshot.Y = role.Y;
+  C596:             snapshot.Hp = role.Hp;
+  C597:             snapshot.Combat = role.Combat.Clone();
+  C598:         }
+  C599:         SkillTarget? target = FindSkillTarget(role, original.TargetHandle, peers);
+  C600:         // 技能池复用权威对象缓存，避免为每个动作快照重复计算全部来源。
+  C601:         IReadOnlySet<int> learned = summon is not null ? summon.LearnedSkills :
+  C602:             SkillHelper.AllSkillIdSet(role, config);
+  [after context]
+  C603:         return MakeSkillContext(snapshot, original.SkillId, original.SourceHandle, original.TargetHandle,
+  C604:             target?.X ?? original.TargetX, target?.Y ?? original.TargetY, now, target, learned) with
+  C605:         {
+  C606:             OwnedSummonCount = summon is not null ? 0 : CountOwnedSkillSummons(accounts[role.AccountId]),
+  C607:             FixedAreaCenter = original.FixedAreaCenter,
+  C608:             IsRepeat = original.IsRepeat,
+  C609:             TargetX = original.FixedAreaCenter ? original.TargetX : target?.X ?? original.TargetX,
+  C610:             TargetY = original.FixedAreaCenter ? original.TargetY : target?.Y ?? original.TargetY
+  [after context]
+  C611:         };
+  C612:     }
+  C613: 
+  C614:     /// <summary>顺序执行脚本产出的动作，递归链不创建额外计时器。</summary>
+  C615:     /// <param name="owner">施法准确会话。</param><param name="runtime">本次根实例。</param>
+  C616:     /// <param name="context">当前动作上下文。</param><param name="actions">有序动作。</param>
+  C617:     /// <param name="peers">已锁场景参与者。</param><param name="depth">连锁深度。</param>
+  C618:     /// <returns>本批动作执行完成的任务。</returns>
+  [after context]
+  C619:     private async Task ExecuteSkillActionsAsync(ClientSession owner, SkillCastRuntime runtime, SkillContext context,
+  C620:         IReadOnlyList<SkillAction> actions, ClientSession[] peers, int depth)
+  C621:     {
+  C622:         if (runtime.Stopped || depth >= 8)
+  C623:             return;
+  C624:         foreach (SkillAction action in actions)
+  C625:         {
+  C626:             // 每个动作前只检查存活和当前事实，使用只读引用避免每个动作复制整份角色。
+  [after context]
+  C627:             if (runtime.Stopped || roles.Peek(owner).Hp <= 0)
+  C628:                 break;
+  C629:             context = RefreshSkillContext(context, roles.Peek(owner), peers, Environment.TickCount64);
+  C630:             await ResolveSkillActionAsync(owner, runtime, context, action, peers, depth);
+  C631:         }
+  C632:     }
+  C633: 
+  C634:     /// <summary>将一个脚本动作映射为真实位移、效果、实体或统一伤害结算。</summary>
+  [after context]
+  C635:     /// <param name="owner">已持账号门的主人会话。</param><param name="runtime">根施法实例。</param>
+  C636:     /// <param name="context">当前来源快照。</param><param name="action">待执行动作。</param>
+  C637:     /// <param name="peers">全部已锁参与者。</param><param name="depth">连锁深度。</param>
+  C638:     /// <returns>权威状态变更和通知完成的任务。</returns>
+  C639:     private async Task ResolveSkillActionAsync(ClientSession owner, SkillCastRuntime runtime, SkillContext context,
+  C640:         SkillAction action, ClientSession[] peers, int depth)
+  C641:     {
+  C642:         if (depth >= 8 || runtime.Stopped)
+  [after context]
+  C643:             return;
+  C644:         long targetHandle = action.TargetHandle == 0 ? context.TargetHandle : action.TargetHandle;
+  C645:         SkillTarget? target = FindSkillTarget(context.Source, targetHandle, peers);
+  C646:         switch (action.Kind)
+  C647:         {
+  C648:             case SkillActionKind.CastSkill:
+  C649:                 await StartChildSkillAsync(owner, runtime, context with
+  C650:                 { TargetX = action.X, TargetY = action.Y }, action.SkillId, targetHandle, peers, depth + 1);
+  [after context]
+  C651:                 break;
+  C652:             case SkillActionKind.ResetCooldown:
+  C653:                 if (TryGetSkillSummon(context.SourceHandle, out SkillSummonInfo? castingSummon) &&
+  C654:                     castingSummon is not null)
+  C655:                     castingSummon.Cooldowns.Remove(action.SkillId / 1000);
+  C656:                 else
+  C657:                     roles.Update(owner, candidate => candidate.SkillCooldownEnds.Remove(action.SkillId / 1000));
+  C658:                 using (GameByteWriter writer = new())
+  [after context]
+  C659:                 {
+  C660:                     writer.Double(context.SourceHandle); writer.Int(action.SkillId); writer.Int(0);
+  C661:                     await BroadcastCombatAsync(context.Source, 2, 57, writer.ToArray());
+  C662:                 }
+  C663:                 break;
+  C664:             case SkillActionKind.Teleport:
+  C665:                 await ApplySkillTeleportAsync(owner, context, action, target, peers);
+  C666:                 break;
+  [after context]
+  C667:             case SkillActionKind.Summon:
+  C668:                 // 附属实体不得沿主人技能池递归创建更多召唤。
+  C669:                 if (context.SourceHandle == EntityHandle(context.Source))
+  C670:                     await CreateSkillSummonsAsync(owner, context.Source,
+  C671:                         action with { SkillId = context.SkillId }, peers);
+  C672:                 break;
+  C673:             case SkillActionKind.ApplyEffect:
+  C674:                 if (target is not null)
+  [after context]
+  C675:                     await ApplySkillEffectAsync(owner, context, target, action.EffectId, peers, depth);
+  C676:                 break;
+  C677:             case SkillActionKind.ResolveSkill:
+  C678:                 await ResolveAtomicSkillAsync(owner, runtime, context, action, peers, depth);
+  C679:                 break;
+  C680:             case SkillActionKind.AttractMonsters:
+  C681:                 await AttractThanosMonstersAsync(owner, context, peers);
+  C682:                 break;
+  [after context]
+  C683:             case SkillActionKind.SoulDrain:
+  C684:                 await DrainThanosSoulAsync(owner, context, action, peers, depth);
+  C685:                 break;
+  C686:             case SkillActionKind.SacrificeSummon:
+  C687:                 // 献祭只读取主人当前召唤集合，不修改角色快照。
+  C688:                 if (!await SacrificeSkillSummonAsync(owner, roles.Peek(owner)))
+  C689:                     StopSkillRuntime(runtime, context.Now);
+  C690:                 break;
+  [after context]
+  C691:             case SkillActionKind.Heal:
+  C692:                 if (target?.Summon is SkillSummonInfo healedSummon)
+  C693:                 {
+  C694:                     decimal beforeHp = healedSummon.Hp;
+  C695:                     decimal recovery = Math.Max(action.RecoveryMinimum,
+  C696:                         decimal.Floor(healedSummon.HpMax * (decimal)action.RecoveryRate) + action.RecoveryAmount);
+  C697:                     healedSummon.Hp = Math.Min(healedSummon.HpMax, beforeHp + recovery);
+  C698:                     healedSummon.Snapshot.Hp = (long)Math.Min(BagHelper.MaximumExactInteger, healedSummon.Hp);
+  [after context]
+  C699:                     runtime.PreventedDeath |= action.RecoveryMinimum > 0 && healedSummon.Hp > 0;
+  C700:                     await BroadcastCombatAsync(context.Source, 0, 32, BloodResult(target.Handle,
+  C701:                         context.SourceHandle, beforeHp - healedSummon.Hp, context.SkillId, 131072));
+  C702:                     await BroadcastCombatAsync(context.Source, 0, 24, SkillSummonAttributeState(healedSummon));
+  C703:                 }
+  C704:                 else if (target?.Session is ClientSession healed)
+  C705:                 {
+  C706:                     if (MainlandTrialIsActive(healed))
+  [after context]
+  C707:                         break;
+  C708:                     RoleInfo before = roles.Peek(healed);
+  C709:                     long beforeHp = before.Hp;
+  C710:                     long amount = (long)Math.Min(BagHelper.MaximumExactInteger, Math.Max(action.RecoveryMinimum,
+  C711:                         decimal.Floor((decimal)before.HpMax * (decimal)action.RecoveryRate) + action.RecoveryAmount));
+  C712:                     // 普通治疗只改生命，原地推进并下发轻量属性包，避免整角色克隆和全模块差分。
+  C713:                     if (action.RecoveryMinimum <= 0)
+  C714:                     {
+  [after context]
+  C715:                         RoleInfo healedAfter = roles.MutateRuntime(healed, candidate =>
+  C716:                         {
+  C717:                             candidate.Game.ExperienceGain = 0;
+  C718:                             candidate.Hp = Math.Min(candidate.HpMax, candidate.Hp + amount);
+  C719:                             candidate.Game.Attributes[0] = candidate.Hp;
+  C720:                         });
+  C721:                         await BroadcastCombatAsync(healedAfter, 0, 32, BloodResult(target.Handle,
+  C722:                             context.SourceHandle, beforeHp - healedAfter.Hp, context.SkillId, 131072));
+  [after context]
+  C723:                         await NotifyVitalAttributesAsync(healed, healedAfter);
+  C724:                         break;
+  C725:                     }
+  C726:                     // 带濒死保护的治疗仍使用独立候选，随后登记保护并完整同步。
+  C727:                     (RoleInfo Before, RoleInfo After) applied = await ApplyMemoryProgressAsync(healed, candidate =>
+  C728:                     {
+  C729:                         candidate.Hp = Math.Min(candidate.HpMax, candidate.Hp + amount);
+  C730:                         candidate.Game.Attributes[0] = candidate.Hp;
+  [after context]
+  C731:                     });
+  C732:                     RoleInfo after = applied.After;
+  C733:                     runtime.PreventedDeath = true;
+  C734:                     if (after.Hp > 0)
+  C735:                         after = ApplySkillUiProtection(healed, context.SkillId,
+  C736:                             SkillUiRuleHelper.NearDeathProtection(after, config, context.SkillId), context.Now);
+  C737:                     await BroadcastCombatAsync(applied.Before, 0, 32, BloodResult(target.Handle,
+  C738:                         context.SourceHandle, applied.Before.Hp - after.Hp, context.SkillId, 131072));
+  [after context]
+  C739:                     await NotifyGameplayAsync(healed, applied.Before, after);
+  C740:                 }
+  C741:                 break;
+  C742:         }
+  C743:     }
+  C744: 
+  C745:     /// <summary>创建真实子技能脚本，共享根去重但保留各自生命周期与施法快照。</summary>
+  C746:     /// <param name="owner">来源准确会话。</param><param name="runtime">根实例。</param>
+  [after context]
+  C747:     /// <param name="parent">父上下文。</param><param name="id">子技能编号。</param>
+  C748:     /// <param name="target">目标句柄。</param><param name="peers">已锁参与者。</param>
+  C749:     /// <param name="depth">当前连锁深度。</param><returns>子技能初始动作完成。</returns>
+  C750:     private async Task StartChildSkillAsync(ClientSession owner, SkillCastRuntime runtime, SkillContext parent,
+  C751:         int id, long target, ClientSession[] peers, int depth)
+  C752:     {
+  C753:         if (!runtime.Chain.TryEnter(id, depth) || !CanExecuteSkillClosure(id, []))
+  C754:             return;
+  [after context]
+  C755:         ISkillScript? script = SkillRegistry.Create(id, config);
+  C756:         if (script is null)
+  C757:             return;
+  C758:         JsonElement entry = config.Entry("SkillsConfig", id);
+  C759:         if (CombatEffectHelper.Number(entry, "castType", 2) is 3 or 9 &&
+  C760:             CombatEffectHelper.Number(entry, "targetType", 2) is 1 or 13 or 15)
+  C761:             target = parent.SourceHandle;
+  C762:         SkillContext child = parent with { SkillId = id, TargetHandle = target, Now = Environment.TickCount64 };
+  [after context]
+  C763:         child = RefreshSkillContext(child, roles.Peek(owner), peers, child.Now);
+  C764:         runtime.Scripts.Add((script, child));
+  C765:         await ExecuteSkillActionsAsync(owner, runtime, child, script.Start(child), peers, depth);
+  C766:     }
+  C767: 
+  C768:     /// <summary>选择目标近邻合法空格，按到来源距离及横纵坐标固定排序。</summary>
+  C769:     /// <param name="source">当前施法者。</param><param name="x">目标横坐标。</param>
+  C770:     /// <param name="y">目标纵坐标。</param><param name="peers">已锁角色。</param>
+  [after context]
+  C771:     /// <returns>合法落点；无空格时拒绝本次施法。</returns>
+  C772:     private (int X, int Y) FindSkillTeleportPosition(RoleInfo source, int x, int y, ClientSession[] peers)
+  C773:     {
+  C774:         HashSet<(int, int)> occupied = peers.Select(peer => roles.Peek(peer))
+  C775:             .Where(role => role.ActorId != source.ActorId && role.Hp > 0)
+  C776:             .Select(role => (role.X, role.Y)).ToHashSet();
+  C777:         if (monsters.TryGetValue((source.InstanceId, source.MapId, SceneOwnerActorId(source)), out List<MonsterInfo>? list))
+  C778:             occupied.UnionWith(list.Where(monster => monster.Hp > 0)
+  [after context]
+  C779:                 .Select(monster => (monster.Spawn.X, monster.Spawn.Y)));
+  C780:         occupied.UnionWith(GetSkillSummons(source).Where(value => value.Hp > 0)
+  C781:             .Select(value => (value.X, value.Y)));
+  C782:         List<(int X, int Y)> choices = [];
+  C783:         for (int dx = -1; dx <= 1; dx++)
+  C784:             for (int dy = -1; dy <= 1; dy++)
+  C785:                 if ((dx != 0 || dy != 0) && !occupied.Contains((x + dx, y + dy)) &&
+  C786:                     config.IsWalkable(source.InstanceId, source.MapId, x + dx, y + dy))
+  [after context]
+  C787:                     choices.Add((x + dx, y + dy));
+  C788:         if (choices.Count == 0)
+  C789:             throw new GameplayException("目标周围没有合法技能落点。");
+  C790:         return choices.OrderBy(value => Distance(source.X, source.Y, value.X, value.Y))
+  C791:             .ThenBy(value => value.X).ThenBy(value => value.Y).First();
+  C792:     }
+  C793: 
+  C794:     /// <summary>重复停止只调用脚本一次，保留角色上的有效冷却。</summary>
+  [after context]
+  C795:     /// <param name="runtime">本次准确执行实例。</param><param name="now">清理毫秒。</param>
+  C796:     private static void StopSkillRuntime(SkillCastRuntime runtime, long now)
+  C797:     {
+  C798:         if (runtime.Stopped)
+  C799:             return;
+  C800:         runtime.Stopped = true;
+  C801:         foreach ((ISkillScript script, SkillContext context) in runtime.Scripts)
+  C802:             script.Stop(context with { Now = now });
+  [after context]
+  C803:         runtime.Scripts.Clear();
+  C804:     }
+  C805: 
+  C806:     /// <summary>准确角色离场或死亡时停止本会话全部执行与召唤，不删除有效技能冷却。</summary>
+  C807:     /// <param name="session">由调用方持账号门的准确连接。</param>
+  C808:     /// <param name="sceneOwned">调用方是否已经持有当前战斗门，避免清理重入。</param>
+  C809:     /// <param name="preserveFollowers">换图或主人死亡时保留道士宝宝；断线及交接必须清理。</param>
+  C810:     /// <returns>附属实体撤销完成的任务；不等待仍需本账号门的实体时钟。</returns>
+  [after context]
+  C811:     private async Task StopRoleSkillExecutionsAsync(ClientSession session, bool sceneOwned = false,
+  C812:         bool preserveFollowers = false)
+  C813:     {
+  C814:         foreach (SkillCastRuntime runtime in session.SkillExecutions.ToArray())
+  C815:         {
+  C816:             if (runtime.ChantEndsAt > 0)
+  C817:                 await SendSkillChantStateAsync(runtime.Context, 2);
+  C818:             StopSkillRuntime(runtime, Environment.TickCount64);
+  [after context]
+  C819:         }
+  C820:         session.SkillExecutions.Clear();
+  C821:         await StopRoleSkillFieldsOwnedAsync(session, sceneOwned: sceneOwned);
+  C822:         await StopSkillSummonsAsync(session, sceneOwned: sceneOwned, preserveFollowers: preserveFollowers);
+  C823:     }
+  C824: }
+  C825: 
+============================================================================
+FILE: src/WebGame.Server/Network/NetworkEngine.cs (conflicts=1)
+
+----- conflict #1 at line 697 -----
+  C685:                 }, failures);
+  C686:                 await CompleteShutdownStepAsync(() => CleanupDragonDungeonAsync(session, force: true), failures);
+  C687:                 await CompleteShutdownStepAsync(() => CleanupStrongerTreasureAsync(session, force: true), failures);
+  C688:                 await CompleteShutdownStepAsync(() => CleanupAscensionRoadAsync(session, force: true), failures);
+  C689:                 await CompleteShutdownStepAsync(() =>
+  C690:                 {
+  C691:                     CleanupStrongerWelfare(session);
+  C692:                     CleanupTaoistDemon(session);
+  C693:                     CleanupMainlandTrial(session, force: true);
+  C694:                     return Task.CompletedTask;
+  C695:                 }, failures);
+  C696:                 await CompleteShutdownStepAsync(() => LeaveSceneAsync(session), failures);
+  >>> <<<<<<< LOCAL
+  698:                 if (session.ActorId != 0 && !session.IsOfflineRobot && registerOffline)
+  699:                 {
+  700:                     try { await SyncGuildMemberPresenceAsync(session, session.ActorId, false); }
+  701:                     catch (Exception ex) { UIMessage.SendLogger($"行会成员下线状态同步失败：{ex.GetType().Name}，{ex.Message}"); }
+  702:                 }
+  703:                 await CompleteShutdownStepAsync(async () =>
+  704: ||||||| BASE
+  705:                 await CompleteShutdownStepAsync(async () =>
+  706: =======
+  707:                 await CompleteShutdownStepAsync(() =>
+  708: >>>>>>> UPSTREAM
+  [after context]
+  C709:                 {
+  C710:                     // 断线只更新内存离线池，角色与池记录由周期存档统一写回数据库。
+  C711:                     if (session.ActorId != 0 && !roles.IsFrozen(session))
+  C712:                     {
+  C713:                         if (!session.IsOfflineRobot && registerOffline && !stopping)
+  C714:                         {
+  C715:                             if (pendingOfflineRegistrations.TryGetValue(session.AccountId, out OfflineHangupInfo? info))
+  C716:                                 PublishOfflineHangup(info);
+  [after context]
+  C717:                         }
+  C718:                         else if (session.IsOfflineRobot)
+  C719:                         {
+  C720:                             OfflineHangupInfo? info = RecordOfflineRobotStopped(session, roles.Get(session));
+  C721:                             if (info is not null)
+  C722:                             {
+  C723:                                 pendingOfflineRegistrations[session.AccountId] = info;
+  C724:                                 PublishOfflineHangup(info);
+  [after context]
+  C725:                             }
+  C726:                         }
+  C727:                     }
+  C728:                     return Task.CompletedTask;
+  C729:                 }, failures);
+  C730:             }
+  C731:             finally
+  C732:             {
+  [after context]
+  C733:                 // 保存故障也释放已取消的会话，dirty或冻结快照继续由统一存档重试。
+  C734:                 roles.Detach(session);
+  C735:                 accounts.TryRemove(new KeyValuePair<int, ClientSession>(session.AccountId, session));
+  C736:             }
+  C737:             if (failures.Count > 0)
+  C738:                 throw new AggregateException("会话退出存在故障，归属已释放并保留待保存状态。", failures);
+  C739:         }
+  C740:         finally
+  [after context]
+  C741:         {
+  C742:             gate.Release();
+  C743:             NotifyOnline();
+  C744:         }
+  C745:     }
+  C746: 
+  C747:     /// <summary>统一终止真人或机器人，先在账号门外等待在途动作，再串行离场保存。</summary>
+  C748:     /// <param name="session">需要终止的准确会话。</param>
+  [after context]
+  C749:     /// <param name="registerOffline">允许真人正常断线建立新一轮离线等待。</param>
+  C750:     /// <returns>所有实例任务、离场和保存尝试完成后结束。</returns>
+  C751:     private async Task EndSessionAsync(ClientSession session, bool registerOffline)
+  C752:     {
+  C753:         await session.EndGate.WaitAsync();
+  C754:         try
+  C755:         {
+  C756:             if (session.Completed.Task.IsCompleted)
+  [after context]
+  C757:                 return;
+  C758:             session.Cancel();
+  C759:             List<Exception> failures = [];
+  C760:             // 子任务故障不能跳过离场与归属释放，Completed只在所有阶段都已尝试后发布。
+  C761:             await CompleteShutdownStepAsync(() => session.RoleTimerTask, failures);
+  C762:             await CompleteShutdownStepAsync(() => CancelAndWaitSessionSummonTimersAsync(session), failures);
+  C763:             await CompleteShutdownStepAsync(() => CleanupAsync(session, registerOffline), failures);
+  C764:             if (failures.Count > 0)
+  [after context]
+  C765:                 throw new AggregateException("会话终止存在故障，全部退出阶段均已尝试。", failures);
+  C766:         }
+  C767:         finally
+  C768:         {
+  C769:             connections.TryRemove(session.Id, out _);
+  C770:             session.Completed.TrySetResult();
+  C771:             session.EndGate.Release();
+  C772:         }
+  [after context]
+  C773:     }
+  C774: 
+  C775:     /// <summary>观察一个关闭阶段的故障并继续后续释放，最后由调用方统一报告。</summary>
+  C776:     /// <param name="action">应当完成或尝试的异步关闭阶段。</param>
+  C777:     /// <param name="failures">接收已观察异常的当前关闭错误集合。</param>
+  C778:     /// <returns>当前阶段结束；业务故障收集后不阻断后续阶段。</returns>
+  C779:     private static async Task CompleteShutdownStepAsync(Func<Task> action, List<Exception> failures)
+  C780:     {
+  [after context]
+  C781:         try { await action(); }
+  C782:         catch (Exception ex) { failures.Add(ex); }
+  C783:     }
+  C784: 
+  C785:     /// <summary>在宿主监听前恢复公共玩法预留、离线准入与国战边界；任一失败由宿主完整回收。</summary>
+  C786:     /// <returns>持久池及共享结算状态恢复完成的任务。</returns>
+  C787:     public async Task StartBackgroundAsync()
+  C788:     {
+  [after context]
+  C789:         await StartFirstAchievementsAsync();
+  C790:         await StartFlippingFunAsync();
+  C791:         await StartMarkSixAsync();
+  C792:         await StartImperiumAsync();
+  C793:         await StartCountryWarAsync();
+  C794:         await StartOfflineHangupAsync();
+  C795:     }
+  C796: 
+  [after context]
+  C797:     /// <summary>将在线数量事件限制为诊断输出，避免订阅者故障破坏角色生命周期。</summary>
+  C798:     private void NotifyOnline()
+  C799:     {
+  C800:         try { OnlineCountChanged?.Invoke(OnlineCount); }
+  C801:         catch (Exception ex) { UIMessage.SendLogger($"在线数量通知失败：{ex.GetType().Name}"); }
+  C802:     }
+  C803: 
+  C804: }
+  [after context]
+  C805: 

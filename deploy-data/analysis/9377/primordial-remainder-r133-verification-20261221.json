@@ -1,0 +1,3297 @@
+{
+  "schemaVersion": 1,
+  "round": 133,
+  "date": "2026-12-21",
+  "target": "122 图腾魂印完整 Primordial 剩余实测：8 件永恒魂印 150601..150608 逐件穿戴 + 130..132 通灵其余档位（同时覆盖 129 全 8 档）+ 241..255 全 15 类型×8 分支全量升级与升阶随机属性 + 241/244/247/250/253 强化满级 1000 拒绝与升阶/血祭满级共 15 项拒绝 + 新增只读 GET /api/primordial/status",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 35/35、Phase B 13/13 全部通过；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；构建 0 错误 10 既有警告（测试二进制 build.log 00:01:33.51；最终文案更新 build-final.log 00:01:20.73）；DB 复核与恢复一致；正式服务 PID 19136 HTTP 200、16/16 status API 200（新增 primordial 23502B）。",
+  "onlineBasis": {
+    "config": "本地 1460 decoded-config：PrimordialConfig[1..5]（帝江/穷奇/乘黄/烛龙/九婴，suitType 128..132，posType 8 槽 ×5，levelType 241..255）、LevelTemplate240..255（240 解封 1 级、241/244/247/250/253 强化 1000 级、242/245/248/251/254 升阶 10 级 + randAttrWeight 10 项、243/246/249/252/255 血祭 3 级）、LevelTypeRandAttrConfig[242/245/248/251/254][1..8][1..10]、EquipTypeSuitConfig/EquipTypeSuitLevelConfig[128..132]（8 档 needAct=1，技能 1534001/1534002/1534003）、ItemConfig[150601..150608]（永恒魂印 itemRank6、attrs/addAttr/effAttr）、ItemDescConfig[581..588].pos（10 组魂印槽）、ItemRecycleConfig[4145/4146/4147/5151]、PrimordialBaseConfig/PrimordialDrawPoolConfig/PrimordialRwardConfig",
+    "bundle": "客户端主包 LevelTypeAttrSystem（127）sendLevelUp→C127/2、getPrimordialRandAttrIndexes/primordialRandAttrMap（C127/80）、ZhouTianXingCC（733555）sendActivateSuit→C127/78 与 S127/79、EquipTypeAttrSystem.sendChangeEquip→C127/12（bag=20 魂印容器）、PrimordialTotemSys（753308）等；本轮未登录线上 9377 抓包（延续本地 1460 配置+主包客户端消费逻辑）"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Primordial/PrimordialStatusHelper.cs：配置驱动只读诊断（五图腾与 8 槽位、240..255 成长类型/所属图腾/分支数/最高等级/升阶随机属性入口、128..132 通灵 8 档 needAct/skills/attrs、永恒魂印 150601..150608 属性来源与可穿槽位、bagType=20 魂印 42 件按品阶分布与回收类别、问卜 5 池 specialCost/奖励数量、规则/客户端契约/notImplemented 2 项/verification 证据路径）；不读取或写入角色存档",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/primordial/status（MapGet → PrimordialStatusHelper.Status(gameConfig)）",
+    "src/WebGame.Server/Game/Primordial/PROTOCOL.md：追加「第133轮（只读诊断与剩余实测）」小节（status API、实测覆盖与限制）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；build.log 首次编译新增 1 个 CS8600 警告（PrimordialStatusHelper posType TryGetValue out 变量），改为 ContainsKey 后恢复 10 个既有警告"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "attempts": [
+      {
+        "label": "build-1 (new helper before warning cleanup)",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 11,
+        "elapsed": "00:01:35.87",
+        "note": "新增 1 个 CS8600（PrimordialStatusHelper.cs 96,81 out int[]），已改 ContainsKey 消除"
+      },
+      {
+        "label": "build-2 (test binary, build.log)",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 10,
+        "elapsed": "00:01:33.51"
+      },
+      {
+        "label": "build-3 final (verification text, build-final.log)",
+        "exitCode": 0,
+        "errors": 0,
+        "warnings": 10,
+        "elapsed": "00:01:20.73",
+        "note": "仅更新 Status verification 文案后重构建，正式服务来自该二进制"
+      }
+    ],
+    "logs": [
+      "build.log",
+      "build-final.log"
+    ]
+  },
+  "testSetup": {
+    "edge": "--headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720（CDP 9510；独立临时 profile TEMP/opencode/r133/r133-profile-9510，结束后已清理）",
+    "port": 9420,
+    "accounts": "testuser01（Id=1/ActorId=1，1000 级道士）",
+    "fixtureA": {
+      "kind": "day90-open1104-40eternalSouls-materials",
+      "personalDayApprox": 90,
+      "openSystemsCountAfterLogin": 107,
+      "has1104": true,
+      "injectedCount": 44,
+      "injectedSouls": "150601..150608 各 5 件（bag20，共 40 件）",
+      "injectedMats": "150901×20、150902×200000、150903×500、150904×200；货币 1=100,000,000、33=100,000,000",
+      "note": "baseline-roleinfo.sql 导入后仅注入 day90/1104 与上述物品；fixture-A.json 中 has1104=false 为保存快照旧 OpenSystems 数组，登录后服务端按 ExtraLevel/ExtraRebirthLevel/land 重算为 107 项含 1104"
+    },
+    "fixtureB": {
+      "kind": "keep-phaseA-plus-maxlevel-branches",
+      "note": "保留 Phase A 存档，仅注入 15 个满级分支事实：241/244/247/250/253:1=1000、242/245/248/251/254:1=10 且 primordial-rand:{type}:1=1023、243/246/249/252/255:1=3"
+    },
+    "scripts": "scripts/run-phase.ps1、fixture.cjs、steps-A.js、steps-B.js、run-cdp.mjs、config-port.mjs、start-test.ps1、stop-test.ps1、dbcheck.cjs、restore.cjs、make-verification.cjs"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": "35/35",
+      "checksMap": {
+        "muted": true,
+        "day90Open1104": true,
+        "injectedSouls5each": true,
+        "autoUnlock240_1": true,
+        "loginTipsNoGrowthError": true,
+        "cfgOk": true,
+        "soulWear_8eternal_ok": true,
+        "soulWear_effAttr187_1200": true,
+        "soulWear_effAttr188_1200": true,
+        "soulWear_bag20EmptyEternal": true,
+        "unlock_240_2to5_ok": true,
+        "wearTotems2to5_32slots": true,
+        "all40slotsEquipped": true,
+        "bag20EmptyAfter40": true,
+        "tongling_32tiers_ok": true,
+        "tongling_129_8of8": true,
+        "tongling_130_8of8": true,
+        "tongling_131_8of8": true,
+        "tongling_132_8of8": true,
+        "tongling129_skill1534001": true,
+        "tongling129_skill1534002": true,
+        "tongling129_skill1534003": true,
+        "tongling_actSuitArr_ge32": true,
+        "growth_120of120": true,
+        "growth_rand5types_ok": true,
+        "growth_levelsAll1": true,
+        "reject_badBranch250_9": true,
+        "reject_badCost246_2": true,
+        "reject_badRole241": true,
+        "api_200_primordial": true,
+        "api_fields": true,
+        "panels_open_no_anomaly": true,
+        "final_40slots": true,
+        "final_tongling32": true,
+        "allPassed": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseA-client.png",
+      "evidence": "phaseA-client.json",
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "isSysOpen602": true,
+        "roleLv": 10000,
+        "roleZsLv": 100,
+        "job": "3",
+        "totems0": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "bag20_0": {
+          "150601": 5,
+          "150602": 5,
+          "150603": 5,
+          "150604": 5,
+          "150605": 5,
+          "150606": 5,
+          "150607": 5,
+          "150608": 5
+        },
+        "bag1_0": {
+          "150901": 20,
+          "150902": 200000,
+          "150903": 500,
+          "150904": 200
+        },
+        "money0": {
+          "c1": 100000000,
+          "c33": 100000000
+        },
+        "tips0": [],
+        "hasAutoUse": true
+      },
+      "eternalSoulWear": {
+        "allOk": true,
+        "totalDelta": {
+          "2": 13424354380,
+          "4": 149149514,
+          "5": 149175558,
+          "6": 149149514,
+          "7": 149175558,
+          "8": 149149514,
+          "9": 149175558,
+          "10": 78758435,
+          "11": 78762124,
+          "12": 78758435,
+          "13": 78762124,
+          "54": 180000,
+          "55": 120000,
+          "56": 120000,
+          "57": 120000,
+          "60": 120000,
+          "93": 1000,
+          "94": 1000,
+          "187": 1200,
+          "188": 1200,
+          "215": 1000,
+          "216": 1000,
+          "276": 5000,
+          "280": 414000000,
+          "281": 414000000,
+          "292": 5000,
+          "293": 1000,
+          "294": 1000
+        },
+        "items": [
+          {
+            "itemId": 150601,
+            "slot": 150101,
+            "uid": 4194351,
+            "ok": true,
+            "expected": {
+              "54": 30000,
+              "55": 30000,
+              "56": 30000,
+              "57": 30000,
+              "60": 30000,
+              "187": 1200,
+              "276": 2000,
+              "280": 144000000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "55",
+              "56",
+              "57",
+              "60",
+              "187",
+              "276",
+              "280"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150602,
+            "slot": 150102,
+            "uid": 4194356,
+            "ok": true,
+            "expected": {
+              "54": 30000,
+              "55": 30000,
+              "56": 30000,
+              "57": 30000,
+              "60": 30000,
+              "188": 1200,
+              "281": 144000000,
+              "292": 2000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "55",
+              "56",
+              "57",
+              "60",
+              "188",
+              "281",
+              "292"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150603,
+            "slot": 150103,
+            "uid": 4194361,
+            "ok": true,
+            "expected": {
+              "54": 20000,
+              "55": 20000,
+              "56": 20000,
+              "57": 20000,
+              "276": 1000,
+              "280": 90000000,
+              "293": 1000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "55",
+              "56",
+              "57",
+              "276",
+              "280",
+              "293"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150604,
+            "slot": 150104,
+            "uid": 4194366,
+            "ok": true,
+            "expected": {
+              "54": 20000,
+              "60": 20000,
+              "215": 1000,
+              "281": 90000000,
+              "292": 1000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "60",
+              "215",
+              "281",
+              "292"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150605,
+            "slot": 150105,
+            "uid": 4194371,
+            "ok": true,
+            "expected": {
+              "54": 20000,
+              "55": 20000,
+              "56": 20000,
+              "57": 20000,
+              "216": 1000,
+              "276": 1000,
+              "280": 90000000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "55",
+              "56",
+              "57",
+              "216",
+              "276",
+              "280"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150606,
+            "slot": 150106,
+            "uid": 4194376,
+            "ok": true,
+            "expected": {
+              "54": 20000,
+              "60": 20000,
+              "281": 90000000,
+              "292": 1000,
+              "294": 1000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "60",
+              "281",
+              "292",
+              "294"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150607,
+            "slot": 150107,
+            "uid": 4194381,
+            "ok": true,
+            "expected": {
+              "54": 20000,
+              "55": 20000,
+              "56": 20000,
+              "57": 20000,
+              "93": 1000,
+              "276": 1000,
+              "280": 90000000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "55",
+              "56",
+              "57",
+              "93",
+              "276",
+              "280"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          },
+          {
+            "itemId": 150608,
+            "slot": 150108,
+            "uid": 4194386,
+            "ok": true,
+            "expected": {
+              "54": 20000,
+              "60": 20000,
+              "94": 1000,
+              "281": 90000000,
+              "292": 1000
+            },
+            "deltaKeys": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13",
+              "54",
+              "60",
+              "94",
+              "281",
+              "292"
+            ],
+            "mismatch": [],
+            "unexpected": [
+              "2",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "10",
+              "11",
+              "12",
+              "13"
+            ],
+            "derivedKeysNote": "unexpected 为 179/180/14/15/2 展开及百分比派生键 2/4..13（面板值增长），非异常"
+          }
+        ],
+        "effAttr187": 1200,
+        "effAttr188": 1200
+      },
+      "unlock240": {
+        "records": [
+          {
+            "id": 2,
+            "costs": [
+              {
+                "ct": 1,
+                "cid": 150901,
+                "count": 2
+              },
+              {
+                "ct": 0,
+                "cid": 33,
+                "count": 1000000
+              }
+            ],
+            "arrived": true,
+            "level": 1,
+            "diffs": [],
+            "tips": [
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16384229\">太初祖神契</font><font color =\"16384229\"> x 2</font>",
+              "showTips:<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000000</font>"
+            ],
+            "ok": true
+          },
+          {
+            "id": 3,
+            "costs": [
+              {
+                "ct": 1,
+                "cid": 150901,
+                "count": 3
+              },
+              {
+                "ct": 0,
+                "cid": 33,
+                "count": 1000000
+              }
+            ],
+            "arrived": true,
+            "level": 1,
+            "diffs": [],
+            "tips": [
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16384229\">太初祖神契</font><font color =\"16384229\"> x 3</font>",
+              "showTips:<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000000</font>"
+            ],
+            "ok": true
+          },
+          {
+            "id": 4,
+            "costs": [
+              {
+                "ct": 1,
+                "cid": 150901,
+                "count": 3
+              },
+              {
+                "ct": 0,
+                "cid": 33,
+                "count": 1000000
+              }
+            ],
+            "arrived": true,
+            "level": 1,
+            "diffs": [],
+            "tips": [
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16384229\">太初祖神契</font><font color =\"16384229\"> x 3</font>",
+              "showTips:<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000000</font>"
+            ],
+            "ok": true
+          },
+          {
+            "id": 5,
+            "costs": [
+              {
+                "ct": 1,
+                "cid": 150901,
+                "count": 4
+              },
+              {
+                "ct": 0,
+                "cid": 33,
+                "count": 1500000
+              }
+            ],
+            "arrived": true,
+            "level": 1,
+            "diffs": [],
+            "tips": [
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16384229\">太初祖神契</font><font color =\"16384229\"> x 4</font>",
+              "showTips:<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1500000</font>"
+            ],
+            "ok": true
+          }
+        ],
+        "totems": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "wearTotems2to5": {
+        "total": 32,
+        "okCount": 32,
+        "failures": []
+      },
+      "tongling": {
+        "total": 32,
+        "ok": 32,
+        "bySuit": {
+          "129": [
+            {
+              "level": 4,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8000000,
+              "raw281": 8000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8000000,
+              "raw281": 8000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8000000,
+              "raw281": 8000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 4000,
+              "delta181": 4000,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 12000000,
+              "raw281": 12000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 210600000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 600
+            },
+            {
+              "level": 5,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 20000000,
+              "raw281": 22000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 255120000,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 800,
+              "delta94": 0
+            }
+          ],
+          "130": [
+            {
+              "level": 4,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 13440000,
+              "raw281": 13200000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 22400000,
+              "raw281": 22000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            }
+          ],
+          "131": [
+            {
+              "level": 4,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 13440000,
+              "raw281": 13200000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 22400000,
+              "raw281": 22000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            }
+          ],
+          "132": [
+            {
+              "level": 4,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 8960000,
+              "raw281": 8800000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 4,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 2,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 13440000,
+              "raw281": 13200000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 4,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 6,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 22400000,
+              "raw281": 22000000,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            },
+            {
+              "level": 5,
+              "point": 8,
+              "ok": true,
+              "arrived": true,
+              "changed": true,
+              "propsOk": true,
+              "problems": [],
+              "raw280": 0,
+              "raw281": 0,
+              "delta54": 0,
+              "delta181": 0,
+              "delta93": 0,
+              "delta94": 0
+            }
+          ]
+        },
+        "skills": {
+          "s1534001": true,
+          "s1534002": true,
+          "s1534003": true
+        }
+      },
+      "growth": {
+        "okTotal": 120,
+        "total": 120,
+        "byType": {
+          "241": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150902": 8000,
+              "0:1": 8000000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "242": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150903": 8,
+              "0:33": 800000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "rand": {
+              "type": 242,
+              "arrived": true,
+              "branches": {
+                "1": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "2": {
+                  "idx": [
+                    9
+                  ],
+                  "valid": true
+                },
+                "3": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                },
+                "4": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "5": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "6": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "7": {
+                  "idx": [
+                    9
+                  ],
+                  "valid": true
+                },
+                "8": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "243": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150904": 8,
+              "0:33": 1600000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "244": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150902": 8000,
+              "0:1": 8000000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "245": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150903": 8,
+              "0:33": 800000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "rand": {
+              "type": 245,
+              "arrived": true,
+              "branches": {
+                "1": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "2": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "3": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                },
+                "4": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "5": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "6": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "7": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                },
+                "8": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "246": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150904": 8,
+              "0:33": 1600000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "247": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150902": 8000,
+              "0:1": 8000000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "248": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150903": 8,
+              "0:33": 800000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "rand": {
+              "type": 248,
+              "arrived": true,
+              "branches": {
+                "1": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "2": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                },
+                "3": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "4": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "5": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                },
+                "6": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "7": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "8": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "249": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150904": 8,
+              "0:33": 1600000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "250": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150902": 8000,
+              "0:1": 8000000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "251": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150903": 8,
+              "0:33": 800000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "rand": {
+              "type": 251,
+              "arrived": true,
+              "branches": {
+                "1": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "2": {
+                  "idx": [
+                    9
+                  ],
+                  "valid": true
+                },
+                "3": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "4": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "5": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "6": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "7": {
+                  "idx": [
+                    9
+                  ],
+                  "valid": true
+                },
+                "8": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "252": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150904": 8,
+              "0:33": 1600000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "253": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150902": 8000,
+              "0:1": 8000000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          },
+          "254": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150903": 8,
+              "0:33": 800000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ],
+            "rand": {
+              "type": 254,
+              "arrived": true,
+              "branches": {
+                "1": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "2": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "3": {
+                  "idx": [
+                    9
+                  ],
+                  "valid": true
+                },
+                "4": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "5": {
+                  "idx": [
+                    5
+                  ],
+                  "valid": true
+                },
+                "6": {
+                  "idx": [
+                    7
+                  ],
+                  "valid": true
+                },
+                "7": {
+                  "idx": [
+                    8
+                  ],
+                  "valid": true
+                },
+                "8": {
+                  "idx": [
+                    10
+                  ],
+                  "valid": true
+                }
+              },
+              "ok": true
+            }
+          },
+          "255": {
+            "okCount": 8,
+            "total": 8,
+            "costTotal": {
+              "1:150904": 8,
+              "0:33": 1600000
+            },
+            "levels": [
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "failures": []
+      },
+      "rejects": {
+        "badBranch250_9": {
+          "expect": "祖灵图腾分支无效。",
+          "tips": [
+            "showCenterTips:祖灵图腾分支无效。"
+          ],
+          "got": true,
+          "unchanged": true,
+          "ok": true
+        },
+        "badCost246_2": {
+          "expect": "祖灵图腾成长方式无效。",
+          "tips": [
+            "showCenterTips:祖灵图腾成长方式无效。"
+          ],
+          "got": true,
+          "unchanged": true,
+          "ok": true
+        },
+        "badRole241": {
+          "expect": "该成长分支或消耗方式尚未开放。",
+          "tips": [
+            "showCenterTips:该成长分支或消耗方式尚未开放。"
+          ],
+          "got": true,
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "statusApi": {
+        "status": 200,
+        "bytes": 20891,
+        "implemented": true,
+        "systemId": 122,
+        "growthTypeCount": 16,
+        "tonglingSuitCount": 5,
+        "eternalSouls": 8,
+        "soulTotal": 42,
+        "poolCount": 5,
+        "notImplemented": 2,
+        "verificationRound": 133,
+        "rulesKeys": 7
+      },
+      "panelOpen": {
+        "PrimordialTotemPanel": {
+          "called": true
+        },
+        "PrimordiaTonglingAttrWin": {
+          "called": true
+        },
+        "PrimordialLotteryPanel": {
+          "called": true
+        },
+        "PrimordialSoulRecycle": {
+          "called": true
+        }
+      },
+      "final": {
+        "totems": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "levels": {
+          "241": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "242": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "243": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "244": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "245": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "246": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "247": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "248": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "249": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "250": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "251": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "252": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "253": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "254": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "255": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "tonglingActivated": 32,
+        "slotsOk": 40,
+        "bag20": {
+          "150601": 0,
+          "150602": 0,
+          "150603": 0,
+          "150604": 0,
+          "150605": 0,
+          "150606": 0,
+          "150607": 0,
+          "150608": 0
+        },
+        "money": {
+          "c1": 60000000,
+          "c33": 83500000
+        },
+        "res": {
+          "money": {
+            "c1": 60000000,
+            "c33": 83500000
+          },
+          "i150901": 8,
+          "i150902": 160000,
+          "i150903": 460,
+          "i150904": 160
+        }
+      },
+      "anomalies": []
+    },
+    "B": {
+      "ok": true,
+      "checks": "13/13",
+      "checksMap": {
+        "muted": true,
+        "tips0_no_growth_error": true,
+        "persist_40slots": true,
+        "persist_bag20_empty": true,
+        "persist_32tongling": true,
+        "persist_levels": true,
+        "persist_rand_5types": true,
+        "maxLevel_15of15": true,
+        "invalid_2of2": true,
+        "api_200_primordial": true,
+        "api_fields": true,
+        "panels_open_no_anomaly": true,
+        "allPassed": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseB-client.png",
+      "evidence": "phaseB-client.json",
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "roleLv": 10000,
+        "roleZsLv": 100,
+        "job": "3",
+        "tips0": [
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。"
+        ],
+        "money0": {
+          "c1": 60000000,
+          "c33": 83500000
+        },
+        "totems": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "actSuitArrLen": 32
+      },
+      "persistSlots": {
+        "mismatch": [],
+        "slot150101": {
+          "exists": true,
+          "itemId": 150601,
+          "hasEquip": true,
+          "uid": 0
+        },
+        "slot150108": {
+          "exists": true,
+          "itemId": 150608,
+          "hasEquip": true,
+          "uid": 0
+        },
+        "slot150501": {
+          "exists": true,
+          "itemId": 150601,
+          "hasEquip": true,
+          "uid": 0
+        },
+        "slot150508": {
+          "exists": true,
+          "itemId": 150608,
+          "hasEquip": true,
+          "uid": 0
+        }
+      },
+      "persistTongling": {
+        "mismatch": [],
+        "actSuitArrLen": 32
+      },
+      "persistLevels": {
+        "mismatch": [],
+        "actualLevels": {
+          "241": [
+            1000,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "242": [
+            10,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "243": [
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "244": [
+            1000,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "245": [
+            10,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "246": [
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "247": [
+            1000,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "248": [
+            10,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "249": [
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "250": [
+            1000,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "251": [
+            10,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "252": [
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "253": [
+            1000,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "254": [
+            10,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "255": [
+            3,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "totems": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "persistRand": {
+        "242": {
+          "arrived": true,
+          "ok": true,
+          "branches": {
+            "1": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "2": [
+              9
+            ],
+            "3": [
+              10
+            ],
+            "4": [
+              7
+            ],
+            "5": [
+              5
+            ],
+            "6": [
+              8
+            ],
+            "7": [
+              9
+            ],
+            "8": [
+              7
+            ]
+          }
+        },
+        "245": {
+          "arrived": true,
+          "ok": true,
+          "branches": {
+            "1": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "2": [
+              5
+            ],
+            "3": [
+              10
+            ],
+            "4": [
+              5
+            ],
+            "5": [
+              7
+            ],
+            "6": [
+              8
+            ],
+            "7": [
+              10
+            ],
+            "8": [
+              10
+            ]
+          }
+        },
+        "248": {
+          "arrived": true,
+          "ok": true,
+          "branches": {
+            "1": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "2": [
+              10
+            ],
+            "3": [
+              5
+            ],
+            "4": [
+              7
+            ],
+            "5": [
+              10
+            ],
+            "6": [
+              7
+            ],
+            "7": [
+              5
+            ],
+            "8": [
+              7
+            ]
+          }
+        },
+        "251": {
+          "arrived": true,
+          "ok": true,
+          "branches": {
+            "1": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "2": [
+              9
+            ],
+            "3": [
+              8
+            ],
+            "4": [
+              5
+            ],
+            "5": [
+              7
+            ],
+            "6": [
+              5
+            ],
+            "7": [
+              9
+            ],
+            "8": [
+              10
+            ]
+          }
+        },
+        "254": {
+          "arrived": true,
+          "ok": true,
+          "branches": {
+            "1": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10
+            ],
+            "2": [
+              8
+            ],
+            "3": [
+              9
+            ],
+            "4": [
+              7
+            ],
+            "5": [
+              5
+            ],
+            "6": [
+              7
+            ],
+            "7": [
+              8
+            ],
+            "8": [
+              10
+            ]
+          }
+        }
+      },
+      "maxLevelRejects": {
+        "241_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "244_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "247_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "250_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "253_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "242_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "245_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "248_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "251_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "254_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "243_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "246_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "249_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "252_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        },
+        "255_1": {
+          "ok": true,
+          "got": true,
+          "unchanged": true,
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ]
+        }
+      },
+      "invalid": {
+        "badBranch250_9": {
+          "expect": "祖灵图腾分支无效。",
+          "got": true,
+          "tips": [
+            "showCenterTips:祖灵图腾分支无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "badCost246_2": {
+          "expect": "祖灵图腾成长方式无效。",
+          "got": true,
+          "tips": [
+            "showCenterTips:祖灵图腾成长方式无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "statusApi": {
+        "status": 200,
+        "bytes": 20891,
+        "implemented": true,
+        "systemId": 122,
+        "growthTypeCount": 16,
+        "tonglingSuitCount": 5,
+        "eternalSouls": 8,
+        "soulTotal": 42,
+        "poolCount": 5,
+        "notImplemented": 2,
+        "verificationRound": 133,
+        "rulesKeys": 7
+      },
+      "panelOpen": {
+        "PrimordialTotemPanel": {
+          "called": true
+        },
+        "PrimordiaTonglingAttrWin": {
+          "called": true
+        },
+        "PrimordialLotteryPanel": {
+          "called": true
+        },
+        "PrimordialSoulRecycle": {
+          "called": true
+        }
+      },
+      "anomalies": []
+    }
+  },
+  "dbEvidence": {
+    "phaseAFinal": {
+      "stateLen": 118885,
+      "createdAt": 1790171994,
+      "openSystemsCount": 107,
+      "has1104": true,
+      "levels": {
+        "240": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "241": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "242": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "243": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "244": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "245": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "246": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "247": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "248": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "249": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "250": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "251": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "252": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "253": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "254": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "255": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "tonglingCount": 32,
+      "slotCount": 40,
+      "bag20Total": 40,
+      "soulCounts": {
+        "150601": 0,
+        "150602": 0,
+        "150603": 0,
+        "150604": 0,
+        "150605": 0,
+        "150606": 0,
+        "150607": 0,
+        "150608": 0
+      },
+      "mats": {
+        "150901": {
+          "total": 8,
+          "b1": 8,
+          "b8": 0,
+          "b20": 0
+        },
+        "150902": {
+          "total": 160000,
+          "b1": 160000,
+          "b8": 0,
+          "b20": 0
+        },
+        "150903": {
+          "total": 460,
+          "b1": 460,
+          "b8": 0,
+          "b20": 0
+        },
+        "150904": {
+          "total": 160,
+          "b1": 160,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000000
+        },
+        {
+          "Type": 33,
+          "Amount": 83500000
+        }
+      ],
+      "itemCount": 76,
+      "nextItemUid": 4194395,
+      "markers": {
+        "r133-primordial-marker": 1
+      }
+    },
+    "phaseBFinal": {
+      "stateLen": 118913,
+      "createdAt": 1790171994,
+      "levels": {
+        "240": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "241": [
+          1000,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "242": [
+          10,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "243": [
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "244": [
+          1000,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "245": [
+          10,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "246": [
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "247": [
+          1000,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "248": [
+          10,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "249": [
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "250": [
+          1000,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "251": [
+          10,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "252": [
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "253": [
+          1000,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "254": [
+          10,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "255": [
+          3,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "randCounters": {
+        "primordial-rand:242:1": 1023,
+        "primordial-rand:242:2": 256,
+        "primordial-rand:242:3": 512,
+        "primordial-rand:242:4": 64,
+        "primordial-rand:242:5": 16,
+        "primordial-rand:242:6": 128,
+        "primordial-rand:242:7": 256,
+        "primordial-rand:242:8": 64,
+        "primordial-rand:245:1": 1023,
+        "primordial-rand:245:2": 16,
+        "primordial-rand:245:3": 512,
+        "primordial-rand:245:4": 16,
+        "primordial-rand:245:5": 64,
+        "primordial-rand:245:6": 128,
+        "primordial-rand:245:7": 512,
+        "primordial-rand:245:8": 512,
+        "primordial-rand:248:1": 1023,
+        "primordial-rand:248:2": 512,
+        "primordial-rand:248:3": 16,
+        "primordial-rand:248:4": 64,
+        "primordial-rand:248:5": 512,
+        "primordial-rand:248:6": 64,
+        "primordial-rand:248:7": 16,
+        "primordial-rand:248:8": 64,
+        "primordial-rand:251:1": 1023,
+        "primordial-rand:251:2": 256,
+        "primordial-rand:251:3": 128,
+        "primordial-rand:251:4": 16,
+        "primordial-rand:251:5": 64,
+        "primordial-rand:251:6": 16,
+        "primordial-rand:251:7": 256,
+        "primordial-rand:251:8": 512,
+        "primordial-rand:254:1": 1023,
+        "primordial-rand:254:2": 128,
+        "primordial-rand:254:3": 256,
+        "primordial-rand:254:4": 64,
+        "primordial-rand:254:5": 16,
+        "primordial-rand:254:6": 64,
+        "primordial-rand:254:7": 128,
+        "primordial-rand:254:8": 512
+      },
+      "tonglingCount": 32,
+      "slotCount": 40,
+      "soulCounts": {
+        "150601": 0,
+        "150602": 0,
+        "150603": 0,
+        "150604": 0,
+        "150605": 0,
+        "150606": 0,
+        "150607": 0,
+        "150608": 0
+      },
+      "mats": {
+        "150901": {
+          "total": 8,
+          "b1": 8,
+          "b8": 0,
+          "b20": 0
+        },
+        "150902": {
+          "total": 160000,
+          "b1": 160000,
+          "b8": 0,
+          "b20": 0
+        },
+        "150903": {
+          "total": 460,
+          "b1": 460,
+          "b8": 0,
+          "b20": 0
+        },
+        "150904": {
+          "total": 160,
+          "b1": 160,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000000
+        },
+        {
+          "Type": 33,
+          "Amount": 83500000
+        }
+      ],
+      "markers": {
+        "r133-primordial-marker": 1
+      }
+    },
+    "postFormalStart": {
+      "stateLen": 63983,
+      "createdAt": 1797504144,
+      "openSystemsCount": 54,
+      "levels241to243": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "tonglingCount": 0,
+      "slotCount": 0,
+      "bag20Total": 0,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "markers": {
+        "round133Marker": 0,
+        "randKeys": 0,
+        "tonglingKeys": 0,
+        "growth255": 0
+      }
+    },
+    "restoreFinal": [
+      "RowsCnt\t5\t276029",
+      "1\t64041\t1797504144\t1000\t3\t1\t1",
+      "2\t50312\t1797553433\t1\t1\t2\t2",
+      "3\t51481\t1797557197\t141\t1\t3\t4",
+      "4\t56822\t1797557662\t1000\t1\t4\t5",
+      "5\t53373\t1797558847\t1\t1\t5\t6",
+      "TestMarkers\t0\t0\t0\t0"
+    ],
+    "notes": "Phase A DB 成本精确吻合：150901 20→8（240/2..5 扣 12）、150902 200000→160000（40 次强化×1000）、150903 500→460（40 次升阶×1）、150904 200→160（40 次血祭×1）、元宝 1→60,000,000（40×1,000,000）、灵符 33→83,500,000（解封 4.5M+升阶 4M+血祭 8M）；40 槽魂印全部佩戴、32 条 primordial-tongling、120 个 241..255 分支等级=1。dbcheck stateLen 为 JS 重新序列化字节数（63983 vs SQL CHAR_LENGTH 64041），以 SQL 为准。"
+  },
+  "service": {
+    "pid": 19136,
+    "wrapperPid": 14752,
+    "startedAt": "2026-12-21 22:11:47 +08:00 wrapper=14752 return=0",
+    "url": "http://127.0.0.1:18080/",
+    "httpRoot": {
+      "status": 200,
+      "bytes": 978
+    },
+    "statusApis": [
+      {
+        "name": "primordial",
+        "status": 200,
+        "bytes": 23502,
+        "implemented": true,
+        "systemId": 122,
+        "growthTypeCount": 16,
+        "tonglingSuitCount": 5,
+        "eternalSouls": 8,
+        "soulTotal": 42,
+        "poolCount": 5,
+        "notImplemented": 2,
+        "rulesKeys": 7,
+        "verificationRound": 133,
+        "coveredChars": 526,
+        "remainingChars": 123
+      },
+      {
+        "name": "guild",
+        "status": 200,
+        "bytes": 6056
+      },
+      {
+        "name": "legacy-bounty",
+        "status": 200,
+        "bytes": 4742
+      },
+      {
+        "name": "warsoul",
+        "status": 200,
+        "bytes": 2611
+      },
+      {
+        "name": "merge-notice",
+        "status": 200,
+        "bytes": 2942
+      },
+      {
+        "name": "zhaocaibao",
+        "status": 200,
+        "bytes": 5196
+      },
+      {
+        "name": "imperial-chat",
+        "status": 200,
+        "bytes": 8733
+      },
+      {
+        "name": "imperium-battle-pass",
+        "status": 200,
+        "bytes": 108385
+      },
+      {
+        "name": "imperium-final-reward",
+        "status": 200,
+        "bytes": 19069
+      },
+      {
+        "name": "imperium-morale",
+        "status": 200,
+        "bytes": 2100
+      },
+      {
+        "name": "imperium-belong",
+        "status": 200,
+        "bytes": 3251
+      },
+      {
+        "name": "imperium-break",
+        "status": 200,
+        "bytes": 4384
+      },
+      {
+        "name": "imperium-troops",
+        "status": 200,
+        "bytes": 12325
+      },
+      {
+        "name": "privilege-gift",
+        "status": 200,
+        "bytes": 1317
+      },
+      {
+        "name": "ai-assist",
+        "status": 200,
+        "bytes": 2248
+      },
+      {
+        "name": "daily-recharge-task",
+        "status": 200,
+        "bytes": 946
+      }
+    ],
+    "statusApiCount": 16,
+    "primordialStatusSummary": {
+      "name": "primordial",
+      "status": 200,
+      "bytes": 23502,
+      "implemented": true,
+      "systemId": 122,
+      "growthTypeCount": 16,
+      "tonglingSuitCount": 5,
+      "eternalSouls": 8,
+      "soulTotal": 42,
+      "poolCount": 5,
+      "notImplemented": 2,
+      "rulesKeys": 7,
+      "verificationRound": 133,
+      "coveredChars": 526,
+      "remainingChars": 123
+    },
+    "mysql3306": "LISTEN PID 15804（沿用）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/enabled（PT1M/IgnoreNew），下一轮 round 134",
+    "cleanup": "TEMP/opencode/r133 与 r133-profile-9510 已清理；9420/9510 无 LISTENING；r133 无头 Edge 残留 0；用户可见 Edge 9226 与线上驱动未触碰"
+  },
+  "limitations": [
+    "测试脚本次轮修正两处采样/脚本问题并留档 attempt1/：① 客户端 iCurrency.moneyDict/材料数量相对升级回包异步更新，首跑按 before/after 立即采样出现交替错位（DB 最终扣费实际正确），改为等待扣费落账（costSettled 轮询）后重跑 A 35/35；② 首跑 runReject(badBranch250_9) 被上一笔 255/8 血祭扣款延后到达误判 unchanged=false，加入稳定等待后修复。",
+    "未实测项：祖灵问卜自动升降档（HelpInfoConfig[279] 无概率配置字段，维持阻塞）；池5 女娲氏无客户端合法召唤入口（仅池4 specialCost，维持约束）；五图腾 40 槽未长期承载不同魂印组合/概率分布大样本；仅对 129..132 通灵激活做逐档属性/技能断言（128 已由 r90 全 8 档覆盖，129 剩余档位本轮补全覆盖）。",
+    "未做真实鼠标坐标点击面板/UI 截图断言，仅使用客户端原生协议函数（sendChangeEquip/sendActivateSuit/sendLevelUp/sendPrimordiaAttrs）与 openWin(PrimordialTotemPanel/PrimordiaTonglingAttrWin/PrimordialLotteryPanel/PrimordialSoulRecycle) 冒烟+截图。",
+    "未登录线上 9377 抓包（依据本地 1460 配置+主包客户端消费逻辑）；仅本地 testuser01；未跑其它玩法全量回归；未改配置/decoded-config/WebRoot/proto/Generated/DB schema；无后台/无头 Edge 残留。"
+  ],
+  "nextRoundNote": "下一轮 round 134 首项：开服第3天活动剩余（373 线上 day4 红点/dayBuy 待跨日核对；12 必爆神宝 BOSS/2 沙城争霸归入怪物/BOSS/按天活动）→ 族89 可选收尾 → 霸主神装257 剩余 → 127/12 剩余细节 → 特权其余 → 怪物刷新/BOSS 刷新位置/时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业 128/126 剩余类型/type → T16 全量点击抓包对照 → T12/T13 剩余细节 → T11 行会扩展后续（勿重复 r132 核心）。122 图腾魂印完整 Primordial 本轮已完成剩余实测项（除自动升降档无字段/池5 无客户端入口两条已知限制）；勿重复 r85-r98/r133 已测项。"
+}

@@ -1,0 +1,55 @@
+{
+  "round": 202,
+  "at": "2026-12-23 17:40 +08:00",
+  "title": "740 次元挖矿 掠夺 C49/9 + 复仇 C49/10 + S49/13 战果 + S49/7 持久化日志 + S49/6 plunderer + S49/16 在线掠夺提示",
+  "result": "completed",
+  "evidenceDir": "analysis/9377/dimension-lode-plunder-r202-20261223/",
+  "alignmentBasis": {
+    "config": [
+      "OreBaseConfig.playDesc 第1条 顶级矿工稀有奖励不可被掠夺（lv3 拒绝被掠夺）、第2条 每天2次掠夺且不可重复掠夺同一矿工（plunderLimit=2/plunderCnt=1）、第3条 被掠夺可怼一下拿回奖励、第4条 12:20-14:20/21:00-23:00 双倍时段",
+      "OreBaseConfig.lootRuleTxt（总伤害高者掠夺成功、成功后扣掠夺次数并获得掠夺奖励）、revengeRuleTxt（成功后可夺回复仇奖励）、helpRevengeRuleTxt、plunderWorkerLimit=2、lootTimeLimit=60、fightTime=60、logLimit=30、askHelpCD=60、curseCD=60、time=900",
+      "CrossOerConfig 1..3 档：plunderRewards lv1 274602×1+33×10000+1×100000；lv2 274602×2+33×30000+1×300000；lv3 274602×5+33×60000+1×600000；successRewards lv1 274602×2+33×20000+1×200000；lv2 274602×4+33×60000+1×600000；lv3 274602×10+33×120000+1×1200000；helpRewards 保留",
+      "OpenSystemConfig[740] 开放条件与既有 r201 逻辑"
+    ],
+    "client": [
+      "333143 DimensionLodeCC：sendLoot C49/9{aid}、sendRevenge C49/10{aid,sid,time}、regPb(9 postFightDamage/13 postFightResult/16 postLootTips)、postFightResult→warType==loot ? DimensionLodeLootResultPanel : DimensionLodeRevengeResultPanel、isCanLootMiner/getOtherMiner/getMinerLeftLootTimes/getLootMinerTimes/isHaveRevengeLog(900)/getRewardsByDay/getDouble",
+      "557024 DimensionLodeLootItem、990922 DimensionLodeLootResultPanel、359131 DimensionLodeRevengeResultPanel、546984 DimensionLodeRevengeWin、529134 DimensionLogItem、267507 DimensionLodeLogWin、491355 DimensionLodeFightView、614310 DimensionLodeRuleView、413543 DimensionLodeDigResultPanel",
+      "mod-425935 协议定义：c2sCrossOrePlunder{required double aid=1}、c2sCrossOreRevenge{required double aid=1,sid=2,time=3}、s2cCrossOreWarResult{required warType=1,result=2,name=3,workerLv=4,optional double=5}、s2cCrossOrePlunderNotice{required workerName=1,plundererName=2}"
+    ],
+    "online": "未登录线上 9377、未写线上、未做 CDP 探针；线上只读 Edge 9237（PID 23752）与驱动日志未触碰。"
+  },
+  "changes": [
+    "src/WebGame.Server/Models/DimensionLodeStateInfo.cs（新增）：DimensionLodeStateInfo Logs/Plunderers + Clone；DimensionLodeLogInfo（Time/Text/RevengeFlag/Aid/Sid/Job/Power/Name/WorkerLv/Double）；DimensionLodePlundererInfo（PlunderCnt/Sid/Name/Time）",
+    "src/WebGame.Server/Models/RoleGameState.cs：新增字段 public DimensionLodeStateInfo DimensionLode = new(); Clone() 深复制",
+    "src/WebGame.Server/Game/DimensionLode/dimension-lode.proto：新增 c2sCrossOrePlunder、c2sCrossOreRevenge、s2cCrossOreWarResult、s2cCrossOrePlunderNotice（字段号/required 对齐 mod-425935）；构建重建 Generated/DimensionLode.cs",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs：LootTimeEnvironment=WEBGAME_DIMENSIONLODE_LOOTTIME（仅测试）；PowerOf（离线角色先独立副本 Recalculate 后 GetPower）；ClearMiner 清理 plunderer；Hire 清空 plunderer；BaseResponse 下发 plunderer[]；LogResponse 持久化日志按时间倒序保留 logLimit、过期可复仇读取折算 revengeFlag=3；PlanPlunder/ApplyPlunderToTarget/ApplyPlunderToActor/Revenge/WarResultResponse；Status protocols implementedC2s [6,7,8,9,10]/implementedS2c [6,7,8,13,14,16]/pendingC2s [11,12,13,17]/pendingS2c [9,12,15]、rules 15 keys、notImplemented 4 项、onlineBasis/verification r202",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHandler.cs：注册 C49/9、C49/10；PlunderDimensionLodeAsync（目标账号门提交目标 plunderer+可复仇日志→CommitGameplayAsync 提交攻击者次数/奖励/日志→回 S49/13+S49/8+S49/7+S49/6，目标在线推 S49/16+S49/7+S49/6，r202 日志）；RevengeDimensionLodeAsync（单角色事务内结算→回 S49/13+S49/8+S49/7+S49/6，r202 日志）；ParseDimensionLodeAid；CommitDimensionLodeOtherRoleAsync；PushDimensionLodePlunderNoticeAsync"
+  ],
+  "rules": {
+    "plunder": "C49/9：校验开放/目标非自己/目标活跃矿工/品级1-2（3 神龙顶级不可掠夺）/剩余时长≥lootTimeLimit/每日 plunder<2/目标被掠夺总数<2/同掠夺者对同矿工 plunderCnt<1；panel power 高者胜；胜利每日 plunder+1 发 plunderRewards（目标矿工 doubleFlag>0 翻倍）、目标 plunderer[攻击者] 追加并写目标可复仇日志(flag=1)、攻击者写日志(flag=0)；失败不扣次数无奖励仅写攻击者失败日志。",
+    "revenge": "C49/10：匹配自身日志 Aid/Sid/Time 的 flag=1 记录；now-log.Time>CrossOerConfig[workerLv].time(900) 拒绝并折算超时；panel power ≥ 日志掠夺者 power 判胜；胜利发 successRewards（日志 double>0 翻倍）、日志 flag=2、本人矿工 plunderer 移除该掠夺者；失败无奖励保留 flag=1；已成功/超时/不存在/区服不符/时间不符拒绝。"
+  },
+  "verification": {
+    "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release：0 错误 10 既有警告 00:01:45.32（build.log；首次构建 build-attempt0.log 0 错误 00:01:41.86，在 attempts/attempt1）",
+    "client": "静音无头 Edge（--headless=new --mute-audio；CDP 9510；Port 9420 临时 config；profile TEMP/opencode/r202-profile-9510 已清理；每阶段 muted=true/exceptions=[]/consoleErrors=[]/pageErrors=[]/logErrors 仅既有 favicon.ico 404）：A 25/25、B 22/22、C 18/18、D 19/19、E 6/6 = 90/90 全绿（attempts/attempt1 留档首轮 24/25+15/22+16/18+2/3+6/6，修复离线角色 power=0 与 fixture ore 计数、Id2 剩余时长测试 env 后 attempt2 90/90）",
+    "phaseA": "testuser01 Id1；Id1 lv1(double0, power96862)、Id3 lv2(double1, power4124)；真实 C49/9 aid=3 → S49/13{LootResultPanel warType=1,result=1,workerLv=2,double=1,nameLen=8}；S49/8 lootTimes=1；双倍 plunderRewards lv2→ 33×60000 + 1×600000 + 274602×4：m33 74000→134000、m1 60000→660000、背包 274602 0→4；S49/7 1 条攻击者日志{flag=0,aid=3,workerLv=2,double=1,power=4124}；S49/6 中 Id3.plunderer=[{aid=1,sid=1,nameLen=8,plunderCnt=1}]、Id1.plunderer=[]；重复掠夺同一矿工/自己 2 拒绝无副作用。DB A-final sumLen=466288：Id1 counters{day:20261223,miner-lv:1,miner-end,miner-double:0,plunder:1}、m1=660000/m33=134000/bag274602=4、logs 1(flag0,pwr4124)、plunderers {}；Id3 离线行 logs 1(flag1,aid1,wlv2,double1,pwr96862)、plunderers{1:{cnt1,sid1}}。",
+    "phaseB": "testuser02 Id3；登录 C49/6/C49/7 读到 Id3.plunderer[aid1,cnt1] 与可复仇日志(flag1,aid1,workerLv2,double1,power96862)、Id1.lv1.plunderer=0；isHaveRevengeLog(900) 命中 aid1；真实 C49/10(1,1,log.time)→Id3 power4139<日志power96862：S49/13{RevengeResultPanel warType=2,result=0,workerLv=2,double=1}，无奖励(m33=100000/m1=0/bag274602=0)，日志保持 flag1，plunderer 保留；真实 C49/9 aid=1→Id3 power4139<Id1 power96862：warType=1,result=0,workerLv=1,double=0，lootTimes 保持0，无奖励，新增攻击者失败日志(flag0,aid1,workerLv1,double0)，Id1.plunderer 保持0、Id3.plunderer 保持1。DB B-final sumLen=466580：Id3 logs 2(flag0 失败 + flag1 可复仇)、plunder 计数器未写入、m33=100000、bag274602=0；Id1 保持 A。",
+    "phaseC": "testuser01 Id1（fixture 保留 A/B 结果并注入被 Id3 掠夺可复仇日志 flag1 power4139 workerLv1 double1 + Id1.plunderer{3:1}）；真实 C49/10(3,1,log.time)→Id1 power96862≥4139：S49/13{RevengeResultPanel warType=2,result=1,workerLv=1,double=1}；双倍 successRewards lv1→33×40000+1×400000+274602×4：m33 134000→174000、m1 660000→1060000、bag274602 4→8；日志 flag1→2；Id1.plunderer 清空（Id3.plunderer[1] 保持）；lootTimes 保持1；重复复仇拒绝无副作用。DB C-final sumLen=466580：Id1 logs 1(flag2,pwr4139)、plunderers{}、m1=1060000/m33=174000/bag274602=8、plunder=1。",
+    "phaseD": "testuser01 Id1；fixture D：Id1 plunder=0、logs1 过期复仇记录(Time=now-901,flag1,power4139,wlv1)、Id3 lv3 顶级矿工、Id2 lv2 end=now+300（仅本阶段测试 env WEBGAME_DIMENSIONLODE_LOOTTIME=600）、Id4 plunderers 2 条满、Id5 plunderers[1]=1、Id6 正常；C49/7 过期日志读取折算 revengeFlag=3。12 拒绝全部无副作用：过期复仇/错 sid/错 time/不存在复仇、lv3 顶级矿工、剩余<600 秒、目标被掠夺上限、重复同一矿工、自己、aid=0、aid=3.5、aid=-3；DB D-final sumLen=466915：Id1 plunder 无新增、过期日志 DB 仍 flag1（读取投影3、拒绝回滚）、plunderers{}；Id2..6 属性保持 fixture 值。",
+    "phaseE": "testuser01 Id1；fixture E：Id1 day=today/plunder=2/help=0/ore=0、Id3 lv2 正常无 plunderer；C49/9 aid=3 与 aid=2 两拒绝（今日掠夺次数已用完）无副作用；DB E-final sumLen=466829：Id1 plunder=2、logs[]、plunderers{}、m1=1060000/m33=174000/bag274602=8；Id3 未变。",
+    "serverLog": "Log_20261223.txt r202 成功记录（attempt2）：17:27:54 角色1 掠夺目标3 Lv2 成功 战力96862/4124 目标双倍1 今日掠夺次数1 奖励3项 1:274602x4、0:33x60000、0:1x600000；17:29:25/26/28 角色3 复仇目标1 Lv2 失败 战力4139/96862 双倍1；17:29:31 角色3 掠夺目标1 Lv1 失败 战力4139/96862 今日掠夺次数0；17:30:49 角色1 复仇目标3 Lv1 成功 战力96862/4139 双倍1 奖励3项 1:274602x4、0:33x40000、0:1x400000。拒绝请求不写成功日志。",
+    "dbRestore": "restore.cjs：RowsCnt=6/SUM=418917/IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773/CreatedAt 同 prepare/Id1&Id3 StateSha256 同 prepare（01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163 / 984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1）/OpenSystems 同 prepare/Id1 currencies 60000+74000/Id3 currencies []/Privileges [5,7,391]/RulesSame=true/ServerCalendarRulesSame=true/ConfigPort=18080/ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE/ConfigSameAsPrepare=true/PublicTablesGuild=0/PublicTablesSilentFirst=0/PublicCommit=0。",
+    "formal": "start-formal.ps1 -Port 18080 WMI 启动正式服务 PID 18340（wrapper 1764，2026-12-23 17:37:24 +08:00，脱离 shell）；18080 HTTP 200 root 978B；GET /api 37/37 200；/api/dimension-lode/status 200（11951B，dimensionLodeOk=true）：protocols implementedC2s [6,7,8,9,10]/implementedS2c [6,7,8,13,14,16]/pendingC2s [11,12,13,17]/pendingS2c [9,12,15]、rules 15 keys、notImplemented 4 项；post-formal-start db rows=6/sumLen=418917/idLens 同 prepare/Id1 位置 7003/50003/330/327/货币 60000+74000/id1&id3 DimensionLode logs[] plunderers{}/公共空图重建 Guild 8 表+SilentFirst 2 表/commit=2；监听仅 18080(18340)/3306(3440)/9237(线上只读既有 23752)；9420/9510 无监听；无 r202 无头 Edge 残留；TEMP/opencode/r202 已清理；计划任务 TianzunAutoRepairWatchdog 保持启用。"
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针；依据本地 1460 decoded-config 与同版本主包模块/protobuf 字段定义。",
+    "本地无跨角色 1v1 克隆战斗回放，战斗结果按服务器权威 panel power 立即结算；客户端 DimensionLodeFightView 实时战斗与 S49/9 s2cCrossOreWarDamage 未实现/未推送。",
+    "S49/16 掠夺提示与在线目标 S49/7/S49/6 推送代码已实现，但测试阶段目标角色均为离线（跨角色日志/plunderer 通过离线角色行持久化与下次登录 C49/6/C49/7 验证），未做双在线会话推送端到端实测。",
+    "掠夺跨角色写入先提交目标角色行再提交攻击者角色行，非单一数据库事务；极端保存失败可能只落一侧，无自动补偿/回滚。",
+    "客户端 postFightResult 后的 LootResultPanel/RevengeResultPanel 通过原型 open 钩子截获解析后的 S49/13 数据，未展开面板倒计时/关闭跳转 UI。",
+    "过期复仇日志在 C49/7 读取时折算 revengeFlag=3，但 DB 持久化 flag 仅在成功复仇(2)或拒绝提交时回滚不写；D 阶段 DB 仍为 1。",
+    "D 阶段仅测试进程设置 WEBGAME_DIMENSIONLODE_LOOTTIME=600 覆盖 lootTimeLimit 以稳定验证剩余时长拒绝；正式服务未设置（默认 60）。",
+    "C49/11/12/13 求助/检查帮助/帮助战斗（S49/12/S49/15/helpRewards/helpLimit/askHelpCD）与 C49/17 诅咒、矿场 208001/34001 进入采矿/OreHarvest 20/OreWorker 26 级/OreWorkerTask 25 档/OreRecycle 回收/OreBaseConfig.enterReward/jump/208002 战斗地图、TeQuanConfig[286] 517 双倍特权消耗取消仍未实现并保留在 Status.notImplemented。",
+    "B 阶段复仇失败请求因客户端结果钩子等待窗口重试共发出 3 次 C49/10（均 result=0 无副作用，日志 3 条）；奖励/次数/日志状态一致。"
+  ]
+}

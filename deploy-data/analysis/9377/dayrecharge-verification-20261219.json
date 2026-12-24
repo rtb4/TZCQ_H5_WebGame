@@ -1,0 +1,1027 @@
+{
+ "round": 59,
+ "at": "2026-12-19 10:42-10:54 +08:00",
+ "title": "开服第2天线上对比与本地对齐：每日充值 DayRecharge 按天阶段(98/198/298) + S27/82/C27/83 + 零元购 type40 16/175 按天开放 + 今日活动第2天荡妖除魔验证",
+ "onlineBasis": {
+  "account": "3820568/3820567 (只读)",
+  "serverId": 327030,
+  "serverName": "九霄30服",
+  "gameServer": {
+   "serverOpenDay": 1,
+   "openDayAddOne": 2,
+   "serverZeroTime": 1797523200,
+   "serverOpenTime": 1797550754,
+   "serverTimeAtCapture": 1797645485000
+  },
+  "dayRecharge": {
+   "openDayAddOne": 2,
+   "getDayCfgIds": [
+    1,
+    2
+   ],
+   "getRoundNum": 198,
+   "getInfo": {
+    "1": 0,
+    "2": 0,
+    "3": 0
+   },
+   "table": "RechargeDailyConfig stage->index->row: 1/98元, 2/198元, 3/298元(dayRange [1,9999]/[2,9999]/[3,9999])"
+  },
+  "dailyRecharge": {
+   "source": "Recharge.getCurConfig() = DailyRechargeConfig[round][openDayAddOne], day=2; day1..day35 档位奖励完全一致"
+  },
+  "calendar": {
+   "day1": [
+    16,
+    5,
+    8,
+    17,
+    25,
+    6,
+    1,
+    26,
+    9,
+    19,
+    35,
+    36
+   ],
+   "day2": [
+    16,
+    5,
+    7,
+    8,
+    17,
+    25,
+    6,
+    1,
+    26,
+    9,
+    19,
+    35,
+    36
+   ],
+   "day3": [
+    16,
+    5,
+    7,
+    8,
+    17,
+    12,
+    25,
+    6,
+    1,
+    2,
+    26,
+    9,
+    19,
+    35,
+    36
+   ],
+   "onTimeDay2": [
+    7,
+    8,
+    25,
+    1,
+    26,
+    9
+   ]
+  },
+  "day2Activities": [
+   "3284 每日必买(1-0:0~4-0:0, open 12-19~12-22)",
+   "1188 沙城礼包(1-0:0~3-0:0, open 12-19~12-21)",
+   "16 零元购(1-0:0~2-0:0, 仅第2天)",
+   "175 零元购(0-0:0~2-0:0, 第1~2天)"
+  ],
+  "roadmapFile": "analysis/9377/unlocked-roadmap-by-openday-20261219.md"
+ },
+ "codeChanges": [
+  "src/WebGame.Server/Game/Recharge/DayRechargeHelper.cs（新增：RechargeDailyConfig 两层解析、按 PersonalOpenDay 选择阶段子档位、Available=floor(DayRealAmount/(recharge*1000))-今日已领、S27/82 BuildUpdate、C27/83 Claim 发放 rewards 并写今日已领次数、Round/Validate 边界）",
+  "src/WebGame.Server/Models/RechargeInfo.cs（新增 DayRechargeDayStamp/DayRechargeClaimed 字段、Clone 深拷贝、Validate 校验键 1..999 与次数/条数上限）",
+  "src/WebGame.Server/Game/Recharge/RechargeHandler.cs（using System.Buffers.Binary；RegisterBinary(27,83,ClaimDayRechargeAsync)；SendRechargeStateAsync 追加 SendDayRechargeStateAsync；新增 SendDayRechargeStateAsync/ClaimDayRechargeAsync）",
+  "src/WebGame.Server/Game/Activity/MiscActivityHelpers.cs（Type40Helper.IsSupported 增加 16、175，零元购状态与购买复用）",
+  "src/WebGame.Server/Game/Activity/ActivityHelper.cs（SupportedIds 增加 16、175）"
+ ],
+ "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告（10:42:10 首次构建 44.31s；修正 DayRechargeConfig 解析后 10:46 再构建 0 错误）",
+ "phases": {
+  "A_day1": {
+   "file": "phase-a-browser.json",
+   "shot": "phase-a-browser.png",
+   "ok": true,
+   "error": null,
+   "muted": {
+    "muted": true,
+    "stage": 2,
+    "openDayAddOne": 1,
+    "serverOpenDay": 0,
+    "path": "/game"
+   },
+   "exceptions": [],
+   "consoleErrors": [
+    {
+     "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "url": "http://127.0.0.1:18080/favicon.ico",
+     "source": "network"
+    }
+   ],
+   "openDayAddOne": 1,
+   "serverOpenDay": 0,
+   "before": {
+    "dayCfgIds": [
+     1
+    ],
+    "roundNum": 98,
+    "info": {
+     "1": 0,
+     "2": 0,
+     "3": 0
+    }
+   },
+   "afterRecharge98": {
+    "arrived": true,
+    "infoUpdated": true,
+    "state": {
+     "dayCfgIds": [
+      1
+     ],
+     "roundNum": 98,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 5,
+     "i201000": 5,
+     "i10081": 0,
+     "i381125": 0
+    },
+    "recharge": {
+     "dayRmb": 0,
+     "dayRmbCard": 98000,
+     "dayRmbItem": 0
+    }
+   },
+   "afterClaim1": {
+    "done": true,
+    "state": {
+     "dayCfgIds": [
+      1
+     ],
+     "roundNum": 98,
+     "info": {
+      "1": 0,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 50,
+     "i201000": 50,
+     "i10081": 30,
+     "i381125": 0
+    }
+   },
+   "afterDuplicateClaim1": {
+    "state": {
+     "dayCfgIds": [
+      1
+     ],
+     "roundNum": 98,
+     "info": {
+      "1": 0,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 50,
+     "i201000": 50,
+     "i10081": 30,
+     "i381125": 0
+    }
+   },
+   "afterClosedStage2": {
+    "state": {
+     "dayCfgIds": [
+      1
+     ],
+     "roundNum": 98,
+     "info": {
+      "1": 0,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 50,
+     "i201000": 50,
+     "i10081": 30,
+     "i381125": 0
+    }
+   },
+   "activities": {
+    "actIdListIncludes": {
+     "16": false,
+     "18": true,
+     "61": true,
+     "175": true,
+     "1188": false,
+     "1302": false,
+     "1606": true,
+     "3284": false
+    },
+    "data": {
+     "16": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "18": {
+      "has": true,
+      "open": true,
+      "startTime": 1797609600,
+      "endTime": 2147483647
+     },
+     "61": {
+      "has": true,
+      "open": true,
+      "startTime": 1797609600,
+      "endTime": 2147483647
+     },
+     "175": {
+      "has": true,
+      "open": true,
+      "startTime": 1797609600,
+      "endTime": 1797782400
+     },
+     "1188": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1302": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1606": {
+      "has": true,
+      "open": true,
+      "startTime": 1797609600,
+      "endTime": 1797782400
+     },
+     "3284": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     }
+    }
+   },
+   "calendar": {
+    "onTime": [
+     {
+      "id": 25,
+      "name": "岁典夺宝",
+      "showDay": 1,
+      "start": "16:00",
+      "end": "16:30"
+     },
+     {
+      "id": 1,
+      "name": "神剑塔",
+      "showDay": 1,
+      "start": "19:25",
+      "end": "19:55"
+     },
+     {
+      "id": 26,
+      "name": "岁典夺宝",
+      "showDay": 1,
+      "start": "21:00",
+      "end": "21:30"
+     }
+    ],
+    "openDay1": {
+     "day": 1,
+     "dayList": [
+      16,
+      5,
+      8,
+      17,
+      25,
+      6,
+      1,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    },
+    "openDay2": {
+     "day": 2,
+     "dayList": [
+      16,
+      5,
+      7,
+      8,
+      17,
+      25,
+      6,
+      1,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    },
+    "openDay3": {
+     "day": 3,
+     "dayList": [
+      16,
+      5,
+      7,
+      8,
+      17,
+      12,
+      25,
+      6,
+      1,
+      2,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    }
+   },
+   "db": "=== role rows ===\n1\t1797609600\t65441\n2\t1797553433\t50312\n3\t1797557197\t51481\n4\t1797557662\t56822\n5\t1797558847\t53373\n=== recharge state Id1 ===\n20261219\t{\"1\": 1}\t20261219\t98000\t100000\n=== bag items Id1 ==="
+  },
+  "B_day2": {
+   "file": "phase-b-browser.json",
+   "shot": "phase-b-browser.png",
+   "ok": true,
+   "error": null,
+   "muted": {
+    "muted": true,
+    "stage": 2,
+    "openDayAddOne": 1,
+    "serverOpenDay": 0,
+    "path": "/game"
+   },
+   "exceptions": [],
+   "consoleErrors": [
+    {
+     "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "url": "http://127.0.0.1:18080/favicon.ico",
+     "source": "network"
+    }
+   ],
+   "openDayAddOne": 2,
+   "serverOpenDay": 1,
+   "before": {
+    "dayCfgIds": [
+     1,
+     2
+    ],
+    "roundNum": 198,
+    "info": {
+     "1": 0,
+     "2": 0,
+     "3": 0
+    }
+   },
+   "after98": {
+    "arrived": true,
+    "infoUpdated": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "recharge": {
+     "dayRmbCard": 98000,
+     "dayRmbItem": 0
+    }
+   },
+   "after148": {
+    "arrived": true,
+    "infoUpdated": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    }
+   },
+   "after198": {
+    "arrived": true,
+    "infoUpdated": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 2,
+      "2": 1,
+      "3": 0
+     }
+    },
+    "recharge": {
+     "dayRmbCard": 198000
+    },
+    "bag": {
+     "i202000": 5,
+     "i201000": 5,
+     "i10081": 0,
+     "i30014": 0,
+     "i10922": 0,
+     "i381125": 0
+    }
+   },
+   "afterClaim1": {
+    "done": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 1,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 50,
+     "i201000": 50,
+     "i10081": 30,
+     "i30014": 0,
+     "i10922": 0,
+     "i381125": 0
+    }
+   },
+   "afterClaim2": {
+    "done": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 100,
+     "i201000": 100,
+     "i10081": 60,
+     "i30014": 0,
+     "i10922": 0,
+     "i381125": 0
+    }
+   },
+   "afterClosedStage3": {
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 100,
+     "i201000": 100,
+     "i10081": 60,
+     "i30014": 0,
+     "i10922": 0,
+     "i381125": 0
+    }
+   },
+   "afterDuplicateClaim2": {
+    "state": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 100,
+     "i201000": 100,
+     "i10081": 60,
+     "i30014": 0,
+     "i10922": 0,
+     "i381125": 0
+    }
+   },
+   "activities": {
+    "actIdListIncludes": {
+     "16": true,
+     "18": true,
+     "61": true,
+     "175": true,
+     "1188": false,
+     "1302": false,
+     "1606": true,
+     "3284": true
+    },
+    "data": {
+     "16": {
+      "has": true,
+      "open": true,
+      "startTime": 1797609600,
+      "endTime": 1797696000
+     },
+     "18": {
+      "has": true,
+      "open": true,
+      "startTime": 1797523200,
+      "endTime": 2147483647
+     },
+     "61": {
+      "has": true,
+      "open": true,
+      "startTime": 1797523200,
+      "endTime": 2147483647
+     },
+     "175": {
+      "has": true,
+      "open": true,
+      "startTime": 1797523200,
+      "endTime": 1797696000
+     },
+     "1188": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1302": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1606": {
+      "has": true,
+      "open": true,
+      "startTime": 1797523200,
+      "endTime": 1797696000
+     },
+     "3284": {
+      "has": true,
+      "open": true,
+      "startTime": 1797609600,
+      "endTime": 1797868800
+     }
+    }
+   },
+   "calendar": {
+    "onTime": [
+     {
+      "id": 7,
+      "name": "荡妖除魔",
+      "showDay": 2,
+      "start": "12:00",
+      "end": "12:20"
+     },
+     {
+      "id": 8,
+      "name": "双倍挖矿",
+      "showDay": 1,
+      "start": "12:20",
+      "end": "14:20"
+     },
+     {
+      "id": 25,
+      "name": "岁典夺宝",
+      "showDay": 1,
+      "start": "16:00",
+      "end": "16:30"
+     },
+     {
+      "id": 1,
+      "name": "神剑塔",
+      "showDay": 1,
+      "start": "19:25",
+      "end": "19:55"
+     },
+     {
+      "id": 26,
+      "name": "岁典夺宝",
+      "showDay": 1,
+      "start": "21:00",
+      "end": "21:30"
+     },
+     {
+      "id": 9,
+      "name": "双倍挖矿",
+      "showDay": 1,
+      "start": "21:00",
+      "end": "23:00"
+     }
+    ],
+    "openDay1": {
+     "day": 1,
+     "dayList": [
+      16,
+      5,
+      8,
+      17,
+      25,
+      6,
+      1,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    },
+    "openDay2": {
+     "day": 2,
+     "dayList": [
+      16,
+      5,
+      7,
+      8,
+      17,
+      25,
+      6,
+      1,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    },
+    "openDay3": {
+     "day": 3,
+     "dayList": [
+      16,
+      5,
+      7,
+      8,
+      17,
+      12,
+      25,
+      6,
+      1,
+      2,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    }
+   },
+   "db": "=== role rows ===\n1\t1797523200\t65771\n2\t1797553433\t50312\n3\t1797557197\t51481\n4\t1797557662\t56822\n5\t1797558847\t53373\n=== recharge state Id1 ===\n20261219\t{\"1\": 1, \"2\": 1}\t20261219\t198000\t200000\n=== bag items Id1 ===",
+   "relogin": {
+    "file": "phase-b-relogin-browser.json",
+    "shot": "phase-b-relogin-browser.png",
+    "ok": true,
+    "error": null,
+    "muted": {
+     "muted": true,
+     "stage": 2,
+     "openDayAddOne": 1,
+     "serverOpenDay": 0,
+     "path": "/game"
+    },
+    "exceptions": [],
+    "consoleErrors": [
+     {
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "url": "http://127.0.0.1:18080/favicon.ico",
+      "source": "network"
+     }
+    ],
+    "openDayAddOne": 2,
+    "serverOpenDay": 1,
+    "stateAfterRestart": {
+     "dayCfgIds": [
+      1,
+      2
+     ],
+     "roundNum": 198,
+     "info": {
+      "1": 1,
+      "2": 0,
+      "3": 0
+     }
+    },
+    "recharge": {
+     "dayRmbCard": 198000,
+     "dayRmbItem": 1480000
+    },
+    "afterClaimRemaining1": {
+     "done": true,
+     "state": {
+      "dayCfgIds": [
+       1,
+       2
+      ],
+      "roundNum": 198,
+      "info": {
+       "1": 0,
+       "2": 0,
+       "3": 0
+      }
+     },
+     "bag": {
+      "i202000": 145,
+      "i201000": 145,
+      "i10081": 90
+     }
+    },
+    "dbAfterRelogin": "=== role rows ===\n1\t1797523200\t65771\n2\t1797553433\t50312\n3\t1797557197\t51481\n4\t1797557662\t56822\n5\t1797558847\t53373\n=== recharge state Id1 ===\n20261219\t{\"1\": 2, \"2\": 1}\t20261219\t198000\t200000\n=== bag items Id1 ==="
+   }
+  },
+  "C_day3": {
+   "file": "phase-c-browser.json",
+   "shot": "phase-c-browser.png",
+   "ok": true,
+   "error": null,
+   "muted": {
+    "muted": true,
+    "stage": 2,
+    "openDayAddOne": 1,
+    "serverOpenDay": 0,
+    "path": "/game"
+   },
+   "exceptions": [],
+   "consoleErrors": [
+    {
+     "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+     "url": "http://127.0.0.1:18080/favicon.ico",
+     "source": "network"
+    }
+   ],
+   "openDayAddOne": 3,
+   "serverOpenDay": 2,
+   "before": {
+    "dayCfgIds": [
+     1,
+     2,
+     3
+    ],
+    "roundNum": 298,
+    "info": {
+     "1": 0,
+     "2": 0,
+     "3": 0
+    }
+   },
+   "afterRecharge328": {
+    "arrived": true,
+    "updated": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2,
+      3
+     ],
+     "roundNum": 298,
+     "info": {
+      "1": 3,
+      "2": 1,
+      "3": 1
+     }
+    },
+    "recharge": {
+     "dayRmbCard": 328000
+    },
+    "bag": {
+     "i202000": 5,
+     "i201000": 5,
+     "i10081": 0,
+     "i381125": 0
+    }
+   },
+   "afterClaim3": {
+    "done": true,
+    "state": {
+     "dayCfgIds": [
+      1,
+      2,
+      3
+     ],
+     "roundNum": 298,
+     "info": {
+      "1": 3,
+      "2": 1,
+      "3": 0
+     }
+    },
+    "bag": {
+     "i202000": 60,
+     "i201000": 60,
+     "i10081": 0,
+     "i381125": 0
+    }
+   },
+   "activities": {
+    "actIdListIncludes": {
+     "16": false,
+     "18": true,
+     "61": true,
+     "175": false,
+     "1188": false,
+     "1302": false,
+     "1606": false,
+     "3284": true
+    },
+    "data": {
+     "16": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "18": {
+      "has": true,
+      "open": true,
+      "startTime": 1797436800,
+      "endTime": 2147483647
+     },
+     "61": {
+      "has": true,
+      "open": true,
+      "startTime": 1797436800,
+      "endTime": 2147483647
+     },
+     "175": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1188": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1302": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "1606": {
+      "has": false,
+      "open": null,
+      "startTime": null,
+      "endTime": null
+     },
+     "3284": {
+      "has": true,
+      "open": true,
+      "startTime": 1797523200,
+      "endTime": 1797782400
+     }
+    }
+   },
+   "calendar": {
+    "onTime": [
+     {
+      "id": 7,
+      "name": "荡妖除魔",
+      "showDay": 2
+     },
+     {
+      "id": 8,
+      "name": "双倍挖矿",
+      "showDay": 1
+     },
+     {
+      "id": 12,
+      "name": "必爆神宝",
+      "showDay": 3
+     },
+     {
+      "id": 25,
+      "name": "岁典夺宝",
+      "showDay": 1
+     },
+     {
+      "id": 1,
+      "name": "神剑塔",
+      "showDay": 1
+     },
+     {
+      "id": 26,
+      "name": "岁典夺宝",
+      "showDay": 1
+     },
+     {
+      "id": 9,
+      "name": "双倍挖矿",
+      "showDay": 1
+     }
+    ],
+    "openDay3": {
+     "day": 3,
+     "dayList": [
+      16,
+      5,
+      7,
+      8,
+      17,
+      12,
+      25,
+      6,
+      1,
+      2,
+      26,
+      9,
+      19,
+      35,
+      36
+     ]
+    }
+   },
+   "db": "=== role rows ===\n1\t1797436800\t65297\n2\t1797553433\t50312\n3\t1797557197\t51481\n4\t1797557662\t56822\n5\t1797558847\t53373\n=== recharge state Id1 ===\n20261219\t{\"3\": 1}\t20261219\t328000\t330000\n=== bag items Id1 ==="
+  }
+ },
+ "restore": {
+  "backupFile": "dayrecharge-20261219/roleinfo-baseline.sql",
+  "backupBytes": 316089,
+  "finalDb": "5\t276029\n1\t1797504144\t?????185\t64041\n2\t1797553433\t闁绘垹鍠栧ú锕€霉椤旂偓鏅?50312\n3\t1797557197\t闁告洖娲ら敍?787\t51481\n4\t1797557662\t婵炴惌鍠氶弫鎾绘嚐閵夛腹鍙?56822\n5\t1797558847\t闁告洖娲ら敍?711\t53373",
+  "finalServer": {
+   "pid": 22668,
+   "http": 200,
+   "url": "http://127.0.0.1:18080/",
+   "launch": "WMI Win32_Process.Create cmd.exe /c set WEBGAME_AUTOSTART=1&& cd /d ... && start \"\" WebGame.Server.exe（无 override）",
+   "startedAt": "2026-12-19 10:53:25 +08:00"
+  },
+  "mysql3306": "LISTEN PID 20796",
+  "scheduledTask": "TianzunAutoRepairWatchdog disabled（用户要求暂停）",
+  "roleInfoBaseline": "rows=5, SUM(CHAR_LENGTH(StateJson))=276029, Id1 CreatedAt=1797504144 StateLen=64041"
+ },
+ "limitations": [
+  "1188 沙城礼包（type2，第2~3天）仍未接入本地（第2天实测 activityData 无 1188）；3284 每日必买仅验证第2/3天开放与活动状态，未在本轮做购买/领奖流程实测；",
+  "每日充值任务 MiscConfig.dayRecharge=[91,1]（taskType=91 累计充值次数 1/3/5/10/15/20/25 档奖励）未实现；",
+  "第3天起超倍返利 32/1321/1602（timeType0 2~6天）未接入；第4天起 1302 已存在、19 登录奖励等未验证；",
+  "线上未解锁的等级/转生/跨服/节日/转盘内容仅保存配置与按天路线图（unlocked-roadmap-by-openday-20261219.md），待用户线上角色升级/转生后重新只读抓包实测；",
+  "测试使用注入 CreatedAt 定位第1/2/3天（角色真实 CreatedAt 已恢复基线），未修改任何游戏配置/decoded-config/WebRoot；充值走本地内购点击即到账（无真实支付）；收集控制台仅 favicon 404；无头 Edge 全程 --mute-audio，muted=true。"
+ ],
+ "evidenceFiles": [
+  "analysis/9377/dayrecharge-20261219/phase-a-browser.json/.png",
+  "phase-b-browser.json/.png",
+  "phase-b-relogin-browser.json/.png",
+  "phase-c-browser.json/.png",
+  "phase-a-db.txt",
+  "phase-b-db1.txt",
+  "phase-b-db2.txt",
+  "phase-c-db.txt",
+  "restore-final-db.txt",
+  "roleinfo-baseline.sql",
+  "harness.log",
+  "captures-9377-compare/online-day2-20261219/online-day2-activity-state.json",
+  "online-day2-dayrecharge.json",
+  "online-day2-recharge-detail.json",
+  "unlocked-roadmap-by-openday-20261219.json",
+  "analysis/9377/online-day2-compare-20261219.md",
+  "analysis/9377/unlocked-roadmap-by-openday-20261219.md"
+ ]
+}

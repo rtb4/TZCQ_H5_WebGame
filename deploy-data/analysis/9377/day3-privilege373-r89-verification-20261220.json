@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "round": 89,
+  "date": "2026-12-20",
+  "target": "开服第3天活动对齐剩余 — 第4天 373 特权专场（type65 OSATarget65Panel2）预置接入 + 3284 每日必买逐档/合集购买与领奖实测（含第4天 1302 零元购开放核对）",
+  "summary": "round 89 按看板/state 首位与用户 2026-12-20 开服第3天优先规则，完成第4天 373 特权专场（type65 特殊面板 OSATarget65Panel2，个人第4~11天 3-0:0~10-0:0，openLevel=602）预置接入，并实测 3284 每日必买逐档（8/30/50/68元）与128元合集购买/领奖及持久化。① 客户端/配置依据：ActivityConfig[373]=type65/timeType0/3-0:0~10-0:0/openLevel602；ActivityBtnConfig[373]=type65/classify145/clsStr OSATarget65Panel2/tableName 特权专场；ActivityType65Config[373] 五档 totalCnt=1/rewardLoop=1，1号免费大奖无 payId、allPayId=319（188元）、preIndex 要求2..5档 total 达成、rewards.1=381109×1+300014×500+300017×1+10572×98；2..5档 payId.1=313/314/309/202（12/30/68/98元，总208≥188），rewardLoop=1；客户端 bundle ActivityType65Data.init 读 int档数+每档3int(giftId,dayBuy,totalBuy)+isAllPay+condBuyPos；OSATarget65Panel2.updateData/onTouchTap：四付费档 totalBuy>0 且 !isAllPay 时 sendReward(373,1) 领免费大奖，否则剩余未购付费档总价>=188 时 showReCharge(319,RechargeType.activity,373000) 买合集；OSATarget65Item2.onBuyBtn 调 showReCharge(payId,1,373000+index)。② 代码改动：新增 Game/Activity/PrivilegeSpecialHelper.cs（五档结构校验、PayId、ValidatePurchase、Buy、Claim、WriteState；Progress 键 373:{index}:daily/total、373:all）；ActivityHelper.SupportedIds 追加 373；ActivityHandler C25/2 新增 373 领免费大奖分支（6字节 id+short index→S25/2 bool+int+S25/7）与 SendActivityAsync type65 分支；RechargePurchaseHelper Resolve/Check/Buy 接入 type=1 param=373000/373002..373005；RechargePurchaseHandler 购买成功/幂等重传推送 373 S25/7。未改游戏配置/decoded-config/WebRoot/协议生成类型。③ 构建：dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release 最终 0 错误 10 既有警告，90.42s（dotnet 00:01:29.60，build.log）；首次因新增 helper 命名与既有 type30 特权礼包 PrivilegeGiftHelper 冲突（CS0101/CS0111）更名 PrivilegeSpecialHelper 后通过（失败日志未单独保留）。④ 静音无头实测（--headless=new --mute-audio --disable-gpu，__localAudioMuted=true，testuser01/test123456，临时 bin config.ini Port=9420 备份/恢复 Port=18080，profile r89-profile-9510，CDP 9510；三阶段 exceptions=[]/consoleErrors=[]、仅既有 favicon 404）：Phase A（baseline 个人第4天 openDayAddOne=4、isSysOpen(602)=true；最终 PID 1976，35/35，phaseA-client.json/.png）：373 初始 ActivityType65Data isOpen/openAct=true/openDay=1/5档全0/isAllPay=false/canReward=false，配置 payIds=313,314,309,202、rmbs=12,30,68,98、bundleRmb=188、Btn type65/classify145/OSATarget65Panel2/特权专场；10 项拒绝全部可读且无副作用（未购收免费奖/错 payId/免费档购买/非法档位9/错合集 payId/重复买2档/缺5档收免费奖/剩余总价98<188/全买后合集/领免费档index2）；373 逐档购买 2/3/4/5 各 totalBuy=dayBuy=1，背包增量精确匹配配置（10081=40/90/200/300、274601=1/2/4/6、21222..21225 各1及对应270371/270360/270362/270376），dayRmbCard 增量 12000/30000/68000/98000；领1号免费大奖成功（381109×1/300014×500/300017×1/10572×98、isAllPay=true、5档全1），重复领静默幂等；3284 openAct=true/openDay=3，未买先领合集拒“请先购买今日全部礼包。”，逐档1..4购买成功且背包/货币增量精确（第1档+灵符2,000,000、第4档+元宝30,000,000），dayRmbCard +8000/30000/50000/68000，重复买1档拒“该每日礼包尚未开放或今日已购买。”，四档买完后 sendReward(3284,0) 领合集奖励 41010×1/10572×376/10081×88 且 isAllPay=true，重复领静默幂等，无效档位99拒“每日必买档位不存在。”；1302 openAct=true；openWin('OSATarget65Panel2',373) 无异常；dayRmbCard 最终 364000=208+156元。Phase B（fixture baseline，最终 PID 10668，16/16，phaseB-client.json/.png）：showReCharge(319,1,373000) 合集购买成功，5档全1/isAllPay=true，背包增量=2..5档+1档全部奖励（10081=630、274601=13、10572=98、300014=500、300017=1、381109=1等），dayRmbCard+188000；重复合集拒“特权专场礼包已经领取。”、合集后单档拒“该永久礼包已经购买。”、合集后再领免费奖幂等静默；showReCharge(310,1,3284000) 128元合集购买成功，4档全1/isAllPay=true，背包+4档奖励+合集奖励（10081=88、10572=376、41010=1、206001=4、10735=6、10280=2、320801=2、270123=3、21101=1、270360/270362/270329各1）+元宝30,000,000+灵符2,000,000，dayRmbCard+128000；重复合集拒“每日必买合集奖励今日已经领取。”。Phase C（保留 Phase B DB 新进程 PID 20080，9/9，phaseC-client.json/.png）：重登 tipsAtStart=[]，恢复 373 isOpen=true/openAct=false（已完成态）/isAllPay=true/5档total=dayBuy=1，3284 isOpen/openAct=true/isAllPay=true/4档全1，背包与货币（元宝30,060,000/灵符2,074,000）持久、dayRmbCard=316000；重复合集/单档/免费领/合集领全部可读拒绝或幂等静默且状态/货币不变；openWin 无异常。⑤ DB 审计：phaseA-final 与 phaseC-final stateLen=102243、createdAt=1797504144、level=1000/job=3/openSystems=54，progress373 11项（1..5档 daily/total=1+373:all=1），progress3284 10项（1..4档 daily/total=1+3284:all=1+3284:day=20261220），itemCount=57、NextItemUid=4194376，206001 共4件（1件自动穿戴槽119 uid4194367 + 3件主包），货币元宝30,060,000/灵符2,074,000；phaseB-final stateLen=102241 同状态。⑥ 过程留档（不虚报）：Phase A 首轮 phaseA-firstrun-assert-client.json/.png（35项中33过：snap65 缺 isInst65 字段、3284_badIndex99 将客户端 autoUse 消耗1阶麻痹戒指误判为拒绝副作用）；Phase B 首轮 phaseB-firstrun-assert-client.json/.png（16项中14过：合集后领免费奖为幂等静默却期待提示、3284_bundleDup 同样受 autoUse 背包变化误判）；Phase C 首轮 phaseC-firstrun-assert-client.json/.png（9项中7过：重复领免费奖幂等静默、persist373 误要求 openAct=true 而已完成活动客户端正常为 openAct=false/isOpen=true）；均修正断言后重跑全绿。⑦ 恢复/清理/服务：测试服务 PID 21768/1976/22420/10668/14608/20080 全部 CloseMainWindow 优雅退出；restore baseline（RowsCnt=5/SUM=276029/Id1 StateLen=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373/TestMarkers 7项全0）；post-restore-baseline stateLen=64041/progress373=[]/progress3284=[]/watch={}；bin config.ini sameAsBak=true/Port=18080；TEMP/opencode/day3-r89 与 r89-profile-9510 清理、9420/9510 无监听、r89 无头 Edge 残留0；WMI 无 override 启动正式服务 PID 15868（2026-12-20 11:52:25 +08:00；18080 HTTP 200；四 status API 200：privilege-gift 1317B/ai-assist 2248B/daily-recharge-task 946B/imperium-battle-pass 47745B）；MySQL 3306 PID 15804；计划任务 TianzunAutoRepairWatchdog Running（下一轮 round 90）。⑧ 限制（不虚报）：未做真实鼠标坐标点击 OSATarget65Panel2/OSATarget65Item2 按钮与截图（原生 Recharge.showReCharge+Activity.sendReward 驱动，openWin 无异常）；373 线上 day3 尚未开放（第4天起），本轮为第4天预置接入并以 baseline 个人第4天验证，未做第11/12天窗口关闭实测；373 客户端 canReward() 在4付费档已买未领免费奖时返回 false（1号免费档 dayBuy=0 不满足客户端 c 条件），红点是否应亮待线上 day4 抓包核对；3284 在 baseline 个人第4天仍开放（getOpenDay=3）已实测，未做第5天关闭；未测先买部分付费档后再买合集（剩余总价>=188）路径；1302 仅核对第4天 openAct=true 未购买实测；19 登录奖励线上 day3 抓包未返回、未接入；CalendarOpenDayConfig day3 12必爆神宝/2沙城争霸 本轮未单独重测；登录既有“该客户端设置尚未接通。”提示未处理；其余看板保留（122 通灵套装128..132/商店/effAttr187-188/245..255/38件魂印/241满级/祖灵后续、族89可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13）。",
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 90.42,
+    "dotnetElapsed": "00:01:29.60",
+    "exitCode": 0,
+    "log": "analysis/9377/day3-privilege373-r89-20261220/build.log",
+    "note": "首次构建因新增 helper 原名 PrivilegeGiftHelper 与既有 Game/Privilege/PrivilegeGiftHelper.cs（type30 特权礼包）冲突 CS0101/CS0111，重命名为 PrivilegeSpecialHelper 后构建通过；失败日志未单独保留。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/PrivilegeSpecialHelper.cs（新增：373 特权专场五档配置校验/PayId/ValidatePurchase/Buy/Claim/WriteState；S25/7 type65 编码；Progress 373:{index}:daily/total、373:all）",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs（SupportedIds 追加 373，个人第4~11天 3-0:0~10-0:0/openLevel602）",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs（C25/2 新增 373 免费大奖领取分支+S25/2 回执+S25/7 推送；SendActivityAsync type65 373 状态分支）",
+    "src/WebGame.Server/Game/Recharge/RechargePurchaseHelper.cs（Resolve/Check/Buy 接入 373：type=1 param=373000 合集或 373002..373005 单档，payId 取配置）",
+    "src/WebGame.Server/Game/Recharge/RechargePurchaseHandler.cs（购买成功与幂等重传推送 373 S25/7）"
+  ],
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": { "passed": 35, "total": 35, "failed": [] },
+      "serverPid": 1976,
+      "firstRunServerPid": 21768,
+      "client": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "firstRun": "phaseA-firstrun-assert-client.json/.png（33/35，2 项测试断言问题）",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"]
+    },
+    "B": {
+      "ok": true,
+      "checks": { "passed": 16, "total": 16, "failed": [] },
+      "serverPid": 10668,
+      "firstRunServerPid": 22420,
+      "client": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "firstRun": "phaseB-firstrun-assert-client.json/.png（14/16，2 项测试断言问题）",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"]
+    },
+    "C": {
+      "ok": true,
+      "checks": { "passed": 9, "total": 9, "failed": [] },
+      "serverPid": 20080,
+      "firstRunServerPid": 14608,
+      "client": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "firstRun": "phaseC-firstrun-assert-client.json/.png（7/9，2 项测试断言问题）",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"]
+    }
+  },
+  "database": {
+    "phaseA": {
+      "stateLen": 102243,
+      "progress373": ["373:1:daily=1", "373:1:total=1", "373:2:daily=1", "373:2:total=1", "373:3:daily=1", "373:3:total=1", "373:4:daily=1", "373:4:total=1", "373:5:daily=1", "373:5:total=1", "373:all=1"],
+      "progress3284": ["3284:1:daily=1", "3284:1:total=1", "3284:2:daily=1", "3284:2:total=1", "3284:3:daily=1", "3284:3:total=1", "3284:4:daily=1", "3284:4:total=1", "3284:all=1", "3284:day=20261220"],
+      "itemCount": 57,
+      "nextItemUid": 4194376,
+      "currencies": [{ "Type": 1, "Amount": 30060000 }, { "Type": 33, "Amount": 2074000 }]
+    },
+    "phaseB": { "stateLen": 102241, "itemCount": 57, "nextItemUid": 4194376, "sameCoreAsPhaseA": true },
+    "phaseC": { "stateLen": 102243, "sameAsPhaseB": true },
+    "restore": {
+      "rows": 5,
+      "sumStateLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "testMarkers": [0, 0, 0, 0, 0, 0, 0]
+    },
+    "postRestoreBaseline": { "stateLen": 64041, "progress373": [], "progress3284": [], "watch": {} }
+  },
+  "server": {
+    "pid": 15868,
+    "startedAt": "2026-12-20 11:52:25 +08:00",
+    "http200": true,
+    "statusApi": {
+      "privilegeGift": "200(1317B)",
+      "aiAssist": "200(2248B)",
+      "dailyRechargeTask": "200(946B)",
+      "imperiumBattlePass": "200(47745B)"
+    },
+    "mysql3306Pid": 15804
+  },
+  "limitations": [
+    "未做真实鼠标坐标点击 OSATarget65Panel2/OSATarget65Item2 按钮与截图（原生 Recharge.showReCharge + Activity.sendReward 驱动，openWin('OSATarget65Panel2',373) 无异常）",
+    "373 线上 9377 day3 尚未开放（个人第4~11天 3-0:0~10-0:0），本轮为第4天预置接入并以 baseline 个人第4天验证；未做第11/12天窗口关闭实测",
+    "373 客户端 canReward() 在4付费档已买未领免费大奖时返回 false（1号免费档 dayBuy=0 不满足客户端 c 条件），红点是否应亮待线上 day4 抓包核对",
+    "3284 实测为 baseline 个人第4天（活动仍开放 getOpenDay=3），未做第5天关闭验证",
+    "未测先购买部分付费档后再买合集（剩余未购档总价>=188）的混合购买路径",
+    "1302 零元购仅核对第4天 openAct=true，未做购买实测；19 登录奖励线上 day3 抓包未返回、未接入",
+    "CalendarOpenDayConfig day3 12必爆神宝/2沙城争霸 本轮未单独重测",
+    "登录既有“该客户端设置尚未接通。”提示未处理",
+    "其余看板保留：122 通灵套装128..132/商店/effAttr187-188/245..255/38件魂印/241满级/祖灵后续、族89可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13"
+  ]
+}

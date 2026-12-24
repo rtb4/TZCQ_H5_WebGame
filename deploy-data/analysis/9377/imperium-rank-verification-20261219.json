@@ -1,0 +1,1466 @@
+{
+  "round": 53,
+  "title": "T15 皇图霸业 147/19 赛季派兵榜 + 147/21 阵营最强武力榜 + 147/20 本阵营成员列表（全服真实角色存档只读聚合）",
+  "date": "2026-12-19",
+  "status": "completed",
+  "implemented": [
+    "147/19 C147/19 c2sImperiumTroopsRank(empty) -> S147/19 s2cImperiumTroopsRank(ranks: rank,campName,playerName,seasonTroops)：本服当前赛季 ImperiumTroops.SeasonTroops>0 的真实角色（含离线角色）按累计降序、ActorId 升序排名，rank 从 1 连续递增，上限取 ImperiumTroopsRewardsConfig 最大档位 rank 尾（1460=999）；赛季外空榜",
+    "147/21 C147/21 c2sImperiumSeasonTroopsRank{required zoneId=1,campId=2} -> S147/21 s2cImperiumSeasonTroopsRank(ranks: aid,sid,seasonTroops,playerName; occupyCityIds=[])：严格校验 protobuf 必填字段并拒绝未知字段；zoneId 须等于本服赛区编号，campId 须在 1..16；返回该阵营当前赛季 SeasonTroops>0 的真实角色按累计降序取前 5；无效赛区/阵营/赛季外空榜",
+    "147/20 C147/20 c2sImperiumAllianceMemberList(empty) -> S147/20 s2cImperiumAllianceMemberList(members: playerName,defenderNodeId,troops,seasonTroops,pos,aid,campId,allianceId,campName,job,sex,hp,headFrameId,urlIdx)：本地无联盟（selfAllianceCode=0）时返回同阵营全部真实角色（含自己与离线角色），按赛季派兵累计降序；allianceId/defenderNodeId/pos/headFrameId/urlIdx=0 表示无结盟/守将任命/职位/头像框真实数据，不伪造"
+  ],
+  "notImplemented": [
+    "派兵到达后的攻城值/守军结算与城池归属变更/驻军/守将/护盾/攻城倒计时",
+    "147/22 占领历史、147/23 个人攻城值榜、147/24 派兵记录、147/26 阵营攻城统计真实数据（仍为空列表，依赖到达结算）",
+    "147/28 posSync 任命通知、147/11/13/15/18 奖励领取、147/3..6/9 联盟操作、玩家占领后的连通扩张",
+    "126 其余 10 种 type 与 3367 缺配置；T15 其余项、T08b、T11、T16、T12/T13 剩余"
+  ],
+  "onlineBasis": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "protoDefinitionOffset": "15442269 s2cImperiumTroopsRank / 15442965 c2sImperiumTroopsRank / 15443344 s2cImperiumAllianceMemberList / 15444479 s2cImperiumSeasonTroopsRank / 15445602 c2sImperiumSeasonTroopsRank; sub-messages @14951354 imperiumTroopsRankProto, @14952525 imperiumAllianceMemberProto, @14955501 imperiumSeasonTroopsRankProto",
+    "clientImperialSys": "regPb(19,postTroopsRank) 按 rank 排序写入 troopsRankList；regPb(20,postAllianceMemberList) 写入 allianceMemberList 并 applyAllianceMemberContext；regPb(21,postBattlePassRank) 按数组顺序赋 rank=1..N 写入 battlePassRankList；sendTroopsRank() 发空 C147/19；sendAllianceMember() 发空 C147/20；sendBattlePassRank(campId) 发 C147/21{zoneId:this.zoneId,campId}",
+    "clientWindows": "ImperialRankPanel(ImperialRankSkin) open() 观察 postTroopsRank 并发 sendTroopsRank，使用 ImperiumTroopsRewardsConfig 与 ImperialTroopsRewardBuilder 匹配名次档位；ImperialServerStrongWin.open(campId) 标题 getCampName(campId)+最强武力榜，发 sendBattlePassRank(campId) 并展示 1..5 名（aid/sid/seasonTroops/playerName）；ImperialAllianceMemberPanel 每 10 秒 sendAllianceMember，ImperialAppointWin.open(nodeId) 也 sendAllianceMember 并用 collectSelfCampDispatches 生成任命候选；主界面 ImperialMainWin.open 自动 sendAllianceMember"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/imperium.proto（新增 ImperiumTroopsRankEntry/ImperiumTroopsRankResponse、ImperiumSeasonTroopsRankRequest/Entry/Response、ImperiumAllianceMemberEntry/AllianceMemberListResponse，字段号与客户端 proto 一致）",
+    "src/WebGame.Server/Game/Imperium/ImperiumRankHelper.cs（新增：TroopsRankLimit 读 ImperiumTroopsRewardsConfig 最大 rank；BuildTroopsRank/BuildSeasonTroopsRank/BuildAllianceMembers 基于全服真实角色快照只读聚合；Status 诊断）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（注册 C147/19 与 C147/20 空请求及 C147/21 Protobuf 严格校验；新增 HandleImperiumTroopsRankAsync/HandleImperiumSeasonTroopsRankAsync/HandleImperiumAllianceMemberListAsync，复用 ReadRankingRolesAsync）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs（Status 增加 ranks = ImperiumRankHelper.Status(config)，更新 note）",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs（Status.protocol 增加 troopsRank/battlePassRank 并更新 allianceMemberList；notImplemented 移除已实现排行/成员，保留 147/22/23/24/26/28 等；移除被 ImperiumRankHelper 取代的 AllianceMemberListMessage 常量）",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs（Status.dispatch.blockers 文案更新，避免把已实现的 147/19/20/21 误列为未实现）",
+    "src/WebGame.Server/Game/Imperium/Generated/Imperium.cs（构建自动生成）"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release --no-incremental",
+    "result": "0 个错误、10 个既有警告（首次构建 1 个编译错误为元组返回类型缺少 CampId 字段，已修复后完整重构建 0 错误）",
+    "configOrWebRootChanged": false
+  },
+  "testEnvironment": {
+    "browser": "Microsoft Edge --headless=new --mute-audio --disable-gpu（每阶段独立临时 profile，window.__localAudioMuted=true；阶段A CDP 9320，阶段B CDP 9321；所有帧均 Queue/WebSocket binary，无发声）",
+    "login": "先在 http://127.0.0.1:18080/ 页面 fetch /api/login 获取 ticket 写 sessionStorage['webgame.login']，再 Page.navigate /game，等待 iConf.$initFinish===true、RoleMgr/ImperialSys/ImperiumBaseConfig/ImperiumMapConfig/ImperiumTroopsRewardsConfig 就绪后 RoleMgr.ins().sendEnterGame(1)",
+    "baseline": "RoleInfo 5 行 UTF-8 mysqldump 基线（baselineBytes=315894；rows=5, SUM(CHAR_LENGTH)=276029；Id1 len=64041, CreatedAt=1797504144, Level=1000/MapId=7003/InstanceId=50003/X=330/Y=332；Id2-5 len=50312/51481/56822/53373）",
+    "injection": "赛季2 override=2026-12-10T12:00:00+08:00 下仅向测试库注入：Id=1 CreatedAt=1789012800、StateJson ExtraLevel=9000/ExtraRebirthLevel=100/Counters['mainland:land']=15/ImperiumCamp{SeasonId:2,ZoneId:1,CampId:1}/ImperiumTroops{SeasonId:2,Troops:4000,DailyTroops:2000,SeasonTroops:6000,DailyStamp:20261210,LastDispatchOperation:'',Dispatches:[]}；Id=2 camp2/Troops1000/SeasonTroops3000；Id=3 camp3/Troops2000/SeasonTroops12000；临时新增 Id=17(ActorId=17=Id,AccountId=99,Name='离线兵17') 复制 Id=2 行并清空 Items/OfflineHangup 池、NextItemUid=71303169，注入 camp1/Troops5000/SeasonTroops9000（离线阵营成员与排行数据）；未修改任何游戏配置/decoded-config/WebRoot"
+  },
+  "stageA": {
+    "testServerPid": 23836,
+    "override": "WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00",
+    "status": {
+      "isOpen": true,
+      "activeSeasonId": 2,
+      "round": 2,
+      "ranksImplemented": true,
+      "troopsRankLimit": 999,
+      "seasonRankLimit": 5
+    },
+    "finalRaw": {
+      "fatal": null,
+      "steps": [
+        {
+          "name": "gameLoaded",
+          "at": 1797633870499
+        },
+        {
+          "name": "initial",
+          "at": 1797633877958
+        },
+        {
+          "name": "afterTroopsRank",
+          "at": 1797633878522
+        },
+        {
+          "name": "rewardBuilderMatch",
+          "at": 1797633878525
+        },
+        {
+          "name": "strongCamp1",
+          "at": 1797633879361
+        },
+        {
+          "name": "strongCamp3",
+          "at": 1797633879926
+        },
+        {
+          "name": "strongCamp2",
+          "at": 1797633880157
+        },
+        {
+          "name": "strongInvalid",
+          "at": 1797633881588
+        },
+        {
+          "name": "allianceMembers",
+          "at": 1797633882111
+        },
+        {
+          "name": "appointWin",
+          "at": 1797633883041
+        },
+        {
+          "name": "dispatchSkipped",
+          "at": 1797633883043
+        },
+        {
+          "name": "afterDispatchRanks",
+          "at": 1797633883575
+        }
+      ],
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "lastServerReady": true,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 6000,
+        "seasonTroops": 10000,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800,
+        "isOpen": true,
+        "seasonDay": 6,
+        "serverOpenNotCheckTime": true,
+        "sysOpen": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "mapInfoLoading": false,
+        "actorName": "?????185",
+        "position": 0,
+        "troopsRank": [],
+        "battlePassRank": [],
+        "allianceMembers": [],
+        "allianceRows": 0,
+        "selfAllianceCode": 0,
+        "cities1801": {
+          "owner": 1
+        },
+        "cities1701": {
+          "owner": 0,
+          "dispatches": 2
+        }
+      },
+      "afterTroopsRank": [
+        {
+          "rank": 1,
+          "campName": "白虎1部",
+          "playerName": "鍕囧＋2787",
+          "seasonTroops": 12000
+        },
+        {
+          "rank": 2,
+          "campName": "青龙1部",
+          "playerName": "?????185",
+          "seasonTroops": 10000
+        },
+        {
+          "rank": 3,
+          "campName": "青龙1部",
+          "playerName": "离线兵17",
+          "seasonTroops": 9000
+        },
+        {
+          "rank": 4,
+          "campName": "朱雀1部",
+          "playerName": "鐑熼洦娴敓",
+          "seasonTroops": 3000
+        }
+      ],
+      "rewardBuilderMatch": {
+        "myName": "?????185",
+        "totalConfig": 52,
+        "matched": 4,
+        "first": [
+          {
+            "id": 1,
+            "lo": 1,
+            "hi": 1,
+            "playerName": "鍕囧＋2787",
+            "campName": "白虎1部",
+            "playerTroops": 12000,
+            "isSelf": false
+          },
+          {
+            "id": 2,
+            "lo": 2,
+            "hi": 2,
+            "playerName": "?????185",
+            "campName": "青龙1部",
+            "playerTroops": 10000,
+            "isSelf": true
+          },
+          {
+            "id": 3,
+            "lo": 3,
+            "hi": 3,
+            "playerName": "离线兵17",
+            "campName": "青龙1部",
+            "playerTroops": 9000,
+            "isSelf": false
+          },
+          {
+            "id": 4,
+            "lo": 4,
+            "hi": 4,
+            "playerName": "鐑熼洦娴敓",
+            "campName": "朱雀1部",
+            "playerTroops": 3000,
+            "isSelf": false
+          },
+          {
+            "id": 5,
+            "lo": 5,
+            "hi": 5,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 6,
+            "lo": 6,
+            "hi": 6,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 7,
+            "lo": 7,
+            "hi": 7,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 8,
+            "lo": 8,
+            "hi": 8,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 9,
+            "lo": 9,
+            "hi": 9,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 10,
+            "lo": 10,
+            "hi": 10,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          }
+        ],
+        "selfRows": [
+          {
+            "id": 2,
+            "lo": 2,
+            "hi": 2,
+            "playerName": "?????185",
+            "campName": "青龙1部",
+            "playerTroops": 10000,
+            "isSelf": true
+          }
+        ]
+      },
+      "strongCamp1": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "青龙1部·最强武力榜",
+        "rank": [
+          {
+            "rank": 1,
+            "aid": 1,
+            "sid": 1,
+            "seasonTroops": 10000,
+            "playerName": "?????185"
+          },
+          {
+            "rank": 2,
+            "aid": 17,
+            "sid": 1,
+            "seasonTroops": 9000,
+            "playerName": "离线兵17"
+          }
+        ],
+        "item1": {
+          "rank": 1,
+          "aid": 1,
+          "seasonTroops": 10000,
+          "playerName": "?????185"
+        },
+        "item2": {
+          "rank": 2,
+          "aid": 17,
+          "seasonTroops": 9000,
+          "playerName": "离线兵17"
+        },
+        "item3": null
+      },
+      "strongCamp3": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "白虎1部·最强武力榜",
+        "rank": [
+          {
+            "rank": 1,
+            "aid": 3,
+            "sid": 1,
+            "seasonTroops": 12000,
+            "playerName": "鍕囧＋2787"
+          }
+        ],
+        "item1": {
+          "rank": 1,
+          "aid": 3,
+          "seasonTroops": 12000,
+          "playerName": "鍕囧＋2787"
+        },
+        "item2": null
+      },
+      "strongCamp2": [
+        {
+          "rank": 1,
+          "aid": 2,
+          "sid": 1,
+          "seasonTroops": 3000,
+          "playerName": "鐑熼洦娴敓"
+        }
+      ],
+      "afterAllianceMembers": [
+        {
+          "aid": 1,
+          "name": "?????185",
+          "campId": 1,
+          "allianceId": 0,
+          "campName": "青龙1部",
+          "position": 0,
+          "power": 0,
+          "dispatchTotal": 10000,
+          "title": "",
+          "isSuzerain": true,
+          "serverName": "青龙1部"
+        },
+        {
+          "aid": 17,
+          "name": "离线兵17",
+          "campId": 1,
+          "allianceId": 0,
+          "campName": "青龙1部",
+          "position": 0,
+          "power": 5000,
+          "dispatchTotal": 9000,
+          "title": "",
+          "isSuzerain": true,
+          "serverName": "青龙1部"
+        }
+      ],
+      "appointWin": {
+        "hasView": true,
+        "visible": true,
+        "nodeId": 1701,
+        "listLen": 2,
+        "candidates": [
+          {
+            "aid": 1,
+            "name": "?????185",
+            "dispatchTotal": 10000,
+            "power": 0,
+            "isDefender": false
+          },
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "dispatchTotal": 9000,
+            "power": 5000,
+            "isDefender": false
+          }
+        ],
+        "selfCampDispatches": [
+          {
+            "aid": 1,
+            "name": "?????185",
+            "dispatchTotal": 10000
+          },
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "dispatchTotal": 9000
+          }
+        ]
+      },
+      "afterDispatch": {
+        "troops": 0,
+        "dailyTroops": 6000,
+        "seasonTroops": 10000,
+        "city1701": {
+          "owner": 0,
+          "dispatches": 2
+        }
+      },
+      "afterDispatchRanks": {
+        "troopsRank": [
+          {
+            "rank": 1,
+            "campName": "白虎1部",
+            "playerName": "鍕囧＋2787",
+            "seasonTroops": 12000
+          },
+          {
+            "rank": 2,
+            "campName": "青龙1部",
+            "playerName": "?????185",
+            "seasonTroops": 10000
+          },
+          {
+            "rank": 3,
+            "campName": "青龙1部",
+            "playerName": "离线兵17",
+            "seasonTroops": 9000
+          },
+          {
+            "rank": 4,
+            "campName": "朱雀1部",
+            "playerName": "鐑熼洦娴敓",
+            "seasonTroops": 3000
+          }
+        ],
+        "battlePassRank": [
+          {
+            "rank": 1,
+            "aid": 1,
+            "sid": 1,
+            "seasonTroops": 10000,
+            "playerName": "?????185"
+          },
+          {
+            "rank": 2,
+            "aid": 17,
+            "sid": 1,
+            "seasonTroops": 9000,
+            "playerName": "离线兵17"
+          }
+        ],
+        "allianceMembers": [
+          {
+            "aid": 1,
+            "name": "?????185",
+            "campId": 1,
+            "allianceId": 0,
+            "campName": "青龙1部",
+            "position": 0,
+            "power": 0,
+            "dispatchTotal": 10000,
+            "title": "",
+            "isSuzerain": true,
+            "serverName": "青龙1部"
+          },
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "campId": 1,
+            "allianceId": 0,
+            "campName": "青龙1部",
+            "position": 0,
+            "power": 5000,
+            "dispatchTotal": 9000,
+            "title": "",
+            "isSuzerain": true,
+            "serverName": "青龙1部"
+          }
+        ]
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ],
+      "wsFrameCount": 1257
+    },
+    "run1": {
+      "fatal": "Error: waitFor timeout: (()=>{const s=ImperialSys.ins();return s.troopsRankList.some(e=>e.seasonTroops===8000)&&s.battlePassRankList.length===2&&s.battlePassRankList[1].aid===1&&s.battlePassRankList[1].seasonTroops===8000&&s.allianceMemberList.length===2&&s.allianceMemberList[0].aid===1;})() lastErr=\n    at waitFor (C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\t53\\probe.cjs:85:19)\n    at async main (C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\t53\\probe.cjs:196:13)",
+      "steps": [
+        {
+          "name": "gameLoaded",
+          "at": 1797633719793
+        },
+        {
+          "name": "initial",
+          "at": 1797633727050
+        },
+        {
+          "name": "afterTroopsRank",
+          "at": 1797633727579
+        },
+        {
+          "name": "rewardBuilderMatch",
+          "at": 1797633727582
+        },
+        {
+          "name": "strongCamp1",
+          "at": 1797633728350
+        },
+        {
+          "name": "strongCamp3",
+          "at": 1797633728887
+        },
+        {
+          "name": "strongCamp2",
+          "at": 1797633729128
+        },
+        {
+          "name": "strongInvalid",
+          "at": 1797633730561
+        },
+        {
+          "name": "allianceMembers",
+          "at": 1797633731100
+        },
+        {
+          "name": "appointWin",
+          "at": 1797633732029
+        },
+        {
+          "name": "afterDispatch",
+          "at": 1797633732979
+        }
+      ],
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "lastServerReady": true,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 4000,
+        "troopsMax": 10000,
+        "dailyTroops": 2000,
+        "seasonTroops": 6000,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800,
+        "isOpen": true,
+        "seasonDay": 6,
+        "serverOpenNotCheckTime": true,
+        "sysOpen": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "mapInfoLoading": false,
+        "actorName": "?????185",
+        "position": 0,
+        "troopsRank": [],
+        "battlePassRank": [],
+        "allianceMembers": [],
+        "allianceRows": 0,
+        "selfAllianceCode": 0,
+        "cities1801": {
+          "owner": 1
+        },
+        "cities1701": {
+          "owner": 0,
+          "dispatches": 0
+        }
+      },
+      "afterTroopsRank": [
+        {
+          "rank": 1,
+          "campName": "白虎1部",
+          "playerName": "鍕囧＋2787",
+          "seasonTroops": 12000
+        },
+        {
+          "rank": 2,
+          "campName": "青龙1部",
+          "playerName": "离线兵17",
+          "seasonTroops": 9000
+        },
+        {
+          "rank": 3,
+          "campName": "青龙1部",
+          "playerName": "?????185",
+          "seasonTroops": 6000
+        },
+        {
+          "rank": 4,
+          "campName": "朱雀1部",
+          "playerName": "鐑熼洦娴敓",
+          "seasonTroops": 3000
+        }
+      ],
+      "rewardBuilderMatch": {
+        "myName": "?????185",
+        "totalConfig": 52,
+        "matched": 4,
+        "first": [
+          {
+            "id": 1,
+            "lo": 1,
+            "hi": 1,
+            "playerName": "鍕囧＋2787",
+            "campName": "白虎1部",
+            "playerTroops": 12000,
+            "isSelf": false
+          },
+          {
+            "id": 2,
+            "lo": 2,
+            "hi": 2,
+            "playerName": "离线兵17",
+            "campName": "青龙1部",
+            "playerTroops": 9000,
+            "isSelf": false
+          },
+          {
+            "id": 3,
+            "lo": 3,
+            "hi": 3,
+            "playerName": "?????185",
+            "campName": "青龙1部",
+            "playerTroops": 6000,
+            "isSelf": true
+          },
+          {
+            "id": 4,
+            "lo": 4,
+            "hi": 4,
+            "playerName": "鐑熼洦娴敓",
+            "campName": "朱雀1部",
+            "playerTroops": 3000,
+            "isSelf": false
+          },
+          {
+            "id": 5,
+            "lo": 5,
+            "hi": 5,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 6,
+            "lo": 6,
+            "hi": 6,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 7,
+            "lo": 7,
+            "hi": 7,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 8,
+            "lo": 8,
+            "hi": 8,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 9,
+            "lo": 9,
+            "hi": 9,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 10,
+            "lo": 10,
+            "hi": 10,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          }
+        ],
+        "selfRows": [
+          {
+            "id": 3,
+            "lo": 3,
+            "hi": 3,
+            "playerName": "?????185",
+            "campName": "青龙1部",
+            "playerTroops": 6000,
+            "isSelf": true
+          }
+        ]
+      },
+      "strongCamp1": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "青龙1部·最强武力榜",
+        "rank": [
+          {
+            "rank": 1,
+            "aid": 17,
+            "sid": 1,
+            "seasonTroops": 9000,
+            "playerName": "离线兵17"
+          },
+          {
+            "rank": 2,
+            "aid": 1,
+            "sid": 1,
+            "seasonTroops": 6000,
+            "playerName": "?????185"
+          }
+        ],
+        "item1": {
+          "rank": 1,
+          "aid": 17,
+          "seasonTroops": 9000,
+          "playerName": "离线兵17"
+        },
+        "item2": {
+          "rank": 2,
+          "aid": 1,
+          "seasonTroops": 6000,
+          "playerName": "?????185"
+        },
+        "item3": null
+      },
+      "strongCamp3": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "白虎1部·最强武力榜",
+        "rank": [
+          {
+            "rank": 1,
+            "aid": 3,
+            "sid": 1,
+            "seasonTroops": 12000,
+            "playerName": "鍕囧＋2787"
+          }
+        ],
+        "item1": {
+          "rank": 1,
+          "aid": 3,
+          "seasonTroops": 12000,
+          "playerName": "鍕囧＋2787"
+        },
+        "item2": null
+      },
+      "strongCamp2": [
+        {
+          "rank": 1,
+          "aid": 2,
+          "sid": 1,
+          "seasonTroops": 3000,
+          "playerName": "鐑熼洦娴敓"
+        }
+      ],
+      "afterAllianceMembers": [
+        {
+          "aid": 17,
+          "name": "离线兵17",
+          "campId": 1,
+          "allianceId": 0,
+          "campName": "青龙1部",
+          "position": 0,
+          "power": 5000,
+          "dispatchTotal": 9000,
+          "title": "",
+          "isSuzerain": true,
+          "serverName": "青龙1部"
+        },
+        {
+          "aid": 1,
+          "name": "?????185",
+          "campId": 1,
+          "allianceId": 0,
+          "campName": "青龙1部",
+          "position": 0,
+          "power": 4000,
+          "dispatchTotal": 6000,
+          "title": "",
+          "isSuzerain": true,
+          "serverName": "青龙1部"
+        }
+      ],
+      "appointWin": {
+        "hasView": true,
+        "visible": true,
+        "nodeId": 1701,
+        "listLen": 2,
+        "candidates": [
+          {
+            "aid": 1,
+            "name": "?????185",
+            "dispatchTotal": 6000,
+            "power": 4000,
+            "isDefender": false
+          },
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "dispatchTotal": 9000,
+            "power": 5000,
+            "isDefender": false
+          }
+        ],
+        "selfCampDispatches": [
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "dispatchTotal": 9000
+          },
+          {
+            "aid": 1,
+            "name": "?????185",
+            "dispatchTotal": 6000
+          }
+        ]
+      },
+      "afterDispatch": {
+        "troops": 2000,
+        "dailyTroops": 4000,
+        "seasonTroops": 8000,
+        "city1701": {
+          "owner": 0,
+          "dispatches": 0
+        }
+      }
+    },
+    "run2": {
+      "fatal": "Error: waitFor timeout: (()=>{const s=ImperialSys.ins();return s.troopsRankList.length===4&&s.troopsRankList[0].seasonTroops===10000&&s.troopsRankList[1].seasonTroops===9000&&s.battlePassRankList.length===2&&s.battlePassRankList[0].aid===1&&s.battlePassRankList[0].seasonTroops===10000&&s.allianceMemberList.length===2&&s.allianceMemberList[0].aid===1&&s.allianceMemberList[0].dispatchTotal===10000;})() lastErr=\n    at waitFor (C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\t53\\probe.cjs:85:19)\n    at async main (C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\t53\\probe.cjs:196:13)",
+      "steps": [
+        {
+          "name": "gameLoaded",
+          "at": 1797633796176
+        },
+        {
+          "name": "initial",
+          "at": 1797633803341
+        },
+        {
+          "name": "afterTroopsRank",
+          "at": 1797633803892
+        },
+        {
+          "name": "rewardBuilderMatch",
+          "at": 1797633803895
+        },
+        {
+          "name": "strongCamp1",
+          "at": 1797633804761
+        },
+        {
+          "name": "strongCamp3",
+          "at": 1797633805310
+        },
+        {
+          "name": "strongCamp2",
+          "at": 1797633805527
+        },
+        {
+          "name": "strongInvalid",
+          "at": 1797633806964
+        },
+        {
+          "name": "allianceMembers",
+          "at": 1797633807509
+        },
+        {
+          "name": "appointWin",
+          "at": 1797633808426
+        },
+        {
+          "name": "afterDispatch",
+          "at": 1797633809382
+        }
+      ],
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "lastServerReady": true,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 2000,
+        "troopsMax": 10000,
+        "dailyTroops": 4000,
+        "seasonTroops": 8000,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800,
+        "isOpen": true,
+        "seasonDay": 6,
+        "serverOpenNotCheckTime": true,
+        "sysOpen": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "mapInfoLoading": false,
+        "actorName": "?????185",
+        "position": 0,
+        "troopsRank": [],
+        "battlePassRank": [],
+        "allianceMembers": [],
+        "allianceRows": 0,
+        "selfAllianceCode": 0,
+        "cities1801": {
+          "owner": 1
+        },
+        "cities1701": {
+          "owner": 0,
+          "dispatches": 1
+        }
+      },
+      "afterTroopsRank": [
+        {
+          "rank": 1,
+          "campName": "白虎1部",
+          "playerName": "鍕囧＋2787",
+          "seasonTroops": 12000
+        },
+        {
+          "rank": 2,
+          "campName": "青龙1部",
+          "playerName": "离线兵17",
+          "seasonTroops": 9000
+        },
+        {
+          "rank": 3,
+          "campName": "青龙1部",
+          "playerName": "?????185",
+          "seasonTroops": 8000
+        },
+        {
+          "rank": 4,
+          "campName": "朱雀1部",
+          "playerName": "鐑熼洦娴敓",
+          "seasonTroops": 3000
+        }
+      ],
+      "rewardBuilderMatch": {
+        "myName": "?????185",
+        "totalConfig": 52,
+        "matched": 4,
+        "first": [
+          {
+            "id": 1,
+            "lo": 1,
+            "hi": 1,
+            "playerName": "鍕囧＋2787",
+            "campName": "白虎1部",
+            "playerTroops": 12000,
+            "isSelf": false
+          },
+          {
+            "id": 2,
+            "lo": 2,
+            "hi": 2,
+            "playerName": "离线兵17",
+            "campName": "青龙1部",
+            "playerTroops": 9000,
+            "isSelf": false
+          },
+          {
+            "id": 3,
+            "lo": 3,
+            "hi": 3,
+            "playerName": "?????185",
+            "campName": "青龙1部",
+            "playerTroops": 8000,
+            "isSelf": true
+          },
+          {
+            "id": 4,
+            "lo": 4,
+            "hi": 4,
+            "playerName": "鐑熼洦娴敓",
+            "campName": "朱雀1部",
+            "playerTroops": 3000,
+            "isSelf": false
+          },
+          {
+            "id": 5,
+            "lo": 5,
+            "hi": 5,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 6,
+            "lo": 6,
+            "hi": 6,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 7,
+            "lo": 7,
+            "hi": 7,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 8,
+            "lo": 8,
+            "hi": 8,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 9,
+            "lo": 9,
+            "hi": 9,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          },
+          {
+            "id": 10,
+            "lo": 10,
+            "hi": 10,
+            "playerName": "",
+            "campName": "",
+            "playerTroops": null,
+            "isSelf": false
+          }
+        ],
+        "selfRows": [
+          {
+            "id": 3,
+            "lo": 3,
+            "hi": 3,
+            "playerName": "?????185",
+            "campName": "青龙1部",
+            "playerTroops": 8000,
+            "isSelf": true
+          }
+        ]
+      },
+      "strongCamp1": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "青龙1部·最强武力榜",
+        "rank": [
+          {
+            "rank": 1,
+            "aid": 17,
+            "sid": 1,
+            "seasonTroops": 9000,
+            "playerName": "离线兵17"
+          },
+          {
+            "rank": 2,
+            "aid": 1,
+            "sid": 1,
+            "seasonTroops": 8000,
+            "playerName": "?????185"
+          }
+        ],
+        "item1": {
+          "rank": 1,
+          "aid": 17,
+          "seasonTroops": 9000,
+          "playerName": "离线兵17"
+        },
+        "item2": {
+          "rank": 2,
+          "aid": 1,
+          "seasonTroops": 8000,
+          "playerName": "?????185"
+        },
+        "item3": null
+      },
+      "strongCamp3": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "白虎1部·最强武力榜",
+        "rank": [
+          {
+            "rank": 1,
+            "aid": 3,
+            "sid": 1,
+            "seasonTroops": 12000,
+            "playerName": "鍕囧＋2787"
+          }
+        ],
+        "item1": {
+          "rank": 1,
+          "aid": 3,
+          "seasonTroops": 12000,
+          "playerName": "鍕囧＋2787"
+        },
+        "item2": null
+      },
+      "strongCamp2": [
+        {
+          "rank": 1,
+          "aid": 2,
+          "sid": 1,
+          "seasonTroops": 3000,
+          "playerName": "鐑熼洦娴敓"
+        }
+      ],
+      "afterAllianceMembers": [
+        {
+          "aid": 17,
+          "name": "离线兵17",
+          "campId": 1,
+          "allianceId": 0,
+          "campName": "青龙1部",
+          "position": 0,
+          "power": 5000,
+          "dispatchTotal": 9000,
+          "title": "",
+          "isSuzerain": true,
+          "serverName": "青龙1部"
+        },
+        {
+          "aid": 1,
+          "name": "?????185",
+          "campId": 1,
+          "allianceId": 0,
+          "campName": "青龙1部",
+          "position": 0,
+          "power": 2000,
+          "dispatchTotal": 8000,
+          "title": "",
+          "isSuzerain": true,
+          "serverName": "青龙1部"
+        }
+      ],
+      "appointWin": {
+        "hasView": true,
+        "visible": true,
+        "nodeId": 1701,
+        "listLen": 2,
+        "candidates": [
+          {
+            "aid": 1,
+            "name": "?????185",
+            "dispatchTotal": 8000,
+            "power": 2000,
+            "isDefender": false
+          },
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "dispatchTotal": 9000,
+            "power": 5000,
+            "isDefender": false
+          }
+        ],
+        "selfCampDispatches": [
+          {
+            "aid": 17,
+            "name": "离线兵17",
+            "dispatchTotal": 9000
+          },
+          {
+            "aid": 1,
+            "name": "?????185",
+            "dispatchTotal": 8000
+          }
+        ]
+      },
+      "afterDispatch": {
+        "troops": 0,
+        "dailyTroops": 6000,
+        "seasonTroops": 10000,
+        "city1701": {
+          "owner": 0,
+          "dispatches": 1
+        }
+      }
+    },
+    "note": "run1 最初注入 Troops=4000/SeasonTroops=6000：147/19 4 条（12000/9000/6000/3000），原生最强武力榜 camp1=[17:9000,1:6000]，成员列表 2 人；派兵 1 次后 2000/8000。run2 初始 2000/8000：派兵 1 次后 0/10000。两次 run 的超时均为测试脚本等待条件笔误（run1 误要求成员列表首位 aid=1，实际派兵后 17 仍为 9000 排首位；run2 误要求 147/19 首位 seasonTroops=10000，实际 Id=3 的 12000 排首位），非服务端缺陷。最终 run3（raw-phase-A.json）完整通过。"
+  },
+  "stageB": {
+    "testServerPid": 11708,
+    "override": "无 override（真实时间 2026-12-19 06:45:22 +08:00 赛季外）",
+    "status": {
+      "isOpen": false,
+      "activeSeasonId": 0,
+      "round": 0
+    },
+    "raw": {
+      "fatal": null,
+      "steps": [
+        {
+          "name": "gameLoaded",
+          "at": 1797633934319
+        },
+        {
+          "name": "initial",
+          "at": 1797633939437
+        },
+        {
+          "name": "offseasonAfterRequests",
+          "at": 1797633940954
+        },
+        {
+          "name": "offseasonStrong",
+          "at": 1797633941888
+        }
+      ],
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 0,
+        "lastState": 0,
+        "lastServerReady": false,
+        "serverReady": false,
+        "campId": 0,
+        "zoneId": 0,
+        "campName": "",
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "seasonStartTime": 0,
+        "seasonEndTime": 0,
+        "isOpen": false,
+        "seasonDay": 0,
+        "serverOpenNotCheckTime": false,
+        "sysOpen": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "mapInfoLoading": false,
+        "actorName": "?????185",
+        "position": 0,
+        "troopsRank": [],
+        "battlePassRank": [],
+        "allianceMembers": [],
+        "allianceRows": 0,
+        "selfAllianceCode": 0,
+        "cities1801": {
+          "owner": 1
+        },
+        "cities1701": {
+          "owner": 0,
+          "dispatches": 0
+        }
+      },
+      "offseasonAfterRequests": {
+        "troopsRank": [],
+        "battlePassRank": [],
+        "allianceMembers": []
+      },
+      "offseasonStrong": {
+        "hasView": true,
+        "visible": true,
+        "serverLabel": "青龙0部·最强武力榜",
+        "rank": [],
+        "item1": null
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ],
+      "wsFrameCount": 1198
+    }
+  },
+  "databaseEvidence": {
+    "note": "阶段B结束后、恢复前读取（角色行保留注入/派兵结果；赛季外 Ensure 不修改旧赛季记录）",
+    "data": {
+      "rows": [
+        "1\t1\t?????185\t65971\t1789012800\t{\"CampId\": 1, \"ZoneId\": 1, \"SeasonId\": 2}\t0\t10000\t\"imperium-dispatch:53c7e028ddfa4ce995e8cf07db9d57d8\"",
+        "2\t2\t鐑熼洦娴敓\t50461\t1797553433\t{\"CampId\": 2, \"ZoneId\": 1, \"SeasonId\": 2}\t1000\t3000\t\"\"",
+        "3\t3\t鍕囧＋2787\t51625\t1797557197\t{\"CampId\": 3, \"ZoneId\": 1, \"SeasonId\": 2}\t2000\t12000\t\"\"",
+        "4\t4\t娴敓鑻ユⅵ\t56822\t1797557662\tNULL\tNULL\tNULL\tNULL",
+        "5\t5\t鍕囧＋1711\t53373\t1797558847\tNULL\tNULL\tNULL\tNULL",
+        "17\t17\t离线兵17\t48893\t1797553433\t{\"CampId\": 1, \"ZoneId\": 1, \"SeasonId\": 2}\t5000\t9000\t\"\""
+      ],
+      "dispatches": [
+        "2"
+      ],
+      "pending": [
+        "0"
+      ]
+    }
+  },
+  "restore": {
+    "baselineMatch": true,
+    "rowsCount": 5,
+    "sumLen": 276029,
+    "rows": [
+      {
+        "Id": 1,
+        "ActorId": 1,
+        "AccountId": 1,
+        "ServerId": 1,
+        "Slot": 0,
+        "Name": "?????185",
+        "Level": 1000,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 330,
+        "Y": 332,
+        "CreatedAt": 1797504144,
+        "Len": 64041,
+        "HasCamp": 0,
+        "HasTroops": 0,
+        "Extra9000": 0,
+        "ReliveEnter": 0
+      },
+      {
+        "Id": 2,
+        "ActorId": 2,
+        "AccountId": 2,
+        "ServerId": 1,
+        "Slot": 0,
+        "Name": "鐑熼洦娴敓",
+        "Level": 1,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 322,
+        "Y": 318,
+        "CreatedAt": 1797553433,
+        "Len": 50312,
+        "HasCamp": 0,
+        "HasTroops": 0,
+        "Extra9000": 0,
+        "ReliveEnter": 0
+      },
+      {
+        "Id": 3,
+        "ActorId": 3,
+        "AccountId": 4,
+        "ServerId": 1,
+        "Slot": 0,
+        "Name": "鍕囧＋2787",
+        "Level": 141,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 328,
+        "Y": 335,
+        "CreatedAt": 1797557197,
+        "Len": 51481,
+        "HasCamp": 0,
+        "HasTroops": 0,
+        "Extra9000": 0,
+        "ReliveEnter": 0
+      },
+      {
+        "Id": 4,
+        "ActorId": 4,
+        "AccountId": 5,
+        "ServerId": 1,
+        "Slot": 0,
+        "Name": "娴敓鑻ユⅵ",
+        "Level": 1000,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 343,
+        "Y": 327,
+        "CreatedAt": 1797557662,
+        "Len": 56822,
+        "HasCamp": 0,
+        "HasTroops": 0,
+        "Extra9000": 0,
+        "ReliveEnter": 0
+      },
+      {
+        "Id": 5,
+        "ActorId": 5,
+        "AccountId": 6,
+        "ServerId": 1,
+        "Slot": 0,
+        "Name": "鍕囧＋1711",
+        "Level": 1,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 330,
+        "Y": 332,
+        "CreatedAt": 1797558847,
+        "Len": 53373,
+        "HasCamp": 0,
+        "HasTroops": 0,
+        "Extra9000": 0,
+        "ReliveEnter": 0
+      }
+    ],
+    "publicTables": [],
+    "commitRows": "0",
+    "baselineBytes": 315894
+  },
+  "finalServer": {
+    "pid": 16072,
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，脱离 shell、无 override）ReturnValue=0 wrapperPid=17808",
+    "startedAt": "2026-12-19 06:46:42 +08:00",
+    "listeningLogAt": "2026-12-19 06:46:50 +08:00",
+    "httpStatus": 200,
+    "statusApi": "now=2026-12-19 06:46:58 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, ranks.implemented=true, ranks.troopsRank.limit=999, ranks.seasonTroopsRank.limit=5, ranks.allianceMemberList.implemented=true",
+    "statusFile": "analysis/9377/imperium-rank-status-final-20261219.json",
+    "mysql3306": "LISTEN PID 20796",
+    "logCheck": "正式服务 Log_20261219.txt 自 [06:46:42] 起至 [06:46:50] 共 13 行，无 Exception/Error，末行 [06:46:50] 服务已启动：http://127.0.0.1:18080",
+    "finalDbCheck": {
+      "rowsCount": 5,
+      "sumLen": 276029,
+      "rows": [
+        "1\t64041\t0\t0\t0",
+        "2\t50312\t0\t0\t0",
+        "3\t51481\t0\t0\t0",
+        "4\t56822\t0\t0\t0",
+        "5\t53373\t0\t0\t0"
+      ],
+      "baselineMatch": true,
+      "publicTables": [
+        "imperiumpublicinfo",
+        "imperiumpublicinfo_dispatches",
+        "imperiumpublicinfo_pending"
+      ],
+      "dispatches": "0",
+      "pending": "0",
+      "commit": "16\t1\tImperiumPublicInfo\t1\tcb3bad5a275447a0b833413c50e501e2"
+    }
+  },
+  "evidenceFiles": [
+    "imperium-rank-raw-phase-a-20261219.json",
+    "imperium-rank-raw-phase-a-run1-20261219.json",
+    "imperium-rank-raw-phase-a-run2-20261219.json",
+    "imperium-rank-raw-phase-b-20261219.json",
+    "imperium-rank-raw-db-after-phase-20261219.json",
+    "imperium-rank-raw-restore-check-20261219.json",
+    "imperium-rank-raw-final-db-check-20261219.json",
+    "imperium-rank-status-season2-20261219.json",
+    "imperium-rank-status-offseason-20261219.json",
+    "imperium-rank-status-final-20261219.json"
+  ],
+  "temporaryCleanup": "待清理 t53 临时目录与无头 Edge profile（测试服务 PID 23836/11708 已 CloseMainWindow/taskkill /PID 无 /F 优雅停止；无头 Edge 进程已由脚本 kill 并等待退出；未触碰用户可见 Edge 与 MySQL 3306）"
+}

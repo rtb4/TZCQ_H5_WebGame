@@ -1,0 +1,1091 @@
+{
+  "schemaVersion": 1,
+  "round": 177,
+  "date": "2026-12-23",
+  "target": "T11 行会剩余 — S37/75/S37/76 行会 PHP 审核字段主动下发与客户端入口消费（C37/1 响应后下发 phpNotice/phpCreatePlayerLv/phpCreateMoney 与 phpChangeName/changeNameReviewing；默认对齐双端主包 Guild 构造默认；测试进程 WEBGAME_GUILD_PHP_* 环境变量模拟验证）",
+  "status": "completed",
+  "ok": true,
+  "summary": "C37/1 响应后主动下发 S37/75(int[3]) 与 S37/76(int[2])；默认值 (phpNotice=1, phpCreatePlayerLv=0, phpCreateMoney=0, phpChangeName=0, changeNameReviewing=1) 对齐 1460/9377 双端主包 Guild 构造函数默认值，本地无外部 PHP 审核后台；仅测试进程可通过 WEBGAME_GUILD_PHP_NOTICE / WEBGAME_GUILD_PHP_CREATE_PLAYER_LV / WEBGAME_GUILD_PHP_CREATE_MONEY / WEBGAME_GUILD_PHP_CHANGE_NAME / WEBGAME_GUILD_CHANGE_NAME_REVIEWING 覆盖以复现客户端入口消费。静音无头 Edge 4 阶段 66/66 全绿（A 20/20、B 18/18、C 14/14、D 14/14）：A 默认无行会登录字段 (1,0,0,0,1)、创建行会格打开 GuildBuildWin、创建行会成功、GuildNoticeWin 公告可改（首次遇 msgSecCheck 节流重试成功）、改名窗口 desc=普通命名规则；B 字段 (0,5000,10,1,1)：公告保存提示「暂无法修改公告」且公告不变、创建行会格提示「角色等级未满5000级，无法创建行会」且不打开窗口、改名窗口 desc=审核规则/icon=common_shz、点击改名提示 Lang.guild65「名称审核中，请勿重复提交修改」且未改名；C 字段 (1,0,10,0,1)：创建拦截「当前累计充值不足10元，无法创建行会」、公告恢复可改「阶段C公告」；D 字段 (1,0,0,1,0)（注入 270009×1）：改名窗口 desc=审核规则/icon=gaiming1、点击改名弹出 ComWarnWin 审核确认文案「提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?」且不直接发送 C37/31（未改名/未扣卡/changeNameNum=0）。各阶段以先扰动 5 字段为 9 再发 C37/1 字段恢复为服务端期望值作为推送到达主证据；构建 0 错误 10 既有警告 00:01:50.72；restore baseline 一致（rows=6/sum=418917/IdLens/StateSha256 同 prepare/PublicTables=0/PublicCommit=0）；正式服务 WMI PID 15904（wrapper 8276，2026-12-23 02:40:34）18080 HTTP 200 root 978B、GET /api 30/30 200（/api/guild/status 31859B 含 s2c 75/76/phpReview 默认值/rules.phpReview/clientContract.postPhpGuild/postPhpGuildName/notImplemented 更新）；未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority：礼包/宝箱审计缺口剩余全部证据不足保持拒绝不重复；T15 岁典夺宝/皇图霸业 r151+r157+r175+r176 已完成、剑神密藏/火龙 type357 奖池概率表未见需线上证据；T08b 210011 HuntTask 三表缺失阻塞；故选择 nextRoundTargets 明确列出的 T11 行会剩余项 S37/75/S37/76 审核字段（上一轮 notImplemented 明确记录“S37/75 phpNotice、S37/76 postPhpGuildName 均未推送”），该协议字段结构/客户端入口消费在双端主包中完整可核对。未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "onlineBasis": {
+    "localConfig": "本地 1460 decoded-config GuildConfig（sha256=AC92BCCC...）：guildNameRule=\"行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇\"、guildNameReviewRule=\"...提交申请后将在1-3个工作日完成命名\"、guildNameReviewTxt=\"提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?\"、guildNameCost={id:270009,type:1,count:1}；ItemConfig[270009] 行会改名卡；LanguageConfig guild65=\"名称审核中，请勿重复提交修改\"（页面内 window.Lang.guild65 实测）。",
+    "clientContract": "主包模块 72250 Guild（1460 9589ea2b...js 与 9377 2d0e0a34...js 同模块核验一致）：构造函数默认 e.phpNotice=1, e.phpCreatePlayerLv=0, e.phpCreateMoney=0, e.phpChangeName=0, e.changeNameReviewing=1；regNetMsg(75,postPhpGuild) 读 readInts(3) 写 phpNotice/phpCreatePlayerLv/phpCreateMoney；regNetMsg(76,postPhpGuildName) 读 readInts(2) 写 phpChangeName/changeNameReviewing，并在 phpChangeName>0 && 0==旧 reviewing && 1==新 reviewing && myOffice>=BANGZHU 时 closeWin(\"GuildChangeNameWin\")+showComWarn(Lang.guild68)；GuildNoticeWin.onTouchTap saveBtn 先判 !getSys(\"Guild\").phpNotice → TipsFail(\"暂无法修改公告\") 才 sendChangeNotice；GuildApplyPanel.onTap 先判 phpCreatePlayerLv>0 && Actor.level<值 → TipsFail(\"角色等级未满N级，无法创建行会\")，再判 phpCreateMoney>0 && Recharge.allRmb<1000*值 → TipsFail(\"当前累计充值不足N元，无法创建行会\")，否则 openWin(\"GuildBuildWin\")；GuildChangeNameWin.open descLab=phpChangeName?guildNameReviewRule:guildNameRule、sureBtn.icon=changeNameReviewing?common_shz:gaiming1；onSureBtn 先判 phpChangeName>0 && changeNameReviewing>0 → TipsFail(Lang.guild65)，否则 改名卡/非空/checkName 后 phpChangeName>0 走 showComWarn(guildNameReviewTxt)→okFunc SDK.checkUnion（不直接 sendChangeName），phpChangeName=0 走 SDK.checkUnion→checkBack→checkChangeName→sendChangeName。",
+    "onlineProbe": "本轮未登录线上 9377、未抓 S37/75/S37/76 回包、未触碰线上只读 Edge 9237/驱动 v5.4；S37/75/76 下发时机按 C37/1 补发机制（与既有 S37/59/60/61/62 相同）及主包默认值实现。"
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 DefaultPhpNotice=1/DefaultPhpCreatePlayerLv=0/DefaultPhpCreateMoney=0/DefaultPhpChangeName=0/DefaultChangeNameReviewing=1 常量与 5 个测试进程环境变量名 WEBGAME_GUILD_PHP_NOTICE/WEBGAME_GUILD_PHP_CREATE_PLAYER_LV/WEBGAME_GUILD_PHP_CREATE_MONEY/WEBGAME_GUILD_PHP_CHANGE_NAME/WEBGAME_GUILD_CHANGE_NAME_REVIEWING；新增 GuildPhpReviewSettings record、PhpReviewSettings()（默认值与双端主包 Guild 构造默认一致，非法/越界环境变量回退默认）、ReadEnvInt、WritePhpGuild(GameByteWriter,settings) 写 3 int、WritePhpGuildName 写 2 int。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs Status：protocols.s2c 增加 75/76；config 新增 phpReview（生效值/默认值/环境变量列表/pushTrigger/auditBackend）；rules.phpReview；clientContract.postPhpGuild 与 postPhpGuildName；notImplemented 更新（S37/75/76 审核字段已主动下发，外部 PHP 审核后台未接入，默认 phpChangeName=0 直接 C37/31，phpNotice=1，phpCreatePlayerLv/Money=0）；verification 指向 r177 证据文件；clientContract.changeNotice 中“S37/75 未推送”改为“已主动下发，默认 1”。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：类注释补充 S37/75/S37/76；新增 SendGuildPhpReviewAsync(session) 发送 S37/75(3 ints) 与 S37/76(2 ints)；QueryGuildInfoAsync（C37/1）在 SendGuildInfoAsync 后调用 SendGuildPhpReviewAsync（不区分有/无行会，创建行会入口需要无行会时也收到 S37/75）。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema/GET /api 路由；配置文件 config.ini 仅测试期间临时切换 Port=9420 并已恢复原 SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE。"
+  ],
+  "build": {
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:50.72",
+    "log": "analysis/9377/guild-php-review-r177-20261223/build.log",
+    "preBuildStop": "优雅关闭上一正式服务 PID 24040（CloseMainWindow=True, exited=True）",
+    "note": "首次构建即 0 错误 10 既有警告（UTF-16/GBK 日志中文显示为乱码但“0 个错误/10 个警告/已用时间 00:01:50.72”可读）。"
+  },
+  "verification": {
+    "ok": true,
+    "totalChecks": 66,
+    "passedChecks": 66,
+    "failedChecks": [],
+    "phases": {
+      "A": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 20,
+        "checksPassed": 20,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expectPhp": {
+            "notice": 1,
+            "lv": 0,
+            "money": 0,
+            "change": 0,
+            "reviewing": 1
+          },
+          "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+          "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+          "guildNameReviewTxt": "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+          "lang65": "名称审核中，请勿重复提交修改"
+        },
+        "checks": {
+          "muted": true,
+          "push_phpNotice": true,
+          "push_phpCreatePlayerLv": true,
+          "push_phpCreateMoney": true,
+          "push_phpChangeName": true,
+          "push_changeNameReviewing": true,
+          "A_initial_no_guild": true,
+          "A_create_default_opens_build": true,
+          "A_created_ok": true,
+          "A_notice_default_editable": true,
+          "A_namewin_present": true,
+          "A_namewin_icon_default_reviewing_flag": true,
+          "A_namewin_desc_is_normal_rule": true,
+          "A_api_200": true,
+          "A_api_s2c_75_76": true,
+          "A_api_phpReview_defaults": true,
+          "A_api_rules_phpReview": true,
+          "A_api_contract_phpReview": true,
+          "A_api_notimpl_updated": true,
+          "A_final_state": true
+        },
+        "data": {
+          "hook": {
+            "c75": 0,
+            "c76": 0,
+            "wrapped": true,
+            "err": ""
+          },
+          "pushed": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "changeNameNum": 0,
+            "card": 0,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 0,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "hookAfterPush": {
+            "c75": 0,
+            "c76": 0
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "changeNameNum": 0,
+            "card": 0,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 0,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "createDefault": {
+            "err": null,
+            "tips": [],
+            "buildOpen": true
+          },
+          "created": {
+            "createRet": "sent",
+            "createdOk": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "审核测试行会",
+              "notice": "",
+              "myOffice": 6,
+              "members": 1,
+              "changeNameNum": 0,
+              "card": 0,
+              "phpNotice": 1,
+              "phpCreatePlayerLv": 0,
+              "phpCreateMoney": 0,
+              "phpChangeName": 0,
+              "changeNameReviewing": 1,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "noticeDefault": {
+            "opened": true,
+            "attempts": [
+              {
+                "attempt": 1,
+                "err": null,
+                "ok": false,
+                "tips": [
+                  "您操作太快了"
+                ]
+              },
+              {
+                "attempt": 2,
+                "err": null,
+                "ok": true,
+                "tips": [
+                  "修改公告成功"
+                ]
+              }
+            ],
+            "ok": true
+          },
+          "nameWinDefault": {
+            "present": true,
+            "icon": "common_shz",
+            "desc": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+            "phpChangeName": 0,
+            "reviewing": 1
+          },
+          "api": {
+            "status": 200,
+            "bytes": 31859,
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              25,
+              26,
+              27,
+              31,
+              32,
+              57,
+              59,
+              60,
+              61,
+              62,
+              69,
+              70,
+              73,
+              74,
+              75,
+              76
+            ],
+            "phpReview": {
+              "phpNotice": 1,
+              "phpCreatePlayerLv": 0,
+              "phpCreateMoney": 0,
+              "phpChangeName": 0,
+              "changeNameReviewing": 1,
+              "defaults": {
+                "phpNotice": 1,
+                "phpCreatePlayerLv": 0,
+                "phpCreateMoney": 0,
+                "phpChangeName": 0,
+                "changeNameReviewing": 1
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_PHP_NOTICE",
+                "WEBGAME_GUILD_PHP_CREATE_PLAYER_LV",
+                "WEBGAME_GUILD_PHP_CREATE_MONEY",
+                "WEBGAME_GUILD_PHP_CHANGE_NAME",
+                "WEBGAME_GUILD_CHANGE_NAME_REVIEWING"
+              ],
+              "pushTrigger": "C37/1 响应后主动下发 S37/75 与 S37/76（含无行会登录，供创建行会入口、公告入口与改名入口消费）",
+              "auditBackend": "本地未接入外部 PHP 敏感词/审核后台（SDK.checkUnion 无 window.checkUnion 回调）；默认 phpChangeName=0 不改名审核直接走 C37/31，phpNotice=1 公告可修改，phpCreatePlayerLv/Money=0 不设创建门槛（不伪造充值累计）"
+            },
+            "rulesPhpReview": "S37/75 postPhpGuild(int[3] phpNotice/phpCreatePlayerLv/phpCreateMoney) 与 S37/76 postPhpGuildName(int[2] phpChangeName/changeNameReviewing) 在 C37/1 响应后主动下发（含无行会登录，供创建行会入口/公告入口/改名入口消费）；默认值取双端主包 Guild 构造函数默认 (1,0,0)/(0,1)，本地无外部 PHP 审核后台；仅测试进程可用 WEBGAME_GUILD_PHP_* 环境变量覆盖以验证客户端 GuildApplyPanel 创建行会拦截、GuildNoticeWin 公告入口、GuildChangeNameWin 改名审核文案/审核中提示/审核确认消费，不改服务端 C37/4/C37/14/C37/31 本地规则",
+            "postPhpGuild": "S37/75：readInts(3) → phpNotice/phpCreatePlayerLv/phpCreateMoney；GuildNoticeWin.saveBtn 检查 !getSys(\"Guild\").phpNotice 时 TipsFail(\"暂无法修改公告\")；GuildApplyPanel.onTap 检查 phpCreatePlayerLv>0 且角色等级<值 时 TipsFail(\"角色等级未满N级，无法创建行会\")，否则 phpCreateMoney>0 且 Recharge.allRmb<1000*值 时 TipsFail(\"当前累计充值不足N元，无法创建行会\")，均通过才 openWin(\"GuildBuildWin\")",
+            "postPhpGuildName": "S37/76：readInts(2) → phpChangeName/changeNameReviewing；GuildChangeNameWin.open 以 phpChangeName 切换 descLab（0=guildNameRule，>0=guildNameReviewRule）与 sureBtn.icon（changeNameReviewing?common_shz:gaiming1）；onSureBtn 先判 phpChangeName>0&&changeNameReviewing>0 → TipsFail(Lang.guild65)，否则有改名卡/非空/checkName 后 phpChangeName>0 先 showComWarn(guildNameReviewTxt) 再 SDK.checkUnion（不直接发 C37/31），phpChangeName=0 时 SDK.checkUnion→checkChangeName→sendChangeName；postPhpGuildName 检测 0→1 且帮主在线时 closeWin(GuildChangeNameWin)+showComWarn(Lang.guild68)",
+            "notImplemented": [
+              "行会捐献累计奖励领取 C37/32/S37/32 已实现（4 档位图与红点 getDonateCountRed 可消费）；客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮，未做原生领取按钮鼠标点击",
+              "行会任务 C37/19/S37/19/S37/20/C37/21 已实现（type405 财神日签每日/type406 官职达标 8 档；领取下发 S37/73 待发红包资格）；行会红包 C37/69/C37/70/S37/69/S37/70/S37/73/S37/74 已实现（进程内 GuildRedBagStore；S37/71 过期移除与 S37/72 addUpMoney 未推送，红包过期时长未对原服取证故 EndTime=0）；剩余行会领地任务型（GuildTaskConfig 未配置的 type emFightGuildFlag/emFightGuildTravel/emFightGuildDestroy/emGuildDonateCnt/emJoinGuildLeaderCnt，依赖行会领地 fbId=110001/sendIntoManor C37/58/插旗 C37/64 等未接入）",
+              "行会管理记录未接入事件（客户端 parserManage type 6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+              "行会改名 SDK 敏感词审核（r177：S37/75 phpNotice/phpCreatePlayerLv/phpCreateMoney 与 S37/76 phpChangeName/changeNameReviewing 审核字段已在 C37/1 响应后主动下发，默认 (1,0,0)/(0,1) 对齐双端主包 Guild 构造默认值，复现客户端公告/创建行会/改名入口消费；外部 PHP 敏感词审核后台与审核队列未接入（SDK.checkUnion 无 window.checkUnion 回调），默认 phpChangeName=0 直接走本地 C37/31 改名、phpNotice=1 公告可改、创建门槛 0；仅测试进程 WEBGAME_GUILD_PHP_* 环境变量可模拟非默认字段验证入口消费）",
+              "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+              "行会宝库 C37/60/S37/60/S37/61 与每日宝库密卷 C37/62/S37/62 已实现（GuildTreasurePoolConfig 2 池/GuilDailyRewardConfig 7 档/HelpInfoConfig[90]；进程内 GuildTreasuryStore 按周清空、重启清空；周末开放/2^times 消耗/奖池随机不重复/以当日首次访问时职位快照为 fareJob 均据本地与线上配置及主包消费逻辑实现；宝库密卷 10059 在线上与本地 ItemConfig 均 NO_ROW，本地以 Counters guild-treasury:seal 虚拟余额实现，未作为背包道具；未抓原服 C37/60/C37/62 回包，未做原生面板真实鼠标点击）",
+              "行会战/联盟/商店/图腾/行会副本等扩展玩法（禅让/弹劾在行会战期间锁定文字 Lang.guild1 未接入行会战状态；行会红包已由 GuildRedBagStore 接入；行会宝库/密卷已接入，仍缺行会战/联盟/行会商店/图腾/行会副本/跨服/PK/行会领地 C37/58/64/65）",
+              "成员战力 Power 与申请 Attack 已接入真实 RoleAttrHelper.GetPower 并按在线快照同步（r174，创建/申请/审批/上线/断线/C37/2/C37/7/C37/10 刷新并落库）；剩余 VIP 等级与月卡标记：本地未实现 VIP 真实等级判定与月卡购买/到期系统，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不可登录变更，无需后台回算）"
+            ],
+            "verification": "analysis/9377/guild-php-review-r177-verification-20261223.json"
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "默认公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 0,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 0,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      },
+      "B": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 18,
+        "checksPassed": 18,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expectPhp": {
+            "notice": 0,
+            "lv": 5000,
+            "money": 10,
+            "change": 1,
+            "reviewing": 1
+          },
+          "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+          "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+          "guildNameReviewTxt": "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+          "lang65": "名称审核中，请勿重复提交修改"
+        },
+        "checks": {
+          "muted": true,
+          "push_phpNotice": true,
+          "push_phpCreatePlayerLv": true,
+          "push_phpCreateMoney": true,
+          "push_phpChangeName": true,
+          "push_changeNameReviewing": true,
+          "B_guild_persisted": true,
+          "B_notice_blocked_tip": true,
+          "B_notice_unchanged": true,
+          "B_create_level_blocked_tip": true,
+          "B_create_level_build_not_open": true,
+          "B_namewin_reviewing_tip": true,
+          "B_namewin_reviewing_no_change": true,
+          "B_namewin_present": true,
+          "B_namewin_icon_reviewing": true,
+          "B_namewin_desc_review_rule": true,
+          "B_api_phpReview_effective": true,
+          "B_final_state": true
+        },
+        "data": {
+          "hook": {
+            "c75": 0,
+            "c76": 0,
+            "wrapped": true,
+            "err": ""
+          },
+          "pushed": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "默认公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 0,
+            "phpCreatePlayerLv": 5000,
+            "phpCreateMoney": 10,
+            "phpChangeName": 1,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "hookAfterPush": {
+            "c75": 0,
+            "c76": 0
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "默认公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 0,
+            "phpCreatePlayerLv": 5000,
+            "phpCreateMoney": 10,
+            "phpChangeName": 1,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "noticeBlocked": {
+            "opened": true,
+            "err": null,
+            "tips": [
+              "暂无法修改公告"
+            ],
+            "noticeAfter": "默认公告",
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "审核测试行会",
+              "notice": "默认公告",
+              "myOffice": 6,
+              "members": 1,
+              "changeNameNum": 0,
+              "card": 1,
+              "phpNotice": 0,
+              "phpCreatePlayerLv": 5000,
+              "phpCreateMoney": 10,
+              "phpChangeName": 1,
+              "changeNameReviewing": 1,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "createLevelBlocked": {
+            "err": null,
+            "tips": [
+              "角色等级未满5000级，无法创建行会"
+            ],
+            "buildOpen": false
+          },
+          "nameWinReviewing": {
+            "present": true,
+            "icon": "common_shz",
+            "desc": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+            "phpChangeName": 1,
+            "reviewing": 1,
+            "lang65": "名称审核中，请勿重复提交修改",
+            "click": {
+              "err": null,
+              "tips": [
+                "名称审核中，请勿重复提交修改"
+              ],
+              "snap": {
+                "actorId": -1,
+                "guildID": 1,
+                "guildName": "审核测试行会",
+                "notice": "默认公告",
+                "myOffice": 6,
+                "members": 1,
+                "changeNameNum": 0,
+                "card": 1,
+                "phpNotice": 0,
+                "phpCreatePlayerLv": 5000,
+                "phpCreateMoney": 10,
+                "phpChangeName": 1,
+                "changeNameReviewing": 1,
+                "serverOpenDay": 6,
+                "openDayAddOne": 7
+              }
+            }
+          },
+          "api": {
+            "status": 200,
+            "phpReview": {
+              "phpNotice": 0,
+              "phpCreatePlayerLv": 5000,
+              "phpCreateMoney": 10,
+              "phpChangeName": 1,
+              "changeNameReviewing": 1,
+              "defaults": {
+                "phpNotice": 1,
+                "phpCreatePlayerLv": 0,
+                "phpCreateMoney": 0,
+                "phpChangeName": 0,
+                "changeNameReviewing": 1
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_PHP_NOTICE",
+                "WEBGAME_GUILD_PHP_CREATE_PLAYER_LV",
+                "WEBGAME_GUILD_PHP_CREATE_MONEY",
+                "WEBGAME_GUILD_PHP_CHANGE_NAME",
+                "WEBGAME_GUILD_CHANGE_NAME_REVIEWING"
+              ],
+              "pushTrigger": "C37/1 响应后主动下发 S37/75 与 S37/76（含无行会登录，供创建行会入口、公告入口与改名入口消费）",
+              "auditBackend": "本地未接入外部 PHP 敏感词/审核后台（SDK.checkUnion 无 window.checkUnion 回调）；默认 phpChangeName=0 不改名审核直接走 C37/31，phpNotice=1 公告可修改，phpCreatePlayerLv/Money=0 不设创建门槛（不伪造充值累计）"
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "默认公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 0,
+            "phpCreatePlayerLv": 5000,
+            "phpCreateMoney": 10,
+            "phpChangeName": 1,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      },
+      "C": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 14,
+        "checksPassed": 14,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expectPhp": {
+            "notice": 1,
+            "lv": 0,
+            "money": 10,
+            "change": 0,
+            "reviewing": 1
+          },
+          "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+          "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+          "guildNameReviewTxt": "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+          "lang65": "名称审核中，请勿重复提交修改"
+        },
+        "checks": {
+          "muted": true,
+          "push_phpNotice": true,
+          "push_phpCreatePlayerLv": true,
+          "push_phpCreateMoney": true,
+          "push_phpChangeName": true,
+          "push_changeNameReviewing": true,
+          "C_guild_persisted": true,
+          "C_create_money_blocked_tip": true,
+          "C_create_money_build_not_open": true,
+          "C_notice_editable_again": true,
+          "C_namewin_icon_default_reviewing_flag": true,
+          "C_namewin_desc_normal_rule": true,
+          "C_api_phpReview_effective": true,
+          "C_final_state": true
+        },
+        "data": {
+          "hook": {
+            "c75": 0,
+            "c76": 0,
+            "wrapped": true,
+            "err": ""
+          },
+          "pushed": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "默认公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 10,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "hookAfterPush": {
+            "c75": 0,
+            "c76": 0
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "默认公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 10,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "createMoneyBlocked": {
+            "err": null,
+            "tips": [
+              "当前累计充值不足10元，无法创建行会"
+            ],
+            "buildOpen": false
+          },
+          "noticeDefault": {
+            "opened": true,
+            "attempts": [
+              {
+                "attempt": 1,
+                "err": null,
+                "ok": true,
+                "tips": [
+                  "修改公告成功"
+                ]
+              }
+            ],
+            "ok": true
+          },
+          "nameWinDefault": {
+            "present": true,
+            "icon": "common_shz",
+            "desc": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+            "phpChangeName": 0,
+            "reviewing": 1
+          },
+          "api": {
+            "status": 200,
+            "phpReview": {
+              "phpNotice": 1,
+              "phpCreatePlayerLv": 0,
+              "phpCreateMoney": 10,
+              "phpChangeName": 0,
+              "changeNameReviewing": 1,
+              "defaults": {
+                "phpNotice": 1,
+                "phpCreatePlayerLv": 0,
+                "phpCreateMoney": 0,
+                "phpChangeName": 0,
+                "changeNameReviewing": 1
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_PHP_NOTICE",
+                "WEBGAME_GUILD_PHP_CREATE_PLAYER_LV",
+                "WEBGAME_GUILD_PHP_CREATE_MONEY",
+                "WEBGAME_GUILD_PHP_CHANGE_NAME",
+                "WEBGAME_GUILD_CHANGE_NAME_REVIEWING"
+              ],
+              "pushTrigger": "C37/1 响应后主动下发 S37/75 与 S37/76（含无行会登录，供创建行会入口、公告入口与改名入口消费）",
+              "auditBackend": "本地未接入外部 PHP 敏感词/审核后台（SDK.checkUnion 无 window.checkUnion 回调）；默认 phpChangeName=0 不改名审核直接走 C37/31，phpNotice=1 公告可修改，phpCreatePlayerLv/Money=0 不设创建门槛（不伪造充值累计）"
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "阶段C公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 10,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      },
+      "D": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 14,
+        "checksPassed": 14,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expectPhp": {
+            "notice": 1,
+            "lv": 0,
+            "money": 0,
+            "change": 1,
+            "reviewing": 0
+          },
+          "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+          "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+          "guildNameReviewTxt": "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+          "lang65": "名称审核中，请勿重复提交修改"
+        },
+        "checks": {
+          "muted": true,
+          "push_phpNotice": true,
+          "push_phpCreatePlayerLv": true,
+          "push_phpCreateMoney": true,
+          "push_phpChangeName": true,
+          "push_changeNameReviewing": true,
+          "D_initial_card_injected": true,
+          "D_namewin_present": true,
+          "D_namewin_icon_not_reviewing": true,
+          "D_namewin_desc_review_rule": true,
+          "D_review_confirm_popup": true,
+          "D_review_confirm_no_direct_rename": true,
+          "D_api_phpReview_effective": true,
+          "D_final_state": true
+        },
+        "data": {
+          "hook": {
+            "c75": 0,
+            "c76": 0,
+            "wrapped": true,
+            "err": ""
+          },
+          "pushed": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "阶段C公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 0,
+            "phpChangeName": 1,
+            "changeNameReviewing": 0,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "hookAfterPush": {
+            "c75": 0,
+            "c76": 0
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "阶段C公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 0,
+            "phpChangeName": 1,
+            "changeNameReviewing": 0,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "nameWinReviewReady": {
+            "present": true,
+            "icon": "gaiming1",
+            "desc": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+            "phpChangeName": 1,
+            "reviewing": 0
+          },
+          "reviewConfirm": {
+            "clickErr": null,
+            "warnUp": true,
+            "warnTexts": [
+              "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+              "提示",
+              "提示",
+              "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+              "提交后行会名称将进行审核，若审核未通过，消耗道具不会返还，是否确认提交?",
+              "是否勾选",
+              "是否勾选",
+              "取消",
+              "取消",
+              "确认",
+              "确认",
+              "AI特权收益：110%",
+              "AI特权收益：110%"
+            ],
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "审核测试行会",
+              "notice": "阶段C公告",
+              "myOffice": 6,
+              "members": 1,
+              "changeNameNum": 0,
+              "card": 1,
+              "phpNotice": 1,
+              "phpCreatePlayerLv": 0,
+              "phpCreateMoney": 0,
+              "phpChangeName": 1,
+              "changeNameReviewing": 0,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "api": {
+            "status": 200,
+            "phpReview": {
+              "phpNotice": 1,
+              "phpCreatePlayerLv": 0,
+              "phpCreateMoney": 0,
+              "phpChangeName": 1,
+              "changeNameReviewing": 0,
+              "defaults": {
+                "phpNotice": 1,
+                "phpCreatePlayerLv": 0,
+                "phpCreateMoney": 0,
+                "phpChangeName": 0,
+                "changeNameReviewing": 1
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_PHP_NOTICE",
+                "WEBGAME_GUILD_PHP_CREATE_PLAYER_LV",
+                "WEBGAME_GUILD_PHP_CREATE_MONEY",
+                "WEBGAME_GUILD_PHP_CHANGE_NAME",
+                "WEBGAME_GUILD_CHANGE_NAME_REVIEWING"
+              ],
+              "pushTrigger": "C37/1 响应后主动下发 S37/75 与 S37/76（含无行会登录，供创建行会入口、公告入口与改名入口消费）",
+              "auditBackend": "本地未接入外部 PHP 敏感词/审核后台（SDK.checkUnion 无 window.checkUnion 回调）；默认 phpChangeName=0 不改名审核直接走 C37/31，phpNotice=1 公告可修改，phpCreatePlayerLv/Money=0 不设创建门槛（不伪造充值累计）"
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "审核测试行会",
+            "notice": "阶段C公告",
+            "myOffice": 6,
+            "members": 1,
+            "changeNameNum": 0,
+            "card": 1,
+            "phpNotice": 1,
+            "phpCreatePlayerLv": 0,
+            "phpCreateMoney": 0,
+            "phpChangeName": 1,
+            "changeNameReviewing": 0,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "rows": "6",
+      "sumLen": "419006",
+      "idLens": "1:103274/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "审核测试行会",
+        "card270009": 0,
+        "markers": {
+          "r177-guild-php-marker": 1
+        },
+        "stateLen": 103228
+      },
+      "public": {
+        "tableCount": "5",
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "commit": "GuildPublicInfo|4",
+        "guildsCount": "1",
+        "guildRows": "3|审核测试行会|默认公告|0",
+        "membersCount": "1",
+        "memberRows": "1:1:6:?????185",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "B": {
+      "rows": "6",
+      "sumLen": "419227",
+      "idLens": "1:103495/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "审核测试行会",
+        "card270009": 1,
+        "markers": {
+          "r177-guild-php-marker": 1
+        },
+        "stateLen": 103449
+      },
+      "public": {
+        "tableCount": "5",
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "commit": "GuildPublicInfo|6",
+        "guildsCount": "1",
+        "guildRows": "5|审核测试行会|默认公告|0",
+        "membersCount": "1",
+        "memberRows": "1:1:6:?????185",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "C": {
+      "rows": "6",
+      "sumLen": "419227",
+      "idLens": "1:103495/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "审核测试行会",
+        "card270009": 1,
+        "markers": {
+          "r177-guild-php-marker": 1
+        },
+        "stateLen": 103449
+      },
+      "public": {
+        "tableCount": "5",
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "commit": "GuildPublicInfo|9",
+        "guildsCount": "1",
+        "guildRows": "8|审核测试行会|阶段C公告|0",
+        "membersCount": "1",
+        "memberRows": "1:1:6:?????185",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "D": {
+      "rows": "6",
+      "sumLen": "419227",
+      "idLens": "1:103495/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "审核测试行会",
+        "card270009": 1,
+        "markers": {
+          "r177-guild-php-marker": 1
+        },
+        "stateLen": 103449
+      },
+      "public": {
+        "tableCount": "5",
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "commit": "GuildPublicInfo|11",
+        "guildsCount": "1",
+        "guildRows": "10|审核测试行会|阶段C公告|0",
+        "membersCount": "1",
+        "memberRows": "1:1:6:?????185",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    }
+  },
+  "restore": {
+    "file": "restore-final-db.txt",
+    "text": "RowsCnt=6\nSUM=418917\nIdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773\nId1CreatedAt=1797504144\nId1Level=1000\nId3Level=141\nId1Position=7003/50003/330/327\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163\nId3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1\nId1StateSameAsPrepare=true\nId3StateSameAsPrepare=true\nId1GuildId=0\nId3GuildId=null\nId1GuildName=\"\"\nId1Card270009=0\nId1HasMarker=false\nRulesSame=true\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE\nConfigSameAsPrepare=true\nGuildConfigSha256=AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB\nItemConfigSha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA\nPublicTables=0\nPublicCommit=0\nDroppedTables=5",
+    "prepareBaseline": {
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id3Level": 141,
+      "id1Position": "7003/50003/330/327",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 0,
+      "id1GuildName": "",
+      "id3GuildId": null,
+      "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+    },
+    "configHashes": {
+      "config": {
+        "path": "D:/Tianzun/src/WebGame.Server/bin/Release/net10.0-windows/config.ini",
+        "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+        "bytes": 1317
+      },
+      "guildConfig": {
+        "path": "D:/Tianzun/analysis/9377/decoded-config/tables/GuildConfig.json",
+        "sha256": "AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB",
+        "bytes": 3960
+      },
+      "itemConfig": {
+        "path": "D:/Tianzun/analysis/9377/decoded-config/tables/ItemConfig.json",
+        "sha256": "B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA",
+        "bytes": 20174108
+      },
+      "moneyConfig": {
+        "path": "D:/Tianzun/analysis/9377/decoded-config/tables/MoneyConfig.json",
+        "sha256": "506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2",
+        "bytes": 14308
+      },
+      "languageConfig": {
+        "path": "D:/Tianzun/analysis/9377/decoded-config/tables/LanguageConfig.json",
+        "sha256": "4CD7BAEDB3FA728C844ADD666CBE066B3651A841C2BB7AF926CDBF8D27563002",
+        "bytes": 259171
+      },
+      "rulesBin": {
+        "path": "D:/Tianzun/src/WebGame.Server/bin/Release/net10.0-windows/Data/local-game-rules.json",
+        "sha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+        "bytes": 1039
+      },
+      "rulesSrc": {
+        "path": "D:/Tianzun/src/WebGame.Server/Data/local-game-rules.json",
+        "sha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+        "bytes": 1039
+      }
+    }
+  },
+  "formalService": {
+    "pid": 15904,
+    "wrapperPid": 8276,
+    "startedAt": "2026-12-23 02:40:49 +08:00 wrapper=8276",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "api": {
+      "total": 30,
+      "ok": 30,
+      "failed": [],
+      "guildBytes": 31859,
+      "guildProtocolsS2c": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        22,
+        25,
+        26,
+        27,
+        31,
+        32,
+        57,
+        59,
+        60,
+        61,
+        62,
+        69,
+        70,
+        73,
+        74,
+        75,
+        76
+      ],
+      "phpReview": {
+        "phpNotice": 1,
+        "phpCreatePlayerLv": 0,
+        "phpCreateMoney": 0,
+        "phpChangeName": 0,
+        "changeNameReviewing": 1,
+        "defaults": {
+          "phpNotice": 1,
+          "phpCreatePlayerLv": 0,
+          "phpCreateMoney": 0,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1
+        },
+        "environmentVariables": [
+          "WEBGAME_GUILD_PHP_NOTICE",
+          "WEBGAME_GUILD_PHP_CREATE_PLAYER_LV",
+          "WEBGAME_GUILD_PHP_CREATE_MONEY",
+          "WEBGAME_GUILD_PHP_CHANGE_NAME",
+          "WEBGAME_GUILD_CHANGE_NAME_REVIEWING"
+        ],
+        "pushTrigger": "C37/1 响应后主动下发 S37/75 与 S37/76（含无行会登录，供创建行会入口、公告入口与改名入口消费）",
+        "auditBackend": "本地未接入外部 PHP 敏感词/审核后台（SDK.checkUnion 无 window.checkUnion 回调）；默认 phpChangeName=0 不改名审核直接走 C37/31，phpNotice=1 公告可修改，phpCreatePlayerLv/Money=0 不设创建门槛（不伪造充值累计）"
+      },
+      "rulesPhpReview": "S37/75 postPhpGuild(int[3] phpNotice/phpCreatePlayerLv/phpCreateMoney) 与 S37/76 postPhpGuildName(int[2] phpChangeName/changeNameReviewing) 在 C37/1 响应后主动下发（含无行会登录，供创建行会入口/公告入口/改名入口消费）；默认值取双端主包 Guild 构造函数默认 (1,0,0)/(0,1)，本地无外部 PHP 审核后台；仅测试进程可用 WEBGAME_GUILD_PHP_* 环境变量覆盖以验证客户端 GuildApplyPanel 创建行会拦截、GuildNoticeWin 公告入口、GuildChangeNameWin 改名审核文案/审核中提示/审核确认消费，不改服务端 C37/4/C37/14/C37/31 本地规则",
+      "notImplemented": [
+        "行会捐献累计奖励领取 C37/32/S37/32 已实现（4 档位图与红点 getDonateCountRed 可消费）；客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮，未做原生领取按钮鼠标点击",
+        "行会任务 C37/19/S37/19/S37/20/C37/21 已实现（type405 财神日签每日/type406 官职达标 8 档；领取下发 S37/73 待发红包资格）；行会红包 C37/69/C37/70/S37/69/S37/70/S37/73/S37/74 已实现（进程内 GuildRedBagStore；S37/71 过期移除与 S37/72 addUpMoney 未推送，红包过期时长未对原服取证故 EndTime=0）；剩余行会领地任务型（GuildTaskConfig 未配置的 type emFightGuildFlag/emFightGuildTravel/emFightGuildDestroy/emGuildDonateCnt/emJoinGuildLeaderCnt，依赖行会领地 fbId=110001/sendIntoManor C37/58/插旗 C37/64 等未接入）",
+        "行会管理记录未接入事件（客户端 parserManage type 6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+        "行会改名 SDK 敏感词审核（r177：S37/75 phpNotice/phpCreatePlayerLv/phpCreateMoney 与 S37/76 phpChangeName/changeNameReviewing 审核字段已在 C37/1 响应后主动下发，默认 (1,0,0)/(0,1) 对齐双端主包 Guild 构造默认值，复现客户端公告/创建行会/改名入口消费；外部 PHP 敏感词审核后台与审核队列未接入（SDK.checkUnion 无 window.checkUnion 回调），默认 phpChangeName=0 直接走本地 C37/31 改名、phpNotice=1 公告可改、创建门槛 0；仅测试进程 WEBGAME_GUILD_PHP_* 环境变量可模拟非默认字段验证入口消费）",
+        "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+        "行会宝库 C37/60/S37/60/S37/61 与每日宝库密卷 C37/62/S37/62 已实现（GuildTreasurePoolConfig 2 池/GuilDailyRewardConfig 7 档/HelpInfoConfig[90]；进程内 GuildTreasuryStore 按周清空、重启清空；周末开放/2^times 消耗/奖池随机不重复/以当日首次访问时职位快照为 fareJob 均据本地与线上配置及主包消费逻辑实现；宝库密卷 10059 在线上与本地 ItemConfig 均 NO_ROW，本地以 Counters guild-treasury:seal 虚拟余额实现，未作为背包道具；未抓原服 C37/60/C37/62 回包，未做原生面板真实鼠标点击）",
+        "行会战/联盟/商店/图腾/行会副本等扩展玩法（禅让/弹劾在行会战期间锁定文字 Lang.guild1 未接入行会战状态；行会红包已由 GuildRedBagStore 接入；行会宝库/密卷已接入，仍缺行会战/联盟/行会商店/图腾/行会副本/跨服/PK/行会领地 C37/58/64/65）",
+        "成员战力 Power 与申请 Attack 已接入真实 RoleAttrHelper.GetPower 并按在线快照同步（r174，创建/申请/审批/上线/断线/C37/2/C37/7/C37/10 刷新并落库）；剩余 VIP 等级与月卡标记：本地未实现 VIP 真实等级判定与月卡购买/到期系统，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不可登录变更，无需后台回算）"
+      ],
+      "verification": "analysis/9377/guild-php-review-r177-verification-20261223.json"
+    },
+    "postFormalStart": {
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1GuildId": 0,
+      "id1GuildName": "",
+      "id1Card270009": 0,
+      "publicTableCount": "5",
+      "publicTables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+      "publicCommit": "GuildPublicInfo|1",
+      "guildsCount": "0",
+      "membersCount": "0"
+    },
+    "finalCheck": "��-\u0000-\u0000-\u0000 \u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00001\u00005\u00009\u00000\u00004\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00003\u0000 \u00000\u00002\u0000:\u00004\u00000\u0000:\u00003\u00004\u0000\r\u0000\n\u0000-\u0000-\u0000-\u0000 \u0000m\u0000s\u0000e\u0000d\u0000g\u0000e\u0000 \u0000(\u0000s\u0000h\u0000o\u0000u\u0000l\u0000d\u0000 \u0000b\u0000e\u0000 \u0000o\u0000n\u0000l\u0000y\u0000 \u0000u\u0000s\u0000e\u0000r\u0000/\u0000o\u0000n\u0000l\u0000i\u0000n\u0000e\u0000 \u0000u\u0000n\u0000t\u0000o\u0000u\u0000c\u0000h\u0000e\u0000d\u0000 \u0000o\u0000n\u0000e\u0000s\u0000;\u0000 \u0000n\u0000o\u0000n\u0000e\u0000 \u0000w\u0000i\u0000t\u0000h\u0000 \u0000r\u00001\u00007\u00007\u0000-\u0000p\u0000r\u0000o\u0000f\u0000i\u0000l\u0000e\u0000)\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00003\u00005\u00002\u00004\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00005\u0000:\u00002\u00001\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00006\u00006\u00005\u00002\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00006\u0000:\u00005\u00009\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00001\u00005\u00000\u00006\u00000\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00005\u0000:\u00002\u00001\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00001\u00005\u00007\u00003\u00006\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00005\u0000:\u00002\u00001\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00001\u00006\u00009\u00006\u00000\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00006\u0000:\u00002\u00001\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00001\u00007\u00003\u00000\u00004\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00005\u0000:\u00002\u00001\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00002\u00000\u00003\u00005\u00006\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00005\u0000:\u00002\u00001\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00002\u00002\u00002\u00001\u00002\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00006\u0000:\u00000\u00006\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00002\u00005\u00001\u00002\u00008\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00007\u0000:\u00000\u00006\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00002\u00007\u00003\u00000\u00008\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00007\u0000:\u00000\u00009\u0000\r\u0000\n\u0000p\u0000i\u0000d\u0000=\u00002\u00007\u00006\u00000\u00000\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000=\u00002\u00000\u00002\u00006\u0000-\u00001\u00002\u0000-\u00002\u00002\u0000 \u00001\u00008\u0000:\u00003\u00007\u0000:\u00000\u00007\u0000\r\u0000\n\u0000-\u0000-\u0000-\u0000 \u0000r\u00001\u00007\u00007\u0000 \u0000m\u0000s\u0000e\u0000d\u0000g\u0000e\u0000 \u0000c\u0000m\u0000d\u0000l\u0000i\u0000n\u0000e\u0000 \u0000m\u0000a\u0000t\u0000c\u0000h\u0000e\u0000s\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000r\u00001\u00007\u00007\u0000E\u0000d\u0000g\u0000e\u0000C\u0000o\u0000u\u0000n\u0000t\u0000=\u00000\u0000\r\u0000\n\u0000-\u0000-\u0000-\u0000 \u0000l\u0000i\u0000s\u0000t\u0000e\u0000n\u0000e\u0000r\u0000s\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000p\u0000o\u0000r\u0000t\u0000=\u00003\u00003\u00000\u00006\u0000 \u0000p\u0000i\u0000d\u0000=\u00003\u00004\u00004\u00000\u0000\r\u0000\n\u0000p\u0000o\u0000r\u0000t\u0000=\u00009\u00002\u00003\u00007\u0000 \u0000p\u0000i\u0000d\u0000=\u00002\u00000\u00003\u00005\u00006\u0000\r\u0000\n\u0000p\u0000o\u0000r\u0000t\u0000=\u00001\u00008\u00000\u00008\u00000\u0000 \u0000p\u0000i\u0000d\u0000=\u00001\u00005\u00009\u00000\u00004\u0000\r\u0000\n\u0000-\u0000-\u0000-\u0000 \u0000s\u0000c\u0000h\u0000e\u0000d\u0000u\u0000l\u0000e\u0000d\u0000 \u0000t\u0000a\u0000s\u0000k\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000t\u0000a\u0000s\u0000k\u0000=\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000A\u0000u\u0000t\u0000o\u0000R\u0000e\u0000p\u0000a\u0000i\u0000r\u0000W\u0000a\u0000t\u0000c\u0000h\u0000d\u0000o\u0000g\u0000 \u0000s\u0000t\u0000a\u0000t\u0000e\u0000=\u0000R\u0000u\u0000n\u0000n\u0000i\u0000n\u0000g\u0000\r\u0000\n\u0000-\u0000-\u0000-\u0000 \u0000h\u0000t\u0000t\u0000p\u0000 \u00001\u00008\u00000\u00008\u00000\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000h\u0000t\u0000t\u0000p\u0000=\u00002\u00000\u00000\u0000 \u0000b\u0000y\u0000t\u0000e\u0000s\u0000=\u00009\u00007\u00008\u0000\r\u0000\n\u0000-\u0000-\u0000-\u0000 \u0000t\u0000e\u0000m\u0000p\u0000 \u0000r\u00001\u00007\u00007\u0000 \u0000d\u0000i\u0000r\u0000s\u0000 \u0000-\u0000-\u0000-\u0000\r\u0000\n\u0000t\u0000e\u0000m\u0000p\u0000R\u00001\u00007\u00007\u0000=\u00001\u00001\u0000\r\u0000\n\u0000"
+  },
+  "limitations": [
+    "未登录线上 9377、未抓原服 S37/75/S37/76 回包；依据本地 1460 与线上 9377 同版本主包 Guild 构造函数默认值与 postPhpGuild/postPhpGuildName/入口消费逻辑及本地 GuildConfig 文案实现。",
+    "外部 PHP 敏感词审核后台/审核队列未接入（SDK.checkUnion 依赖 window.checkUnion，本地未定义）；默认 phpChangeName=0 保持直接走 C37/31 改名、phpNotice=1、phpCreatePlayerLv/Money=0；非默认值仅由测试进程环境变量模拟验证入口消费，不实现真实审核提交/审核通过流转与真实充值累计（不伪造充值）。",
+    "服务端仅下发审核字段，不把 phpNotice/phpCreatePlayerLv/phpCreateMoney 用作 C37/14/C37/4 的服务端硬门槛（对齐 PHP 后台控制客户端入口的语义；本地 C37/4/C37/14/C37/31 协议规则不变）。",
+    "实测仅 testuser01（Id1，1000 级，v5 个人日 serverOpenDay=6/openDayAddOne=7）单角色连续运行；通过 openWin/getView 窗口实例直接调用 saveBtn onTouchTap、GuildChangeNameWin.onSureBtn、GuildApplyPanel.prototype.onTap 等真实入口，未做真实鼠标坐标点击/截图。",
+    "阶段 A 公告保存首次点击提示“您操作太快了”（ReportData.msgSecCheck 全局 4 秒节流，r146 已知），间隔 4.8 秒重试成功；C 阶段公告一次成功；B 阶段 phpNotice=0 拦截发生在 sendChangeNotice 前，不受节流影响。",
+    "阶段 D 通过 fixture 注入 1 张 270009 行会改名卡（Overlay=1 单占格）验证审核确认分支；ComWarnWin 显示审核确认文案，未点击其“确认”按钮执行 okFunc（其调用 SDK.checkUnion，本地无 window.checkUnion 不发送 C37/31，符合无外部审核后台预期）；已验证弹窗出现、未改名、未扣卡、changeNameNum=0。",
+    "hook 重注册 g.regNetMsg(75/76) 计数为 0（客户端内部 dispatcher 已绑定注册时回调引用，二次注册未覆盖），已记录且不作为证据；推送到达主证据为“将 5 字段扰动为 9 → 发送 C37/1 → 字段恢复为当前进程环境期望值”在 A/B/C/D 四阶段全部通过。",
+    "阶段 B/C 曾因 final_state 断言 card===0 失败（fixture D 已在阶段 A 后注入 1 张卡供后续阶段使用），修正为 card===1 后重跑全阶段 66/66 全绿；attempt1 A 曾因 sureBtn.icon 断言错误失败（客户端 icon 由 changeNameReviewing 决定，默认 1 即 common_shz），修正后源码未二次修改；attempts/attempt1、attempt2、attempt3 留档。",
+    "未测结构坏包/缺失字段；未测多角色并发；测试结束已恢复 baseline RoleInfo（6 行、SUM=418917、StateSha256 同 prepare）、删除 GuildPublicInfo 5 表与 commit、清除 270009 与 marker；TEMP r177 临时文件已清理。"
+  ],
+  "evidenceDir": "analysis/9377/guild-php-review-r177-20261223/",
+  "evidenceFile": "analysis/9377/guild-php-review-r177-verification-20261223.json"
+}

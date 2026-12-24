@@ -1,0 +1,841 @@
+{
+  "round": 52,
+  "date": "2026-12-19",
+  "status": "completed",
+  "title": "T15 皇图霸业赛季阵营分配 campId/zoneId：角色存档 ImperiumCamp + 按 ActorId 轮转 1..16 + S147/1 真实下发；贯通入口图标 checkShowIcon、页签红点 hasUnclaimedTabReward、和平城专属派兵校验与派兵记录 campId（静音无头三阶段 + 跨重启持久化实测）",
+  "onlineBasis": {
+    "source": "固定主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js + analysis/9377/decoded-config/tables",
+    "clientFacts": [
+      "ImperialSys.regPb(1, postBaseInfo)：postBaseInfo 写入 seasonId/state/seasonStartTime/seasonEndTime/zoneId(5)/campId(6)/allianceId(14->selfAllianceCode)/troops/dailyTroops/seasonTroops/tabRewardFlag 等；S147/1 共 18 个 required 字段。",
+      "147 上行路由表（clt2srv PackageID.Imperial=147）仅有 1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,26,27,30，无客户端选择/申请阵营协议；阵营与赛区由服务端权威下发。",
+      "ImperialSys.isServerOpenNotCheckTime() = lastState==1 && campId && zoneId && serverReady；hasUnclaimedTabReward() 要求 isOpen() && isServerOpenNotCheckTime() 且有未领取页签。",
+      "ImperialEnterRule.checkShowIcon()：lastState!=1 直接 false；lastState==1 时要求 campId&&zoneId 并处于赛季预热/结束展示窗口。",
+      "ImperialSys.canAttack(nodeId)：节点可占领且 campId>0，遍历 cityMap 中己方/无主连通城市与 ImperiumMapLinkConfig 连线；出生点 1801..1816 的 initialCampId/exclusiveCampId=1..16，1801 直连 1701，1701 为 exclusiveCampId=1 和平城（getPeaceDispatchCost=2000）。",
+      "ImperialCityInfoWin.sendDispatch：和平城要求 exclusiveCampId==campId，再校验消耗/isAttackOpened/canAttack 后原生调用 ImperialSys.sendDispatch(nodeId,dispatchTimes) 发 C147/2。",
+      "ImperiumBaseConfig.campName[16] 与 campSimpleName[16]：%d 由 zoneId 替换，本地 zoneId=ServerId(1) 时 1..3 显示 青龙1部/朱雀1部/白虎1部。"
+    ]
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumCampStateInfo.cs：ImperiumCamp 存档（SeasonId/ZoneId/CampId/Clone/Validate，全零或合法 1..16）。",
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumCampHelper.cs：Initialize(ServerId)、ZoneId、CampCount(读 ImperiumBaseConfig.campName)、AssignedCampId=(ActorId-1)%16+1、CampName、Ensure（赛季内持久化分配，赛季外不创建虚构阵营）、Read（赛季外 0/0/0；赛季内读存档/权威兜底）、ReadStored、Validate（校验范围与 ActorId 分配一致）、Status 诊断（含线上依据/规则/16 阵营名）。",
+    "Models/RoleGameState.cs：新增 ImperiumCamp 字段并在 Clone() 深复制；Mysql/GameRepository.cs：ValidateGameState 非空/范围校验与保存/加载两处 Validate 追加 ImperiumCampHelper.Validate。",
+    "Role/GameplayEventHelper.cs：Refresh 在 ImperiumBattlePassHelper.Ensure 后调用 ImperiumCampHelper.Ensure，登录/提交/跨日统一写入赛季阵营；Network/NetworkEngine.cs：构造时以 settings.ServerId 调用 ImperiumCampHelper.Initialize。",
+    "ImperiumBattlePass/ImperiumBattlePassHandler.cs：SendImperiumBaseInfoAsync 下发真实 ZoneId/CampId（赛季外 0/0）；SendImperiumTroopsChangesAsync 在赛季切换或阵营变化时重发 S147/1；派兵成功日志写入阵营名与 campId；派兵权威预检拒绝路径追加日志（角色/campId/节点/次数/errorCode）便于观测（客户端 postDispatchResult 不保存 errorCode）。",
+    "Imperium/ImperiumTroopsHelper.cs：DispatchErrorCode 和平城专属校验改为 exclusiveCampId==角色 campId（不一致返回 errorCode=6，不再一律拒绝）；Dispatch 个人派兵记录 CampId=角色阵营（不再写 0）；Status 更新 candidateNodeIds 为全部 93 个可占领节点（含 64 个专属和平城）并增加 exclusivePeaceNodeIds/Count、camp 说明与 blockers。",
+    "Imperium/ImperiumMapHelper.cs：Status 更新 campAssignment 协议说明、baseInfo.campIdZoneId、ownerRule/dispatchListRule、notImplemented（移除已实现阵营分配，保留到达结算/联盟/排行/物权奖励/玩家占领连通扩张）。",
+    "Imperium/ImperiumTabRewardHelper.cs：Status 增加 campRequirementImplemented=true 与 redPointRule，blockers 清空（campId/zoneId 已真实下发，页签红点前置满足）。",
+    "ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status 增加 camp=ImperiumCampHelper.Status(config) 并更新 note；ImperiumPublicInfo.cs/ImperiumTroopsStateInfo.cs 更新 campId 注释。"
+  ],
+  "verification": {
+    "codeChangesThisRound": "有（新增 2 个 C# 文件 + 修改 9 个 C# 文件；未修改任何游戏配置、proto、decoded-config、WebRoot）",
+    "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 成功，0 个错误（前一轮完整构建 10 个既有警告；增量构建 0 错误 0 警告）",
+    "environment": "静音无头 Edge --headless=new --mute-audio --disable-gpu（每阶段独立临时 profile，window.__localAudioMuted=true；CDP 9303/9304/9305/9306/9307）；/api/login 登录 testuser01/test123456(ActorId=1) 与 testuser02/test123456(ActorId=3)，等待 iConf.$initFinish=true 后 RoleMgr.ins().sendEnterGame(actorId)。测前 5 行 UTF-8 mysqldump 基线（314899 bytes）；注入 Id=1 CreatedAt=1789012800、ExtraLevel=9000、ExtraRebirthLevel=100、Counters[\"mainland:land\"]=15、ImperiumTroops={SeasonId:2,Troops:6000,...}；Id=3 CreatedAt=1789012800、ExtraLevel=9959（重测）、ExtraRebirthLevel=100、mainland:land=15；未改任何游戏配置。",
+    "statusApiSeason2": {
+      "now": "2026-12-10 12:00:00 +08:00",
+      "overrideActive": true,
+      "isOpen": true,
+      "activeSeasonId": 2,
+      "camp": {
+        "implemented": true,
+        "serverAssignment": true,
+        "clientSelectProtocol": false,
+        "zoneId": 1,
+        "campCount": 16,
+        "camps": [
+          {
+            "campId": 1,
+            "name": "青龙1部"
+          },
+          {
+            "campId": 2,
+            "name": "朱雀1部"
+          },
+          {
+            "campId": 3,
+            "name": "白虎1部"
+          }
+        ]
+      },
+      "tabReward": {
+        "campRequirementImplemented": true,
+        "blockers": []
+      }
+    },
+    "stageA": {
+      "testServerPid": 7864,
+      "override": "2026-12-10T12:00:00+08:00（赛季2第6天）",
+      "account": "testuser01 ActorId=1",
+      "loginInfo": {
+        "account": "testuser01",
+        "actorId": 1,
+        "steps": [],
+        "login": {
+          "ok": true,
+          "account": "testuser01",
+          "serverId": 1
+        },
+        "gameLoaded": {
+          "url": "http://127.0.0.1:18080/game",
+          "muted": true
+        },
+        "sendEnterGame": "sent"
+      },
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 6000,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 0,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "mainView": {
+        "hasView": true,
+        "visible": true,
+        "hasMapView": true
+      },
+      "cityView1701": {
+        "hasView": true,
+        "visible": true,
+        "nodeId": 1701,
+        "dispatchBtn1": true,
+        "dispatchBtn1Touch": true,
+        "tips": "占领条件：本服攻城值>初始攻城值",
+        "cost": "每次派兵消耗：2000",
+        "sysLastAttackNodeId": 1701
+      },
+      "afterNativeDispatch": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 4000,
+        "troopsMax": 10000,
+        "dailyTroops": 2000,
+        "seasonTroops": 2000,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [
+          {
+            "campId": 1,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "dispatchTimes": 1,
+            "endTime": 1796875220
+          }
+        ],
+        "city1703Dispatch": [],
+        "dispatchSuccess": true,
+        "lastAttackNodeId": 1701,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "afterCampMismatch": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 4000,
+        "troopsMax": 10000,
+        "dailyTroops": 2000,
+        "seasonTroops": 2000,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [
+          {
+            "campId": 1,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "dispatchTimes": 1,
+            "endTime": 1796875220
+          }
+        ],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 1701,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "afterInsufficient": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 4000,
+        "troopsMax": 10000,
+        "dailyTroops": 2000,
+        "seasonTroops": 2000,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [
+          {
+            "campId": 1,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "dispatchTimes": 1,
+            "endTime": 1796875220
+          }
+        ],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 1701,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    },
+    "stageB2": {
+      "testServerPid": 9900,
+      "note": "同一测试服务重启（同 override，赛季2第6天），保留阶段A角色数据；Id=3 注入开放等级后重测，验证另一角色按 ActorId 轮转 campId=3、跨重启读取 camp1 公共派兵记录、敌方专属和平城拒绝。",
+      "account": "testuser02 ActorId=3",
+      "loginInfo": {
+        "account": "testuser02",
+        "actorId": 3,
+        "steps": [],
+        "login": {
+          "ok": true,
+          "account": "testuser02",
+          "serverId": 1
+        },
+        "gameLoaded": {
+          "url": "http://127.0.0.1:18080/game",
+          "muted": true
+        },
+        "sendEnterGame": "sent"
+      },
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 3,
+        "zoneId": 1,
+        "campName": "白虎1部",
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [
+          {
+            "campId": 1,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "dispatchTimes": 1,
+            "endTime": 1796875220
+          }
+        ],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 0,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "cityView1703": {
+        "hasView": true,
+        "visible": true,
+        "nodeId": 1703,
+        "dispatchBtn1Touch": true
+      },
+      "afterCampMismatch": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 3,
+        "zoneId": 1,
+        "campName": "白虎1部",
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [
+          {
+            "campId": 1,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "dispatchTimes": 1,
+            "endTime": 1796875220
+          }
+        ],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 1703,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    },
+    "stageB1": {
+      "testServerPid": 9900,
+      "note": "testuser01 在独立新 profile 重登，验证 ImperiumCamp 与 ImperiumTroops 持久化、S147/1 下发 campId=1 以及全服公共派兵记录跨重启仍合并到 S147/17（override 固定业务时间 1796875200 < endTime 1796875220）。",
+      "account": "testuser01 ActorId=1",
+      "loginInfo": {
+        "account": "testuser01",
+        "actorId": 1,
+        "steps": [],
+        "login": {
+          "ok": true,
+          "account": "testuser01",
+          "serverId": 1
+        },
+        "gameLoaded": {
+          "url": "http://127.0.0.1:18080/game",
+          "muted": true
+        },
+        "sendEnterGame": "sent"
+      },
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "lastState": 1,
+        "serverReady": true,
+        "campId": 1,
+        "zoneId": 1,
+        "campName": "青龙1部",
+        "troops": 4000,
+        "troopsMax": 10000,
+        "dailyTroops": 2000,
+        "seasonTroops": 2000,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 6,
+        "isOpen": true,
+        "isServerOpenNotCheckTime": true,
+        "hasUnclaimedTabReward": true,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": true,
+        "canAttack1703": true,
+        "canAttack1401": true,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [
+          {
+            "campId": 1,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "dispatchTimes": 1,
+            "endTime": 1796875220
+          }
+        ],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 0,
+        "rule": {
+          "checkShowIcon": true,
+          "state": 1
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    },
+    "stageC": {
+      "testServerPid": 21128,
+      "override": "无（真实时间 2026-12-19 06:11:45 +08:00，赛季外）",
+      "account": "testuser01 ActorId=1（重置基线并注入后）",
+      "loginInfo": {
+        "account": "testuser01",
+        "actorId": 1,
+        "steps": [],
+        "login": {
+          "ok": true,
+          "account": "testuser01",
+          "serverId": 1
+        },
+        "gameLoaded": {
+          "url": "http://127.0.0.1:18080/game",
+          "muted": true
+        },
+        "sendEnterGame": "sent"
+      },
+      "initial": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 0,
+        "lastState": 0,
+        "serverReady": false,
+        "campId": 0,
+        "zoneId": 0,
+        "campName": "",
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 0,
+        "isOpen": false,
+        "isServerOpenNotCheckTime": false,
+        "hasUnclaimedTabReward": false,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": false,
+        "canAttack1703": false,
+        "canAttack1401": false,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 0,
+        "rule": {
+          "checkShowIcon": false,
+          "state": 1
+        }
+      },
+      "afterOffseasonDispatch": {
+        "muted": true,
+        "hasBaseInfo": true,
+        "seasonId": 0,
+        "lastState": 0,
+        "serverReady": false,
+        "campId": 0,
+        "zoneId": 0,
+        "campName": "",
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "tabRewardFlag": 0,
+        "position": 0,
+        "seasonDay": 0,
+        "isOpen": false,
+        "isServerOpenNotCheckTime": false,
+        "hasUnclaimedTabReward": false,
+        "cityCount": 113,
+        "mapInfoLoading": false,
+        "mapRound": 1,
+        "canAttack1701": false,
+        "canAttack1703": false,
+        "canAttack1401": false,
+        "city1801Owner": 1,
+        "city1803Owner": 3,
+        "city1701Owner": 0,
+        "city1701Dispatch": [],
+        "city1703Dispatch": [],
+        "dispatchSuccess": false,
+        "lastAttackNodeId": 0,
+        "rule": {
+          "checkShowIcon": false,
+          "state": 1
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    },
+    "databaseEvidence": {
+      "round": 52,
+      "note": "阶段A（testuser01 ActorId=1，override 赛季2第6天）关闭无头 Edge 后从 tzcq_local 读取，证明角色存档与全服公共派兵实体均写入真实阵营 campId=1。",
+      "roleInfo": {
+        "rowCount": 5,
+        "roleId": 1,
+        "createdAt": 1789012800,
+        "stateChars": 65707,
+        "ImperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "ImperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 4000,
+          "DailyTroops": 2000,
+          "SeasonTroops": 2000,
+          "DailyStamp": 20261210,
+          "LastDispatchOperation": "imperium-dispatch:07f7b41984f440928e514cc480f23f0f",
+          "Dispatches": [
+            {
+              "OperationKey": "imperium-dispatch:07f7b41984f440928e514cc480f23f0f",
+              "SeasonId": 2,
+              "NodeId": 1701,
+              "CampId": 1,
+              "Troops": 2000,
+              "DispatchTimes": 1,
+              "CreatedAt": 1796875200,
+              "EndTime": 1796875220
+            }
+          ]
+        },
+        "ImperiumTabRewardFlag": 0,
+        "ExtraLevel": 9000,
+        "ExtraRebirthLevel": 100,
+        "mainlandLand": 15,
+        "itemCount": 32
+      },
+      "publicState": {
+        "tables": [
+          "imperiumpublicinfo",
+          "imperiumpublicinfo_dispatches",
+          "imperiumpublicinfo_pending"
+        ],
+        "dispatches": [
+          {
+            "Id": 1,
+            "OperationKey": "imperium-dispatch:07f7b41984f440928e514cc480f23f0f",
+            "ActorId": 1,
+            "SeasonId": 2,
+            "NodeId": 1701,
+            "CampId": 1,
+            "Troops": 2000,
+            "DispatchTimes": 1,
+            "CreatedAt": 1796875200,
+            "EndTime": 1796875220
+          }
+        ],
+        "pendingCount": 0
+      }
+    },
+    "serverLogs": [
+      "[06:08:07] 皇图霸业派兵：角色1（青龙1部(campId=1)） 向城池 1701 派兵 1 次，消耗兵力 2000，剩余 4000，今日累计 2000，赛季累计 2000，行军到达时间 1796875220（已写入全服派兵记录）。",
+      "[06:08:07] 皇图霸业派兵被拒绝：角色1（campId=1）目标城池 1703 派兵 1 次，errorCode=6（仅该阵营成员可向此和平城池派兵。）。",
+      "[06:08:08] 皇图霸业派兵被拒绝：角色1（campId=1）目标城池 1701 派兵 5 次，errorCode=5（可用兵力不足。）。",
+      "[06:09:37] 皇图霸业派兵被拒绝：角色3（campId=3）目标城池 1701 派兵 1 次，errorCode=6（仅该阵营成员可向此和平城池派兵。）。",
+      "[06:10:54] 皇图霸业派兵被拒绝：角色3（campId=3）目标城池 1701 派兵 1 次，errorCode=6（仅该阵营成员可向此和平城池派兵。）。",
+      "[06:12:03] 皇图霸业派兵被拒绝：角色1（campId=0）目标城池 1701 派兵 1 次，errorCode=1（皇图霸业尚未开放或当前没有进行中的赛季。）。"
+    ],
+    "restore": {
+      "baselineMatch": true,
+      "rowCount": 5,
+      "sumStateChars": 276029,
+      "rows": [
+        {
+          "Id": 1,
+          "Level": 1000,
+          "MapId": 7003,
+          "InstanceId": 50003,
+          "X": 330,
+          "Y": 332,
+          "CreatedAt": 1797504144,
+          "StateChars": 64041,
+          "locateImperiumCamp": 0,
+          "locateImperiumTroops": 0,
+          "locateExtraLevel9000": 0
+        },
+        {
+          "Id": 2,
+          "Level": 1,
+          "MapId": 7003,
+          "InstanceId": 50003,
+          "X": 322,
+          "Y": 318,
+          "CreatedAt": 1797553433,
+          "StateChars": 50312,
+          "locateImperiumCamp": 0,
+          "locateImperiumTroops": 0,
+          "locateExtraLevel9000": 0
+        },
+        {
+          "Id": 3,
+          "Level": 141,
+          "MapId": 7003,
+          "InstanceId": 50003,
+          "X": 328,
+          "Y": 335,
+          "CreatedAt": 1797557197,
+          "StateChars": 51481,
+          "locateImperiumCamp": 0,
+          "locateImperiumTroops": 0,
+          "locateExtraLevel9000": 0
+        },
+        {
+          "Id": 4,
+          "Level": 1000,
+          "MapId": 7003,
+          "InstanceId": 50003,
+          "X": 343,
+          "Y": 327,
+          "CreatedAt": 1797557662,
+          "StateChars": 56822,
+          "locateImperiumCamp": 0,
+          "locateImperiumTroops": 0,
+          "locateExtraLevel9000": 0
+        },
+        {
+          "Id": 5,
+          "Level": 1,
+          "MapId": 7003,
+          "InstanceId": 50003,
+          "X": 330,
+          "Y": 332,
+          "CreatedAt": 1797558847,
+          "StateChars": 53373,
+          "locateImperiumCamp": 0,
+          "locateImperiumTroops": 0,
+          "locateExtraLevel9000": 0
+        }
+      ],
+      "imperiumPublicTableCount": 0,
+      "imperiumPublicCommitRows": 0
+    },
+    "finalServer": {
+      "pid": 19832,
+      "wrapperPid": 13804,
+      "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，脱离 shell、无 override）ReturnValue=0",
+      "startedAt": "2026-12-19 06:13:03 +08:00",
+      "listeningAt": "2026-12-19 06:13:18 +08:00",
+      "indexHttp": 200,
+      "statusApi": {
+        "now": "2026-12-19 06:13:19 +08:00",
+        "overrideActive": false,
+        "overrideValue": null,
+        "isOpen": false,
+        "activeSeasonId": 0,
+        "camp": {
+          "implemented": true,
+          "serverAssignment": true,
+          "clientSelectProtocol": false,
+          "zoneId": 1,
+          "campCount": 16,
+          "campIds": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        "tabReward": {
+          "campRequirementImplemented": true,
+          "blockers": []
+        }
+      },
+      "statusFile": "analysis/9377/imperium-camp-status-final-20261219.json",
+      "mysql3306": "LISTEN PID 20796",
+      "formalLog": "Log_20261219.txt 自 [06:13:03] 起 15 行，无 Exception/Error；末行 [06:13:18] 服务已启动：http://127.0.0.1:18080",
+      "finalDbCheck": {
+        "baselineMatch": true,
+        "rowCount": 5,
+        "sumStateChars": 276029,
+        "rows": [
+          {
+            "Id": 1,
+            "Level": 1000,
+            "CreatedAt": 1797504144,
+            "StateChars": 64041,
+            "locateImperiumCamp": 0
+          },
+          {
+            "Id": 2,
+            "Level": 1,
+            "CreatedAt": 1797553433,
+            "StateChars": 50312,
+            "locateImperiumCamp": 0
+          },
+          {
+            "Id": 3,
+            "Level": 141,
+            "CreatedAt": 1797557197,
+            "StateChars": 51481,
+            "locateImperiumCamp": 0
+          },
+          {
+            "Id": 4,
+            "Level": 1000,
+            "CreatedAt": 1797557662,
+            "StateChars": 56822,
+            "locateImperiumCamp": 0
+          },
+          {
+            "Id": 5,
+            "Level": 1,
+            "CreatedAt": 1797558847,
+            "StateChars": 53373,
+            "locateImperiumCamp": 0
+          }
+        ],
+        "imperiumPublicTables": [
+          "imperiumpublicinfo",
+          "imperiumpublicinfo_dispatches",
+          "imperiumpublicinfo_pending"
+        ],
+        "publicDispatches": 0,
+        "publicPending": 0,
+        "note": "正式服务（PID 19832，无 override）启动后公共实体自动初始化为空根：dispatches=0、pending=0，RoleInfo 5 行保持基线一致。"
+      }
+    },
+    "evidenceFiles": [
+      "analysis/9377/imperium-camp-verification-20261219.json",
+      "analysis/9377/imperium-camp-raw-phase-a-20261219.json",
+      "analysis/9377/imperium-camp-raw-phase-b2-20261219.json",
+      "analysis/9377/imperium-camp-raw-phase-b1-20261219.json",
+      "analysis/9377/imperium-camp-raw-phase-c-20261219.json",
+      "analysis/9377/imperium-camp-raw-db-phase-a-20261219.json",
+      "analysis/9377/imperium-camp-raw-server-log-20261219.txt",
+      "analysis/9377/imperium-camp-raw-restore-check-20261219.json",
+      "analysis/9377/imperium-camp-raw-final-db-check-20261219.json",
+      "analysis/9377/imperium-camp-status-season2-20261219.json",
+      "analysis/9377/imperium-camp-status-offseason-20261219.json",
+      "analysis/9377/imperium-camp-status-final-20261219.json"
+    ],
+    "limitations": "线上主包确认无客户端选择阵营协议、campId/zoneId 由服务端权威下发，但未取得线上 S147/1 实际分配样本/算法；本地采用确定性服务端分配：赛季内 campId=(ActorId-1)%16+1（与 16 个出生点 initialCampId/exclusiveCampId 对应）、zoneId=ServerId(1)，结果持久化到角色存档 ImperiumCamp 并随 S147/1 下发；赛季外只读 0/0 且不创建虚构阵营。未实现派兵到达后的攻城值/守军结算与城池归属变化、驻军/守将/护盾、联盟 147/3..6/9、147/19/21 排行、147/28 posSync、147/22 占领历史、147/18 经验奖励、147/10/11/12/13/14/15/16/23/24/26 真实数据；服务端派兵校验专属阵营与开放日，城池连通性 canAttack 由客户端按当前 cityMap 与链接配置校验；其余 126 未支持类型、T15 其余项（80/223..230、战魂、新职业等、172 火龙之心）、T08b、T11、T16、T12/T13 剩余均未变。"
+  }
+}

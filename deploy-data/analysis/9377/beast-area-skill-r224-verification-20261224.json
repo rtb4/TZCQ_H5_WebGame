@@ -1,0 +1,3447 @@
+{
+  "round": 224,
+  "title": "T15 其余项 — 948 魂兽领域第三批：领域属性常驻 + 领域技能释放(140001000→areaSkill 150xxxxx)+8s 展开翻倍 + 全套职业不符仅属性生效",
+  "completedAt": "2026-12-24 07:25 +08:00",
+  "online": "未登录线上 9377/未写线上/未做 CDP 探针；未触碰线上只读 Edge 9237 与驱动日志（本轮无 9237 监听）",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/BeastArea/BeastAreaHelper.cs",
+    "src/WebGame.Server/Game/Combat/CombatAttackHandler.cs",
+    "src/WebGame.Server/Game/Skill/SkillExecutionHandler.cs",
+    "src/WebGame.Server/Game/Role/RoleAttrHelper.cs"
+  ],
+  "codeSummary": "BeastAreaHelper：新增 AreaJobAllowed（全套 belongJob 不符返回 false，对应客户端 showComWarn(beastArea4)）、Deploy 不再拒绝全套归属职业不符（允许上阵、仅属性生效）、SelectArea/DisplayState 过滤职业不符领域、新增 IsInitAreaSkill/IsAreaSkillId/EffectiveAreaSkill/CanCastAreaSkill、GetAttributes 追加已上阵领域 BeastAreaAttrConfig[area][<=bLv].attr 常驻属性（TryAreaAttr）。CombatAttackHandler.GetExecutableSkill 允许当前可释放领域技能（CanCastAreaSkill）通过。SkillExecutionHandler.StartSkillExecutionAsync 在锁内把客户端 initSkill(140001000) 映射为 EffectiveAreaSkill（如 15000000/15002000），拒绝非当前/未上阵全套/职业不符领域技能，成功后写 r224 C2/1 日志；后续冷却/消耗/广播/施法全部使用映射后技能。未改 proto/Generated/WebRoot/配置/DB schema（GET /api 仍 37）。",
+  "build": {
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:55.96",
+    "log": "D:/Tianzun/analysis/9377/beast-area-skill-r224-20261224/build.log"
+  },
+  "tests": {
+    "mode": "静音无头 Edge (--headless=new --mute-audio --disable-gpu --disable-extensions; CDP 9510; Port 9420 临时 config; profile/TEMP r224 清理)",
+    "phases": {
+      "A": {
+        "ok": true,
+        "muted": true,
+        "passed": 37,
+        "total": 37,
+        "failures": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "A_ready_muted": true,
+          "A_init_town": true,
+          "A_sys948_open": true,
+          "A_job_3": true,
+          "A_init_warpos_empty": true,
+          "A_init_disp_0_0": true,
+          "A_init_bag15_area1_area3": true,
+          "A_init_money_300000_60000": true,
+          "A_init_slots_empty": true,
+          "A_init_att2_positive": true,
+          "A_wear1_full7": true,
+          "A_wear1_area1_active_all": true,
+          "A_wear1_att2_gt_base": true,
+          "A_auto_select_1_15000000": true,
+          "A_undeployed_curAreaSkill_0": true,
+          "A_undeployed_no_area_attr": true,
+          "A_unlock_1_2": true,
+          "A_deploy1_wp1_area1": true,
+          "A_deploy1_attr2_plus680000": true,
+          "A_deploy1_curSkill_15000000": true,
+          "A_cast1_sent": true,
+          "A_cast1_attr2_doubled_1360000": true,
+          "A_buff_expired_attr2_back": true,
+          "A_cd_reject_no_stack": true,
+          "A_fake_15002000_reject": true,
+          "A_wear3_full7": true,
+          "A_wear3_area3_active_all": true,
+          "A_wear3_undeployed_attr751_unchanged": true,
+          "A_wear3_disp_still_1": true,
+          "A_deploy3_job_mismatch_allowed": true,
+          "A_deploy3_only_attr751_plus500": true,
+          "A_deploy3_disp_keeps_1_15000000": true,
+          "A_select_area3_job_mismatch_rejected": true,
+          "A_fake_15002000_after_deploy3_rejected": true,
+          "A_final_wp1_area1_wp2_area3": true,
+          "A_final_disp_1_15000000": true,
+          "A_final_disp_not_switchable_to_area3": true
+        },
+        "keyData": {
+          "init": {
+            "muted": true,
+            "mapID": 7003,
+            "sys948": true,
+            "job": 3,
+            "subJob": 0,
+            "warPos": [],
+            "wp1": {
+              "pos": 1,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 0,
+              "unlock": false
+            },
+            "wp2": {
+              "pos": 2,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 0,
+              "unlock": false
+            },
+            "disp": {
+              "area": 0,
+              "skill": 0
+            },
+            "curAreaSkill": 0,
+            "area1": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area3": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area4": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "slots": {
+              "1090": 0,
+              "1091": 0,
+              "1092": 0,
+              "1093": 0,
+              "1094": 0,
+              "1095": 0,
+              "1096": 0,
+              "1104": 0,
+              "1105": 0,
+              "1106": 0,
+              "1107": 0,
+              "1108": 0,
+              "1109": 0,
+              "1110": 0,
+              "1111": 0,
+              "1112": 0,
+              "1113": 0,
+              "1114": 0,
+              "1115": 0,
+              "1116": 0,
+              "1117": 0
+            },
+            "bag15": {
+              "700000": 1,
+              "700001": 1,
+              "700002": 1,
+              "700003": 1,
+              "700004": 1,
+              "700005": 1,
+              "700006": 1,
+              "700200": 1,
+              "700201": 1,
+              "700202": 1,
+              "700203": 1,
+              "700204": 1,
+              "700205": 1,
+              "700206": 1,
+              "700300": 0,
+              "700301": 0,
+              "700302": 0,
+              "700303": 0,
+              "700304": 0,
+              "700305": 0,
+              "700306": 0
+            },
+            "bag15Count": 14,
+            "money33": 300000,
+            "money1": 60000,
+            "attrs": {
+              "2": 3034866,
+              "4": 95330,
+              "10": 11205,
+              "179": 0,
+              "751": 0,
+              "752": 0
+            },
+            "tipsCount": 0
+          },
+          "wear1": {
+            "wear1": [
+              {
+                "id": 700000,
+                "uid": 4194352,
+                "slot": 1090,
+                "ret": "sent"
+              },
+              {
+                "id": 700001,
+                "uid": 4194353,
+                "slot": 1091,
+                "ret": "sent"
+              },
+              {
+                "id": 700002,
+                "uid": 4194354,
+                "slot": 1092,
+                "ret": "sent"
+              },
+              {
+                "id": 700003,
+                "uid": 4194355,
+                "slot": 1093,
+                "ret": "sent"
+              },
+              {
+                "id": 700004,
+                "uid": 4194356,
+                "slot": 1094,
+                "ret": "sent"
+              },
+              {
+                "id": 700005,
+                "uid": 4194357,
+                "slot": 1095,
+                "ret": "sent"
+              },
+              {
+                "id": 700006,
+                "uid": 4194358,
+                "slot": 1096,
+                "ret": "sent"
+              }
+            ],
+            "worn1": true,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 0,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": false,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 1,
+                "700201": 1,
+                "700202": 1,
+                "700203": 1,
+                "700204": 1,
+                "700205": 1,
+                "700206": 1,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 7,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 15443635,
+                "4": 753056,
+                "10": 295585,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 8
+            }
+          },
+          "autoSelect1": {
+            "autoSel1": true,
+            "disp": {
+              "area": 1,
+              "skill": 15000000
+            },
+            "cur": 0
+          },
+          "unlock": {
+            "unlockOk": true,
+            "warPos": [
+              1,
+              2
+            ]
+          },
+          "deploy1": {
+            "deploy1Ok": false,
+            "B1": 15443635,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 1,
+                "700201": 1,
+                "700202": 1,
+                "700203": 1,
+                "700204": 1,
+                "700205": 1,
+                "700206": 1,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 7,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 17776035,
+                "4": 753056,
+                "10": 295585,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 8
+            }
+          },
+          "cast1": {
+            "cast1": "sent:140001000@330,327",
+            "cast1Ok": true,
+            "B1": 15443635,
+            "B2": 17776035,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 1,
+                "700201": 1,
+                "700202": 1,
+                "700203": 1,
+                "700204": 1,
+                "700205": 1,
+                "700206": 1,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 7,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 18456035,
+                "4": 753056,
+                "10": 295585,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 8
+            }
+          },
+          "expire": {
+            "expiredOk": true,
+            "elapsedMs": 27549,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 1,
+                "700201": 1,
+                "700202": 1,
+                "700203": 1,
+                "700204": 1,
+                "700205": 1,
+                "700206": 1,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 7,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 17776035,
+                "4": 753056,
+                "10": 295585,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 8
+            }
+          },
+          "cast2": {
+            "cast2": "sent:140001000@330,327",
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 1,
+                "700201": 1,
+                "700202": 1,
+                "700203": 1,
+                "700204": 1,
+                "700205": 1,
+                "700206": 1,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 7,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 17776035,
+                "4": 753056,
+                "10": 295585,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 8
+            }
+          },
+          "fake1": {
+            "fake1": "sent:15002000@330,327",
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 1,
+                "700201": 1,
+                "700202": 1,
+                "700203": 1,
+                "700204": 1,
+                "700205": 1,
+                "700206": 1,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 7,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 17776035,
+                "4": 753056,
+                "10": 295585,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 9
+            }
+          },
+          "wear3": {
+            "wear3": [
+              {
+                "id": 700200,
+                "uid": 4194359,
+                "slot": 1104,
+                "ret": "sent"
+              },
+              {
+                "id": 700201,
+                "uid": 4194360,
+                "slot": 1105,
+                "ret": "sent"
+              },
+              {
+                "id": 700202,
+                "uid": 4194361,
+                "slot": 1106,
+                "ret": "sent"
+              },
+              {
+                "id": 700203,
+                "uid": 4194362,
+                "slot": 1107,
+                "ret": "sent"
+              },
+              {
+                "id": 700204,
+                "uid": 4194363,
+                "slot": 1108,
+                "ret": "sent"
+              },
+              {
+                "id": 700205,
+                "uid": 4194364,
+                "slot": 1109,
+                "ret": "sent"
+              },
+              {
+                "id": 700206,
+                "uid": 4194365,
+                "slot": 1110,
+                "ret": "sent"
+              }
+            ],
+            "worn3": true,
+            "x751Before": 0,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": false,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 37972804,
+                "4": 2026782,
+                "10": 799965,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 16
+            }
+          },
+          "deploy3": {
+            "deploy3": "sent",
+            "deploy3Ok": true,
+            "x751Before": 0,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 3,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 37972804,
+                "4": 2026782,
+                "10": 799965,
+                "179": 0,
+                "751": 500,
+                "752": 0
+              },
+              "tipsCount": 16
+            }
+          },
+          "select3": {
+            "sel3": "sent",
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 3,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 37972804,
+                "4": 2026782,
+                "10": 799965,
+                "179": 0,
+                "751": 500,
+                "752": 0
+              },
+              "tipsCount": 17
+            }
+          },
+          "fake3": {
+            "fake3": "sent:15002000@330,327",
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 3,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 1,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 3,
+                "unlock": true
+              },
+              "disp": {
+                "area": 1,
+                "skill": 15000000
+              },
+              "curAreaSkill": 15000000,
+              "area1": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "slots": {
+                "1090": 700000,
+                "1091": 700001,
+                "1092": 700002,
+                "1093": 700003,
+                "1094": 700004,
+                "1095": 700005,
+                "1096": 700006,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 0,
+                "1112": 0,
+                "1113": 0,
+                "1114": 0,
+                "1115": 0,
+                "1116": 0,
+                "1117": 0
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 300000,
+              "money1": 60000,
+              "attrs": {
+                "2": 37972804,
+                "4": 2026782,
+                "10": 799965,
+                "179": 0,
+                "751": 500,
+                "752": 0
+              },
+              "tipsCount": 18
+            }
+          },
+          "final": {
+            "muted": true,
+            "mapID": 7003,
+            "sys948": true,
+            "job": 3,
+            "subJob": 0,
+            "warPos": [
+              1,
+              2
+            ],
+            "wp1": {
+              "pos": 1,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 1,
+              "unlock": true
+            },
+            "wp2": {
+              "pos": 2,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 3,
+              "unlock": true
+            },
+            "disp": {
+              "area": 1,
+              "skill": 15000000
+            },
+            "curAreaSkill": 15000000,
+            "area1": {
+              "active": true,
+              "all": true,
+              "deployed": true,
+              "exclusive": 7
+            },
+            "area3": {
+              "active": true,
+              "all": true,
+              "deployed": true,
+              "exclusive": 7
+            },
+            "area4": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "slots": {
+              "1090": 700000,
+              "1091": 700001,
+              "1092": 700002,
+              "1093": 700003,
+              "1094": 700004,
+              "1095": 700005,
+              "1096": 700006,
+              "1104": 700200,
+              "1105": 700201,
+              "1106": 700202,
+              "1107": 700203,
+              "1108": 700204,
+              "1109": 700205,
+              "1110": 700206,
+              "1111": 0,
+              "1112": 0,
+              "1113": 0,
+              "1114": 0,
+              "1115": 0,
+              "1116": 0,
+              "1117": 0
+            },
+            "bag15": {
+              "700000": 0,
+              "700001": 0,
+              "700002": 0,
+              "700003": 0,
+              "700004": 0,
+              "700005": 0,
+              "700006": 0,
+              "700200": 0,
+              "700201": 0,
+              "700202": 0,
+              "700203": 0,
+              "700204": 0,
+              "700205": 0,
+              "700206": 0,
+              "700300": 0,
+              "700301": 0,
+              "700302": 0,
+              "700303": 0,
+              "700304": 0,
+              "700305": 0,
+              "700306": 0
+            },
+            "bag15Count": 0,
+            "money33": 300000,
+            "money1": 60000,
+            "attrs": {
+              "2": 37972804,
+              "4": 2026782,
+              "10": 799965,
+              "179": 0,
+              "751": 500,
+              "752": 0
+            },
+            "tipsCount": 18
+          },
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の头骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の胸骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の手臂</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の脊椎</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の腿骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の尾骨</font> ",
+            "showCenterTips:当前幻化领域未上阵全套或职业不符，领域技能无法生效。",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の兽魂</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の头骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の胸骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の手臂</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の脊椎</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の腿骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">苍狼啸域の尾骨</font> ",
+            "showCenterTips:当前魂兽领域仅属性可生效，领域效果无法生效。",
+            "showCenterTips:当前幻化领域未上阵全套或职业不符，领域技能无法生效。"
+          ]
+        }
+      },
+      "B": {
+        "ok": true,
+        "muted": true,
+        "passed": 22,
+        "total": 22,
+        "failures": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "B_ready_muted": true,
+          "B_init_town": true,
+          "B_sys948_open": true,
+          "B_job_1": true,
+          "B_init_warpos_empty": true,
+          "B_init_disp_0_0": true,
+          "B_init_bag15_area4_7": true,
+          "B_init_slots_empty": true,
+          "B_wear4_full7": true,
+          "B_wear4_area4_active_all": true,
+          "B_wear4_attr2_gt_base": true,
+          "B_wear4_auto_select_rejected_disp_0": true,
+          "B_wear4_undeployed_attr752_unchanged": true,
+          "B_unlock1": true,
+          "B_deploy4_job_mismatch_allowed": true,
+          "B_deploy4_only_attr752_plus500": true,
+          "B_deploy4_no_skill_disp_0": true,
+          "B_select_15005000_job_mismatch_rejected": true,
+          "B_cast_init_no_area_skill_rejected": true,
+          "B_fake_15005000_rejected": true,
+          "B_final_wp1_area4_disp_0": true,
+          "B_final_attr752_X0_plus500": true
+        },
+        "keyData": {
+          "init": {
+            "muted": true,
+            "mapID": 7003,
+            "sys948": true,
+            "job": 1,
+            "subJob": 0,
+            "warPos": [],
+            "wp1": {
+              "pos": 1,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 0,
+              "unlock": false
+            },
+            "wp2": {
+              "pos": 2,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 0,
+              "unlock": false
+            },
+            "disp": {
+              "area": 0,
+              "skill": 0
+            },
+            "curAreaSkill": 0,
+            "area1": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area3": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area4": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "slots": {
+              "1090": 0,
+              "1091": 0,
+              "1092": 0,
+              "1093": 0,
+              "1094": 0,
+              "1095": 0,
+              "1096": 0,
+              "1104": 0,
+              "1105": 0,
+              "1106": 0,
+              "1107": 0,
+              "1108": 0,
+              "1109": 0,
+              "1110": 0,
+              "1111": 0,
+              "1112": 0,
+              "1113": 0,
+              "1114": 0,
+              "1115": 0,
+              "1116": 0,
+              "1117": 0
+            },
+            "bag15": {
+              "700000": 0,
+              "700001": 0,
+              "700002": 0,
+              "700003": 0,
+              "700004": 0,
+              "700005": 0,
+              "700006": 0,
+              "700200": 0,
+              "700201": 0,
+              "700202": 0,
+              "700203": 0,
+              "700204": 0,
+              "700205": 0,
+              "700206": 0,
+              "700300": 1,
+              "700301": 1,
+              "700302": 1,
+              "700303": 1,
+              "700304": 1,
+              "700305": 1,
+              "700306": 1
+            },
+            "bag15Count": 7,
+            "money33": 0,
+            "money1": 0,
+            "attrs": {
+              "2": 247329,
+              "4": 3762,
+              "10": 2057,
+              "179": 0,
+              "751": 0,
+              "752": 0
+            },
+            "tipsCount": 0
+          },
+          "wear4": {
+            "wear4": [
+              {
+                "id": 700300,
+                "uid": 12582934,
+                "slot": 1111,
+                "ret": "sent"
+              },
+              {
+                "id": 700301,
+                "uid": 12582935,
+                "slot": 1112,
+                "ret": "sent"
+              },
+              {
+                "id": 700302,
+                "uid": 12582936,
+                "slot": 1113,
+                "ret": "sent"
+              },
+              {
+                "id": 700303,
+                "uid": 12582937,
+                "slot": 1114,
+                "ret": "sent"
+              },
+              {
+                "id": 700304,
+                "uid": 12582938,
+                "slot": 1115,
+                "ret": "sent"
+              },
+              {
+                "id": 700305,
+                "uid": 12582939,
+                "slot": 1116,
+                "ret": "sent"
+              },
+              {
+                "id": 700306,
+                "uid": 12582940,
+                "slot": 1117,
+                "ret": "sent"
+              }
+            ],
+            "worn4": true,
+            "baseAtt2": 247329,
+            "base752": 0,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "disp": {
+                "area": 0,
+                "skill": 0
+              },
+              "curAreaSkill": 0,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": false,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 7240440,
+                "4": 460070,
+                "10": 166598,
+                "179": 0,
+                "751": 0,
+                "752": 0
+              },
+              "tipsCount": 11
+            }
+          },
+          "deploy4": {
+            "deploy4": "sent",
+            "deploy4Ok": true,
+            "B1": 7240440,
+            "X0": 0,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [
+                1
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 4,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "disp": {
+                "area": 0,
+                "skill": 0
+              },
+              "curAreaSkill": 0,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 7240650,
+                "4": 460076,
+                "10": 166601,
+                "179": 0,
+                "751": 0,
+                "752": 500
+              },
+              "tipsCount": 12
+            }
+          },
+          "rejects": {
+            "sel4": "sent",
+            "castInit": "sent:140001000@330,327",
+            "afterSel4": {
+              "area": 0,
+              "skill": 0
+            },
+            "afterCastInit": {
+              "2": 7242330,
+              "4": 460114,
+              "10": 166619,
+              "179": 0,
+              "751": 0,
+              "752": 500
+            }
+          },
+          "fake4": {
+            "fake4": "sent:15005000@330,327",
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [
+                1
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 4,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "disp": {
+                "area": 0,
+                "skill": 0
+              },
+              "curAreaSkill": 0,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 0,
+                "1105": 0,
+                "1106": 0,
+                "1107": 0,
+                "1108": 0,
+                "1109": 0,
+                "1110": 0,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 7243170,
+                "4": 460140,
+                "10": 166633,
+                "179": 0,
+                "751": 0,
+                "752": 500
+              },
+              "tipsCount": 20
+            }
+          },
+          "final": {
+            "muted": true,
+            "mapID": 7003,
+            "sys948": true,
+            "job": 1,
+            "subJob": 0,
+            "warPos": [
+              1
+            ],
+            "wp1": {
+              "pos": 1,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 4,
+              "unlock": true
+            },
+            "wp2": {
+              "pos": 2,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 0,
+              "unlock": false
+            },
+            "disp": {
+              "area": 0,
+              "skill": 0
+            },
+            "curAreaSkill": 0,
+            "area1": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area3": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area4": {
+              "active": true,
+              "all": true,
+              "deployed": true,
+              "exclusive": 7
+            },
+            "slots": {
+              "1090": 0,
+              "1091": 0,
+              "1092": 0,
+              "1093": 0,
+              "1094": 0,
+              "1095": 0,
+              "1096": 0,
+              "1104": 0,
+              "1105": 0,
+              "1106": 0,
+              "1107": 0,
+              "1108": 0,
+              "1109": 0,
+              "1110": 0,
+              "1111": 700300,
+              "1112": 700301,
+              "1113": 700302,
+              "1114": 700303,
+              "1115": 700304,
+              "1116": 700305,
+              "1117": 700306
+            },
+            "bag15": {
+              "700000": 0,
+              "700001": 0,
+              "700002": 0,
+              "700003": 0,
+              "700004": 0,
+              "700005": 0,
+              "700006": 0,
+              "700200": 0,
+              "700201": 0,
+              "700202": 0,
+              "700203": 0,
+              "700204": 0,
+              "700205": 0,
+              "700206": 0,
+              "700300": 0,
+              "700301": 0,
+              "700302": 0,
+              "700303": 0,
+              "700304": 0,
+              "700305": 0,
+              "700306": 0
+            },
+            "bag15Count": 0,
+            "money33": 0,
+            "money1": 0,
+            "attrs": {
+              "2": 7243170,
+              "4": 460140,
+              "10": 166633,
+              "179": 0,
+              "751": 0,
+              "752": 500
+            },
+            "tipsCount": 20
+          },
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">赤鹰翔域の手臂</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">赤鹰翔域の脊椎</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">赤鹰翔域の腿骨</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">赤鹰翔域の尾骨</font> ",
+            "showCenterTips:当前魂兽领域仅属性可生效，领域效果无法生效。",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showCenterTips:当前魂兽领域仅属性可生效，领域效果无法生效。",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showCenterTips:当前没有可展开的魂兽领域技能。",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showCenterTips:当前幻化领域未上阵全套或职业不符，领域技能无法生效。",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ]
+        }
+      },
+      "C": {
+        "ok": true,
+        "muted": true,
+        "passed": 29,
+        "total": 29,
+        "failures": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "C_ready_muted": true,
+          "C_init_town": true,
+          "C_sys948_open": true,
+          "C_job_1": true,
+          "C_persisted_wp1_area4": true,
+          "C_persisted_area4_slots": true,
+          "C_init_bag15_area3_7": true,
+          "C_saved_illegal_disp_falls_back_0": true,
+          "C_init_area4_attr752_present": true,
+          "C_wear3_full7": true,
+          "C_wear3_area3_active_all": true,
+          "C_auto_select_3_15002000": true,
+          "C_wear3_undeployed_attr751_unchanged": true,
+          "C_wear3_attr752_area4_retained": true,
+          "C_unlock2": true,
+          "C_deploy3_wp2_area3": true,
+          "C_deploy3_attr751_plus500": true,
+          "C_deploy3_disp_3_15002000": true,
+          "C_cast_sent": true,
+          "C_cast_attr751_doubled_1000": true,
+          "C_cast_attr752_unchanged": true,
+          "C_buff_expired_attr751_back": true,
+          "C_cd_reject_no_stack": true,
+          "C_select_illegal_area4_rejected": true,
+          "C_select_area3_ok": true,
+          "C_fake_15005000_rejected": true,
+          "C_final_wp1_area4_wp2_area3": true,
+          "C_final_disp_3_15002000": true,
+          "C_final_attrs_751_752": true
+        },
+        "keyData": {
+          "init": {
+            "muted": true,
+            "mapID": 7003,
+            "sys948": true,
+            "job": 1,
+            "subJob": 0,
+            "warPos": [
+              1
+            ],
+            "wp1": {
+              "pos": 1,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 4,
+              "unlock": true
+            },
+            "wp2": {
+              "pos": 2,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 0,
+              "unlock": false
+            },
+            "disp": {
+              "area": 0,
+              "skill": 0
+            },
+            "curAreaSkill": 0,
+            "area1": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area3": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area4": {
+              "active": true,
+              "all": true,
+              "deployed": true,
+              "exclusive": 7
+            },
+            "slots": {
+              "1090": 0,
+              "1091": 0,
+              "1092": 0,
+              "1093": 0,
+              "1094": 0,
+              "1095": 0,
+              "1096": 0,
+              "1104": 0,
+              "1105": 0,
+              "1106": 0,
+              "1107": 0,
+              "1108": 0,
+              "1109": 0,
+              "1110": 0,
+              "1111": 700300,
+              "1112": 700301,
+              "1113": 700302,
+              "1114": 700303,
+              "1115": 700304,
+              "1116": 700305,
+              "1117": 700306
+            },
+            "bag15": {
+              "700000": 0,
+              "700001": 0,
+              "700002": 0,
+              "700003": 0,
+              "700004": 0,
+              "700005": 0,
+              "700006": 0,
+              "700200": 1,
+              "700201": 1,
+              "700202": 1,
+              "700203": 1,
+              "700204": 1,
+              "700205": 1,
+              "700206": 1,
+              "700300": 0,
+              "700301": 0,
+              "700302": 0,
+              "700303": 0,
+              "700304": 0,
+              "700305": 0,
+              "700306": 0
+            },
+            "bag15Count": 7,
+            "money33": 0,
+            "money1": 0,
+            "attrs": {
+              "2": 7245900,
+              "4": 460210,
+              "10": 166668,
+              "179": 0,
+              "751": 0,
+              "752": 500
+            },
+            "tipsCount": 0
+          },
+          "initAttrs": {
+            "att2Init": 7245900,
+            "x751": 0,
+            "y752": 500
+          },
+          "wear3": {
+            "wear3": [
+              {
+                "id": 700200,
+                "uid": 12582941,
+                "slot": 1104,
+                "ret": "sent"
+              },
+              {
+                "id": 700201,
+                "uid": 12582942,
+                "slot": 1105,
+                "ret": "sent"
+              },
+              {
+                "id": 700202,
+                "uid": 12582943,
+                "slot": 1106,
+                "ret": "sent"
+              },
+              {
+                "id": 700203,
+                "uid": 12582944,
+                "slot": 1107,
+                "ret": "sent"
+              },
+              {
+                "id": 700204,
+                "uid": 12582945,
+                "slot": 1108,
+                "ret": "sent"
+              },
+              {
+                "id": 700205,
+                "uid": 12582946,
+                "slot": 1109,
+                "ret": "sent"
+              },
+              {
+                "id": 700206,
+                "uid": 12582947,
+                "slot": 1110,
+                "ret": "sent"
+              }
+            ],
+            "worn3": true,
+            "sel3Ok": true,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [
+                1
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 4,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 0,
+                "unlock": false
+              },
+              "disp": {
+                "area": 3,
+                "skill": 15002000
+              },
+              "curAreaSkill": 15002000,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": false,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 21283931,
+                "4": 1532668,
+                "10": 551286,
+                "179": 0,
+                "751": 0,
+                "752": 500
+              },
+              "tipsCount": 10
+            }
+          },
+          "deploy3": {
+            "deploy3Ok": true,
+            "x751": 0,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 4,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 3,
+                "unlock": true
+              },
+              "disp": {
+                "area": 3,
+                "skill": 15002000
+              },
+              "curAreaSkill": 15002000,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 21284891,
+                "4": 1532702,
+                "10": 551301,
+                "179": 0,
+                "751": 500,
+                "752": 500
+              },
+              "tipsCount": 12
+            }
+          },
+          "cast": {
+            "cast": "sent:140001000@330,327",
+            "castOk": true,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 4,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 3,
+                "unlock": true
+              },
+              "disp": {
+                "area": 3,
+                "skill": 15002000
+              },
+              "curAreaSkill": 15002000,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 21284891,
+                "4": 1532702,
+                "10": 551301,
+                "179": 0,
+                "751": 1000,
+                "752": 500
+              },
+              "tipsCount": 12
+            }
+          },
+          "expire": {
+            "expiredOk": true,
+            "snap": {
+              "muted": true,
+              "mapID": 7003,
+              "sys948": true,
+              "job": 1,
+              "subJob": 0,
+              "warPos": [
+                1,
+                2
+              ],
+              "wp1": {
+                "pos": 1,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 4,
+                "unlock": true
+              },
+              "wp2": {
+                "pos": 2,
+                "lv": 0,
+                "bLv": 0,
+                "areaId": 3,
+                "unlock": true
+              },
+              "disp": {
+                "area": 3,
+                "skill": 15002000
+              },
+              "curAreaSkill": 15002000,
+              "area1": {
+                "active": false,
+                "all": false,
+                "deployed": false,
+                "exclusive": 0
+              },
+              "area3": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "area4": {
+                "active": true,
+                "all": true,
+                "deployed": true,
+                "exclusive": 7
+              },
+              "slots": {
+                "1090": 0,
+                "1091": 0,
+                "1092": 0,
+                "1093": 0,
+                "1094": 0,
+                "1095": 0,
+                "1096": 0,
+                "1104": 700200,
+                "1105": 700201,
+                "1106": 700202,
+                "1107": 700203,
+                "1108": 700204,
+                "1109": 700205,
+                "1110": 700206,
+                "1111": 700300,
+                "1112": 700301,
+                "1113": 700302,
+                "1114": 700303,
+                "1115": 700304,
+                "1116": 700305,
+                "1117": 700306
+              },
+              "bag15": {
+                "700000": 0,
+                "700001": 0,
+                "700002": 0,
+                "700003": 0,
+                "700004": 0,
+                "700005": 0,
+                "700006": 0,
+                "700200": 0,
+                "700201": 0,
+                "700202": 0,
+                "700203": 0,
+                "700204": 0,
+                "700205": 0,
+                "700206": 0,
+                "700300": 0,
+                "700301": 0,
+                "700302": 0,
+                "700303": 0,
+                "700304": 0,
+                "700305": 0,
+                "700306": 0
+              },
+              "bag15Count": 0,
+              "money33": 0,
+              "money1": 0,
+              "attrs": {
+                "2": 21290011,
+                "4": 1532854,
+                "10": 551375,
+                "179": 0,
+                "751": 500,
+                "752": 500
+              },
+              "tipsCount": 20
+            }
+          },
+          "selects": {
+            "sel4": "sent",
+            "sel3": "sent",
+            "fake4": "sent:15005000@330,327",
+            "afterSel4": {
+              "area": 3,
+              "skill": 15002000
+            },
+            "afterSel3": {
+              "area": 3,
+              "skill": 15002000
+            },
+            "afterFake4": {
+              "2": 21294171,
+              "4": 1532972,
+              "10": 551434,
+              "179": 0,
+              "751": 500,
+              "752": 500
+            }
+          },
+          "final": {
+            "muted": true,
+            "mapID": 7003,
+            "sys948": true,
+            "job": 1,
+            "subJob": 0,
+            "warPos": [
+              1,
+              2
+            ],
+            "wp1": {
+              "pos": 1,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 4,
+              "unlock": true
+            },
+            "wp2": {
+              "pos": 2,
+              "lv": 0,
+              "bLv": 0,
+              "areaId": 3,
+              "unlock": true
+            },
+            "disp": {
+              "area": 3,
+              "skill": 15002000
+            },
+            "curAreaSkill": 15002000,
+            "area1": {
+              "active": false,
+              "all": false,
+              "deployed": false,
+              "exclusive": 0
+            },
+            "area3": {
+              "active": true,
+              "all": true,
+              "deployed": true,
+              "exclusive": 7
+            },
+            "area4": {
+              "active": true,
+              "all": true,
+              "deployed": true,
+              "exclusive": 7
+            },
+            "slots": {
+              "1090": 0,
+              "1091": 0,
+              "1092": 0,
+              "1093": 0,
+              "1094": 0,
+              "1095": 0,
+              "1096": 0,
+              "1104": 700200,
+              "1105": 700201,
+              "1106": 700202,
+              "1107": 700203,
+              "1108": 700204,
+              "1109": 700205,
+              "1110": 700206,
+              "1111": 700300,
+              "1112": 700301,
+              "1113": 700302,
+              "1114": 700303,
+              "1115": 700304,
+              "1116": 700305,
+              "1117": 700306
+            },
+            "bag15": {
+              "700000": 0,
+              "700001": 0,
+              "700002": 0,
+              "700003": 0,
+              "700004": 0,
+              "700005": 0,
+              "700006": 0,
+              "700200": 0,
+              "700201": 0,
+              "700202": 0,
+              "700203": 0,
+              "700204": 0,
+              "700205": 0,
+              "700206": 0,
+              "700300": 0,
+              "700301": 0,
+              "700302": 0,
+              "700303": 0,
+              "700304": 0,
+              "700305": 0,
+              "700306": 0
+            },
+            "bag15Count": 0,
+            "money33": 0,
+            "money1": 0,
+            "attrs": {
+              "2": 21294171,
+              "4": 1532972,
+              "10": 551434,
+              "179": 0,
+              "751": 500,
+              "752": 500
+            },
+            "tipsCount": 28
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showCenterTips:当前魂兽领域仅属性可生效，领域效果无法生效。",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showCenterTips:当前幻化领域未上阵全套或职业不符，领域技能无法生效。",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ]
+        }
+      }
+    },
+    "clientTotal": 88,
+    "clientPassed": 88,
+    "aggregate": {
+      "ok": true,
+      "total": 49,
+      "passed": 49,
+      "failures": [],
+      "checks": {
+        "phaseA_ok": true,
+        "phaseA_muted": true,
+        "phaseA_exceptions_clean": true,
+        "phaseA_logErrors_favicon_only": true,
+        "phaseB_ok": true,
+        "phaseB_muted": true,
+        "phaseB_exceptions_clean": true,
+        "phaseB_logErrors_favicon_only": true,
+        "phaseC_ok": true,
+        "phaseC_muted": true,
+        "phaseC_exceptions_clean": true,
+        "phaseC_logErrors_favicon_only": true,
+        "aggregate_all_client_checks": true,
+        "dbA_id1_warpos_area1_area3": true,
+        "dbA_id1_display_1_15000000": true,
+        "dbA_id1_slots_area1_area3": true,
+        "dbA_id1_bag15_all_equipped": true,
+        "dbA_id1_marker": true,
+        "dbA_id1_itemCount_46": true,
+        "dbA_id1_money_300000_60000": true,
+        "dbA_id3_baseline_untouched": true,
+        "dbB_id3_warpos_area4_wp1": true,
+        "dbB_id3_display_0_0": true,
+        "dbB_id3_slots_area4": true,
+        "dbB_id3_marker_itemCount_21": true,
+        "dbB_id1_baseline_untouched": true,
+        "dbC_id3_warpos_area4_area3": true,
+        "dbC_id3_display_3_15002000": true,
+        "dbC_id3_slots_both": true,
+        "dbC_id3_itemCount_28_marker": true,
+        "dbC_id1_baseline_untouched": true,
+        "restore_rows_ids_sum": true,
+        "restore_accounts_same": true,
+        "restore_open_systems_same": true,
+        "restore_created_at_same": true,
+        "restore_beast_state_clean": true,
+        "restore_markers_choices_empty": true,
+        "restore_item_counts": true,
+        "restore_privileges": true,
+        "restore_config_port_sha": true,
+        "restore_rules_same": true,
+        "restore_public_tables_zero": true,
+        "formal_db_rows_same": true,
+        "formal_id1_baseline": true,
+        "formal_id3_baseline": true,
+        "formal_id5_baseline": true,
+        "formal_beast_clean": true,
+        "api_root_and_37_routes": true,
+        "logcheck_r224_ok": true
+      }
+    },
+    "logcheck": {
+      "checkedAt": "2026-12-23T23:22:07.879Z",
+      "source": "D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows\\Log\\Log_20261224.txt",
+      "startLine": 2937,
+      "totalLines": 3029,
+      "freshLines": 92,
+      "lines": 2,
+      "parsed": [
+        {
+          "actor": 1,
+          "area": 1,
+          "skill": 15000000
+        },
+        {
+          "actor": 3,
+          "area": 3,
+          "skill": 15002000
+        }
+      ],
+      "checks": {
+        "r224_total_2": true,
+        "r224_actor1_area1_skill15000000": true,
+        "r224_actor3_area3_skill15002000": true,
+        "r224_no_forbidden_skill": true,
+        "r224_all_tagged": true
+      },
+      "ok": true
+    },
+    "api": {
+      "checkedAt": "2026-12-23T23:22:03.890Z",
+      "rootStatus": 200,
+      "rootBytes": 978,
+      "apiTotal": 37,
+      "apiOk": 37,
+      "failed": [],
+      "routeSizes": [
+        {
+          "path": "/api/client-settings",
+          "status": 200,
+          "bytes": 346031
+        },
+        {
+          "path": "/api/platform-config",
+          "status": 200,
+          "bytes": 290
+        },
+        {
+          "path": "/api/fire-anniversary",
+          "status": 200,
+          "bytes": 1835
+        },
+        {
+          "path": "/api/relive-sys-fb/status",
+          "status": 200,
+          "bytes": 5402
+        },
+        {
+          "path": "/api/imperium-battle-pass/status",
+          "status": 200,
+          "bytes": 111743
+        },
+        {
+          "path": "/api/daily-recharge-task/status",
+          "status": 200,
+          "bytes": 946
+        },
+        {
+          "path": "/api/privilege-gift/status",
+          "status": 200,
+          "bytes": 1317
+        },
+        {
+          "path": "/api/ai-assist/status",
+          "status": 200,
+          "bytes": 2248
+        },
+        {
+          "path": "/api/imperial-chat/status",
+          "status": 200,
+          "bytes": 8733
+        },
+        {
+          "path": "/api/imperium-final-reward/status",
+          "status": 200,
+          "bytes": 19069
+        },
+        {
+          "path": "/api/imperium-morale/status",
+          "status": 200,
+          "bytes": 2100
+        },
+        {
+          "path": "/api/imperium-belong/status",
+          "status": 200,
+          "bytes": 3251
+        },
+        {
+          "path": "/api/imperium-break/status",
+          "status": 200,
+          "bytes": 4384
+        },
+        {
+          "path": "/api/imperium-troops/status",
+          "status": 200,
+          "bytes": 12325
+        },
+        {
+          "path": "/api/zhaocaibao/status",
+          "status": 200,
+          "bytes": 5196
+        },
+        {
+          "path": "/api/merge-notice/status",
+          "status": 200,
+          "bytes": 2942
+        },
+        {
+          "path": "/api/lucky-wheel/status",
+          "status": 200,
+          "bytes": 7328
+        },
+        {
+          "path": "/api/fire-dragon-treasury/status",
+          "status": 200,
+          "bytes": 6213
+        },
+        {
+          "path": "/api/fire-dragon-gift/status",
+          "status": 200,
+          "bytes": 5314
+        },
+        {
+          "path": "/api/fire-dragon-direct/status",
+          "status": 200,
+          "bytes": 6469
+        },
+        {
+          "path": "/api/celebration-gift/status",
+          "status": 200,
+          "bytes": 10524
+        },
+        {
+          "path": "/api/chuangguan-gift/status",
+          "status": 200,
+          "bytes": 8555
+        },
+        {
+          "path": "/api/fire-dragon-task/status",
+          "status": 200,
+          "bytes": 9234
+        },
+        {
+          "path": "/api/warsoul/status",
+          "status": 200,
+          "bytes": 2611
+        },
+        {
+          "path": "/api/legacy-bounty/status",
+          "status": 200,
+          "bytes": 4742
+        },
+        {
+          "path": "/api/guild/status",
+          "status": 200,
+          "bytes": 98372
+        },
+        {
+          "path": "/api/primordial/status",
+          "status": 200,
+          "bytes": 23502
+        },
+        {
+          "path": "/api/beast-trial/status",
+          "status": 200,
+          "bytes": 22818
+        },
+        {
+          "path": "/api/superior-equip/status",
+          "status": 200,
+          "bytes": 19996
+        },
+        {
+          "path": "/api/item-gift/status",
+          "status": 200,
+          "bytes": 181082
+        },
+        {
+          "path": "/api/change-job/status",
+          "status": 200,
+          "bytes": 5378
+        },
+        {
+          "path": "/api/activity/status",
+          "status": 200,
+          "bytes": 7474
+        },
+        {
+          "path": "/api/sword-tower/status",
+          "status": 200,
+          "bytes": 4188
+        },
+        {
+          "path": "/api/cross-tower/status",
+          "status": 200,
+          "bytes": 24586
+        },
+        {
+          "path": "/api/silent-fb/status",
+          "status": 200,
+          "bytes": 16132
+        },
+        {
+          "path": "/api/silent-first/status",
+          "status": 200,
+          "bytes": 8704
+        },
+        {
+          "path": "/api/dimension-lode/status",
+          "status": 200,
+          "bytes": 67871
+        }
+      ]
+    },
+    "restoreLines": [
+      "RowsCnt=3",
+      "Ids=1,3,5",
+      "SUM=208010",
+      "IdLens=1:103156/3:51481/5:53373",
+      "AccountKeys=1:testuser01/3:3820568/4:testuser02/6:testuser03",
+      "AccountsSameAsPrepare=true",
+      "Id1CreatedAtSameAsPrepare=true",
+      "Id3CreatedAtSameAsPrepare=true",
+      "Id1Position=7003/50003/330/327",
+      "Id3Position=7003/50003/328/335",
+      "Id5Position=7003/50003/330/332",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies=[]",
+      "Id5Currencies=[{\"Type\":1,\"Amount\":42000},{\"Type\":33,\"Amount\":252300}]",
+      "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "Id5StateSha256=F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+      "Id1StateSameAsPrepare=true",
+      "Id3StateSameAsPrepare=true",
+      "Id1OpenSystemsSameAsPrepare=true",
+      "Id3OpenSystemsSameAsPrepare=true",
+      "Id1Privileges=[\"5\",\"7\",\"391\"]",
+      "Id3Privileges=[\"5\",\"7\",\"391\"]",
+      "Id1RecycleChoices={}",
+      "Id3RecycleChoices={}",
+      "Id1MarkersR224={}",
+      "Id3MarkersR224={}",
+      "Id1BeastAreaWarPos=[]",
+      "Id3BeastAreaWarPos=[]",
+      "Id1BeastAreaDisplay=[0,0]",
+      "Id3BeastAreaDisplay=[0,0]",
+      "Id1BeastItems=[]",
+      "Id3BeastItems=[]",
+      "Id1ItemCount=32",
+      "Id3ItemCount=14",
+      "RulesSame=true",
+      "ServerCalendarRulesSame=true",
+      "ConfigPort=Port=18080",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare=true",
+      "PublicTablesGuild=0",
+      "PublicTablesSilentFirst=0",
+      "PublicCommit=0",
+      "DroppedTables=10"
+    ]
+  },
+  "dbFinal": {
+    "A": {
+      "rows": 3,
+      "sumLen": 211704,
+      "idLens": "1:106850/3:51481/5:53373",
+      "id1": {
+        "warPos": [
+          1,
+          2
+        ],
+        "wp": {
+          "1": {
+            "pos": 1,
+            "lv": 0,
+            "bLv": 0,
+            "areaId": 1
+          },
+          "2": {
+            "pos": 2,
+            "lv": 0,
+            "bLv": 0,
+            "areaId": 3
+          }
+        },
+        "display": [
+          1,
+          15000000
+        ],
+        "itemCount": 46,
+        "beastItemCount": 14,
+        "markers": {
+          "r224-marker": 1
+        },
+        "sha": "EACDB7B4"
+      }
+    },
+    "B": {
+      "rows": 3,
+      "sumLen": 256530,
+      "idLens": "1:103156/3:100001/5:53373",
+      "id3": {
+        "warPos": [
+          1
+        ],
+        "wp": {
+          "1": {
+            "pos": 1,
+            "lv": 0,
+            "bLv": 0,
+            "areaId": 4
+          }
+        },
+        "display": [
+          0,
+          0
+        ],
+        "itemCount": 21,
+        "beastItemCount": 7,
+        "markers": {
+          "r224-marker": 1
+        },
+        "sha": "A1B68EF0"
+      }
+    },
+    "C": {
+      "rows": 3,
+      "sumLen": 258152,
+      "idLens": "1:103156/3:101623/5:53373",
+      "id3": {
+        "warPos": [
+          1,
+          2
+        ],
+        "wp": {
+          "1": {
+            "pos": 1,
+            "lv": 0,
+            "bLv": 0,
+            "areaId": 4
+          },
+          "2": {
+            "pos": 2,
+            "lv": 0,
+            "bLv": 0,
+            "areaId": 3
+          }
+        },
+        "display": [
+          3,
+          15002000
+        ],
+        "itemCount": 28,
+        "beastItemCount": 14,
+        "markers": {
+          "r224-marker": 1
+        },
+        "sha": "D7E222E3"
+      }
+    },
+    "formal": {
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "id1": {
+        "pos": "7003/50003/330/327",
+        "items": 32,
+        "sha": "01EAD057"
+      },
+      "id3": {
+        "pos": "7003/50003/328/335",
+        "items": 14,
+        "sha": "984A204C"
+      },
+      "id5": {
+        "pos": "7003/50003/330/332",
+        "items": 28,
+        "sha": "F5999255"
+      }
+    }
+  },
+  "prepare": {
+    "rows": 3,
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "server": {
+    "pid": 16784,
+    "wrapperPid": 20992,
+    "startedAt": "2026-12-24 07:21:59 +08:00 wrapper=20992",
+    "port": 18080,
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "listeners": "18080/3306 only; 9420/9510/9237 closed; no headless Edge/TEMP r224",
+    "task": "TianzunAutoRepairWatchdog Running/enabled"
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针（线上只读 Edge 9237 与驱动日志未触碰）。",
+    "领域属性 680000 经角色常驻生命百分比统一放大（A 阶段实测上阵增益 2,332,400 = 680000 × 既有生命百分比，与 r222 战位升级 +9000→+30870 同规则）；技能展开 Buff effect 150000/150002/150003 直接叠加固定值 +680000/+500/+500 不参与百分比。",
+    "仅实测领域1(全职业 700000..700006/15000000)、领域3(战士 700200..700206/15002000)、领域4(法师 700300..700306/15005000) 三套；其余领域 2/5..26 与 41 个领域技能（15001000..15040000）未逐一实测；技能 15005000 雷电强化(增技能系数)仅验证拒绝路径。",
+    "领域技能冷却只以服务端 TryUseCombatCooldown(CD 120000/技能 15000000 与 15002000 同) 验证 CD 中重发不叠加；客户端本地冷却显示/技能栏按钮未做真实鼠标点击/截图。",
+    "C 阶段预置非法保存 DisplayArea=4/DisplaySkill=15005000 由登录 DisplayState 回退；真实“先手动选择领域1后全套归属职业不符”未构造。非全套上阵职业校验沿用 r222 行为（非全套不校验职业）。",
+    "领域属性仅对已上阵领域生效（战位 state.AreaId>0），未上阵时仅装备属性（A 阶段 B1 校验）；全 26 战位多领域叠加属性未逐一实测。",
+    "B/C 阶段 Id3 自动主线/经验成长导致 att2/att4/att10 自然增长（如 +2310/+420，tips 经验值增加100000），B 阶段技能拒绝仅以领域属性 att752 精确不变校验；C 阶段以 att751/att752 精确校验。",
+    "未实现 C55/7 求助、S55/5 他人查看、战位3/4/5法象境界成长、品阶比较/装备替换提示。"
+  ],
+  "process": [
+    "attempt1：A 35/37（测试断言误要求上阵 att2 精确 +680000，未计入 680000 经生命百分比放大；B/C 未执行）；备份 attempts/attempt1。",
+    "attempt2：A 37/37、B 19/22（B 对 att2 做精确断言，Id3 自动主线升级成长 +2310/+420 干扰）；备份 attempts/attempt2。",
+    "attempt3：A 37/37 + B 22/22 + C 29/29 = 88/88 全绿；聚合首跑 44/49（restore 布尔值大小写 true/True 口径）修正 aggregate 后 49/49；服务端代码自 attempt1 未再修改。"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/beast-area-skill-r224-20261224",
+  "artifacts": [
+    "prepare.json",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "build.log",
+    "fixture-A.json",
+    "fixture-B.json",
+    "fixture-C.json",
+    "phaseA-client.json",
+    "phaseB-client.json",
+    "phaseC-client.json",
+    "dbcheck-phaseA-final.json",
+    "dbcheck-phaseB-final.json",
+    "dbcheck-phaseC-final.json",
+    "dbcheck-post-formal-final.json",
+    "restore-final-db.txt",
+    "server-log-r224.txt",
+    "logcheck.json",
+    "status-api-final.json",
+    "aggregate.json",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "attempts/attempt1",
+    "attempts/attempt2"
+  ]
+}

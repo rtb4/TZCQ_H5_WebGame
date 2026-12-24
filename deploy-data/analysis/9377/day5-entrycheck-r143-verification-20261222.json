@@ -1,0 +1,1832 @@
+{
+  "schemaVersion": 1,
+  "round": 143,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 02:53 +08:00",
+  "endedAt": "2026-12-21T19:23:15.043Z",
+  "target": "开服第5天活动剩余入口差异核对（3285 每日必买 day5 入口 / 3284 每日必买下线 / 线上 182 招财进宝 day5 exists=true/open=false 与本地 Type69 open 口径）+ 财神日签活动编号 888→899 对齐（线上 day2~day5 openIds 均含899不含888）+ 3285 条件奖励四档直购/合集领取复核",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 27/27、Phase B 28/28 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；Release 构建 0 错误 10 既有警告（00:01:52.92）；正式服务 PID 14948（wrapper 1844）18080 HTTP 200 root 978B，25/25 status API 200；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位“开服第5天活动剩余入口差异核对”：先复验 3285/3284/182 三项（实测均与线上 9377 day5 一致：3285 open/start 1797868800/end 1798041600/4档 dataMap；3284 不在列表无数据；182 exists=true/open=false 于客户端 condHide），并实测 3285 四档直购+合集领奖（land 1 与 15 条件组）。核对线上 day2~day5 openIds 时发现同一入口差异：财神日签线上实际活动编号为 899（配置表同时存在 888/899 两套，本地此前只开放 888），本轮将财神日签由 888 切换对齐为 899 并实测入口/拒绝资格/真实抽奖/幂等重放。",
+  "onlineRecon": {
+    "at": "2026-12-22 00:22 +08:00（只读复用 r137 CDP 9237 抓包；day4/day3/day2 复用既有只读证据；本轮未登录线上、未点击/未写操作）",
+    "evidence": [
+      "analysis/9377/day5-373-online-r137-20261222/online-day5-20261222.json",
+      "analysis/9377/day5-373-online-r137-20261222/online-day5-newacts-20261222.json",
+      "captures-9377-compare/online-ascended-20261219/online-day4-20261221.json",
+      "analysis/9377/day3-login19-r92-20261220/online-readonly.json",
+      "captures-9377-compare/online-day2-20261219/online-day2-active-activities-list.txt"
+    ],
+    "server": {
+      "openDayAddOne": 5,
+      "serverOpenDay": 4
+    },
+    "openIdsContains": {
+      "182": false,
+      "888": false,
+      "899": true,
+      "3284": false,
+      "3285": true
+    },
+    "act182": {
+      "exists": true,
+      "open": false,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 0,
+      "rewardState": 0
+    },
+    "act3285": {
+      "exists": true,
+      "open": true,
+      "startTime": 1797868800,
+      "endTime": 1798041600,
+      "dataMap": "object{1,2,3,4}",
+      "isAllPay": false,
+      "condBuyPos": 0
+    },
+    "act3284": {
+      "exists": false,
+      "open": false
+    },
+    "fortuneSign": {
+      "day2": "899 财神日签 open=12-19 00:00~09-12 00:00",
+      "day3": "openIds 含899不含888",
+      "day4": "openIds 含899不含888",
+      "day5": "openIds 含899不含888（open 中 899 财神日签 type=888）"
+    }
+  },
+  "localConfig": {
+    "activity3285": {
+      "tabName": "每日必买",
+      "openLevel": 602,
+      "timeType": 0,
+      "startTime": "4-0:0",
+      "endTime": "6-0:0",
+      "activityType": 65
+    },
+    "activity3284": {
+      "tabName": "每日必买",
+      "openLevel": 602,
+      "timeType": 0,
+      "startTime": "1-0:0",
+      "endTime": "4-0:0",
+      "activityType": 65
+    },
+    "activity182": {
+      "tabName": "招财进宝",
+      "openLevel": 602,
+      "timeType": 0,
+      "startTime": "3-0:0",
+      "endTime": "7-0:0",
+      "activityType": 69
+    },
+    "fortuneSign": {
+      "activityIdsInConfig": [
+        "888",
+        "899"
+      ],
+      "activityConfig899": {
+        "tabName": "财神日签",
+        "openLevel": 602,
+        "timeType": 0,
+        "startTime": "1-0:0",
+        "endTime": "999-0:0",
+        "activityType": 888
+      },
+      "type888Config899": "25轮×15项，逐项 id=899/round 一致（375 行校验 0 失配）",
+      "type888_2Config899": "25轮大奖配置 id=899/round 一致",
+      "switchNote": "线上 9377 使用 899；本地 r143 由 888 切换为只开放 899（888 不再在 SupportedIds）"
+    },
+    "conditional3285": {
+      "land1to14": "档4 10084×188；合集附加 10084×188（allPay）",
+      "land15to999": "档4 14001×1；合集附加 219051×1",
+      "shared": "档1 21101/270123/206001/10735 + 灵符33×2,000,000；档2 10280/270123×2/206001/10735/270360；档3 320801/10280/206001/10735×2/270329；合集 41010/10572×188/10081×88"
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/FortuneSignHelper.cs：ActivityId 888→899（public const）+ IsSupported(id)=id==899；ReadRound/SelectBigAward 从 ActivityType888Config[899]/ActivityType888_2Config[899] 读取并按 899 校验；WriteState 下发 configId=899",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs：C25/2 财神日签分支、C25/131 刷新、C25/132 大奖选择、S25/133 回执、S25/7 变化检测与 type888 编码统一改用 FortuneSignHelper.ActivityId/IsSupported（899）",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 移除 888 加入 899；IsOpen/Times 财神日签分支改用 FortuneSignHelper.IsSupported 并读取 ActivityConfig[id]",
+    "src/WebGame.Server/Game/Equip/PROTOCOL.md、src/WebGame.Server/Game/Recharge/PROTOCOL.md 同步 888→899 说明；新增 Game/Activity/FORTUNE-SIGN-899.md",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:52.92",
+    "log": "build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 27,
+      "total": 27,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "env-muted": true,
+        "env-actList": true,
+        "env-classes": true,
+        "899-inList-open": true,
+        "888-not-in-list": true,
+        "3285-inList-open": true,
+        "3285-cls-window": true,
+        "3285-initial-state": true,
+        "3284-offline": true,
+        "182-exists-hidden": true,
+        "openIds-diff": true,
+        "182-pushRejected": true,
+        "182-claimRejected": true,
+        "3285-claimBeforeAllRejected": true,
+        "3285-claimTierIndexRejected": true,
+        "899-drawRejected": true,
+        "3285-buy-allOk": true,
+        "3285-tier1-reward": true,
+        "3285-tier2-reward": true,
+        "3285-tier3-reward": true,
+        "3285-tier4-reward": true,
+        "3285-allPay-clear": true,
+        "3285-dupBuyRejected": true,
+        "3285-allPay-claim": true,
+        "3285-repeatClaimNoop": true,
+        "final-182-3284-stable": true,
+        "final-899-888-stable": true
+      },
+      "env": {
+        "muted": true,
+        "actListCount": 59,
+        "isSysOpen602": true,
+        "hasActivityType65CC": true,
+        "hasActivityType69DataClass": true,
+        "hasActivityType888CC": true,
+        "hasFortune899Config": true,
+        "hasFortune888Config": true
+      },
+      "initial": {
+        "s3285": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls65": true,
+          "id": 3285,
+          "startTime": 1797868800,
+          "endTime": 1798041600,
+          "isOpen": true,
+          "condHide": false,
+          "isAllPay": false,
+          "condBuyPos": 0,
+          "canReward": false,
+          "dataMap": [
+            {
+              "giftId": 1,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ]
+        },
+        "e3284": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "s182": {
+          "has": true,
+          "inList": true,
+          "openAct": false,
+          "hasData": true,
+          "hasConf": true,
+          "cls69": true,
+          "id": 182,
+          "startTime": 1797782400,
+          "endTime": 1798128000,
+          "pullEndTime": 1797868800,
+          "pushState": 0,
+          "rewardState": 0,
+          "isOpen": true,
+          "condHide": true,
+          "isShow": true,
+          "loginCondRed": true,
+          "canReward": false,
+          "canPush": false,
+          "canGet": false,
+          "startDay": 2,
+          "endDay": 3
+        },
+        "s899": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls888": true,
+          "id": 899,
+          "startTime": 1797609600,
+          "endTime": 1883836800,
+          "isOpen": true,
+          "condHide": false,
+          "configId": 899,
+          "curRound": 1,
+          "curSelBigAward": 1,
+          "todayGenuineRecharge": 0,
+          "todayIsLiteral": 0,
+          "todayPractical": 0,
+          "awardCount": 0,
+          "canReward": false
+        },
+        "e888": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "openIdsHas3285": true,
+        "openIdsHas182": false,
+        "openIdsHas3284": false,
+        "openIdsHas899": true,
+        "openIdsHas888": false
+      },
+      "buy3285": {
+        "buy3285-tier1": {
+          "label": "buy3285-tier1",
+          "payId": 15,
+          "tier": 1,
+          "param": 3285001,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10735": 1,
+            "21101": 1,
+            "206001": 1,
+            "270123": 1
+          },
+          "m33Delta": 2000000,
+          "m1Delta": 0,
+          "rechargeDelta": 8000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "今日黄金购物金额未达到财神日签抽奖条件。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>"
+          ]
+        },
+        "buy3285-tier2": {
+          "label": "buy3285-tier2",
+          "payId": 1002,
+          "tier": 2,
+          "param": 3285002,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10280": 1,
+            "10735": 1,
+            "206001": 1,
+            "270123": 2,
+            "270360": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 0,
+          "rechargeDelta": 30000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "今日黄金购物金额未达到财神日签抽奖条件。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font> "
+          ]
+        },
+        "buy3285-tier3": {
+          "label": "buy3285-tier3",
+          "payId": 1003,
+          "tier": 3,
+          "param": 3285003,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10280": 1,
+            "10735": 2,
+            "206001": 1,
+            "270329": 1,
+            "320801": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 0,
+          "rechargeDelta": 50000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "今日黄金购物金额未达到财神日签抽奖条件。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font> "
+          ]
+        },
+        "buy3285-tier4": {
+          "label": "buy3285-tier4",
+          "payId": 309,
+          "tier": 4,
+          "param": 3285004,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 1,
+              "totalBuy": 1
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": true,
+          "bagDelta": {
+            "10084": 188,
+            "10735": 2,
+            "206001": 1,
+            "270362": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 30000000,
+          "rechargeDelta": 68000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "今日黄金购物金额未达到财神日签抽奖条件。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">乾坤道法</font> <font color =\"16741647\"> x 188</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">680元充值卡</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 30000000</font>"
+          ]
+        },
+        "claim3285all": {
+          "ok": true,
+          "isAllPayAfter": true,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10081": 88,
+            "10084": 188,
+            "10572": 188,
+            "41010": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 0,
+          "rechargeDelta": 0,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "今日黄金购物金额未达到财神日签抽奖条件。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">乾坤道法</font> <font color =\"16741647\"> x 188</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">680元充值卡</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 30000000</font>",
+            "该每日礼包尚未开放或今日已购买。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">乾坤道法</font><font color =\"16741647\"> x 188</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">火龙铭纹·随机</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font> <font color =\"16741647\"> x 188</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font> <font color =\"16657709\"> x 88</font>"
+          ]
+        }
+      },
+      "rejections": {
+        "reject182-beforeStartPush": {
+          "label": "reject182-beforeStartPush",
+          "tips": [
+            "招财进宝存入时间已结束。"
+          ],
+          "unchanged": true,
+          "bagDeltas": {},
+          "ok": true
+        },
+        "reject182-noDepositClaim": {
+          "label": "reject182-noDepositClaim",
+          "tips": [
+            "尚未投入黄金，无法领取招财进宝奖励。"
+          ],
+          "unchanged": true,
+          "bagDeltas": {},
+          "ok": true
+        },
+        "reject3285-claimBeforeAll": {
+          "label": "reject3285-claimBeforeAll",
+          "tips": [
+            "请先购买今日全部礼包。"
+          ],
+          "unchanged": true,
+          "bagDeltas": {},
+          "ok": true
+        },
+        "reject3285-claimTierIndex1": {
+          "label": "reject3285-claimTierIndex1",
+          "tips": [
+            "请通过每日必买购买按钮完成黄金抵扣。"
+          ],
+          "unchanged": true,
+          "bagDeltas": {},
+          "ok": true
+        },
+        "reject899-drawNoRecharge": {
+          "label": "reject899-drawNoRecharge",
+          "tips": [
+            "今日黄金购物金额未达到财神日签抽奖条件。"
+          ],
+          "unchanged": true,
+          "bagDeltas": {},
+          "ok": true
+        },
+        "reject3285-dupTier1": {
+          "label": "reject3285-dupTier1",
+          "tips": [
+            "该每日礼包尚未开放或今日已购买。"
+          ],
+          "unchanged": true,
+          "bagDeltas": {},
+          "ok": true
+        }
+      },
+      "final": {
+        "s3285": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls65": true,
+          "id": 3285,
+          "startTime": 1797868800,
+          "endTime": 1798041600,
+          "isOpen": true,
+          "condHide": false,
+          "isAllPay": true,
+          "condBuyPos": 0,
+          "canReward": false,
+          "dataMap": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 1,
+              "totalBuy": 1
+            }
+          ]
+        },
+        "e3284": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "s182": {
+          "has": true,
+          "inList": true,
+          "openAct": false,
+          "hasData": true,
+          "hasConf": true,
+          "cls69": true,
+          "id": 182,
+          "startTime": 1797782400,
+          "endTime": 1798128000,
+          "pullEndTime": 1797868800,
+          "pushState": 0,
+          "rewardState": 0,
+          "isOpen": true,
+          "condHide": true,
+          "isShow": true,
+          "loginCondRed": true,
+          "canReward": false,
+          "canPush": false,
+          "canGet": false,
+          "startDay": 2,
+          "endDay": 3
+        },
+        "bags": {
+          "10081": 88,
+          "10084": 376,
+          "10280": 2,
+          "10572": 188,
+          "10735": 6,
+          "14001": 0,
+          "21101": 1,
+          "41010": 1,
+          "206001": 4,
+          "219051": 0,
+          "270123": 3,
+          "270329": 1,
+          "270360": 1,
+          "270362": 1,
+          "320801": 1
+        },
+        "m33": 2074000,
+        "m1": 30060000,
+        "r": {
+          "dayRmbCard": 156000,
+          "realRecharge": 0,
+          "totalYB": 0
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 28,
+      "total": 28,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "env-muted": true,
+        "env-actList": true,
+        "env-classes": true,
+        "899-inList-open": true,
+        "888-not-in-list": true,
+        "3285-inList-open": true,
+        "3285-cls-window": true,
+        "3285-initial-state": true,
+        "3284-offline": true,
+        "182-exists-hidden": true,
+        "openIds-diff": true,
+        "182-pushRejected": true,
+        "182-claimRejected": true,
+        "3285-claimBeforeAllRejected": true,
+        "3285-claimTierIndexRejected": true,
+        "899-drawPhaseB": true,
+        "899-drawPhaseB-replayNoDup": true,
+        "3285-buy-allOk": true,
+        "3285-tier1-reward": true,
+        "3285-tier2-reward": true,
+        "3285-tier3-reward": true,
+        "3285-tier4-reward": true,
+        "3285-allPay-clear": true,
+        "3285-dupBuyRejected": true,
+        "3285-allPay-claim": true,
+        "3285-repeatClaimNoop": true,
+        "final-182-3284-stable": true,
+        "final-899-888-stable": true
+      },
+      "initial": {
+        "s3285": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls65": true,
+          "id": 3285,
+          "startTime": 1797868800,
+          "endTime": 1798041600,
+          "isOpen": true,
+          "condHide": false,
+          "isAllPay": false,
+          "condBuyPos": 0,
+          "canReward": false,
+          "dataMap": [
+            {
+              "giftId": 1,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ]
+        },
+        "e3284": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "s182": {
+          "has": true,
+          "inList": true,
+          "openAct": false,
+          "hasData": true,
+          "hasConf": true,
+          "cls69": true,
+          "id": 182,
+          "startTime": 1797782400,
+          "endTime": 1798128000,
+          "pullEndTime": 1797868800,
+          "pushState": 0,
+          "rewardState": 0,
+          "isOpen": true,
+          "condHide": true,
+          "isShow": true,
+          "loginCondRed": true,
+          "canReward": false,
+          "canPush": false,
+          "canGet": false,
+          "startDay": 2,
+          "endDay": 3
+        },
+        "s899": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls888": true,
+          "id": 899,
+          "startTime": 1797609600,
+          "endTime": 1883836800,
+          "isOpen": true,
+          "condHide": false,
+          "configId": 899,
+          "curRound": 1,
+          "curSelBigAward": 1,
+          "todayGenuineRecharge": 156000,
+          "todayIsLiteral": 0,
+          "todayPractical": 0,
+          "awardCount": 0,
+          "canReward": true
+        },
+        "e888": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "openIdsHas3285": true,
+        "openIdsHas182": false,
+        "openIdsHas3284": false,
+        "openIdsHas899": true,
+        "openIdsHas888": false
+      },
+      "draw899B": {
+        "ok": true,
+        "before": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls888": true,
+          "id": 899,
+          "startTime": 1797609600,
+          "endTime": 1883836800,
+          "isOpen": true,
+          "condHide": false,
+          "configId": 899,
+          "curRound": 1,
+          "curSelBigAward": 1,
+          "todayGenuineRecharge": 156000,
+          "todayIsLiteral": 0,
+          "todayPractical": 0,
+          "awardCount": 0,
+          "canReward": true
+        },
+        "after": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls888": true,
+          "id": 899,
+          "startTime": 1797609600,
+          "endTime": 1883836800,
+          "isOpen": true,
+          "condHide": false,
+          "configId": 899,
+          "curRound": 1,
+          "curSelBigAward": 1,
+          "todayGenuineRecharge": 156000,
+          "todayIsLiteral": 1,
+          "todayPractical": 0,
+          "awardCount": 1,
+          "canReward": true
+        },
+        "bagDelta": {},
+        "tips": [
+          "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>"
+        ],
+        "replay": {
+          "unchanged": true,
+          "beforeAwards": 1,
+          "afterAwards": 1,
+          "afterBags": {},
+          "tips": []
+        }
+      },
+      "buy3285": {
+        "buy3285-tier1": {
+          "label": "buy3285-tier1",
+          "payId": 15,
+          "tier": 1,
+          "param": 3285001,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10735": 1,
+            "21101": 1,
+            "206001": 1,
+            "270123": 1
+          },
+          "m33Delta": 2000000,
+          "m1Delta": 0,
+          "rechargeDelta": 8000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>"
+          ]
+        },
+        "buy3285-tier2": {
+          "label": "buy3285-tier2",
+          "payId": 1002,
+          "tier": 2,
+          "param": 3285002,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10280": 1,
+            "10735": 1,
+            "206001": 1,
+            "270123": 2,
+            "270360": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 0,
+          "rechargeDelta": 30000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> "
+          ]
+        },
+        "buy3285-tier3": {
+          "label": "buy3285-tier3",
+          "payId": 1003,
+          "tier": 3,
+          "param": 3285003,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 0,
+              "totalBuy": 0
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10280": 1,
+            "10735": 2,
+            "206001": 1,
+            "270329": 1,
+            "320801": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 0,
+          "rechargeDelta": 50000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> "
+          ]
+        },
+        "buy3285-tier4": {
+          "label": "buy3285-tier4",
+          "payId": 309,
+          "tier": 4,
+          "param": 3285004,
+          "ok": true,
+          "before": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 0,
+              "totalBuy": 0
+            }
+          ],
+          "after": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 1,
+              "totalBuy": 1
+            }
+          ],
+          "isAllPayAfter": false,
+          "condBuyPosAfter": 0,
+          "canRewardAfter": true,
+          "bagDelta": {
+            "10735": 2,
+            "14001": 1,
+            "206001": 1,
+            "270362": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 30000000,
+          "rechargeDelta": 68000,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">680元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">飞升珍宝箱</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 30000000</font>"
+          ]
+        },
+        "claim3285all": {
+          "ok": true,
+          "isAllPayAfter": true,
+          "canRewardAfter": false,
+          "bagDelta": {
+            "10081": 88,
+            "10572": 188,
+            "41010": 1,
+            "219051": 1
+          },
+          "m33Delta": 0,
+          "m1Delta": 0,
+          "rechargeDelta": 0,
+          "tips": [
+            "招财进宝存入时间已结束。",
+            "尚未投入黄金，无法领取招财进宝奖励。",
+            "请先购买今日全部礼包。",
+            "请通过每日必买购买按钮完成黄金抵扣。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 2000000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">黄金矿徽</font><font color =\"16767295\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">盘古·神魂令</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶盘古神器自选箱</font><font color =\"16657709\"> x 2</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">680元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">飞升珍宝箱</font> ",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶麻痹戒指</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 30000000</font>",
+            "该每日礼包尚未开放或今日已购买。",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">火龙铭纹·随机</font><font color =\"16767295\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 188</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 88</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">肉身成圣珍宝箱</font> "
+          ]
+        }
+      },
+      "final": {
+        "s3285": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls65": true,
+          "id": 3285,
+          "startTime": 1797868800,
+          "endTime": 1798041600,
+          "isOpen": true,
+          "condHide": false,
+          "isAllPay": true,
+          "condBuyPos": 0,
+          "canReward": false,
+          "dataMap": [
+            {
+              "giftId": 1,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 2,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 3,
+              "dayBuy": 1,
+              "totalBuy": 1
+            },
+            {
+              "giftId": 4,
+              "dayBuy": 1,
+              "totalBuy": 1
+            }
+          ]
+        },
+        "e3284": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "s182": {
+          "has": true,
+          "inList": true,
+          "openAct": false,
+          "hasData": true,
+          "hasConf": true,
+          "cls69": true,
+          "id": 182,
+          "startTime": 1797782400,
+          "endTime": 1798128000,
+          "pullEndTime": 1797868800,
+          "pushState": 0,
+          "rewardState": 0,
+          "isOpen": true,
+          "condHide": true,
+          "isShow": true,
+          "loginCondRed": true,
+          "canReward": false,
+          "canPush": false,
+          "canGet": false,
+          "startDay": 2,
+          "endDay": 3
+        },
+        "s899": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls888": true,
+          "id": 899,
+          "startTime": 1797609600,
+          "endTime": 1883836800,
+          "isOpen": true,
+          "condHide": false,
+          "configId": 899,
+          "curRound": 1,
+          "curSelBigAward": 1,
+          "todayGenuineRecharge": 312000,
+          "todayIsLiteral": 1,
+          "todayPractical": 0,
+          "awardCount": 1,
+          "canReward": true
+        },
+        "e888": {
+          "inList": false,
+          "openAct": false,
+          "hasData": false,
+          "hasActivityData": false,
+          "confLocalOnly": true,
+          "btnLocalOnly": true
+        },
+        "bags": {
+          "10081": 176,
+          "10084": 376,
+          "10280": 4,
+          "10572": 376,
+          "10735": 12,
+          "14001": 1,
+          "21101": 2,
+          "41010": 2,
+          "206001": 7,
+          "219051": 1,
+          "270123": 6,
+          "270329": 2,
+          "270360": 2,
+          "270362": 2,
+          "320801": 2
+        },
+        "m33": 4074000,
+        "m1": 60060000,
+        "r": {
+          "dayRmbCard": 312000,
+          "realRecharge": 0,
+          "totalYB": 0
+        }
+      }
+    }
+  },
+  "db": {
+    "A_final": {
+      "rows": 5,
+      "sumLen": 318808,
+      "id1StateLen": 106820,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 30060000
+        },
+        {
+          "Type": 33,
+          "Amount": 2074000
+        }
+      ],
+      "currency1": 30060000,
+      "currency33": 2074000,
+      "mainlandLand": 1,
+      "recharge": {
+        "TotalItemAmount": 0,
+        "TotalCardAmount": 158000,
+        "DayCardAmount": 156000,
+        "CardDayStamp": 20261222,
+        "PurchaseSequence": 4,
+        "LastPurchaseKey": "becdd45e1dfb4db5997511873d31ee89"
+      },
+      "progress": {
+        "3285:1:daily": 1,
+        "3285:1:total": 1,
+        "3285:2:daily": 1,
+        "3285:2:total": 1,
+        "3285:3:daily": 1,
+        "3285:3:total": 1,
+        "3285:4:daily": 1,
+        "3285:4:total": 1,
+        "3285:all": 1,
+        "3285:day": 20261222
+      },
+      "markers": {
+        "r143-day5-marker": 1
+      },
+      "rewardCounts": {
+        "10081": 88,
+        "10084": 376,
+        "10280": 2,
+        "10572": 188,
+        "10735": 6,
+        "14001": 0,
+        "21101": 1,
+        "41010": 1,
+        "206001": 3,
+        "219051": 0,
+        "270123": 3,
+        "270329": 1,
+        "270360": 1,
+        "270362": 1,
+        "320801": 1
+      },
+      "itemsCount": 48,
+      "NextItemUid": 4194367
+    },
+    "B_final": {
+      "rows": 5,
+      "sumLen": 320282,
+      "id1StateLen": 108294,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60060000
+        },
+        {
+          "Type": 33,
+          "Amount": 4074000
+        }
+      ],
+      "currency1": 60060000,
+      "currency33": 4074000,
+      "mainlandLand": 15,
+      "recharge": {
+        "TotalItemAmount": 0,
+        "TotalCardAmount": 314000,
+        "DayCardAmount": 312000,
+        "CardDayStamp": 20261222,
+        "PurchaseSequence": 8,
+        "LastPurchaseKey": "97e70be1889d4cd6850666ac1d1169cf"
+      },
+      "progress": {
+        "3285:1:daily": 1,
+        "3285:1:total": 1,
+        "3285:2:daily": 1,
+        "3285:2:total": 1,
+        "3285:3:daily": 1,
+        "3285:3:total": 1,
+        "3285:4:daily": 1,
+        "3285:4:total": 1,
+        "3285:all": 1,
+        "3285:day": 20261222
+      },
+      "markers": {
+        "r143-day5-marker": 1,
+        "r143-land15-marker": 1
+      },
+      "rewardCounts": {
+        "10081": 176,
+        "10084": 376,
+        "10280": 4,
+        "10572": 376,
+        "10735": 12,
+        "14001": 1,
+        "21101": 2,
+        "41010": 2,
+        "206001": 7,
+        "219051": 1,
+        "270123": 6,
+        "270329": 2,
+        "270360": 2,
+        "270362": 2,
+        "320801": 2
+      },
+      "itemsCount": 54,
+      "NextItemUid": 4194373
+    },
+    "restore": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1MainlandLand=1",
+      "Id1Markers={}",
+      "Id1Progress3285={}",
+      "Id1Recharge={\"TotalCardAmount\":2000,\"DayCardAmount\":2000,\"PurchaseSequence\":0}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+    ],
+    "postFormalStart": {
+      "rows": 5,
+      "id1StateLen": 64041,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "mainlandLand": 1,
+      "recharge": {
+        "TotalItemAmount": 0,
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "CardDayStamp": 20261218,
+        "PurchaseSequence": 0,
+        "LastPurchaseKey": ""
+      },
+      "markers": {},
+      "rewardCounts": {
+        "10081": 0,
+        "10084": 0,
+        "10280": 0,
+        "10572": 0,
+        "10735": 0,
+        "14001": 0,
+        "21101": 0,
+        "41010": 0,
+        "206001": 0,
+        "219051": 0,
+        "270123": 0,
+        "270329": 0,
+        "270360": 0,
+        "270362": 0,
+        "320801": 0
+      },
+      "itemsCount": 32,
+      "NextItemUid": 4194351
+    }
+  },
+  "server": {
+    "formalPid": 14948,
+    "wrapperPid": 1844,
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "startedAt": "2026-12-22 03:22:08 +08:00（WMI Process.Create wrapper=1844 return=0）",
+    "statusApi": "25/25 status API 200",
+    "statusApis": {
+      "fire-dragon-task": {
+        "status": 200,
+        "bytes": 9234
+      },
+      "chuangguan-gift": {
+        "status": 200,
+        "bytes": 8555
+      },
+      "fire-dragon-direct": {
+        "status": 200,
+        "bytes": 6469
+      },
+      "fire-dragon-gift": {
+        "status": 200,
+        "bytes": 5314
+      },
+      "fire-dragon-treasury": {
+        "status": 200,
+        "bytes": 6213
+      },
+      "lucky-wheel": {
+        "status": 200,
+        "bytes": 7328
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19365
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 7460
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r143 与 r143-profile-* 已清理；9420/9530/9531 无监听；r143 无头 Edge 残留 0；可见 Edge(11 进程)与线上驱动未触碰；TianzunAutoRepairWatchdog Running/enabled"
+  },
+  "limitations": [
+    "3285 直购为本地内购确认流程模拟（不涉及真实支付/内购）；线上仅只读复用既有抓包，未登录/未做任何点击或写操作。",
+    "3285 land=15 分支通过夹具把 Counters.mainland:land 改为 15 并重启重登验证；未测试真实切图/真实充值到账。",
+    "财神日签 899 仅实测“未达购物额拒绝 + 达到额度后来财抽奖成功 + 重复抽奖幂等重放”；未覆盖刷新轮次/选大奖/八方来财全部路径（沿用既有 FortuneSignHelper 逻辑与配置）。",
+    "入口差异核对范围为本轮 nextPriority 指定项（3285/3284/182）及同属 day5 openIds 的财神日签 888→899；线上 openIds 其余平台类 id（13021..13102/13151..13152/10001..10003/30006/30007 等）与 26/41/2424 庆典类活动仍待后续轮次按看板评估。",
+    "仅本地 testuser01；未跑其它玩法全量回归；未改配置/decoded-config/WebRoot/proto/Generated/DB schema；无后台/无头 Edge 残留。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 剩余（cond=12/subCond=7 保持关闭、56016xxx/56021xxx cond2 其它技能、ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒、满包替换/乾坤袋/死亡掉落、原生UI；勿重复 r136 63005000）",
+    "2) 127/12 剩余细节",
+    "3) 特权其余（303/192…）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续玩法依赖）",
+    "5) 皇图霸业128/126剩余",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（勿重复 r135/r132）",
+    "已完成勿重复：r143 3285/3284/182 入口差异核对与财神日签 899 对齐；r142 81+82；r141 20001；r140 83；r139 84；r138 85；r137 86；r136 63005000 cond2；r135/r132 行会 C37/13 与核心；r134 族89；r133 122 图腾魂印；r131 210011；r130 战魂遗留；r129 828 合服预告；r128 T15 9/86..87 与 147；r127-r106 147 Imperium 全项"
+  ]
+}

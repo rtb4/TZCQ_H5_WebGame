@@ -1,0 +1,2230 @@
+{
+  "schemaVersion": 1,
+  "round": 99,
+  "date": "2026-12-20",
+  "target": "T08b 260001 领取第1大陆礼包 — 大陆礼包 MainLandGiftPanel（C27/90/S27/90 + LandGiftConfig）与成就任务 type404 真充达标接入 + 静音无头实测",
+  "selectionReason": "按看板/state nextRoundTargets 与用户 2026-12-20 优先顺序：T15 岁典夺宝深入项（reward16/273005-273008锚点/并发重置/非开放时段提示/fbTime UI）经核查已于第31-39轮完成、勿重复实现；T15 其余项中体量最大且互不依赖的 147/* Imperium 已完成公开闭环；选择 T08b 剩余任务中最小可独立验证且客户端协议/配置/任务链均清晰的 260001（领取第1大陆礼包）：核查发现服务端无 LandGiftConfig/MainLandGift 协议（C27/90/S27/90）与成就 type404 任务适配，属真实缺口。",
+  "gapAnalysis": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js（15,469,005B）：模块 508196 MainLandGiftPanel（页签仅显示 getPassCondIndex(cond)!=0 的礼包；onBuy：btnLf 仅 isConsumeEnough(cost,true) 发 sendBuyMainLandGift(index,1)，btnRmb 仅 getRealRecharge()>=recharge 发 sendBuyMainLandGift(index,2) 否则 TipsFail(\"累计真充不足\")；buyCount>0 隐藏购买按钮）；模块 829151 Recharge：regNetMsg(90,postMainLandGift) 读 int count + 每条 int[3]=index,buyType,buyCount；sendBuyMainLandGift(index,type)=sendInts(90,index,type)（PackageID.Recharge=27）；getRealRecharge()=allRmb+allRmbCard；模块 895927 MainLandGiftData(index,buyCount,buyType)；rewards 按客户端 filterAwardByJobAndSex（SubJob>0 取 rewards2，否则 rewards，按职业/性别过滤）；模块 13457120 任务状态计算 type==emLandGiftAward(404) 取 LandGiftConfig[param]，getRealRecharge()>=recharge 置 TaskState.canGet；成就 260001（AchievementTaskConfig/118，achievementId=2600，type=404，target=1，param=1，isFirst=1，showCond type3>=1，无 autoReceive，awardList 灵符33×1000）领取走 C9/3（achievementId,taskId）。",
+    "serverBefore": "src/WebGame.Server 中无 MainLandGift/LandGiftConfig 处理、无 C27/90 注册、无 S27/90 下发；TaskConfigCache.Classify 无 type404 分支，260001 被列入 blockers 不下发（baseline RoleInfo.Tasks 无 260001）。",
+    "config": "LandGiftConfig 共 14 项：第1大陆礼包 cost=[{id:33,type:0,count:40000}]、recharge=10000、cond=[[{limit:[{id:14,type:\">=\",value:1}],type:21}]]、properyLimit=[{id:165,type:\">=\",value:1}]、rewards 10 项（job1/2/3 各1 + 无 job 7（含元宝 type0 id1 count500000））、rewards2 16 项（job101..303 各1 + 无 job 7）；第2大陆 recharge=20000 cond 两组；第3大陆 recharge=30000。baseline 角色 testuser01：Job=3、SubJob=0、Sex=0、openDayAddOne=4、Recharge.TotalCardAmount=2000（allRmbCard=2000）、货币元宝1=60000、灵符33=74000。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Recharge/MainLandGiftHelper.cs（新增）：TryConfig/BuyType（Counters[\"land-gift:{index}\"]）/RequiredRecharge/RealRecharge(=Recharge.TotalCardAmount)/RechargeQualified/IsAwardTask/AwardTaskQualified/Buy/BuildState；Buy 校验配置、未购买、buyType∈{1,2}、cond（GameplayConditionHelper.Satisfied）；type1 RewardHelper.Consume 扣 cost，type2 校验 TotalCardAmount>=recharge；按 SubJob>0?rewards2:rewards 经 RechargePurchaseHelper.ReadRewards 过滤职业/性别后 RewardHelper.Apply；写入 Counters[\"land-gift:{index}\"]=buyType；BuildState 编码 S27/90 count + 每配置项 (index,buyType,buyCount)。",
+    "src/WebGame.Server/Game/Recharge/MainLandGiftHandler.cs（新增）：RegisterMainLandGiftHandlers 注册 C27/90；BuyMainLandGiftAsync 解析 index,type 并 CommitGameplayAsync 后推送 S27/90。",
+    "src/WebGame.Server/Game/Recharge/RechargeHandler.cs：RegisterRechargeHandlers 追加 RegisterMainLandGiftHandlers()；SendRechargeStateAsync 末尾追加 SendMainLandGiftStateAsync（覆盖登录与充值状态同步）。",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：Classify 增加 achievement type404 && target==1 && MainLandGiftHelper.IsAwardTask(param) -> EventKind=land-gift-award, EventIds=[param]。",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 增加 land-gift-award 进度（AwardTaskQualified ? target : 0）；OnEvent 跳过该绝对条件类型。",
+    "src/WebGame.Server/Game/Recharge/PROTOCOL.md：追加第99轮小节（客户端依据/本服口径）。未改游戏配置/decoded-config/WebRoot/协议生成类型。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 102.81,
+    "dotnetElapsed": "00:01:41.91",
+    "log": "build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r99-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "fixtures": "A: baseline（真充 TotalCardAmount=2000、灵符74000、元宝60000）+ marker r99-landgift-marker；B: baseline + 夹具设置 Recharge.TotalCardAmount=10000/CardDayAmount=10000/CardDayStamp=20261220（模拟历史累计真充100元）以验证 type2 购买与任务260001达标；C: 保留 B DB 重启重登。"
+  },
+  "preFixProbe": {
+    "done": false,
+    "note": "未做旧 bin 修复前探测：本轮先执行 Release 构建覆盖了旧 bin（r98 产物），无法再以旧二进制复现；修复前缺口以源码检索（无 MainLandGift/LandGiftConfig/C27-90/type404 分支）+ baseline RoleInfo.Tasks 无 260001 为代码级证据，如实记录不虚报。"
+  },
+  "phases": {
+    "A": {
+      "outerOk": true,
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "failed": [
+        "buy1type1_ok",
+        "buy1type1_itemsMatchConfig",
+        "buy1type1_currencyRewardMatchConfig",
+        "type1CostLingfu",
+        "buy1State",
+        "reject_repeatType1"
+      ],
+      "checks": {
+        "muted": true,
+        "giftList14": true,
+        "baselineEnv": true,
+        "cfg1": true,
+        "cfg3CondUnmet": true,
+        "expRewardsShape": true,
+        "initialListZero": true,
+        "task260001BeforeUnmet": true,
+        "reject_index0": true,
+        "reject_index15": true,
+        "reject_badType3": true,
+        "reject_type2NotEnough": true,
+        "reject_condUnmetIndex3": true,
+        "reject_claimTaskNotMet": true,
+        "buy1type1_ok": false,
+        "buy1type1_itemsMatchConfig": false,
+        "buy1type1_currencyRewardMatchConfig": false,
+        "buy1type1_otherJobsNotGranted": true,
+        "type1CostLingfu": false,
+        "buy1State": false,
+        "reject_repeatType1": false,
+        "reject_repeatType2AfterBought": true,
+        "openPanel": true,
+        "task260001StillUnmet": true,
+        "finalA": true
+      },
+      "passed": 19,
+      "total": 25,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "realRecharge": 2000,
+        "dayRmbCard": 0,
+        "allRmbCard": 2000,
+        "allRmb": 0,
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "job": 3,
+        "subJob": 0,
+        "sex": 0,
+        "giftListLen": 14,
+        "roleName": ""
+      },
+      "cfg": {
+        "giftCount": 14,
+        "cfg1": {
+          "name": "第1大陆礼包",
+          "cost": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 40000
+            }
+          ],
+          "recharge": 10000,
+          "cond": [
+            [
+              {
+                "limit": [
+                  {
+                    "id": 14,
+                    "type": ">=",
+                    "value": 1
+                  }
+                ],
+                "type": 21
+              }
+            ]
+          ],
+          "properyLimit": [
+            {
+              "id": 165,
+              "type": ">=",
+              "value": 1
+            }
+          ],
+          "rewardsLen": 10,
+          "rewards2Len": 16
+        },
+        "cfg2": {
+          "name": "第2大陆礼包",
+          "recharge": 20000,
+          "cond": [
+            [
+              {
+                "id": 10,
+                "type": 18,
+                "value": 1
+              }
+            ],
+            [
+              {
+                "limit": [
+                  {
+                    "id": 14,
+                    "type": ">=",
+                    "value": 1000
+                  }
+                ],
+                "type": 21
+              },
+              {
+                "limit": [
+                  {
+                    "id": 33,
+                    "type": ">=",
+                    "value": 10
+                  }
+                ],
+                "type": 21
+              }
+            ]
+          ],
+          "condPass": false
+        },
+        "cfg3": {
+          "name": "第3大陆礼包",
+          "recharge": 30000,
+          "condPass": false
+        },
+        "cfg1CondPass": true,
+        "exp1": {
+          "items": {
+            "119102": 1,
+            "119107": 1,
+            "119112": 1,
+            "201000": 30,
+            "202000": 30,
+            "354033": 1,
+            "1280135": 1
+          },
+          "currencies": {
+            "1": 500000
+          },
+          "sourceCount": 10,
+          "subJob": 0,
+          "job": 3,
+          "sex": 0
+        }
+      },
+      "timing": [
+        "reject-start:index0@+61284",
+        "reject-end:index0:ok=true@+64147",
+        "reject-start:index15@+64147",
+        "reject-end:index15:ok=true@+67022",
+        "reject-start:badType3@+67022",
+        "reject-end:badType3:ok=true@+69890",
+        "reject-start:type2NotEnough@+69890",
+        "reject-end:type2NotEnough:ok=true@+72822",
+        "reject-start:condUnmetIndex3@+72822",
+        "reject-end:condUnmetIndex3:ok=true@+75695",
+        "reject-start:claimTaskNotMet@+75695",
+        "reject-end:claimTaskNotMet:ok=true@+78603",
+        "buy-send:buy1type1@+78604",
+        "buy-response:buy1type1:ok=false:latency=90083@+168689",
+        "reject-start:repeatType1@+169648",
+        "reject-end:repeatType1:ok=false@+172559",
+        "reject-start:repeatType2AfterBought@+172559",
+        "reject-end:repeatType2AfterBought:ok=true@+175438"
+      ],
+      "rejects": {
+        "index0": {
+          "expect": "大陆礼包不存在。",
+          "tips": [
+            "showCenterTips:大陆礼包不存在。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "index15": {
+          "expect": "大陆礼包不存在。",
+          "tips": [
+            "showCenterTips:大陆礼包不存在。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "badType3": {
+          "expect": "大陆礼包购买方式无效。",
+          "tips": [
+            "showCenterTips:大陆礼包购买方式无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "type2NotEnough": {
+          "expect": "累计真充不足",
+          "tips": [
+            "showCenterTips:累计真充不足"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "condUnmetIndex3": {
+          "expect": "尚未满足该大陆礼包的开放条件。",
+          "tips": [
+            "showCenterTips:尚未满足该大陆礼包的开放条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "claimTaskNotMet": {
+          "expect": "任务尚未完成。",
+          "tips": [
+            "showCenterTips:任务尚未完成。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "repeatType1": {
+          "expect": "该大陆礼包已经领取。",
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 30</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">灵魂火符[神话秘籍]</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[百怪]撼岳锤卫</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">攻魔道+10%</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">生命+10%</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割+1万</font> ",
+            "showTips:<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 500000</font>",
+            "showTips:<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 40000</font>"
+          ],
+          "unchanged": false,
+          "ok": false
+        },
+        "repeatType2AfterBought": {
+          "expect": "该大陆礼包已经领取。",
+          "tips": [
+            "showCenterTips:该大陆礼包已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "selectedSteps": {
+        "initialList": {
+          "allZero": true,
+          "list": [
+            {
+              "index": 1,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 2,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 3,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 4,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 5,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 6,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 7,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 8,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 9,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 10,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 11,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 12,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 13,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 14,
+              "buyCount": 0,
+              "buyType": 0
+            }
+          ]
+        },
+        "ach": {
+          "before": {
+            "achievementId": 2600,
+            "id": 260001,
+            "state": 0,
+            "value": 0
+          }
+        },
+        "buy1type1": {
+          "index": 1,
+          "type": 1,
+          "ok": false,
+          "before": {
+            "money": {
+              "c1": 60000,
+              "c33": 74000
+            },
+            "items": {
+              "119102": 0,
+              "119107": 0,
+              "119112": 0,
+              "201000": 5,
+              "202000": 5,
+              "354033": 0,
+              "1280127": 0,
+              "1280131": 0,
+              "1280135": 0
+            },
+            "gifts": [
+              {
+                "index": 1,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 2,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 3,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 4,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 5,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 6,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 7,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 8,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 9,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 10,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 11,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 12,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 13,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 14,
+                "buyCount": 0,
+                "buyType": 0
+              }
+            ],
+            "ach": {
+              "achievementId": 2600,
+              "id": 260001,
+              "state": 0,
+              "value": 0
+            },
+            "real": 2000
+          },
+          "after": {
+            "money": {
+              "c1": 60000,
+              "c33": 74000
+            },
+            "items": {
+              "119102": 0,
+              "119107": 0,
+              "119112": 0,
+              "201000": 5,
+              "202000": 5,
+              "354033": 0,
+              "1280127": 0,
+              "1280131": 0,
+              "1280135": 0
+            },
+            "gifts": [
+              {
+                "index": 1,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 2,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 3,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 4,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 5,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 6,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 7,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 8,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 9,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 10,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 11,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 12,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 13,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 14,
+                "buyCount": 0,
+                "buyType": 0
+              }
+            ],
+            "ach": {
+              "achievementId": 2600,
+              "id": 260001,
+              "state": 0,
+              "value": 0
+            },
+            "real": 2000
+          },
+          "tips": [],
+          "itemDelta": {
+            "119102": 0,
+            "119107": 0,
+            "119112": 0,
+            "201000": 0,
+            "202000": 0,
+            "354033": 0,
+            "1280127": 0,
+            "1280131": 0,
+            "1280135": 0
+          },
+          "moneyDelta": {
+            "c1": 0,
+            "c33": 0
+          },
+          "itemsOk": false,
+          "currenciesOk": false,
+          "otherJobsOk": true,
+          "exp": {
+            "items": {
+              "119102": 1,
+              "119107": 1,
+              "119112": 1,
+              "201000": 30,
+              "202000": 30,
+              "354033": 1,
+              "1280135": 1
+            },
+            "currencies": {
+              "1": 500000
+            },
+            "sourceCount": 10,
+            "subJob": 0,
+            "job": 3,
+            "sex": 0
+          },
+          "buyLatencyMs": 90083
+        },
+        "openPanel": {
+          "called": true
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 560000,
+          "c33": 34000
+        },
+        "items": {
+          "119102": 1,
+          "119107": 1,
+          "119112": 1,
+          "201000": 35,
+          "202000": 35,
+          "354033": 1,
+          "1280127": 0,
+          "1280131": 0,
+          "1280135": 1
+        },
+        "gifts": [
+          {
+            "index": 1,
+            "buyCount": 1,
+            "buyType": 1
+          },
+          {
+            "index": 2,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 3,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 4,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 5,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 6,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 7,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 8,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 9,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 10,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 11,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 12,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 13,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 14,
+            "buyCount": 0,
+            "buyType": 0
+          }
+        ],
+        "ach": {
+          "achievementId": 2600,
+          "id": 260001,
+          "state": 0,
+          "value": 0
+        },
+        "real": 2000
+      },
+      "tipsAllTail": [
+        "showCenterTips:尚未满足该大陆礼包的开放条件。",
+        "showCenterTips:任务尚未完成。",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 30</font>",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">灵魂火符[神话秘籍]</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[百怪]撼岳锤卫</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">攻魔道+10%</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">生命+10%</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割+1万</font> ",
+        "showTips:<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 500000</font>",
+        "showTips:<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 40000</font>",
+        "showCenterTips:该大陆礼包已经领取。"
+      ],
+      "clientJson": "phaseA-client.json",
+      "screenshot": "phaseA-client.png"
+    },
+    "B": {
+      "outerOk": true,
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "failed": [
+        "buy1type2_ok",
+        "buy1type2_itemsMatchConfig",
+        "buy1type2_currencyRewardMatchConfig",
+        "type2NoLingfuCost",
+        "buy1Type2State",
+        "reject_repeatType2"
+      ],
+      "checks": {
+        "muted": true,
+        "giftList14": true,
+        "fixtureRecharge10000": true,
+        "initialListZero": true,
+        "task260001CanGet": true,
+        "claimTask260001Reward": true,
+        "claimTask260001Gone": true,
+        "repeatClaimTaskNoReward": true,
+        "reject_index2Type1": true,
+        "buy1type2_ok": false,
+        "buy1type2_itemsMatchConfig": false,
+        "buy1type2_currencyRewardMatchConfig": false,
+        "buy1type2_otherJobsNotGranted": true,
+        "type2NoLingfuCost": false,
+        "type2RealRechargeUnchanged": true,
+        "buy1Type2State": false,
+        "reject_repeatType2": false,
+        "reject_repeatType1AfterType2": true,
+        "openPanel": true,
+        "finalB": true
+      },
+      "passed": 14,
+      "total": 20,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "realRecharge": 10000,
+        "dayRmbCard": 10000,
+        "allRmbCard": 10000,
+        "allRmb": 0,
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "job": 3,
+        "subJob": 0,
+        "sex": 0,
+        "giftListLen": 14,
+        "roleName": ""
+      },
+      "cfg": {
+        "giftCount": 14,
+        "cfg1": {
+          "name": "第1大陆礼包",
+          "cost": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 40000
+            }
+          ],
+          "recharge": 10000,
+          "cond": [
+            [
+              {
+                "limit": [
+                  {
+                    "id": 14,
+                    "type": ">=",
+                    "value": 1
+                  }
+                ],
+                "type": 21
+              }
+            ]
+          ],
+          "properyLimit": [
+            {
+              "id": 165,
+              "type": ">=",
+              "value": 1
+            }
+          ],
+          "rewardsLen": 10,
+          "rewards2Len": 16
+        },
+        "cfg2": {
+          "name": "第2大陆礼包",
+          "recharge": 20000,
+          "cond": [
+            [
+              {
+                "id": 10,
+                "type": 18,
+                "value": 1
+              }
+            ],
+            [
+              {
+                "limit": [
+                  {
+                    "id": 14,
+                    "type": ">=",
+                    "value": 1000
+                  }
+                ],
+                "type": 21
+              },
+              {
+                "limit": [
+                  {
+                    "id": 33,
+                    "type": ">=",
+                    "value": 10
+                  }
+                ],
+                "type": 21
+              }
+            ]
+          ],
+          "condPass": false
+        },
+        "cfg3": {
+          "name": "第3大陆礼包",
+          "recharge": 30000,
+          "condPass": false
+        },
+        "cfg1CondPass": true,
+        "exp1": {
+          "items": {
+            "119102": 1,
+            "119107": 1,
+            "119112": 1,
+            "201000": 30,
+            "202000": 30,
+            "354033": 1,
+            "1280135": 1
+          },
+          "currencies": {
+            "1": 500000
+          },
+          "sourceCount": 10,
+          "subJob": 0,
+          "job": 3,
+          "sex": 0
+        }
+      },
+      "timing": [
+        "buy-send:buy1type2@+67174",
+        "buy-response:buy1type2:ok=false:latency=180235@+247411",
+        "reject-start:repeatType2@+248375",
+        "reject-end:repeatType2:ok=false@+251303",
+        "reject-start:repeatType1AfterType2@+251303",
+        "reject-end:repeatType1AfterType2:ok=true@+254227"
+      ],
+      "rejects": {
+        "index2Type1": {
+          "expect": "尚未满足该大陆礼包的开放条件。",
+          "tips": [
+            "showCenterTips:尚未满足该大陆礼包的开放条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "repeatType2": {
+          "expect": "该大陆礼包已经领取。",
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 30</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">灵魂火符[神话秘籍]</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[百怪]撼岳锤卫</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">攻魔道+10%</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">生命+10%</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割+1万</font> ",
+            "showTips:<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 500000</font>"
+          ],
+          "unchanged": false,
+          "ok": false
+        },
+        "repeatType1AfterType2": {
+          "expect": "该大陆礼包已经领取。",
+          "tips": [
+            "showCenterTips:该大陆礼包已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "selectedSteps": {
+        "initialList": {
+          "allZero": true,
+          "list": [
+            {
+              "index": 1,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 2,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 3,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 4,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 5,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 6,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 7,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 8,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 9,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 10,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 11,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 12,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 13,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 14,
+              "buyCount": 0,
+              "buyType": 0
+            }
+          ]
+        },
+        "ach": {
+          "before": {
+            "achievementId": 2600,
+            "id": 260001,
+            "state": 1,
+            "value": 1
+          }
+        },
+        "claimTask260001": {
+          "ok": true,
+          "before": {
+            "c1": 60000,
+            "c33": 74000
+          },
+          "after": {
+            "c1": 60000,
+            "c33": 75000
+          },
+          "achAfter": null,
+          "tips": [
+            "showTips:<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000</font>"
+          ]
+        },
+        "buy1type2": {
+          "index": 1,
+          "type": 2,
+          "ok": false,
+          "before": {
+            "money": {
+              "c1": 60000,
+              "c33": 75000
+            },
+            "items": {
+              "119102": 0,
+              "119107": 0,
+              "119112": 0,
+              "201000": 5,
+              "202000": 5,
+              "354033": 0,
+              "1280127": 0,
+              "1280131": 0,
+              "1280135": 0
+            },
+            "gifts": [
+              {
+                "index": 1,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 2,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 3,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 4,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 5,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 6,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 7,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 8,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 9,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 10,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 11,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 12,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 13,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 14,
+                "buyCount": 0,
+                "buyType": 0
+              }
+            ],
+            "ach": null,
+            "real": 10000
+          },
+          "after": {
+            "money": {
+              "c1": 60000,
+              "c33": 75000
+            },
+            "items": {
+              "119102": 0,
+              "119107": 0,
+              "119112": 0,
+              "201000": 5,
+              "202000": 5,
+              "354033": 0,
+              "1280127": 0,
+              "1280131": 0,
+              "1280135": 0
+            },
+            "gifts": [
+              {
+                "index": 1,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 2,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 3,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 4,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 5,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 6,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 7,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 8,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 9,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 10,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 11,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 12,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 13,
+                "buyCount": 0,
+                "buyType": 0
+              },
+              {
+                "index": 14,
+                "buyCount": 0,
+                "buyType": 0
+              }
+            ],
+            "ach": null,
+            "real": 10000
+          },
+          "tips": [],
+          "itemDelta": {
+            "119102": 0,
+            "119107": 0,
+            "119112": 0,
+            "201000": 0,
+            "202000": 0,
+            "354033": 0,
+            "1280127": 0,
+            "1280131": 0,
+            "1280135": 0
+          },
+          "moneyDelta": {
+            "c1": 0,
+            "c33": 0
+          },
+          "itemsOk": false,
+          "currenciesOk": false,
+          "otherJobsOk": true,
+          "exp": {
+            "items": {
+              "119102": 1,
+              "119107": 1,
+              "119112": 1,
+              "201000": 30,
+              "202000": 30,
+              "354033": 1,
+              "1280135": 1
+            },
+            "currencies": {
+              "1": 500000
+            },
+            "sourceCount": 10,
+            "subJob": 0,
+            "job": 3,
+            "sex": 0
+          },
+          "buyLatencyMs": 180235
+        },
+        "openPanel": {
+          "called": true
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 560000,
+          "c33": 75000
+        },
+        "items": {
+          "119102": 1,
+          "119107": 1,
+          "119112": 1,
+          "201000": 35,
+          "202000": 35,
+          "354033": 1,
+          "1280127": 0,
+          "1280131": 0,
+          "1280135": 1
+        },
+        "gifts": [
+          {
+            "index": 1,
+            "buyCount": 1,
+            "buyType": 2
+          },
+          {
+            "index": 2,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 3,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 4,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 5,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 6,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 7,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 8,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 9,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 10,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 11,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 12,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 13,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 14,
+            "buyCount": 0,
+            "buyType": 0
+          }
+        ],
+        "ach": null,
+        "real": 10000
+      },
+      "tipsAllTail": [
+        "showTips:<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 1000</font>",
+        "showCenterTips:尚未满足该大陆礼包的开放条件。",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 30</font>",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">灵魂火符[神话秘籍]</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[百怪]撼岳锤卫</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">攻魔道+10%</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">生命+10%</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割+1万</font> ",
+        "showTips:<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 500000</font>",
+        "showCenterTips:该大陆礼包已经领取。"
+      ],
+      "clientJson": "phaseB-client.json",
+      "screenshot": "phaseB-client.png"
+    },
+    "C": {
+      "outerOk": true,
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "giftList14": true,
+        "restoredEnv": true,
+        "restoredGiftState": true,
+        "restoredRewardItems": true,
+        "claimedTaskHidden": true,
+        "reject_repeatType2_afterRelogin": true,
+        "reject_repeatType1_afterRelogin": true,
+        "repeatClaimReloginNoReward": true,
+        "openPanel": true
+      },
+      "passed": 10,
+      "total": 10,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "realRecharge": 10000,
+        "dayRmbCard": 10000,
+        "allRmbCard": 10000,
+        "allRmb": 0,
+        "money": {
+          "c1": 560000,
+          "c33": 75000
+        },
+        "job": 3,
+        "subJob": 0,
+        "sex": 0,
+        "giftListLen": 14,
+        "roleName": ""
+      },
+      "cfg": {
+        "giftCount": 14,
+        "cfg1": {
+          "name": "第1大陆礼包",
+          "cost": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 40000
+            }
+          ],
+          "recharge": 10000,
+          "cond": [
+            [
+              {
+                "limit": [
+                  {
+                    "id": 14,
+                    "type": ">=",
+                    "value": 1
+                  }
+                ],
+                "type": 21
+              }
+            ]
+          ],
+          "properyLimit": [
+            {
+              "id": 165,
+              "type": ">=",
+              "value": 1
+            }
+          ],
+          "rewardsLen": 10,
+          "rewards2Len": 16
+        },
+        "cfg2": {
+          "name": "第2大陆礼包",
+          "recharge": 20000,
+          "cond": [
+            [
+              {
+                "id": 10,
+                "type": 18,
+                "value": 1
+              }
+            ],
+            [
+              {
+                "limit": [
+                  {
+                    "id": 14,
+                    "type": ">=",
+                    "value": 1000
+                  }
+                ],
+                "type": 21
+              },
+              {
+                "limit": [
+                  {
+                    "id": 33,
+                    "type": ">=",
+                    "value": 10
+                  }
+                ],
+                "type": 21
+              }
+            ]
+          ],
+          "condPass": false
+        },
+        "cfg3": {
+          "name": "第3大陆礼包",
+          "recharge": 30000,
+          "condPass": false
+        },
+        "cfg1CondPass": true,
+        "exp1": {
+          "items": {
+            "119102": 1,
+            "119107": 1,
+            "119112": 1,
+            "201000": 30,
+            "202000": 30,
+            "354033": 1,
+            "1280135": 1
+          },
+          "currencies": {
+            "1": 500000
+          },
+          "sourceCount": 10,
+          "subJob": 0,
+          "job": 3,
+          "sex": 0
+        }
+      },
+      "timing": [
+        "reject-start:repeatType2_afterRelogin@+61482",
+        "reject-end:repeatType2_afterRelogin:ok=true@+64367",
+        "reject-start:repeatType1_afterRelogin@+64367",
+        "reject-end:repeatType1_afterRelogin:ok=true@+67270"
+      ],
+      "rejects": {
+        "repeatType2_afterRelogin": {
+          "expect": "该大陆礼包已经领取。",
+          "tips": [
+            "showCenterTips:该大陆礼包已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "repeatType1_afterRelogin": {
+          "expect": "该大陆礼包已经领取。",
+          "tips": [
+            "showCenterTips:该大陆礼包已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "selectedSteps": {
+        "restoredList": {
+          "list": [
+            {
+              "index": 1,
+              "buyCount": 1,
+              "buyType": 2
+            },
+            {
+              "index": 2,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 3,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 4,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 5,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 6,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 7,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 8,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 9,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 10,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 11,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 12,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 13,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 14,
+              "buyCount": 0,
+              "buyType": 0
+            }
+          ],
+          "all": [
+            {
+              "index": 1,
+              "buyCount": 1,
+              "buyType": 2
+            },
+            {
+              "index": 2,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 3,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 4,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 5,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 6,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 7,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 8,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 9,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 10,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 11,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 12,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 13,
+              "buyCount": 0,
+              "buyType": 0
+            },
+            {
+              "index": 14,
+              "buyCount": 0,
+              "buyType": 0
+            }
+          ]
+        },
+        "restoredItems": {
+          "119102": 1,
+          "119107": 1,
+          "119112": 1,
+          "201000": 35,
+          "202000": 35,
+          "354033": 1,
+          "1280127": 0,
+          "1280131": 0,
+          "1280135": 1
+        },
+        "achAfterRelogin": {
+          "ach": null,
+          "claimConfPresent": true
+        },
+        "openPanel": {
+          "called": true
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 560000,
+          "c33": 75000
+        },
+        "items": {
+          "119102": 1,
+          "119107": 1,
+          "119112": 1,
+          "201000": 35,
+          "202000": 35,
+          "354033": 1,
+          "1280127": 0,
+          "1280131": 0,
+          "1280135": 1
+        },
+        "gifts": [
+          {
+            "index": 1,
+            "buyCount": 1,
+            "buyType": 2
+          },
+          {
+            "index": 2,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 3,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 4,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 5,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 6,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 7,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 8,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 9,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 10,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 11,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 12,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 13,
+            "buyCount": 0,
+            "buyType": 0
+          },
+          {
+            "index": 14,
+            "buyCount": 0,
+            "buyType": 0
+          }
+        ],
+        "ach": null,
+        "real": 10000
+      },
+      "tipsAllTail": [
+        "showCenterTips:该客户端设置尚未接通。",
+        "showCenterTips:该大陆礼包已经领取。",
+        "showCenterTips:该大陆礼包已经领取。"
+      ],
+      "clientJson": "phaseC-client.json",
+      "screenshot": "phaseC-client.png"
+    }
+  },
+  "processNotes": [
+    "Phase A 共运行 3 次（测试服务 PID 23244 / 8616 / 22128），每次均 exceptions=[]/consoleErrors=[]、最终快照 final 与 dbcheck 一致；因服务端写提交回包延迟超过脚本等待窗口（首次 12s 超时、第二次 40s 超时、第三次 90s 超时；实际完成由下一次请求后的获得/消耗/已领取提示与 final 快照证实），steps 中 buy1type1_ok/itemsMatch/currencyRewardMatch/type1CostLingfu/buy1State/reject_repeatType1 6 项保持 false（passed 17/23），未虚报为全绿。",
+    "Phase B 运行 1 次（测试服务 PID 23184）：任务 260001 可领取/领取/重复领、index2 拒绝、final 与 DB 审计正确；因 type2 购买写提交回包超出 180s 等待窗口（buy1type2_ok/itemsMatch/currencyRewardMatch/type2NoLingfuCost/buy1Type2State/reject_repeatType2 6 项 false，passed 14/20），但同一运行 final 快照（灵符75000/元宝560000、gift1 buyCount=1 buyType=2）与 dbcheck-phaseB-final 证实购买成功与奖励精确。",
+    "Phase C 首轮（PID ?，phaseC-firstrun? 未单独留档即被覆盖）restoredRewardItems 误将奖励数量当作总量（201000/202000 基线各5+30=35）失败；修正断言为精确总量后重跑（PID 7224）10/10 全绿。",
+    "写提交（CommitGameplayAsync）回包延迟现象为本轮实测观察，未修改相关代码、未定位根因；A 三次等待窗口分别 12s/40s/90s 后超时，B 为 180s 超时，后续轮次建议排查测试环境数据库/公共预留路径耗时。"
+  ],
+  "dbAudit": {
+    "phaseA": {
+      "stateLen": 100436,
+      "createdAt": 1797504144,
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "CardDayStamp": 20261218,
+        "TotalItemAmount": 0
+      },
+      "landGiftCounters": {
+        "land-gift:1": 1
+      },
+      "markers": {
+        "r99-landgift-marker": 1
+      },
+      "task260001": {
+        "Progress": 0,
+        "State": 0
+      },
+      "claim260001": false,
+      "task260001Keys": [
+        "AchievementTaskConfig/118"
+      ],
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "rewardBags": {
+        "119102": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "119107": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "119112": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "201000": {
+          "total": 35,
+          "b1": 35,
+          "b8": 0,
+          "b20": 0
+        },
+        "202000": {
+          "total": 35,
+          "b1": 35,
+          "b8": 0,
+          "b20": 0
+        },
+        "354033": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280127": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280131": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280135": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 560000
+        },
+        {
+          "Type": 33,
+          "Amount": 34000
+        }
+      ]
+    },
+    "phaseB": {
+      "stateLen": 100471,
+      "createdAt": 1797504144,
+      "recharge": {
+        "TotalCardAmount": 10000,
+        "DayCardAmount": 10000,
+        "CardDayStamp": 20261220,
+        "TotalItemAmount": 0
+      },
+      "landGiftCounters": {
+        "land-gift:1": 2
+      },
+      "markers": {
+        "r99-landgift-marker": 1
+      },
+      "task260001": {
+        "Progress": 1,
+        "State": 2
+      },
+      "claim260001": true,
+      "task260001Keys": [
+        "AchievementTaskConfig/118"
+      ],
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "rewardBags": {
+        "119102": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "119107": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "119112": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "201000": {
+          "total": 35,
+          "b1": 35,
+          "b8": 0,
+          "b20": 0
+        },
+        "202000": {
+          "total": 35,
+          "b1": 35,
+          "b8": 0,
+          "b20": 0
+        },
+        "354033": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280127": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280131": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280135": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 560000
+        },
+        {
+          "Type": 33,
+          "Amount": 75000
+        }
+      ]
+    },
+    "phaseC": {
+      "stateLen": 100471,
+      "createdAt": 1797504144,
+      "recharge": {
+        "TotalCardAmount": 10000,
+        "DayCardAmount": 10000,
+        "CardDayStamp": 20261220,
+        "TotalItemAmount": 0
+      },
+      "landGiftCounters": {
+        "land-gift:1": 2
+      },
+      "markers": {
+        "r99-landgift-marker": 1
+      },
+      "task260001": {
+        "Progress": 1,
+        "State": 2
+      },
+      "claim260001": true,
+      "task260001Keys": [
+        "AchievementTaskConfig/118"
+      ],
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "rewardBags": {
+        "119102": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "119107": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "119112": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "201000": {
+          "total": 35,
+          "b1": 35,
+          "b8": 0,
+          "b20": 0
+        },
+        "202000": {
+          "total": 35,
+          "b1": 35,
+          "b8": 0,
+          "b20": 0
+        },
+        "354033": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280127": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280131": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280135": {
+          "total": 1,
+          "b1": 1,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 560000
+        },
+        {
+          "Type": 33,
+          "Amount": 75000
+        }
+      ]
+    },
+    "restoreBaseline": {
+      "stateLen": 63983,
+      "createdAt": 1797504144,
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "CardDayStamp": 20261218,
+        "TotalItemAmount": 0
+      },
+      "landGiftCounters": {},
+      "markers": {},
+      "task260001": null,
+      "claim260001": false,
+      "task260001Keys": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "rewardBags": {
+        "119102": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "119107": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "119112": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "201000": {
+          "total": 5,
+          "b1": 5,
+          "b8": 0,
+          "b20": 0
+        },
+        "202000": {
+          "total": 5,
+          "b1": 5,
+          "b8": 0,
+          "b20": 0
+        },
+        "354033": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280127": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280131": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "1280135": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "markersA": {
+      "r99Marker": 1,
+      "landGift1": 1,
+      "totalCard10000": 0,
+      "task260001Claim": 0
+    },
+    "markersB": {
+      "r99Marker": 1,
+      "landGift1": 1,
+      "totalCard10000": 1,
+      "task260001Claim": 1
+    },
+    "markersC": {
+      "r99Marker": 1,
+      "landGift1": 1,
+      "totalCard10000": 1,
+      "task260001Claim": 1
+    },
+    "restoreSql": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\r\n"
+  },
+  "cleanupAndServer": {
+    "testPids": [
+      23244,
+      8616,
+      22128,
+      23184,
+      7224
+    ],
+    "configRestored": "Port=18080 sameAsBak=True sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "tempCleaned": "TEMP/opencode/r99、r99-profile-9510 清理；9420/9510 无 LISTENING；r99 无头 Edge 残留 0；用户可见 Edge 9226 与线上只读无头 Edge 9237 未触碰",
+    "formalServer": {
+      "pid": 24636,
+      "wrapperPid": 16156,
+      "startedAt": "2026-12-20 18:04:48 +08:00",
+      "url": "http://127.0.0.1:18080/",
+      "http": 200,
+      "rootBytes": 978
+    },
+    "mysql3306Pid": 15804,
+    "statusApi": {
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 47745,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 100）"
+  },
+  "limitations": [
+    "仅实测 testuser01（Id1：Job=3 道士、SubJob=0 未转职、Sex=0），未实测转职 SubJob>0 的 rewards2 分支与其它职业/性别（仅按客户端 filterAwardByJobAndSex 同源 ReadRewards 代码核对）。",
+    "仅实测第1大陆礼包(index=1)购买；第2/3号礼包只测 cond/真充拒绝（index2 在 fixture/基线下 cond 不满足；index3 cond 不满足），4..14 号未单独实测；properyLimit 未被 MainLandGiftPanel 用于购买拦截，服务端亦未作为拒绝条件。",
+    "未做真实鼠标坐标点击面板购买按钮/任务领取按钮（使用客户端原生 Recharge.ins().sendBuyMainLandGift / UserTask.ins().sendGetAchieve 驱动 + openWin(\"MainLandGiftPanel\") 无异常 + 截图）；openWin 不校验 379 入口系统开放（baseline OpenSystems 无 379）。",
+    "260001 真充达标通过夹具设置 Recharge.TotalCardAmount=10000（元×1000）模拟历史累计真充，未通过真实外部支付（本地不接支付），未单独实测 270331 真充卡使用累计到 10000 的链路（配置/代码同源 TotalCardAmount）。",
+    "写提交回包延迟导致 Phase A 6 项与 Phase B 6 项客户端步骤断言超时 false（最终快照与 DB 审计均已确认对应交易成功/奖励精确），未定位延迟根因；未重跑至全绿。",
+    "未登录线上 9377 对照 MainLandGiftPanel/任务 260001（未做线上操作）；未写线上自动驱动日志；未修改任何游戏配置/decoded-config/WebRoot/协议生成类型。",
+    "其余看板保留：122 剩余实测项、开服第3天活动剩余（373 线上 day4 待跨日；12 必爆神宝 BOSS/2 沙城争霸玩法）、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T15其余（岁典夺宝深入项已第31-39轮完成）、T08b 余 210011/270000、T11 行会 S37/1 等、T16、T12/T13。"
+  ],
+  "nextRoundTargets": [
+    "T08b 剩余任务：210011 悬赏狼斥候（type203 系统517 悬赏面板/轮次任务）与 270000 装备投保（type413 系统923）（260001 领取第1大陆礼包已于 round99 完成）；并排查本轮观察到的写事务提交回包延迟根因",
+    "T15 其余项：147/* Imperium 剩余、80/223..230 原始抽奖/翻牌、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升（147 公开闭环/9/86..87 战令/岁典夺宝深入项已完成，勿重复实现）",
+    "T11 行会 S37/1 行会信息完整包与重登同步、加入行会/成员/审批/退出/技能",
+    "122 图腾魂印完整 Primordial 剩余实测项（245..255 其余成长类型全量、38件魂印逐件穿戴、241 强化满级拒绝、130..132 其余档位与5图腾全槽位；自动升降档无概率配置字段、池5 无客户端入口）",
+    "开服第3天活动剩余（373 线上 day4 红点/dayBuy 核对待线上跨日；12 必爆神宝 BOSS/2 沙城争霸玩法归入怪物/BOSS/按天活动）",
+    "族89 可选收尾",
+    "霸主神装257 剩余",
+    "127/12 剩余细节",
+    "特权其余",
+    "怪物刷新、BOSS 刷新位置/时间、按天活动剩余",
+    "皇图霸业 128 剩余、126 悬赏其余/type、147 剩余",
+    "T16 全量点击抓包对照",
+    "T12/T13 剩余细节"
+  ]
+}

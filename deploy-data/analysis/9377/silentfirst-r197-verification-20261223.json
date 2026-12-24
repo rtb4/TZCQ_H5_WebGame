@@ -1,0 +1,4608 @@
+{
+  "round": 197,
+  "title": "今日开服第6天活动玩法 — 剑魂秘境 SilentFb=61 沉默首爆 SilentFirst C61/5/6/7 + S61/5 全链路接入（个人首爆/全服前5名/首爆装备回收/跨角色公共榜）",
+  "at": "2026-12-23T06:10:12.761Z",
+  "project": "D:/Tianzun",
+  "status": "completed",
+  "ok": true,
+  "okNote": "SilentFb 61 包沉默首爆 SilentFirst 接入：C61/5 全服首爆领奖（前 limit=5 名，每名 33 元宝×300000..8000000）、C61/6 个人首爆领奖（300014×500..5000）、C61/7 首爆装备回收（2050101..2050110→270092 绑定黄金×20..200，限1次/项，累计上限3000）、S61/5 全量信息（openFlag/全服榜 status=true=可领取/个人状态/回收次数/giveLeft=已用黄金额度）；怪物掉落奖励路径 monsterDrop=true 首次获得首爆装备时登记个人首爆与全服公共榜（SilentFirstPublicInfo 公共实体）；静音无头 3 阶段 95/95 全绿（A 51/51、B 17/17、C 27/27）；构建 0 错误 10 既有警告；正式服务 PID 23764（18080 HTTP 200，API 36/36）。",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/SilentFb/silent-fb.proto：新增沉默首爆消息 SilentFirstGlobalPlayerProto{aid=1 double,name=2 string,status=3 bool}、SilentFirstGlobalProto{firstItemId=1 double,playerInfo=2}、c2sSilentFirstReqGlobal{itemId=1,index=2}、c2sSilentFirstReqPlayer{itemId=1}、c2sSilentFirstRecycle{recycleItemId=1}、s2cSilentFirstInfo{openFlag=1,silentFirstGlobal=2,player=3,recycle=4,giveLeft=5}（字段号与主包 protobuf 定义一致）",
+    "src/WebGame.Server/Game/SilentFb/SilentFirstPublicInfo.cs（新增）：PublicStateInfo 公共实体 SilentFirstPublicInfo + SilentFirstMemberRecordInfo（Sequence/ItemId/ActorId/Name/Status；Status=1 可领取、0 已领取），Mysql PublicStateRepository.EnsurePublicStateTables 注册建表",
+    "src/WebGame.Server/Game/SilentFb/SilentFirstPublicState.cs（新增）：PublicStateStore 公共状态；Gate 内 EnsureMember（前 limit 名加入 status=1；已在榜幂等；满员不再加入）、ValidateClaim/Claim（名次1..count、角色一致、status=1 → 发奖后置 0 并发布新公共图）、Snapshot；账号门先于本门，不跨网络通知持锁",
+    "src/WebGame.Server/Game/SilentFb/SilentFirstHelper.cs（新增）：配置读取（SilentFirstBaseConfig goldLimit=3000/goldId=270092/openDay=4/openMainland=10；SilentFirstConfig 10 项个人首爆；SilentFirstGlobalConfig 27 项全服首爆 limit=5；SilentFirstRecycleConfig 10 项回收 limit=1）；Counters silent-first:player:{id}/recycle:{id}/gold-used/rev；OnItemsGranted 登记个人/全服首爆（仅怪物掉落路径）；Info 组装 S61/5（giveLeft=已用黄金额度对齐客户端 freeloadGold=t.giveLeft 与 getFreeloadGoldRemain=goldLimit-giveLeft；playerInfo.status=true 可领取对齐 getServerFirstState/isServerFirstCanGet）；ClaimPersonal/ClaimGlobal/Recycle 事务校验、发奖、扣物、限次/额度校验；测试开关 WEBGAME_SILENTFIRST_TEST_DROP 仅测试进程让指定首爆装备必掉；Status 只读诊断",
+    "src/WebGame.Server/Game/SilentFb/SilentFirstHandler.cs（新增）：注册 C61/5/6/7；SendSilentFirstStateAsync 推 S61/5；SendSilentFirstChangesAsync 仅在 silent-first:rev 变化时推送；领奖/回收事务后写 r197 日志",
+    "src/WebGame.Server/Game/Item/RewardHelper.cs：Apply 新增可选 monsterDrop=false；物品入包成功后仅在 monsterDrop=true 时调用 SilentFirstHelper.OnItemsGranted（礼包/合成/普通发奖不登记首爆）",
+    "src/WebGame.Server/Game/Combat/CombatHandler.cs：地面拾取模板地物（怪物掉落；玩家丢地 payload 实例走 AddInstance 分支）RewardHelper.Apply 传 monsterDrop:true；GameplayHandler.NotifyGameplayAsync 推送 S61/5（rev 变化）；ApplyMemoryProgressAsync 检测 rev 变化时回退完整提交落库并通知",
+    "src/WebGame.Server/Game/DragonDungeon/DragonDungeonHandler.cs、DragonDungeonHelper.cs、SilentFbHandler.cs：副本扫荡/击杀怪物 RollMonsterRewards 奖励 Apply 传 monsterDrop:true（通关奖励与怪物奖励分开）；RollMonsterRewards 支持测试强制首爆装备必掉；MapHandler.EnterSceneAsync 登录/切图推送 S61/5",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs：required 白名单新增 855 沉默首爆；NetworkEngine 构造调用 SilentFirstHelper.Initialize；PacketHandlerHelper 注册 RegisterSilentFirstHandlers；WebServiceEngine 新增 GET /api/silent-first/status（API 35→36）",
+    "src/WebGame.Server/Game/SilentFb/SilentFbHelper.cs：Status 更新 protocols（implementedC2s [2,3,5,6,7,8]/implementedS2c [1,3,4,5,8]/notImplemented=[]）、note/notImplemented(4→3)/onlineBasis/verification r197；SilentFbHandler 注释同步"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:37.43",
+    "log": "analysis/9377/silentfirst-r197-20261223/build.log",
+    "firstFailedBuild": "attempt0 build-first.log CS1061 Sequence/ToByteArray；修复后成功；stale test/baseline 问题见 attempts"
+  },
+  "evidenceDir": "analysis/9377/silentfirst-r197-20261223/",
+  "evidenceFile": "analysis/9377/silentfirst-r197-verification-20261223.json",
+  "phases": {
+    "A": {
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 51,
+      "passed": 51,
+      "failures": [],
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "ready": {
+        "muted": true,
+        "hasHuanMoAtlasCC": true,
+        "hasExperienceCardCC": true,
+        "hasUserBag": true,
+        "hasUserTask": true,
+        "hasRecharge": true,
+        "hasIconf": true,
+        "openDayAddOne": 1
+      },
+      "login": {
+        "ok": true,
+        "account": "testuser01",
+        "serverId": 1,
+        "expiresAt": "2026-12-23T06:10:52.6303483+00:00"
+      },
+      "enter": {
+        "try": "sent:1",
+        "entered": true,
+        "role": {
+          "roleName": "",
+          "job": 3,
+          "subJob": 0,
+          "actorId": null,
+          "mapId": null
+        }
+      },
+      "account": "testuser01",
+      "actorId": 1,
+      "openDayAddOne": 7,
+      "init": {
+        "muted": true,
+        "open": true,
+        "sysOpen": true,
+        "init": true,
+        "giveLeft": 0,
+        "remainGold": 3000,
+        "server": {},
+        "personal": {},
+        "recycle": {},
+        "states": {
+          "personal2050101": 2,
+          "personal2050102": 2,
+          "server2040501": 2,
+          "server2040502": 2,
+          "server2040503": 2,
+          "server2040504": 2,
+          "gold2050101": 1,
+          "serverNum2040501": 0
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000,
+          "m270092": 0
+        },
+        "bags": {
+          "c2050101": 1,
+          "c2040501": 0,
+          "c2040502": 0,
+          "c2040503": 0,
+          "c300014": 0,
+          "c270092": 0
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        },
+        "silentFbCount": 0,
+        "silentFbRemain": 4
+      },
+      "sweepEvents": [
+        {
+          "step": "sweepLayer2",
+          "sweepSeen": true,
+          "stateSeen": true,
+          "sweepWin": {
+            "monsters": [
+              {
+                "key": 130115,
+                "value": 5
+              },
+              {
+                "key": 130116,
+                "value": 5
+              },
+              {
+                "key": 130117,
+                "value": 5
+              },
+              {
+                "key": 281101,
+                "value": 10
+              },
+              {
+                "key": 281102,
+                "value": 1
+              },
+              {
+                "key": 281103,
+                "value": 1
+              },
+              {
+                "key": 281104,
+                "value": 1
+              },
+              {
+                "key": 283102,
+                "value": 1
+              }
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 300014,
+                "count": 50
+              },
+              {
+                "type": 1,
+                "id": 2050101,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2040503,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2040502,
+                "count": 6
+              },
+              {
+                "type": 1,
+                "id": 2040501,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2020505,
+                "count": 16
+              },
+              {
+                "type": 1,
+                "id": 2020504,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 2020503,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 2020502,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 2020501,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2020408,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2020407,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2020402,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2020401,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 204018,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 204017,
+                "count": 7
+              },
+              {
+                "type": 1,
+                "id": 274405,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 300204,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 300203,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 300202,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 300201,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 330010,
+                "count": 18
+              },
+              {
+                "type": 1,
+                "id": 283011,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 283010,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 283009,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 1000906,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 1000903,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000886,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000883,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 1000873,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000876,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000841,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 1000842,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000821,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000822,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000813,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 1000816,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 1000811,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000812,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 1000801,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 1000802,
+                "count": 1
+              },
+              {
+                "type": 0,
+                "id": 33,
+                "count": 1000000
+              },
+              {
+                "type": 1,
+                "id": 300213,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 370699,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 300214,
+                "count": 3
+              }
+            ],
+            "isSweep": true
+          },
+          "drops": {
+            "d2050101": 11,
+            "d2040501": 11,
+            "d2040502": 6,
+            "d2040503": 5,
+            "sweepM33": 1000000
+          },
+          "tipOpens": [
+            {
+              "itemId": 2040501,
+              "firstType": 1
+            }
+          ],
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 1
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 1,
+              "personal2050102": 2,
+              "server2040501": 1,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 1
+            },
+            "money": {
+              "m1": 60000,
+              "m33": 1074000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 12,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 50,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "claimPersonal",
+          "personalClaimed": true,
+          "packet": {
+            "id": 6,
+            "itemId": 2050101,
+            "index": 0,
+            "recycleItemId": 0,
+            "at": 1798005976067
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 1,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 1
+            },
+            "money": {
+              "m1": 60000,
+              "m33": 1074000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 12,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "claimGlobal_2040501",
+          "claimed": true,
+          "packet": {
+            "id": 5,
+            "itemId": 2040501,
+            "index": 1,
+            "recycleItemId": 0,
+            "at": 1798005977537
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 1
+            },
+            "money": {
+              "m1": 60000,
+              "m33": 1374000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 12,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "claimGlobal_2040502",
+          "claimed": true,
+          "packet": {
+            "id": 5,
+            "itemId": 2040502,
+            "index": 1,
+            "recycleItemId": 0,
+            "at": 1798005978936
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 4,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 1
+            },
+            "money": {
+              "m1": 60000,
+              "m33": 1674000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 12,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "claimGlobal_2040503",
+          "claimed": true,
+          "packet": {
+            "id": 5,
+            "itemId": 2040503,
+            "index": 1,
+            "recycleItemId": 0,
+            "at": 1798005980351
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 4,
+              "server2040503": 4,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 1
+            },
+            "money": {
+              "m1": 60000,
+              "m33": 1974000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 12,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "recycle2050101",
+          "recycled": true,
+          "packet": {
+            "id": 7,
+            "itemId": 0,
+            "index": 0,
+            "recycleItemId": 2050101,
+            "at": 1798005981716
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 20,
+            "remainGold": 2980,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 4,
+              "server2040503": 4,
+              "server2040504": 2,
+              "gold2050101": 4,
+              "serverNum2040501": 1
+            },
+            "money": {
+              "m1": 60000,
+              "m33": 1974000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        }
+      ],
+      "rejections": [
+        {
+          "name": "A_reject_global_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_global_bad_index2",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_global_index0",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_global_unknown_item",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_personal_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_personal_not_personal_cfg",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_personal_not_achieved",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_recycle_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_recycle_not_cfg",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "A_reject_recycle_unknown",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "panelResults": [
+        {
+          "name": "SilencePersonalFirstPanel",
+          "result": "OK"
+        },
+        {
+          "name": "SilenceServerFirstPanel",
+          "result": "OK"
+        },
+        {
+          "name": "SilenceFreeloadGoldPanel",
+          "result": "OK"
+        }
+      ],
+      "tipOpens": [
+        {
+          "itemId": 2040501,
+          "firstType": 1
+        }
+      ],
+      "packets": [
+        {
+          "id": 6,
+          "itemId": 2050101,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798005976067
+        },
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798005977537
+        },
+        {
+          "id": 5,
+          "itemId": 2040502,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798005978936
+        },
+        {
+          "id": 5,
+          "itemId": 2040503,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798005980351
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2050101,
+          "at": 1798005981716
+        },
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798005983316
+        },
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 2,
+          "recycleItemId": 0,
+          "at": 1798005984433
+        },
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798005985549
+        },
+        {
+          "id": 5,
+          "itemId": 999999,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798005986654
+        },
+        {
+          "id": 6,
+          "itemId": 2050101,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798005987764
+        },
+        {
+          "id": 6,
+          "itemId": 2040501,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798005988869
+        },
+        {
+          "id": 6,
+          "itemId": 2050102,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798005989982
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2050101,
+          "at": 1798005991084
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2040501,
+          "at": 1798005992199
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 999999,
+          "at": 1798005993303
+        }
+      ],
+      "final": {
+        "muted": true,
+        "open": true,
+        "sysOpen": true,
+        "init": true,
+        "giveLeft": 20,
+        "remainGold": 2980,
+        "server": {
+          "2040501": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ],
+          "2040502": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ],
+          "2040503": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ]
+        },
+        "personal": {
+          "2050101": 2
+        },
+        "recycle": {
+          "2050101": 1
+        },
+        "states": {
+          "personal2050101": 3,
+          "personal2050102": 2,
+          "server2040501": 4,
+          "server2040502": 4,
+          "server2040503": 4,
+          "server2040504": 2,
+          "gold2050101": 4,
+          "serverNum2040501": 1
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 1974000,
+          "m270092": 0
+        },
+        "bags": {
+          "c2050101": 11,
+          "c2040501": 11,
+          "c2040502": 6,
+          "c2040503": 5,
+          "c300014": 550,
+          "c270092": 20
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        },
+        "silentFbCount": 0,
+        "silentFbRemain": 4
+      },
+      "sweep": {
+        "drops": {
+          "d2050101": 11,
+          "d2040501": 11,
+          "d2040502": 6,
+          "d2040503": 5,
+          "sweepM33": 1000000
+        },
+        "sweepM33": 1000000,
+        "sweepWinSummary": {
+          "isSweep": true,
+          "monsterCount": 8,
+          "rewardCount": 45
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 17,
+      "passed": 17,
+      "failures": [],
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "ready": {
+        "muted": true,
+        "hasHuanMoAtlasCC": true,
+        "hasExperienceCardCC": true,
+        "hasUserBag": true,
+        "hasUserTask": true,
+        "hasRecharge": true,
+        "hasIconf": true,
+        "openDayAddOne": 1
+      },
+      "login": {
+        "ok": true,
+        "account": "testuser01",
+        "serverId": 1,
+        "expiresAt": "2026-12-23T06:11:53.0468402+00:00"
+      },
+      "enter": {
+        "try": "sent:1",
+        "entered": true,
+        "role": {
+          "roleName": "",
+          "job": 3,
+          "subJob": 0,
+          "actorId": null,
+          "mapId": null
+        }
+      },
+      "account": "testuser01",
+      "actorId": 1,
+      "expectedB": {
+        "m33": 1974000,
+        "m270092": 0,
+        "m1": 60000,
+        "bag": {
+          "270092": 20,
+          "300014": 550,
+          "2040501": 11,
+          "2040502": 6,
+          "2040503": 5,
+          "2050101": 11
+        },
+        "personal2050101": 2,
+        "recycle2050101": 1,
+        "goldUsed": 20,
+        "public": {
+          "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills,guildpublicinfo_warehouseattrs,guildpublicinfo_warehouseitems,guildpublicinfo_warehouserecords,silentfirstpublicinfo,silentfirstpublicinfo_members",
+          "members": "3",
+          "statuses": "2040501:1:0|2040502:1:0|2040503:1:0"
+        }
+      },
+      "init": {
+        "muted": true,
+        "open": true,
+        "sysOpen": true,
+        "init": true,
+        "giveLeft": 20,
+        "remainGold": 2980,
+        "server": {
+          "2040501": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ],
+          "2040502": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ],
+          "2040503": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ]
+        },
+        "personal": {
+          "2050101": 2
+        },
+        "recycle": {
+          "2050101": 1
+        },
+        "states": {
+          "personal2050101": 3,
+          "personal2050102": 2,
+          "server2040501": 4,
+          "server2040502": 4,
+          "server2040503": 4,
+          "server2040504": 2,
+          "gold2050101": 4,
+          "serverNum2040501": 1
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 1974000,
+          "m270092": 0
+        },
+        "bags": {
+          "c2050101": 11,
+          "c2040501": 11,
+          "c2040502": 6,
+          "c2040503": 5,
+          "c300014": 550,
+          "c270092": 20
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        },
+        "silentFbCount": 0,
+        "silentFbRemain": 4
+      },
+      "rejections": [
+        {
+          "name": "B_reject_global_duplicate_2040501",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "B_reject_global_direct_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "B_reject_personal_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "B_reject_recycle_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1974000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 6,
+              "c2040503": 5,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "panelResult": "OK",
+      "packets": [
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798006037387
+        },
+        {
+          "id": 5,
+          "itemId": 2040502,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798006038563
+        },
+        {
+          "id": 6,
+          "itemId": 2050101,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798006039730
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2050101,
+          "at": 1798006040935
+        }
+      ]
+    },
+    "C": {
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 27,
+      "passed": 27,
+      "failures": [],
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "ready": {
+        "muted": true,
+        "hasHuanMoAtlasCC": true,
+        "hasExperienceCardCC": true,
+        "hasUserBag": true,
+        "hasUserTask": true,
+        "hasRecharge": true,
+        "hasIconf": true,
+        "openDayAddOne": 1
+      },
+      "login": {
+        "ok": true,
+        "account": "testuser02",
+        "serverId": 1,
+        "expiresAt": "2026-12-23T06:12:41.0001988+00:00"
+      },
+      "enter": {
+        "try": "sent:3",
+        "entered": true,
+        "role": {
+          "roleName": "",
+          "job": 1,
+          "subJob": 0,
+          "actorId": null,
+          "mapId": null
+        }
+      },
+      "account": "testuser02",
+      "actorId": 3,
+      "init": {
+        "muted": true,
+        "open": true,
+        "sysOpen": true,
+        "init": true,
+        "giveLeft": 0,
+        "remainGold": 3000,
+        "server": {
+          "2040501": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ],
+          "2040502": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ],
+          "2040503": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            }
+          ]
+        },
+        "personal": {},
+        "recycle": {},
+        "states": {
+          "personal2050101": 2,
+          "personal2050102": 2,
+          "server2040501": 2,
+          "server2040502": 2,
+          "server2040503": 2,
+          "server2040504": 2,
+          "gold2050101": 2,
+          "serverNum2040501": 1
+        },
+        "money": {
+          "m1": 0,
+          "m33": 0,
+          "m270092": 0
+        },
+        "bags": {
+          "c2050101": 0,
+          "c2040501": 0,
+          "c2040502": 0,
+          "c2040503": 0,
+          "c300014": 0,
+          "c270092": 0
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        },
+        "silentFbCount": 0,
+        "silentFbRemain": 4
+      },
+      "sweepEvents": [
+        {
+          "step": "sweepLayer2_id3",
+          "sweepSeen": true,
+          "joined": true,
+          "sweepWin": {
+            "monsters": [
+              {
+                "key": 130115,
+                "value": 5
+              },
+              {
+                "key": 130116,
+                "value": 5
+              },
+              {
+                "key": 130117,
+                "value": 5
+              },
+              {
+                "key": 281101,
+                "value": 10
+              },
+              {
+                "key": 281102,
+                "value": 1
+              },
+              {
+                "key": 281103,
+                "value": 1
+              },
+              {
+                "key": 281104,
+                "value": 1
+              },
+              {
+                "key": 283102,
+                "value": 1
+              }
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 300014,
+                "count": 50
+              },
+              {
+                "type": 1,
+                "id": 2050101,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2040503,
+                "count": 8
+              },
+              {
+                "type": 1,
+                "id": 2040502,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2040501,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2020505,
+                "count": 16
+              },
+              {
+                "type": 1,
+                "id": 2020504,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2020503,
+                "count": 16
+              },
+              {
+                "type": 1,
+                "id": 2020502,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 2020501,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 2020408,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2020407,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2020402,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 2020401,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 204018,
+                "count": 8
+              },
+              {
+                "type": 1,
+                "id": 204017,
+                "count": 8
+              },
+              {
+                "type": 1,
+                "id": 274405,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 300204,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 300203,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 300202,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 300201,
+                "count": 1000
+              },
+              {
+                "type": 1,
+                "id": 330010,
+                "count": 18
+              },
+              {
+                "type": 1,
+                "id": 283011,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 283010,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 283009,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 1000906,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000903,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 1000883,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000886,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000876,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000842,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000841,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000821,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000822,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000813,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000816,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000811,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 1000812,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 1000802,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 1000801,
+                "count": 2
+              },
+              {
+                "type": 0,
+                "id": 33,
+                "count": 1000000
+              },
+              {
+                "type": 1,
+                "id": 300213,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 370699,
+                "count": 15
+              },
+              {
+                "type": 1,
+                "id": 300214,
+                "count": 3
+              }
+            ],
+            "isSweep": true
+          },
+          "drops": {
+            "d2050101": 11,
+            "d2040501": 11,
+            "d2040502": 5,
+            "d2040503": 8
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 1
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 1,
+              "personal2050102": 2,
+              "server2040501": 1,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 2
+            },
+            "money": {
+              "m1": 0,
+              "m33": 1000000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 50,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "claimGlobal_2040501_index2",
+          "claimed": true,
+          "packet": {
+            "id": 5,
+            "itemId": 2040501,
+            "index": 2,
+            "recycleItemId": 0,
+            "at": 1798006084327
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 1
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 1,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 2
+            },
+            "money": {
+              "m1": 0,
+              "m33": 1300000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 50,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "claimPersonal_id3",
+          "personalClaimed": true,
+          "packet": {
+            "id": 6,
+            "itemId": 2050101,
+            "index": 0,
+            "recycleItemId": 0,
+            "at": 1798006085936
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 0,
+            "remainGold": 3000,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {},
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 1,
+              "serverNum2040501": 2
+            },
+            "money": {
+              "m1": 0,
+              "m33": 1300000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 11,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 0
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        },
+        {
+          "step": "recycle_id3",
+          "recycled": true,
+          "packet": {
+            "id": 7,
+            "itemId": 0,
+            "index": 0,
+            "recycleItemId": 2050101,
+            "at": 1798006087301
+          },
+          "snap": {
+            "muted": true,
+            "open": true,
+            "sysOpen": true,
+            "init": true,
+            "giveLeft": 20,
+            "remainGold": 2980,
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            },
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "states": {
+              "personal2050101": 3,
+              "personal2050102": 2,
+              "server2040501": 4,
+              "server2040502": 1,
+              "server2040503": 1,
+              "server2040504": 2,
+              "gold2050101": 4,
+              "serverNum2040501": 2
+            },
+            "money": {
+              "m1": 0,
+              "m33": 1300000,
+              "m270092": 0
+            },
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "map": {
+              "fb": 50003,
+              "map": 7003
+            },
+            "silentFbCount": 0,
+            "silentFbRemain": 4
+          }
+        }
+      ],
+      "rejections": [
+        {
+          "name": "C_reject_global_forged_index1",
+          "unchanged": true,
+          "before": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "C_reject_global_duplicate_index2",
+          "unchanged": true,
+          "before": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "C_reject_personal_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "C_reject_recycle_duplicate",
+          "unchanged": true,
+          "before": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "C_reject_recycle_not_cfg",
+          "unchanged": true,
+          "before": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          },
+          "after": {
+            "m33": 1300000,
+            "m270092": 0,
+            "bags": {
+              "c2050101": 10,
+              "c2040501": 11,
+              "c2040502": 5,
+              "c2040503": 8,
+              "c300014": 550,
+              "c270092": 20
+            },
+            "giveLeft": 20,
+            "personal": {
+              "2050101": 2
+            },
+            "recycle": {
+              "2050101": 1
+            },
+            "server": {
+              "2040501": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": false
+                }
+              ],
+              "2040502": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ],
+              "2040503": [
+                {
+                  "id": 1,
+                  "name": "?????185",
+                  "status": false
+                },
+                {
+                  "id": 3,
+                  "name": "閸曞洤锛?787",
+                  "status": true
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "packets": [
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 2,
+          "recycleItemId": 0,
+          "at": 1798006084327
+        },
+        {
+          "id": 6,
+          "itemId": 2050101,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798006085936
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2050101,
+          "at": 1798006087301
+        },
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 1,
+          "recycleItemId": 0,
+          "at": 1798006088840
+        },
+        {
+          "id": 5,
+          "itemId": 2040501,
+          "index": 2,
+          "recycleItemId": 0,
+          "at": 1798006089988
+        },
+        {
+          "id": 6,
+          "itemId": 2050101,
+          "index": 0,
+          "recycleItemId": 0,
+          "at": 1798006091293
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2050101,
+          "at": 1798006092471
+        },
+        {
+          "id": 7,
+          "itemId": 0,
+          "index": 0,
+          "recycleItemId": 2040501,
+          "at": 1798006093641
+        }
+      ],
+      "tipOpens": [
+        {
+          "itemId": 2050101,
+          "firstType": 2
+        }
+      ],
+      "final": {
+        "muted": true,
+        "open": true,
+        "sysOpen": true,
+        "init": true,
+        "giveLeft": 20,
+        "remainGold": 2980,
+        "server": {
+          "2040501": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            },
+            {
+              "id": 3,
+              "name": "閸曞洤锛?787",
+              "status": false
+            }
+          ],
+          "2040502": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            },
+            {
+              "id": 3,
+              "name": "閸曞洤锛?787",
+              "status": true
+            }
+          ],
+          "2040503": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "status": false
+            },
+            {
+              "id": 3,
+              "name": "閸曞洤锛?787",
+              "status": true
+            }
+          ]
+        },
+        "personal": {
+          "2050101": 2
+        },
+        "recycle": {
+          "2050101": 1
+        },
+        "states": {
+          "personal2050101": 3,
+          "personal2050102": 2,
+          "server2040501": 4,
+          "server2040502": 1,
+          "server2040503": 1,
+          "server2040504": 2,
+          "gold2050101": 4,
+          "serverNum2040501": 2
+        },
+        "money": {
+          "m1": 0,
+          "m33": 1300000,
+          "m270092": 0
+        },
+        "bags": {
+          "c2050101": 10,
+          "c2040501": 11,
+          "c2040502": 5,
+          "c2040503": 8,
+          "c300014": 550,
+          "c270092": 20
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        },
+        "silentFbCount": 0,
+        "silentFbRemain": 4
+      },
+      "sweep": {
+        "drops": {
+          "d2050101": 11,
+          "d2040501": 11,
+          "d2040502": 5,
+          "d2040503": 8
+        },
+        "sweepWinSummary": {
+          "isSweep": true,
+          "monsterCount": 8,
+          "rewardCount": 44
+        }
+      }
+    }
+  },
+  "serverLogs": {
+    "file": "analysis/9377/silentfirst-r197-20261223/server-log-r197.txt",
+    "totalR197Lines": 24,
+    "finalRunLines": [
+      "[14:06:16] 沉默首爆：角色1 领取个人首爆 2050101 奖励[1:300014x500]（r197 C61/6 个人首爆领奖）",
+      "[14:06:18] 沉默首爆：角色1 领取全服首爆 2040501 第1名 奖励[0:33x300000]（r197 C61/5 全服首爆领奖）",
+      "[14:06:19] 沉默首爆：角色1 领取全服首爆 2040502 第1名 奖励[0:33x300000]（r197 C61/5 全服首爆领奖）",
+      "[14:06:20] 沉默首爆：角色1 领取全服首爆 2040503 第1名 奖励[0:33x300000]（r197 C61/5 全服首爆领奖）",
+      "[14:06:22] 沉默首爆：角色1 回收首爆装备 2050101 1件 产出[1:270092x20] 已用免费黄金额度20/3000 （r197 C61/7 首爆回收）",
+      "[14:08:04] 沉默首爆：角色3 领取全服首爆 2040501 第2名 奖励[0:33x300000]（r197 C61/5 全服首爆领奖）",
+      "[14:08:06] 沉默首爆：角色3 领取个人首爆 2050101 奖励[1:300014x500]（r197 C61/6 个人首爆领奖）",
+      "[14:08:07] 沉默首爆：角色3 回收首爆装备 2050101 1件 产出[1:270092x20] 已用免费黄金额度20/3000 （r197 C61/7 首爆回收）"
+    ]
+  },
+  "db": {
+    "phaseA": {
+      "label": "phaseA-final",
+      "rows": "6",
+      "sumLen": "456341",
+      "idLens": "1:140580/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "openSystemsCount": 64,
+        "has855": true,
+        "silentFirst": {
+          "silent-first:player:2050101": 2,
+          "silent-first:rev": 9,
+          "silent-first:recycle:2050101": 1,
+          "silent-first:gold-used": 20
+        },
+        "silentFb": {
+          "silent-fb:day": 20261223,
+          "silent-fb:count": 0,
+          "silent-fb:first:2": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 1974000
+          }
+        ],
+        "bagCounts": {
+          "270092": 20,
+          "300014": 550,
+          "2040501": 11,
+          "2040502": 6,
+          "2040503": 5,
+          "2050101": 11
+        },
+        "itemCount": 199
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "openSystemsCount": 32,
+        "has855": false,
+        "silentFirst": {},
+        "silentFb": {},
+        "currencies": [],
+        "bagCounts": {
+          "270092": 0,
+          "300014": 0,
+          "2040501": 0,
+          "2040502": 0,
+          "2040503": 0,
+          "2050101": 0
+        },
+        "itemCount": 14
+      },
+      "public": {
+        "guildTableCount": "8",
+        "silentFirstTableCount": "2",
+        "silentFirstTables": "silentfirstpublicinfo,silentfirstpublicinfo_members",
+        "commit": "CountryWarPublicInfo:1432,FirstAchievementPublicInfo:15,FlippingFunPublicInfo:1,GuildPublicInfo:1,ImperiumPublicInfo:2,MainlandPublicInfo:1,MarkSixPublicInfo:25,SilentFirstPublicInfo:7",
+        "members": [
+          {
+            "itemId": 2040501,
+            "sequence": 0,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040502,
+            "sequence": 2,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040503,
+            "sequence": 1,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          }
+        ],
+        "membersCount": "3"
+      }
+    },
+    "phaseB": {
+      "label": "phaseB-final",
+      "rows": "6",
+      "sumLen": "456341",
+      "idLens": "1:140580/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "openSystemsCount": 64,
+        "has855": true,
+        "silentFirst": {
+          "silent-first:player:2050101": 2,
+          "silent-first:rev": 9,
+          "silent-first:recycle:2050101": 1,
+          "silent-first:gold-used": 20
+        },
+        "silentFb": {
+          "silent-fb:day": 20261223,
+          "silent-fb:count": 0,
+          "silent-fb:first:2": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 1974000
+          }
+        ],
+        "bagCounts": {
+          "270092": 20,
+          "300014": 550,
+          "2040501": 11,
+          "2040502": 6,
+          "2040503": 5,
+          "2050101": 11
+        },
+        "itemCount": 199
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "openSystemsCount": 32,
+        "has855": false,
+        "silentFirst": {},
+        "silentFb": {},
+        "currencies": [],
+        "bagCounts": {
+          "270092": 0,
+          "300014": 0,
+          "2040501": 0,
+          "2040502": 0,
+          "2040503": 0,
+          "2050101": 0
+        },
+        "itemCount": 14
+      },
+      "public": {
+        "guildTableCount": "8",
+        "silentFirstTableCount": "2",
+        "silentFirstTables": "silentfirstpublicinfo,silentfirstpublicinfo_members",
+        "commit": "CountryWarPublicInfo:1433,FirstAchievementPublicInfo:15,FlippingFunPublicInfo:1,GuildPublicInfo:1,ImperiumPublicInfo:2,MainlandPublicInfo:1,MarkSixPublicInfo:25,SilentFirstPublicInfo:7",
+        "members": [
+          {
+            "itemId": 2040501,
+            "sequence": 0,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040502,
+            "sequence": 2,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040503,
+            "sequence": 1,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          }
+        ],
+        "membersCount": "3"
+      }
+    },
+    "phaseC": {
+      "label": "phaseC-final",
+      "rows": "6",
+      "sumLen": "544428",
+      "idLens": "1:140580/2:50312/3:139568/4:56822/5:53373/6:103773",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "openSystemsCount": 64,
+        "has855": true,
+        "silentFirst": {
+          "silent-first:player:2050101": 2,
+          "silent-first:rev": 9,
+          "silent-first:recycle:2050101": 1,
+          "silent-first:gold-used": 20
+        },
+        "silentFb": {
+          "silent-fb:day": 20261223,
+          "silent-fb:count": 0,
+          "silent-fb:first:2": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 1974000
+          }
+        ],
+        "bagCounts": {
+          "270092": 20,
+          "300014": 550,
+          "2040501": 11,
+          "2040502": 6,
+          "2040503": 5,
+          "2050101": 11
+        },
+        "itemCount": 199
+      },
+      "id3": {
+        "position": "7003/50003/330/327",
+        "level": 176,
+        "openSystemsCount": 61,
+        "has855": true,
+        "silentFirst": {
+          "silent-first:player:2050101": 2,
+          "silent-first:rev": 7,
+          "silent-first:recycle:2050101": 1,
+          "silent-first:gold-used": 20
+        },
+        "silentFb": {
+          "silent-fb:day": 20261223,
+          "silent-fb:count": 0,
+          "silent-fb:first:2": 1
+        },
+        "currencies": [
+          {
+            "Type": 33,
+            "Amount": 1300000
+          }
+        ],
+        "bagCounts": {
+          "270092": 20,
+          "300014": 550,
+          "2040501": 11,
+          "2040502": 5,
+          "2040503": 8,
+          "2050101": 10
+        },
+        "itemCount": 199
+      },
+      "public": {
+        "guildTableCount": "8",
+        "silentFirstTableCount": "2",
+        "silentFirstTables": "silentfirstpublicinfo,silentfirstpublicinfo_members",
+        "commit": "CountryWarPublicInfo:1434,FirstAchievementPublicInfo:15,FlippingFunPublicInfo:1,GuildPublicInfo:1,ImperiumPublicInfo:2,MainlandPublicInfo:1,MarkSixPublicInfo:25,SilentFirstPublicInfo:11",
+        "members": [
+          {
+            "itemId": 2040501,
+            "sequence": 0,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040501,
+            "sequence": 3,
+            "actorId": 3,
+            "name": "閸曞洤锛?787",
+            "status": 0
+          },
+          {
+            "itemId": 2040502,
+            "sequence": 2,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040502,
+            "sequence": 4,
+            "actorId": 3,
+            "name": "閸曞洤锛?787",
+            "status": 1
+          },
+          {
+            "itemId": 2040503,
+            "sequence": 1,
+            "actorId": 1,
+            "name": "?????185",
+            "status": 0
+          },
+          {
+            "itemId": 2040503,
+            "sequence": 5,
+            "actorId": 3,
+            "name": "閸曞洤锛?787",
+            "status": 1
+          }
+        ],
+        "membersCount": "6"
+      }
+    }
+  },
+  "restore": {
+    "file": "analysis/9377/silentfirst-r197-20261223/restore-final-db.txt",
+    "rows": "6",
+    "sumLen": "418917",
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "id1SameAsPrepare": "true",
+    "id3SameAsPrepare": "true",
+    "id1OpenSystemsSameAsPrepare": "true",
+    "id3OpenSystemsSameAsPrepare": "true",
+    "silentFirstCountersEmpty": true,
+    "silentFbCountersEmpty": true,
+    "item2050101Empty": true,
+    "privileges": "[\"5\",\"7\",\"391\"]",
+    "markersAbsent": true,
+    "publicTablesGuild": "0",
+    "publicTablesSilentFirst": "0",
+    "publicCommit": "0",
+    "droppedTables": "10",
+    "rulesSame": "true",
+    "serverCalendarRulesSame": "true",
+    "configPort": "Port=18080",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configSameAsPrepare": "true"
+  },
+  "formalServer": {
+    "pid": 23764,
+    "wrapperPid": 11052,
+    "startedAt": "2026-12-23 14:08:32 +08:00 wrapper=11052",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 929,
+    "apiTotal": 36,
+    "apiOk": 36,
+    "statusCheckOk": true,
+    "silentFbOk": true,
+    "silentFirstOk": true,
+    "silentFirstApi": {
+      "bytes": 8704,
+      "systemId": 855,
+      "openSystemId": 855,
+      "packageId": "PackageID.SilentFb",
+      "packageValue": 61,
+      "implemented": true,
+      "displayName": "沉默首爆",
+      "c2s": [
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "s2c": [
+        1,
+        3,
+        4,
+        5,
+        8
+      ],
+      "implementedC2s": [
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "notImplementedC2s": [],
+      "implementedS2c": [
+        1,
+        3,
+        4,
+        5,
+        8
+      ],
+      "notImplementedS2c": [],
+      "baseConfig": {
+        "goldLimit": 3000,
+        "goldId": 270092,
+        "openDay": 4,
+        "openMainland": 10,
+        "systemTypeId": 855,
+        "testDropEnv": "WEBGAME_SILENTFIRST_TEST_DROP"
+      },
+      "config": {
+        "personalCount": 10,
+        "globalCount": 27,
+        "recycleCount": 10,
+        "personal2050101": {
+          "id": 2050101,
+          "rewards": [
+            {
+              "type": 1,
+              "id": 300014,
+              "count": 500
+            }
+          ]
+        },
+        "global2040501": {
+          "id": 2040501,
+          "limit": 5,
+          "rewards": [
+            {
+              "type": 0,
+              "id": 33,
+              "count": 300000
+            }
+          ]
+        },
+        "recycle2050101": {
+          "id": 2050101,
+          "limit": 1,
+          "rewards": [
+            {
+              "type": 1,
+              "id": 270092,
+              "count": 20
+            }
+          ]
+        }
+      },
+      "rulesKeys": [
+        "open",
+        "trigger",
+        "personal",
+        "global",
+        "recycle",
+        "giveLeft",
+        "revision"
+      ],
+      "notImplemented": [
+        "S61/5 仅在登录/切图及本次角色首爆状态变化时推送，未实现跨在线角色实时广播榜单其他玩家变化（重登/切图后刷新）",
+        "真实怪物地面掉落拾取首爆登记已接入 RewardHelper monsterDrop=true，但本轮静音无头实测覆盖扫荡/副本奖励入口，未单独实测地面拾取首爆；验证环境使用 WEBGAME_SILENTFIRST_TEST_DROP 让指定首爆装备必掉"
+      ]
+    },
+    "silentFbApi": {
+      "bytes": 12933,
+      "systemId": 61,
+      "packageId": "PackageID.SilentFb",
+      "packageValue": 61,
+      "implemented": true,
+      "displayName": "剑魂秘境",
+      "c2s": [
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "s2c": [
+        1,
+        3,
+        4,
+        5,
+        8
+      ],
+      "implementedC2s": [
+        2,
+        3,
+        5,
+        6,
+        7,
+        8
+      ],
+      "notImplementedC2s": [],
+      "implementedS2c": [
+        1,
+        3,
+        4,
+        5,
+        8
+      ],
+      "notImplementedS2c": [],
+      "baseConfig": {
+        "count": 3,
+        "actIdArr": [
+          576,
+          601,
+          631,
+          661
+        ],
+        "actJump": 1665,
+        "sweepSpecialAttrType": 85,
+        "dailySpecialAttrType": 506
+      },
+      "layerCount": 10,
+      "layer1": {
+        "layer": 1,
+        "fbId": 36801,
+        "sceneId": 36801,
+        "free": 0,
+        "cond": [
+          [
+            {
+              "lvLimit": [
+                {
+                  "id": 1,
+                  "type": 155,
+                  "cmp": ">=",
+                  "lv": 1
+                }
+              ],
+              "type": 42
+            }
+          ]
+        ],
+        "condDesc": "剑修境界达到1阶",
+        "sceneName": "沉默·修炼秘境",
+        "monsterCount": 24,
+        "passReward": [
+          {
+            "type": 1,
+            "id": 300014,
+            "count": 10,
+            "flag": "bide"
+          },
+          {
+            "type": 0,
+            "id": 33,
+            "count": 200000,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300201,
+            "count": 500,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300202,
+            "count": 500,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300203,
+            "count": 500,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300204,
+            "count": 500,
+            "flag": "bide"
+          }
+        ]
+      },
+      "layer10": {
+        "layer": 10,
+        "fbId": 36810,
+        "sceneId": 36810,
+        "free": 1,
+        "cond": [
+          [
+            {
+              "lvLimit": [
+                {
+                  "id": 1,
+                  "type": 180,
+                  "cmp": ">=",
+                  "lv": 9
+                }
+              ],
+              "type": 42
+            }
+          ]
+        ],
+        "condDesc": "激活[沉默]创世々鸿钧剑魂",
+        "sceneName": "沉默·鸿钧秘境",
+        "monsterCount": 38,
+        "passReward": [
+          {
+            "type": 1,
+            "id": 300014,
+            "count": 700,
+            "flag": "bide"
+          },
+          {
+            "type": 0,
+            "id": 33,
+            "count": 3100000,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300201,
+            "count": 1800,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300202,
+            "count": 1800,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300203,
+            "count": 1800,
+            "flag": "bide"
+          },
+          {
+            "type": 1,
+            "id": 300204,
+            "count": 1800,
+            "flag": "bide"
+          }
+        ]
+      },
+      "autoRewardRecycle": {
+        "implemented": true,
+        "logTag": "r196 C61/8",
+        "recycleSelection": "RecycleCC.isSelect：逐项回收位图 + ItemConfig.recycleCond 条件",
+        "smeltSelection": "SmeltCC.isInSelectedTypeByItemId：itemIdTypeMap 类别 flag（类别位图任一已选即整类）",
+        "takeOrder": "主背包(1)优先、乾坤袋(8)次之，同容器按实例 UID 降序（最近获得 LIFO）",
+        "recycleEngine": "RecycleHelper.Apply bag=1/8 sort=0 param=0（元宝刻印/官职加成 + 特权35 secRecycleRewards）",
+        "smeltEngine": "SmeltHelper.Apply type=2（ItemRecycleConf[2].awards）"
+      },
+      "rulesKeys": [
+        "daily",
+        "freeFirst",
+        "condition",
+        "challenge",
+        "spawn",
+        "kill",
+        "pass",
+        "timeout",
+        "exit",
+        "sweep",
+        "recycles"
+      ],
+      "notImplemented": [
+        "SpecialAttr(85)/(506) 的获取途径（特权来源）未新增，仅读取 PrivilegeHelper.SpecialAttributes 已生效结果",
+        "副本内怪物掉落仍走本地通用 CreateDrops 地面掉落（未改为通关直发），S61/3 rewards 仅展示 passReward；秘境失败/死亡退出未做单独结算提示",
+        "remainTime=5 按分钟折算 300 秒为依据 NavSilentFbView 显示挑战时间推断，未登录线上抓包核对具体秒数"
+      ]
+    },
+    "postFormalStart": null
+  },
+  "onlineMonitor": {
+    "touched": false,
+    "note": "本轮未登录线上 9377、未写线上、未做 CDP 探针；线上只读 Edge 9237（PID 23752）与驱动日志未触碰（未读取/未修改）。"
+  },
+  "attempts": {
+    "attempt0": "首次构建 4 个编译错误（SilentFirstPublicState.Member 缺 Sequence 字段、SilentFirstHandler 缺 using Google.Protobuf）；修正后构建 0 错误 10 既有警告 00:01:28.09。",
+    "attempt1": "fixture 自造 2050101 物品 Uid 不在角色独占区间（990000+2050101=3040101 < 4194305）导致服务启动失败（ValidateItemNamespace）；另一次 NextItemUid<=max(Uid)（ValidateGameState）；修复 UID 区间 (actorId<<22)+800000+itemId%1000 且 NextItemUid=max(old,uid+100)。两次失败导致 DB 被修改且 restore 前误重跑 prepare 污染 baseline，已用 r196 有效 baseline-roleinfo.sql (477437B) reset-baseline + 重新 prepare（SUM=418917/Id1 103156/SHA 01EAD057...）修复。",
+    "attempt2": "功能跑通但测试断言口径错误：A 50/51（A_total_global_reward_900000 未计扫荡 passReward 正常 33×1,000,000；B 17/17、C 27/27）；同时发现并修正协议 playerInfo.status 语义应为 true=可领取（主包 getServerFirstState status?canGet:got 与 isServerFirstCanGet）、270092 绑定黄金为物品（背包）非货币、全服 status 与回收断言；attempt2 证据留档 attempts/attempt2。",
+    "attempt3": "最终一次静音无头 3 阶段 95/95 全绿（A 51/51、B 17/17、C 27/27），DB/restore/正式服务/API 全绿。"
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针；依据本地 1460 decoded-config 与双端同版本主包模块 109031 SilenceFirstCC、230294 SilenceFirstTipsWin、728947 SilencePersonalFirstPanel、38341 SilenceServerFirstPanel、804489 SilenceFreeloadGoldItem 与主包 protobuf 字段定义。线上只读 Edge 9237 与驱动日志未触碰。",
+    "本轮静音无头实测通过 SilentFb 第 2 层扫荡 C61/3 → S61/8 → 服务端 RollMonsterRewards → RewardHelper.Apply(monsterDrop:true) 真实触发首爆；验证进程设置 WEBGAME_SILENTFIRST_TEST_DROP=2040501_2050101 使指定首爆装备必掉（正式运行不设置，自然概率由 RollMonsterRewards 计算）。真实怪物地面掉落拾取路径已接入 RewardHelper monsterDrop=true（CombatHandler 模板地物分支）但未单独无头实测地面拾取触发首爆。",
+    "全服首爆每项 limit=5 的“前 5 名/满员第 6 名 noAward”未用超过 2 个真实账号实测；本轮用 Id1/Id3 两角色验证跨角色公共榜、第 2 名加入与按名次 2 领奖、伪造名次 1 被拒；满员逻辑由 EnsureMember count>=limit 明确守卫。",
+    "S61/5 仅在登录/切图及当前角色 silent-first:rev 变化时推送，未向其他在线角色实时广播榜单变化（需重登/切图刷新）；SilenceFirstTipsWin 二次推送捕获 tipOpens=[{itemId:2040501,firstType:1}] 且无异常。",
+    "首爆回收累计黄金额度上限 3000 的“额度不足拒绝”路径未单独 fixture 测（配置 10 项合计 945<3000，正常流程无法触顶）；回收每项 limit=1 重复回收拒绝已测。",
+    "C61/5/6/7 领奖/回收均在角色主城/副本可调用；未测试渡劫等特殊状态拦截（与多数系统领奖一致不做额外拦截）；公共表与角色行仍为两次独立落库（先公共 Save 后角色提交的极端崩溃窗口），与既有公共玩法同模式。"
+  ]
+}

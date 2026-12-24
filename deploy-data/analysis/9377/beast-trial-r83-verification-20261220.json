@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "round": 83,
+  "date": "2026-12-20",
+  "target": "族89/兽祖神试剩余闭环（真实刻印 Roll/Replace 解锁全部槽位、池3..5与章节3..6真实推进至 chapter=6、89 type70 index1..12、全部完成拒绝、S80/196 重登全量、真实自动回收 3/9）+ 修复自动回收重复提交刷错误提示",
+  "codeChanges": [
+    {
+      "file": "src/WebGame.Server/Game/Item/RecycleHandler.cs",
+      "change": "RecycleItemsAsync 新增同连接幂等忽略：记录最近一次成功回收的批次签名（bag/sort/param + 排序后的 UID 位型）；若同一连接再次收到完全相同签名且请求 UID 均已不在角色物品中，则静默忽略（不再抛“回收物品不存在、数量不足或参数不符。”，不重复发奖、不重复回包）。成功回收后写入会话字段。签名不受物品顺序、可选 type/id/count 字段影响。",
+      "reason": "实测（Phase E/F2）客户端 RecycleCC 自动回收计时器在乾坤袋余量达到20%阈值后会连续重发同一批已成功回收的 3/9；修复前服务端逐次报错导致回收成功后仍反复弹出红字提示。UID 由服务端单调分配永不复用，成功回收后同批 UID 不可能属于新的合法请求。"
+    },
+    {
+      "file": "src/WebGame.Server/Network/ClientSession.cs",
+      "change": "新增 LastRecycleBatch（string?）会话字段保存最近成功回收批次签名。"
+    },
+    {
+      "file": "src/WebGame.Server/Game/Item/BACKPACK.md",
+      "change": "追加第83轮回收同连接幂等说明与实测证据。"
+    }
+  ],
+  "build": {
+    "first": { "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release", "errors": 0, "warnings": 10, "elapsedSec": 105.79, "log": "analysis/9377/beast-trial-r83-20261220/build.log" },
+    "final": { "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release", "errors": 0, "warnings": 10, "elapsedSec": 106.02, "log": "analysis/9377/beast-trial-r83-20261220/build-final.log", "dllWrittenAt": "2026-12-20 01:47:25 +08:00" },
+    "note": "Phase R/D/E 在 round 82 最终构建的 bin 上运行（当时未改产品源码）；Phase F 为初版30秒窗口构建并暴露手动重放超出窗口仍报错；去掉时间窗改为本连接内有效后重新构建（final），Phase F3 在最终构建上全绿。"
+  },
+  "phases": {
+    "R": {
+      "file": "phaseR-client.json",
+      "ok": true,
+      "checks": "20/20",
+      "exceptions": [],
+      "consoleErrors": [],
+      "serverPid": 5648,
+      "summary": "介质夹具 R（land18+claim113+UniverseBag5+槽135..146=400601..400612 rank6+bag8 400103..400112 各35单件+21401..21405各156+灵符1,000,000,000；无任何刻印 counters）。R0 未刻印 sendOpenAltar(1) → ‘兽祖神试解锁条件未满足：寅虎生肖刻印完美度需达到80%（当前0%）。’ 无副作用无帧。真实 4/114 Roll+4/115 Replace（客户端 calcSupplementCost → EquipEngravingCC.sendRandInfo/sendSetInfo）：槽137 10次 Roll 得 perfect18/attr10/skill6 showPre8000；槽138 12次 Roll 得 perfect19/attr9/skill2 showPre8900；各扣灵符1,000,000/次与对应刻印石1件；137 完成后 checkCond(1) 仍 false，138 完成后 true。首抽 sendOpenAltar(1) 成功：S80/197 {curPool:1,drawIndex:[{key:1,value:1}]}、S80/196 {curlPool:1,drawIndex:[{key:1,[{key:1,value:1}]}]}、21401 156→144、主包21411×1、灵符978,000,000、元宝60,000。DB phaseR-final: beast-trial:pool:1:pos:1=1；engraving 137(perfect18,attr10,skill6,zodiac8000)/138(perfect19,attr9,skill2,zodiac8900)；itemCount=378 stateLen=155435 NextItemUid=4194719。"
+    },
+    "D": {
+      "file": "phaseD-client.json",
+      "ok": false,
+      "checksPassed": "26/27",
+      "failedChecks": ["totemsFlip"],
+      "exceptionNote": "exceptions/consoleErrors=[]；唯一失败项为测试探测窗口过短，非业务失败：10次图腾抽奖中7次在发送后2.6秒轮询窗内捕获 canDraw=false，3次（池4 pos9、池5 pos11/12）响应晚于窗；但59步的 S80/197/S80/196 帧、chapterDataMap、消耗、奖励、进度全部逐项通过。",
+      "serverPid": 21232,
+      "rolls": {
+        "139": "19次→perfect30/attr8/skill1 showPre9800",
+        "140": "14次→perfect30/attr8/skill11 showPre9800",
+        "141": "8次→perfect29/attr10/skill4 showPre9000",
+        "142": "3次→perfect30/attr8/skill5 showPre9800",
+        "143": "6次→perfect39/attr10/skill2 showPre9000",
+        "144": "37次→perfect40/attr9/skill2 showPre9900",
+        "145": "4次→perfect50/attr8/skill2 showPre9800",
+        "146": "12次→perfect49/attr10/skill1 showPre9000",
+        "totalRolls": 103,
+        "lingfuSpent": 103000000
+      },
+      "draws": "59/59 步通过：池1 pos2..12、池2..5 pos1..12；index 顺序1..12；每步 S80/197 {curPool,pos,index}、S80/196 全量更新、消耗对应21401..21405×12、奖励 21411..21422（图腾位21413/21414、21415/21416、21417/21418、21419/21420、21421/21422 按 isTotem 发 totemItemId）。",
+      "stageCheckCond": "139/140后 checkCond[1..5]=[T,T,F,F,F]；141/142后 [T,T,T,F,F]；143/144后 [T,T,T,T,F]；145/146后 [T,T,T,T,T]。",
+      "conds89": {
+        "initial": [1,1,0,0,0,0,0,0,0,0,0,0],
+        "afterChapter2": [1,1,1,1,0,0,0,0,0,0,0,0],
+        "afterChapter3": [1,1,1,1,1,1,0,0,0,0,0,0],
+        "afterChapter4": [1,1,1,1,1,1,1,1,0,0,0,0],
+        "afterChapter5": [1,1,1,1,1,1,1,1,1,1,0,0],
+        "afterChapter6": [1,1,1,1,1,1,1,1,1,1,1,1]
+      },
+      "finalEnv": "curChapterId=6, showChapterId=5, getProgress(1..5)=[2,2,2,2,2], getTotal=[2,2,2,2,2], isOpenAll=[true×5], getCosts=[[],[],[],[],[]], checkCond=[true×5], chapterDataMap 5池各12条(1..12), 主包21411..21422各5, bag8 21401..21405各12, 元宝60000, 灵符875,000,000。",
+      "rejects": "4/4：sendOpenAltar(1)、raw sendPb(196,{pos:1})、pos:13、{} 全部提示‘兽祖神试已全部完成。’且无帧无状态变化。",
+      "openWin": "openWin('ShouZuShenShiWin') 成功、无 JS 异常、状态不变（phaseD-client.png）。",
+      "dbFinal": "phaseD-final: stateLen=150918, itemCount=334, NextItemUid=4194778, currencies=60000/875000000, beast-trial:chapter=6 + 5池×12条记录=61个beast-trial键, engraving 137..146 十槽真实继承, recycle:auto=1 + recycle:choice:4133:1..5=1。"
+    },
+    "E": {
+      "file": "phaseE-client.json",
+      "ok": false,
+      "checksPassed": "10/14",
+      "failedChecks": ["reloginInventory", "autoRecycle_specialAttrsActive", "autoRecycle_arrived", "autoRecycle_moneyDelta630000"],
+      "exceptionNote": "失败均为断言采样时序与实际不符，不是业务失败：步骤安装钩子/采集 arrival 前客户端自动回收已完成（元宝已690000、消耗品已0、surplusRing已从71变76），dict start 不是回收前基线。真实证据：S3/9 返回 {items:[{id:1,count:630000,type:0}]}；元宝60000→690000(+630000=600000基础×1.05 槽140回收加成5%)；灵符875M不变；21401..21405各12→0；35个400101填充和石头/奖励不变；diag isAutoRecycle=1,_isAutoRecycle=1,universeLv=5,surplusRing=76,gridRing=384,sp3=true,sp6=true。修复前tips出现4次‘回收物品不存在、数量不足或参数不符。’（自动回收重试红字）。",
+      "otherChecks": "reloginChapter6、reloginS80_196_fullMap(5池各12)、reloginCheckCond/进度/消耗=[]、reloginEngraving(137=8000,138=8900,139=9800,140=9800,141=9000,142=9800,143=9000,144=9900,145=9800,146=9000)、rejectsAfterRelogin(openAltar1/rawPos12)、autoRecycle_lingfuUnchanged/fillerAndStonesUnchanged/rewardsUnchanged、noAnomalies 均 true；exceptions/consoleErrors=[]。"
+    },
+    "F_initial30sWindow": {
+      "file": "phaseF-client.json",
+      "ok": false,
+      "checksPassed": "10/11",
+      "failedChecks": ["manualDupIgnoredSilently"],
+      "summary": "初版30秒窗口构建：自动回收+重试静默成功，但步骤开始后约5秒手动重放相同UID批次仍被报错；说明30秒窗口判定未覆盖该时序，遂移除时间窗改为本连接内有效。"
+    },
+    "F2_debug": {
+      "file": "phaseF2-client.json",
+      "ok": false,
+      "summary": "抓包到真实客户端自动回收 Outgoing 3/9：bagType=8,sort=0,param=0,items=[4194818..4194822]×5件(type=1,count=12)，客户端在4.5秒内发送7条相同请求；1条成功返回S3/9奖励630000，其余被服务端静默；手动重放相同payload的一次请求报错（旧窗口构建）。用于定位后去掉时间窗。"
+    },
+    "F3_final": {
+      "file": "phaseF3-client.json",
+      "ok": true,
+      "checks": "11/11",
+      "exceptions": [],
+      "consoleErrors": [],
+      "serverPid": 20648,
+      "summary": "fixtureF2 再次注入：元宝重置60000、bag8 新加21401..21405×12（新UID 4194823..4194827）、保留filler35与特权7。登录后真实客户端自动回收触发：S3/9 {items:[{id:1,count:630000,type:0}]}，元宝60000→690000，灵符875,000,000不变，消耗品各12→0，filler35/石头/奖励不变；autoWindowTips 无‘回收物品不存在’错误。之后手动用 RecycleCC.ins().sendPb(9, ...) 重放该5个已回收UID（自动完成后5147ms）：frames增量0、tips增量0、状态完全不变。对照无关无效UID 4199999：仍返回‘回收物品不存在、数量不足或参数不符。’且无S3/9帧。最终元宝690000、灵符875M、消耗品0、filler35、奖励各5。DB phaseF3-final: stateLen=155916,itemCount=364,NextItemUid=4194828,currencies=690000/875000000,chapter=6,recycle:choice:4133:1..5=1。"
+    }
+  },
+  "fixtures": {
+    "R": "beast-trial-r83-fixtureR: baseline + land18 + claim task:GodsTransformTaskConfig/113 + UniverseBag Lv5 + 槽135..146=400601..400612 + bag8 400103..400112各35(单件) + 21401..21405各156 + 灵符1,000,000,000；无 engraving counters。",
+    "D": "Phase R DB + bag8 400105..400112各追加6件(35→41)，NextItemUid 4194719→4194767，itemCount 378→426。",
+    "E": "Phase D DB + 特权7(specAttr type3/6=1, EndTime 4102444800) + bag8 35×400101 filler（占用313/384，surplus 71<=76）。",
+    "F": "Phase E DB + 元宝重置60000 + bag8 新21401..21405×12(UID4194813..817)；F2/F3同法(UID4194818..822 / 4194823..827)。"
+  },
+  "database": {
+    "phaseRFinal": { "stateLen": 155435, "itemCount": 378, "nextItemUid": 4194719, "currencies": "60000/978000000" },
+    "phaseDFinal": { "stateLen": 150918, "itemCount": 334, "nextItemUid": 4194778, "currencies": "60000/875000000", "beastTrialKeys": 61, "recycle": ["recycle:auto=1", "recycle:choice:4133:1..5=1"] },
+    "phaseF3Final": { "stateLen": 155916, "itemCount": 364, "nextItemUid": 4194828, "currencies": "690000/875000000", "chapter": 6, "rewards": "21411..21422 each 5", "consumables": "21401..21405 removed after auto-recycle 5x12", "filler400101": 35 },
+    "postRestoreBaseline": { "stateLen": 64041, "createdAt": 1797504144, "personalDay": 4, "land": 1, "universeBag": null, "openSystemsCount": 54, "has700": false, "has1068": false, "beastTrialCounters": [], "engravingCounters": [], "bag8": 0, "itemCount": 32, "nextItemUid": 4194351, "currencies": "60000/74000" }
+  },
+  "restore": "baseline-roleinfo.sql(313756B) restored after all tests: RowsCnt=5, SUM(CHAR_LENGTH(StateJson))=276029, Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3, Id2..5=50312/51481/56822/53373, TestMarkers(beast-trial:/ItemId:2140/2141/2142/4006/4001/engraving:/mainland:land:18/level-system:227:1:)=0×9; bin config.ini restored from backup (sameAsBak=true, Port=18080); r83 TEMP/profile/headless Edge cleaned; port 9416 no listener.",
+  "serverFinal": {
+    "pid": 13368,
+    "startedAt": "2026-12-20 01:50:30 +08:00",
+    "root": 200,
+    "apis": { "privilege-gift": "200/1317B", "ai-assist": "200/2248B", "daily-recharge-task": "200/946B", "imperium-battle-pass": "200/47745B" },
+    "mysql3306": "PID 20796",
+    "port9416Listen": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running"
+  },
+  "limitations": [
+    "Phase D totemsFlip 检查仅因探测窗(2.6s)内未捕获3/10次 canDraw 翻转而失败；10次图腾抽奖的 S80/197、S80/196、奖励图腾、进度2/2、89条件全部通过。",
+    "真实刻印 Roll/Replace 的库存/灵符为测试夹具（5种消耗品各156、10种刻印石各35→41单件、灵符1e9）；刻印石因同时存在 EquipConfig 且 bagType=8 在服务端按单件实例存储（Overlay=1），未改该规则。",
+    "未走真实鼠标坐标点击祭坛/结果窗；仅原生 openWin('ShouZuShenShiWin') 打开并截图 phaseD-client.png，无异常。结果窗 ShouZuShenShiResultWin 未单独截图。",
+    "未测4/116取消、替代材料路径、降级继承确认弹窗、跨日在线刷新；重登已覆盖 S80/196 全量重发。",
+    "自动回收修复为同一连接内静默忽略；重连后的陈旧重复请求仍按原逻辑报错（客户端重连后选择列表清空不再重发）。",
+    "登录初始化既有提示‘该任务分组尚无完整条件适配。’(TaskHandler.cs:46) 与‘已完成自动治疗’未处理。",
+    "122 原生面板/完整 Primordial、霸主神装(257)剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余(3284/32/1321/1602/19)、T15岁典夺宝剩余/T15其余/皇图霸业147剩余/126剩余/T08b/T11/T16/T12/T13 保留。"
+  ],
+  "evidenceDir": "analysis/9377/beast-trial-r83-20261220/",
+  "evidenceFiles": [
+    "analysis/9377/beast-trial-r83-20261220/phaseR-client.json", "phaseR-client.png",
+    "analysis/9377/beast-trial-r83-20261220/phaseD-client.json", "phaseD-client.png",
+    "analysis/9377/beast-trial-r83-20261220/phaseE-client.json", "phaseE-client.png",
+    "analysis/9377/beast-trial-r83-20261220/phaseF-client.json", "phaseF-client.png",
+    "analysis/9377/beast-trial-r83-20261220/phaseF2-client.json", "phaseF2-client.png",
+    "analysis/9377/beast-trial-r83-20261220/phaseF3-client.json", "phaseF3-client.png",
+    "analysis/9377/beast-trial-r83-20261220/dbcheck-*.json/.txt (phaseR/D/E/F3-final, post-restore-baseline)",
+    "analysis/9377/beast-trial-r83-20261220/fixture-*.json, fixtureR.cjs, fixtureD.cjs, fixtureE.cjs, fixtureF.cjs, fixtureF2.cjs",
+    "analysis/9377/beast-trial-r83-20261220/scripts/* (steps-R/D/E/F/F2/F3.js, run-cdp.mjs, dbcheck.cjs, restore.cjs, config-port.mjs, start/stop-test.ps1)",
+    "analysis/9377/beast-trial-r83-20261220/build.log, build-final.log",
+    "analysis/9377/beast-trial-r83-20261220/restore-final-db.txt, status-api-final.json, server-pid.txt, server-started-at.txt"
+  ]
+}

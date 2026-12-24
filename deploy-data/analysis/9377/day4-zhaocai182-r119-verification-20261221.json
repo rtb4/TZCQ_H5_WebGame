@@ -1,0 +1,1591 @@
+{
+ "schemaVersion": 1,
+ "round": 119,
+ "date": "2026-12-21",
+ "target": "第4天活动对齐 — 182 招财进宝(type69)服务端协议与入口接入（C25/134 存入 + C25/2 档位领取 + S25/7 pushState/rewardState）+ day4 活动/日历复核",
+ "onlineBasis": "线上 9377 九霄30服 2026-12-21 10:02 +08 第4天只读证据 captures-9377-compare/online-ascended-20261219/online-day4-20261221.json（openDayAddOne=4，act182 exists/open=true keys=[id,startTime,endTime,comebackMarker,pushState,rewardState,pullEndTime]、canReward=false；openCount=88 相对第3天新增182/578/1302，下线1187/1188/1189；d4 dayList 不含2；373/828 exists=false）。本地 1460 配置：ActivityConfig[182]={tabName:招财进宝,openLevel:602,startTime:\"3-0:0\",endTime:\"7-0:0\",timeType:0,activityType:69}；ActivityBtnConfig[182]={classify:9,sort:13,openLevel:602,helpId:174,activityHide:0,tableName:招财进宝,title:zhaocaibao_biaoyu}；ActivityType69Config[182]={deposit:[{id:270085,type:1,count:88}],depositDays:1,rewardDays:1,linkId:1458,desc:zhaocaibao_txt1,adImg:zhaocaibao_meishuzi_png}；ActivityType69_1Config[182] 六档 rewards 270085×20/40/80/110/140/200（index 1..6，eff zcjb_bleff12/15/20/23/26/32）；HelpInfoConfig[174]「投入88黄金…封存3天后可多倍领取黄金：1.2倍108/1.5倍128/2.0倍168/2.3倍198/2.6倍228/3.2倍288，存入时间仅持续一天」；ItemConfig[270085]=黄金（可抵扣充值以及所有直购）；GainItemConfig[1458]=黄金充值引导。客户端主包 bundle 模块55024 ActivityType69CC（type=t69, dataCls=ActivityType69Data, sendPush(t)=sendInts(134,t)→BaseSystem.sendInts→C25/134{int id}）、模块410086 ActivityType69Data（init readInts(2)→pushState/rewardState；pullEndTime=startTime+86400*depositDays；getCanPush=!pushState&&!rewardState&&startDay()<=depositDays&&iBag.isConsumeEnough(deposit)；getCanReward=pushState&&!rewardState&&endDay()<=rewardDays；startDay/endDay=Dates.curDayByTimeS=ceil(|serverTime-t|/86400)；update readShort→ActivityType69_1Config[id][e]→openWin(\"ActType69AwardWin\",id,e)；condHide/loginCondRed/getPullGoldNum/getFormatTime）、模块232960 OSATarget69Panel（btn_push 500ms动画后 typeCC.sendPush(id)；btn_reward 未到时间 TipsFail(\"未到领取时间\") 否则 iActivity.sendReward(id,0)→C25/2{int id, short 0}；lblLink→GainItemConfig[1458]）、模块435749 ActType69AwardWin（展示 deposit+tier rewards）、模块709592 ActivityBCC（S25/7 4×int+short type+int len+payload→createData→data.init；S25/2 doAwardChange readBool+readInt(id)+data.update 并 postAwardChange；sendReward 默认分支 int id+short index）。",
+ "gap": "本地 ActivityHelper.SupportedIds 无 182、无 type69 状态编码分支、无 C25/134 注册、无 C25/2 招财进宝领取分支；day4 虽 578/1302 已支持且 1187/1188/1189 配置 endTime=3-0:0 关闭，但线上第4天新增的 182 招财进宝本地缺失（入口/存档/协议全部未接入）。",
+ "codeChanges": [
+  "src/WebGame.Server/Game/Activity/Type69Helper.cs（新增）：ActivityId=182/PushMessage=134/IsSupported(182)；TierRows 读取 ActivityType69_1Config[182] 有效档位按 index 排序；DayDistance 对齐 Dates.curDayByTimeS=ceil(|now-t|/86400)；WriteState 输出 pushState int + rewardState int；Push(C25/134) 校验 IsOpen+未投入/未领取+活动首日 startDay<=depositDays(1)+RewardHelper.Consume(deposit 88×270085)，写 Counters act69:push:182=1/pushtime，写服务端日志「招财进宝存入…」；Claim(C25/2 index=0) 校验 IsOpen+未领取+已投入+endDay<=rewardDays(1)（活动最后24小时），RandomNumberGenerator 从六档等概率抽一档，RewardHelper.Apply(本金 88 + 档位 20/40/80/110/140/200)=108..288 黄金，写 Counters act69:index:182=tier/reward:182=1/rewardtime，写日志「招财进宝领取…抽中第N档…」；Status 只读诊断（配置/档位/规则/客户端契约/帮助文案/day4 活动静态核对）。",
+  "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 新增 182（注释：招财进宝 type69 3-0:0~7-0:0 openLevel=602 classify=9/sort=13；其余通用 IsOpen/Times timeType=0 分支直接复用）。",
+  "src/WebGame.Server/Game/Activity/ActivityHandler.cs：RegisterActivityHandlers 注册 RegisterBinary(25,134,HandleType69PushAsync)；HandleActivityTargetRewardAsync 新增 Type69Helper 分支（body 必须 6 字节且 short index==0，否则拒绝并日志；CommitGameplayAsync 内 Claim 返回档位；S25/2 回执 Byte(1)+Int(id)+Short(tier) 触发 ActType69AwardWin；随后 SendActivityAsync 重推 S25/7；GameplayException 捕获写「招财进宝领奖被拒绝…」再抛）；新增 HandleType69PushAsync（校验 id/长度→Push→SendActivityAsync 重推 S25/7；异常写「招财进宝存入被拒绝…」）；SendActivityAsync 新增 Type69Helper 分支 activityType=69 + WriteState。",
+  "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/zhaocaibao/status → Results.Json(Type69Helper.Status(gameConfig))。",
+  "未改游戏配置/decoded-config/WebRoot/proto/Generated；测试脚本与证据 analysis/9377/day4-zhaocai182-r119-20261221/*（baseline-roleinfo.sql、fixture-A..D.json、phaseA..D-client.json/.png、phaseA..D-server-log(-key).txt、dbcheck-*.json、restore-final-db.txt、build.log、status-api-final.json、run-all-raw.log、scripts/*）。",
+  "REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md、analysis/9377/day4-zhaocai182-r119-verification-20261221.json"
+ ],
+ "build": {
+  "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+  "exitCode": 0,
+  "errors": 0,
+  "warnings": 10,
+  "elapsed": "00:01:35.18（最终构建；首次含 CS1503 short 转换错误 1 个，修复后 00:01:26.68 0 错误，再追加招财进宝服务端日志后最终 00:01:35.18 0 错误 10 既有警告）",
+  "log": "analysis/9377/day4-zhaocai182-r119-20261221/build.log",
+  "logTail": "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00005\u0000,\u00002\u00001\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000L\u0000a\u0000s\u0000t\u0000L\u0000o\u0000g\u0000i\u0000n\u0000A\u0000t\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00002\u00009\u0000,\u00002\u00000\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000I\u0000d\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000.\u0000c\u0000s\u0000(\u00005\u00009\u0000,\u00002\u00007\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �my\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000s\u0000.\u0000M\u0000y\u0000s\u0000q\u0000l\u0000C\u0000o\u0000l\u0000u\u0000m\u0000n\u0000I\u0000n\u0000f\u0000o\u0000.\u0000F\u0000i\u0000e\u0000l\u0000d\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u0000n\u0000u\u0000l\u0000l\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000\n\u0000\r\u0000\n\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00003\u00005\u0000.\u00001\u00008\u0000\r\u0000\n\u0000"
+ },
+ "testSetup": {
+  "headless": "--headless=new --mute-audio --disable-gpu",
+  "port": 9420,
+  "cdp": 9510,
+  "profile": "TEMP/opencode/r119/r119-profile-9510（已清理）",
+  "fixture": "baseline-roleinfo.sql 恢复后仅 patch RoleInfo Id1(testuser01/ActorId1/AccountId1)：调整 CreatedAt 控制个人开服日，主背包 BagType=1 加入 270085 黄金堆叠，清理/写入 Counters act69:* 与 marker r119-zhaocaibao-marker=1；Id2-5 未改（50312/51481/56822/53373）。",
+  "sendPath": "投入经客户端原生 ActivityType69CC.ins().sendPush(182)→BaseSystem.sendInts(134,182)→C25/134{int 182}；领奖经客户端原生 Activity.ins().sendReward(182,0)→ActivityBCC.sendReward 默认分支→C25/2{int 182, short 0}；接收经真实 S25/7 解析为 ActivityType69Data 并触发 updateView；奖励/状态通过 UserBag.getItemCount(1/8/20,270085) 与 DB Counters 实测。"
+ },
+ "phases": {
+  "A": {
+   "account": "testuser01",
+   "actorId": 1,
+   "clientOk": true,
+   "muted": true,
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "scriptSummary": {
+    "total": 26,
+    "passed": 26,
+    "failed": [],
+    "allOk": true
+   },
+   "checks": {
+    "A-has182InList": true,
+    "A-dataClass": true,
+    "A-openTrue": true,
+    "A-initStatesZero": true,
+    "A-startDay1": true,
+    "A-endDay4": true,
+    "A-pullEndTime": true,
+    "A-canPushTrue": true,
+    "A-cannotReward": true,
+    "A-condHideFalse": true,
+    "A-cfgMatches": true,
+    "A-tiers6": true,
+    "A-calendarDay4NoShaCheng2": true,
+    "A-day4-578Open": true,
+    "A-day4-1302Open": true,
+    "A-day4-1187Closed": true,
+    "A-day4-1188Closed": true,
+    "A-day4-1189Closed": true,
+    "A-day4-828NotLocal": true,
+    "A-goldStart300": true,
+    "A-pushState1Arrived": true,
+    "A-goldMinus88": true,
+    "A-canPushFalseAfter": true,
+    "A-pullGold88AfterPush": true,
+    "A-dupPushRejectedNoChange": true,
+    "A-earlyClaimRejectedNoChange": true
+   },
+   "fixture": {
+    "label": "A",
+    "phase": "A",
+    "createdAt": 1797525000,
+    "originShanghai": "2026-12-18",
+    "nowUnix": 1797820801,
+    "todayShanghai": "2026-12-21",
+    "personalOpenDay": 4,
+    "actStart": 1797782400,
+    "actEnd": 1798128000,
+    "startDay": 1,
+    "endDay": 4,
+    "depositDays": 1,
+    "rewardDays": 1,
+    "gold": 300,
+    "addedGold": {
+     "Uid": 4194351,
+     "Bind": true,
+     "Count": 300,
+     "Index": 19,
+     "ItemId": 270085,
+     "BagType": 1,
+     "GoldStar": 0,
+     "EquipSlot": -1,
+     "WhiteStar": 0,
+     "Attributes": {},
+     "CountryWarSeason": 0
+    },
+    "push": 0,
+    "reward": 0,
+    "tier": 0,
+    "rows": 5,
+    "sumLen": 276156,
+    "id1StateLen": 64168,
+    "id1CreatedAtCol": 1797525000,
+    "has602": true,
+    "openSystemsCount": 54,
+    "counters": {
+     "r119-zhaocaibao-marker": 1
+    }
+   },
+   "keyData": {
+    "snapInitial": {
+     "has": true,
+     "inList": true,
+     "cls": "e",
+     "clsOk": true,
+     "id": 182,
+     "startTime": 1797782400,
+     "endTime": 1798128000,
+     "pullEndTime": 1797868800,
+     "pushState": 0,
+     "rewardState": 0,
+     "isOpen": true,
+     "openAct": true,
+     "startDay": 1,
+     "endDay": 4,
+     "canPush": true,
+     "canReward": false,
+     "anyReward": true,
+     "condHide": false,
+     "loginCondRed": true,
+     "pullGoldNum": 0
+    },
+    "day4_373": {
+     "inList": true,
+     "hasData": true,
+     "openAct": true,
+     "cls": "e",
+     "clsOk": false,
+     "isOpen": true
+    },
+    "sendPush": {
+     "called": true,
+     "ret": "undefined"
+    },
+    "afterPush": {
+     "pushed": true,
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 1,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": false,
+      "pullGoldNum": 88
+     },
+     "gold0": 300,
+     "gold1": 212,
+     "delta": -88
+    },
+    "afterDupPush": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 1,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": false,
+      "pullGoldNum": 88
+     },
+     "gold2": 212,
+     "delta": 0,
+     "tips": [
+      "招财进宝已经投入过黄金，无法重复投入。"
+     ]
+    },
+    "afterEarlyClaim": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 1,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": false,
+      "pullGoldNum": 88
+     },
+     "gold3": 212,
+     "delta": 0,
+     "tips": [
+      "未到领取时间。"
+     ]
+    }
+   },
+   "env": {
+    "muted": true,
+    "openDayAddOne": 4,
+    "serverTime": 1797820917461,
+    "actorId": 0,
+    "roleName": "",
+    "hasActivity169CC": true,
+    "hasActType69AwardWinClass": true,
+    "hasOSATarget69PanelClass": true
+   },
+   "cfg": {
+    "deposit": [
+     {
+      "id": 270085,
+      "type": 1,
+      "count": 88
+     }
+    ],
+    "depositDays": 1,
+    "rewardDays": 1,
+    "linkId": 1458,
+    "desc": "zhaocaibao_txt1",
+    "adImg": "zhaocaibao_meishuzi_png",
+    "btn182": {
+     "classify": 9,
+     "sort": 13,
+     "openLevel": 602,
+     "helpId": 174,
+     "tableName": "招财进宝"
+    },
+    "ac182": {
+     "tabName": "招财进宝",
+     "startTime": "3-0:0",
+     "endTime": "7-0:0",
+     "timeType": 0,
+     "activityType": 69
+    },
+    "tiers": [
+     {
+      "index": 1,
+      "reward": 20,
+      "eff": "zcjb_bleff12"
+     },
+     {
+      "index": 2,
+      "reward": 40,
+      "eff": "zcjb_bleff15"
+     },
+     {
+      "index": 3,
+      "reward": 80,
+      "eff": "zcjb_bleff20"
+     },
+     {
+      "index": 4,
+      "reward": 110,
+      "eff": "zcjb_bleff23"
+     },
+     {
+      "index": 5,
+      "reward": 140,
+      "eff": "zcjb_bleff26"
+     },
+     {
+      "index": 6,
+      "reward": 200,
+      "eff": "zcjb_bleff32"
+     }
+    ],
+    "expectedTotals": [
+     108,
+     128,
+     168,
+     198,
+     228,
+     288
+    ],
+    "gainItem1458": {
+     "id": 1458,
+     "gainWay": [
+      14,
+      "GoldRechargePanel"
+     ],
+     "tsVerify": 1,
+     "des": "黄金充值"
+    }
+   },
+   "tips": [
+    "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">黄金</font><font color =\"16657709\"> x 88</font>",
+    "招财进宝已经投入过黄金，无法重复投入。",
+    "未到领取时间。"
+   ],
+   "day4": {
+    "rows": {
+     "182": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": true,
+      "isOpen": true
+     },
+     "373": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     },
+     "578": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     },
+     "828": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1187": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1188": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1189": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1302": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     }
+    },
+    "day4List": [
+     16,
+     5,
+     7,
+     8,
+     17,
+     12,
+     25,
+     6,
+     1,
+     26,
+     9,
+     19,
+     35,
+     36
+    ],
+    "day4Has2": false,
+    "actIdListCount": 51
+   },
+   "serverLogKey": [
+    "[10:41:58] 招财进宝存入：角色1（?????185）活动182投入 88×270085，pushState=1，等待活动最后1天领取。",
+    "[10:42:01] 招财进宝存入被拒绝：角色1，活动182，原因：招财进宝已经投入过黄金，无法重复投入。",
+    "[10:42:03] 招财进宝领奖被拒绝：角色1，活动182，原因：未到领取时间。"
+   ],
+   "screenshot": "phaseA-client.png"
+  },
+  "B": {
+   "account": "testuser01",
+   "actorId": 1,
+   "clientOk": true,
+   "muted": true,
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "scriptSummary": {
+    "total": 10,
+    "passed": 10,
+    "failed": [],
+    "allOk": true
+   },
+   "checks": {
+    "B-has182InList": true,
+    "B-openTrue": true,
+    "B-pushState0": true,
+    "B-canPushFalseNoGold": true,
+    "B-consumeEnoughFalse": true,
+    "B-goldStart10": true,
+    "B-pushNoGoldRejectedNoChange": true,
+    "B-claimWithoutPushRejectedNoChange": true,
+    "B-claimIndex2RejectedNoChange": true,
+    "B-push1917RejectedNoChange": true
+   },
+   "fixture": {
+    "label": "B",
+    "phase": "B",
+    "createdAt": 1797525000,
+    "originShanghai": "2026-12-18",
+    "nowUnix": 1797820938,
+    "todayShanghai": "2026-12-21",
+    "personalOpenDay": 4,
+    "actStart": 1797782400,
+    "actEnd": 1798128000,
+    "startDay": 1,
+    "endDay": 4,
+    "depositDays": 1,
+    "rewardDays": 1,
+    "gold": 10,
+    "addedGold": {
+     "Uid": 4194351,
+     "Bind": true,
+     "Count": 10,
+     "Index": 19,
+     "ItemId": 270085,
+     "BagType": 1,
+     "GoldStar": 0,
+     "EquipSlot": -1,
+     "WhiteStar": 0,
+     "Attributes": {},
+     "CountryWarSeason": 0
+    },
+    "push": 0,
+    "reward": 0,
+    "tier": 0,
+    "rows": 5,
+    "sumLen": 276155,
+    "id1StateLen": 64167,
+    "id1CreatedAtCol": 1797525000,
+    "has602": true,
+    "openSystemsCount": 54,
+    "counters": {
+     "r119-zhaocaibao-marker": 1
+    }
+   },
+   "keyData": {
+    "snapInitial": {
+     "has": true,
+     "inList": true,
+     "cls": "e",
+     "clsOk": true,
+     "id": 182,
+     "startTime": 1797782400,
+     "endTime": 1798128000,
+     "pullEndTime": 1797868800,
+     "pushState": 0,
+     "rewardState": 0,
+     "isOpen": true,
+     "openAct": true,
+     "startDay": 1,
+     "endDay": 4,
+     "canPush": false,
+     "canReward": false,
+     "anyReward": false,
+     "condHide": false,
+     "loginCondRed": true,
+     "pullGoldNum": 0
+    },
+    "afterPushNoGold": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 0,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": true,
+      "pullGoldNum": 0
+     },
+     "gold": 10,
+     "tips": [
+      "道具数量不足。"
+     ]
+    },
+    "afterClaimNoPush": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 0,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": true,
+      "pullGoldNum": 0
+     },
+     "gold": 10,
+     "tips": [
+      "尚未投入黄金，无法领取招财进宝奖励。"
+     ]
+    },
+    "afterClaimIndex2": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 0,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": true,
+      "pullGoldNum": 0
+     },
+     "gold": 10,
+     "tips": [
+      "招财进宝领奖参数无效。"
+     ]
+    },
+    "afterPush1917": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797782400,
+      "endTime": 1798128000,
+      "pullEndTime": 1797868800,
+      "pushState": 0,
+      "rewardState": 0,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 1,
+      "endDay": 4,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": true,
+      "pullGoldNum": 0
+     },
+     "gold": 10,
+     "tips": [
+      "招财进宝活动编号无效。"
+     ],
+     "has1917": false
+    }
+   },
+   "env": {
+    "muted": true,
+    "openDayAddOne": 4,
+    "serverTime": 1797821053078,
+    "actorId": 0,
+    "roleName": "",
+    "hasActivity169CC": true,
+    "hasActType69AwardWinClass": true,
+    "hasOSATarget69PanelClass": true
+   },
+   "cfg": {
+    "deposit": [
+     {
+      "id": 270085,
+      "type": 1,
+      "count": 88
+     }
+    ],
+    "depositDays": 1,
+    "rewardDays": 1,
+    "linkId": 1458,
+    "desc": "zhaocaibao_txt1",
+    "adImg": "zhaocaibao_meishuzi_png",
+    "btn182": {
+     "classify": 9,
+     "sort": 13,
+     "openLevel": 602,
+     "helpId": 174,
+     "tableName": "招财进宝"
+    },
+    "ac182": {
+     "tabName": "招财进宝",
+     "startTime": "3-0:0",
+     "endTime": "7-0:0",
+     "timeType": 0,
+     "activityType": 69
+    },
+    "tiers": [
+     {
+      "index": 1,
+      "reward": 20,
+      "eff": "zcjb_bleff12"
+     },
+     {
+      "index": 2,
+      "reward": 40,
+      "eff": "zcjb_bleff15"
+     },
+     {
+      "index": 3,
+      "reward": 80,
+      "eff": "zcjb_bleff20"
+     },
+     {
+      "index": 4,
+      "reward": 110,
+      "eff": "zcjb_bleff23"
+     },
+     {
+      "index": 5,
+      "reward": 140,
+      "eff": "zcjb_bleff26"
+     },
+     {
+      "index": 6,
+      "reward": 200,
+      "eff": "zcjb_bleff32"
+     }
+    ],
+    "expectedTotals": [
+     108,
+     128,
+     168,
+     198,
+     228,
+     288
+    ],
+    "gainItem1458": {
+     "id": 1458,
+     "gainWay": [
+      14,
+      "GoldRechargePanel"
+     ],
+     "tsVerify": 1,
+     "des": "黄金充值"
+    }
+   },
+   "tips": [
+    "道具数量不足。",
+    "尚未投入黄金，无法领取招财进宝奖励。",
+    "招财进宝领奖参数无效。",
+    "招财进宝活动编号无效。"
+   ],
+   "day4": {
+    "rows": {
+     "182": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": true,
+      "isOpen": true
+     },
+     "373": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     },
+     "578": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     },
+     "828": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1187": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1188": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1189": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1302": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     }
+    },
+    "day4List": [
+     16,
+     5,
+     7,
+     8,
+     17,
+     12,
+     25,
+     6,
+     1,
+     26,
+     9,
+     19,
+     35,
+     36
+    ],
+    "day4Has2": false,
+    "actIdListCount": 51
+   },
+   "serverLogKey": [
+    "[10:44:13] 招财进宝存入被拒绝：角色1，活动182，原因：道具数量不足。",
+    "[10:44:15] 招财进宝领奖被拒绝：角色1，活动182，原因：尚未投入黄金，无法领取招财进宝奖励。",
+    "[10:44:17] 招财进宝领奖被拒绝：角色1，活动182，原因：招财进宝领奖参数无效。",
+    "[10:44:19] 招财进宝存入被拒绝：角色1，活动1917，原因：招财进宝活动编号无效。"
+   ],
+   "screenshot": "phaseB-client.png"
+  },
+  "C": {
+   "account": "testuser01",
+   "actorId": 1,
+   "clientOk": true,
+   "muted": true,
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "scriptSummary": {
+    "total": 14,
+    "passed": 14,
+    "failed": [],
+    "allOk": true
+   },
+   "checks": {
+    "C-has182InList": true,
+    "C-dataClass": true,
+    "C-openTrue": true,
+    "C-pushState1Reward0": true,
+    "C-startDay4": true,
+    "C-endDay1": true,
+    "C-canRewardTrue": true,
+    "C-canPushFalse": true,
+    "C-goldStart200": true,
+    "C-rewardState1Arrived": true,
+    "C-goldDeltaMatchesTierPool": true,
+    "C-canRewardFalseAfter": true,
+    "C-pullGold0After": true,
+    "C-dupClaimRejectedNoChange": true
+   },
+   "fixture": {
+    "label": "C",
+    "phase": "C",
+    "createdAt": 1797265800,
+    "originShanghai": "2026-12-15",
+    "nowUnix": 1797821070,
+    "todayShanghai": "2026-12-21",
+    "personalOpenDay": 7,
+    "actStart": 1797523200,
+    "actEnd": 1797868800,
+    "startDay": 4,
+    "endDay": 1,
+    "depositDays": 1,
+    "rewardDays": 1,
+    "gold": 200,
+    "addedGold": {
+     "Uid": 4194351,
+     "Bind": true,
+     "Count": 200,
+     "Index": 19,
+     "ItemId": 270085,
+     "BagType": 1,
+     "GoldStar": 0,
+     "EquipSlot": -1,
+     "WhiteStar": 0,
+     "Attributes": {},
+     "CountryWarSeason": 0
+    },
+    "push": 1,
+    "reward": 0,
+    "tier": 0,
+    "rows": 5,
+    "sumLen": 276207,
+    "id1StateLen": 64219,
+    "id1CreatedAtCol": 1797265800,
+    "has602": true,
+    "openSystemsCount": 54,
+    "counters": {
+     "act69:push:182": 1,
+     "act69:pushtime:182": 1797561870,
+     "r119-zhaocaibao-marker": 1
+    }
+   },
+   "keyData": {
+    "snapInitial": {
+     "has": true,
+     "inList": true,
+     "cls": "e",
+     "clsOk": true,
+     "id": 182,
+     "startTime": 1797523200,
+     "endTime": 1797868800,
+     "pullEndTime": 1797609600,
+     "pushState": 1,
+     "rewardState": 0,
+     "isOpen": true,
+     "openAct": true,
+     "startDay": 4,
+     "endDay": 1,
+     "canPush": false,
+     "canReward": true,
+     "anyReward": true,
+     "condHide": false,
+     "loginCondRed": false,
+     "pullGoldNum": 0
+    },
+    "sendReward": {
+     "called": true,
+     "ret": "undefined"
+    },
+    "afterClaim": {
+     "claimed": true,
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797523200,
+      "endTime": 1797868800,
+      "pullEndTime": 1797609600,
+      "pushState": 1,
+      "rewardState": 1,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 4,
+      "endDay": 1,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": false,
+      "pullGoldNum": 0
+     },
+     "gold0": 200,
+     "gold1": 488,
+     "delta": 288,
+     "expectedTotals": [
+      108,
+      128,
+      168,
+      198,
+      228,
+      288
+     ],
+     "matchIdx": 5,
+     "guessedTier": 6
+    },
+    "afterDupClaim": {
+     "snap": {
+      "has": true,
+      "inList": true,
+      "cls": "e",
+      "clsOk": true,
+      "id": 182,
+      "startTime": 1797523200,
+      "endTime": 1797868800,
+      "pullEndTime": 1797609600,
+      "pushState": 1,
+      "rewardState": 1,
+      "isOpen": true,
+      "openAct": true,
+      "startDay": 4,
+      "endDay": 1,
+      "canPush": false,
+      "canReward": false,
+      "anyReward": false,
+      "condHide": false,
+      "loginCondRed": false,
+      "pullGoldNum": 0
+     },
+     "gold": 488,
+     "delta": 0,
+     "tips": [
+      "招财进宝奖励已经领取。"
+     ]
+    }
+   },
+   "env": {
+    "muted": true,
+    "openDayAddOne": 7,
+    "serverTime": 1797821191283,
+    "actorId": 0,
+    "roleName": "",
+    "hasActivity169CC": true,
+    "hasActType69AwardWinClass": true,
+    "hasOSATarget69PanelClass": true
+   },
+   "cfg": {
+    "deposit": [
+     {
+      "id": 270085,
+      "type": 1,
+      "count": 88
+     }
+    ],
+    "depositDays": 1,
+    "rewardDays": 1,
+    "linkId": 1458,
+    "desc": "zhaocaibao_txt1",
+    "adImg": "zhaocaibao_meishuzi_png",
+    "btn182": {
+     "classify": 9,
+     "sort": 13,
+     "openLevel": 602,
+     "helpId": 174,
+     "tableName": "招财进宝"
+    },
+    "ac182": {
+     "tabName": "招财进宝",
+     "startTime": "3-0:0",
+     "endTime": "7-0:0",
+     "timeType": 0,
+     "activityType": 69
+    },
+    "tiers": [
+     {
+      "index": 1,
+      "reward": 20,
+      "eff": "zcjb_bleff12"
+     },
+     {
+      "index": 2,
+      "reward": 40,
+      "eff": "zcjb_bleff15"
+     },
+     {
+      "index": 3,
+      "reward": 80,
+      "eff": "zcjb_bleff20"
+     },
+     {
+      "index": 4,
+      "reward": 110,
+      "eff": "zcjb_bleff23"
+     },
+     {
+      "index": 5,
+      "reward": 140,
+      "eff": "zcjb_bleff26"
+     },
+     {
+      "index": 6,
+      "reward": 200,
+      "eff": "zcjb_bleff32"
+     }
+    ],
+    "expectedTotals": [
+     108,
+     128,
+     168,
+     198,
+     228,
+     288
+    ],
+    "gainItem1458": {
+     "id": 1458,
+     "gainWay": [
+      14,
+      "GoldRechargePanel"
+     ],
+     "tsVerify": 1,
+     "des": "黄金充值"
+    }
+   },
+   "tips": [
+    "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">黄金</font><font color =\"16657709\"> x 288</font>",
+    "招财进宝奖励已经领取。"
+   ],
+   "day4": null,
+   "serverLogKey": [
+    "[10:46:32] 招财进宝领取：角色1（?????185）活动182抽中第6档（档位奖励 200×270085），连本金共发放 88×270085+200×270085，rewardState=1。",
+    "[10:46:36] 招财进宝领奖被拒绝：角色1，活动182，原因：招财进宝奖励已经领取。"
+   ],
+   "screenshot": "phaseC-client.png"
+  },
+  "D": {
+   "account": "testuser01",
+   "actorId": 1,
+   "clientOk": true,
+   "muted": true,
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "scriptSummary": {
+    "total": 6,
+    "passed": 6,
+    "failed": [],
+    "allOk": true
+   },
+   "checks": {
+    "D-has182NotInList": true,
+    "D-noActData": true,
+    "D-openActFalse": true,
+    "D-1187-1189Closed": true,
+    "D-pushEndedRejectedNoChange": true,
+    "D-claimEndedRejectedNoChange": true
+   },
+   "fixture": {
+    "label": "D",
+    "phase": "D",
+    "createdAt": 1797179400,
+    "originShanghai": "2026-12-14",
+    "nowUnix": 1797821209,
+    "todayShanghai": "2026-12-21",
+    "personalOpenDay": 8,
+    "actStart": 1797436800,
+    "actEnd": 1797782400,
+    "startDay": 5,
+    "endDay": 1,
+    "keep": true,
+    "gold": 488,
+    "id1StateLen": 103243,
+    "id1CreatedAtCol": 1797179400,
+    "counters": {
+     "act69:push:182": 1,
+     "act69:pushtime:182": 1797561870,
+     "r119-zhaocaibao-marker": 1,
+     "act69:index:182": 6,
+     "act69:reward:182": 1,
+     "act69:rewardtime:182": 1797821192
+    }
+   },
+   "keyData": {
+    "snapInitial": {
+     "has": false,
+     "inList": false,
+     "openAct": false
+    },
+    "afterPushEnded": {
+     "snap": {
+      "has": false,
+      "inList": false,
+      "openAct": false
+     },
+     "gold": 488,
+     "tips": [
+      "该活动尚未开放或已经结束。"
+     ]
+    },
+    "afterClaimEnded": {
+     "snap": {
+      "has": false,
+      "inList": false,
+      "openAct": false
+     },
+     "gold": 488,
+     "tips": [
+      "该活动尚未开放或已经结束。"
+     ]
+    }
+   },
+   "env": {
+    "muted": true,
+    "openDayAddOne": 8,
+    "serverTime": 1797821304535,
+    "actorId": 0,
+    "roleName": "",
+    "hasActivity169CC": true,
+    "hasActType69AwardWinClass": true,
+    "hasOSATarget69PanelClass": true
+   },
+   "cfg": {
+    "deposit": [
+     {
+      "id": 270085,
+      "type": 1,
+      "count": 88
+     }
+    ],
+    "depositDays": 1,
+    "rewardDays": 1,
+    "linkId": 1458,
+    "desc": "zhaocaibao_txt1",
+    "adImg": "zhaocaibao_meishuzi_png",
+    "btn182": {
+     "classify": 9,
+     "sort": 13,
+     "openLevel": 602,
+     "helpId": 174,
+     "tableName": "招财进宝"
+    },
+    "ac182": {
+     "tabName": "招财进宝",
+     "startTime": "3-0:0",
+     "endTime": "7-0:0",
+     "timeType": 0,
+     "activityType": 69
+    },
+    "tiers": [
+     {
+      "index": 1,
+      "reward": 20,
+      "eff": "zcjb_bleff12"
+     },
+     {
+      "index": 2,
+      "reward": 40,
+      "eff": "zcjb_bleff15"
+     },
+     {
+      "index": 3,
+      "reward": 80,
+      "eff": "zcjb_bleff20"
+     },
+     {
+      "index": 4,
+      "reward": 110,
+      "eff": "zcjb_bleff23"
+     },
+     {
+      "index": 5,
+      "reward": 140,
+      "eff": "zcjb_bleff26"
+     },
+     {
+      "index": 6,
+      "reward": 200,
+      "eff": "zcjb_bleff32"
+     }
+    ],
+    "expectedTotals": [
+     108,
+     128,
+     168,
+     198,
+     228,
+     288
+    ],
+    "gainItem1458": {
+     "id": 1458,
+     "gainWay": [
+      14,
+      "GoldRechargePanel"
+     ],
+     "tsVerify": 1,
+     "des": "黄金充值"
+    }
+   },
+   "tips": [
+    "该活动尚未开放或已经结束。",
+    "该活动尚未开放或已经结束。"
+   ],
+   "day4": {
+    "rows": {
+     "182": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "373": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     },
+     "578": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     },
+     "828": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1187": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1188": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1189": {
+      "inList": false,
+      "hasData": false,
+      "openAct": false,
+      "cls": "",
+      "clsOk": false,
+      "isOpen": false
+     },
+     "1302": {
+      "inList": true,
+      "hasData": true,
+      "openAct": true,
+      "cls": "e",
+      "clsOk": false,
+      "isOpen": true
+     }
+    },
+    "day4List": [
+     16,
+     5,
+     7,
+     8,
+     17,
+     12,
+     25,
+     6,
+     1,
+     26,
+     9,
+     19,
+     35,
+     36
+    ],
+    "day4Has2": false,
+    "actIdListCount": 44
+   },
+   "serverLogKey": [
+    "[10:48:25] 招财进宝存入被拒绝：角色1，活动182，原因：该活动尚未开放或已经结束。",
+    "[10:48:27] 招财进宝领奖被拒绝：角色1，活动182，原因：该活动尚未开放或已经结束。"
+   ],
+   "screenshot": "phaseD-client.png"
+  }
+ },
+ "clientTotals": {
+  "passed": 56,
+  "total": 56,
+  "phases": {
+   "A": "26/26",
+   "B": "10/10",
+   "C": "14/14",
+   "D": "6/6"
+  },
+  "muted": true,
+  "exceptions": 0,
+  "consoleErrors": 0,
+  "logErrors": "各阶段仅既有 favicon 404（http://127.0.0.1:9420/favicon.ico）"
+ },
+ "dbAndRestore": {
+  "auditC": {
+   "goldTotal": 488,
+   "goldItems": [
+    {
+     "Uid": 4194351,
+     "Count": 488,
+     "Index": 19,
+     "BagType": 1,
+     "Bind": true
+    }
+   ],
+   "act69Counters": {
+    "act69:push:182": 1,
+    "act69:pushtime:182": 1797561870,
+    "act69:index:182": 6,
+    "act69:reward:182": 1,
+    "act69:rewardtime:182": 1797821192
+   },
+   "id1StateLen": 103243,
+   "r119Counters": {
+    "r119-zhaocaibao-marker": 1
+   }
+  },
+  "auditD": {
+   "goldTotal": 488,
+   "act69Counters": {
+    "act69:push:182": 1,
+    "act69:pushtime:182": 1797561870,
+    "act69:index:182": 6,
+    "act69:reward:182": 1,
+    "act69:rewardtime:182": 1797821192
+   }
+  },
+  "restoreBaseline": [
+   "RowsCnt=5",
+   "SUM=276029",
+   "Id1=64041",
+   "CreatedAt=1797504144",
+   "Level=1000",
+   "Job=3",
+   "Id2-5=50312/51481/56822/53373",
+   "Id1Act69=[]",
+   "Id1Gold=0",
+   "Id3Markers=[]",
+   "PublicTables=0",
+   "PublicCommit=0"
+  ],
+  "postFormalStart": {
+   "label": "post-formal-start",
+   "rows": 5,
+   "sumLen": 276029,
+   "id1StateLen": 64041,
+   "id1CreatedAt": 1797504144,
+   "id1Level": 1000,
+   "id1Job": 3,
+   "id2to5": "50312/51481/56822/53373",
+   "goldItems": [],
+   "goldTotal": 0,
+   "act69Counters": {},
+   "r119Counters": {},
+   "publicTables": 15,
+   "publicTableList": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_finalpersonalrewards,imperiumpublicinfo_finalrewards,imperiumpublicinfo_finalsettles,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+   "publicCommit": 1
+  },
+  "note": "Phase C 后 DB 已持久化黄金 488（Phase C 200→488，抽中第6档 88+200）与 act69:push/pushtime/index:6/reward/rewardtime；Phase D 重启保留存档并只改 CreatedAt 到个人第8天，黄金/Counters 保持不变；restore → baseline 5 行/SUM 276029/Id1 64041/CreatedAt 1797504144、Id1Act69=[]、Id1Gold=0、PublicTables=0、PublicCommit=0。正式服务启动后公共表自动重建 15 表（commit=1，主表元数据 1 行、14 子表 0 行；含中断 round 119 遗留源码 FinalPersonalRewards 的 imperiumpublicinfo_finalpersonalrewards）。"
+ },
+ "formalServer": {
+  "pid": 10704,
+  "wrapperPid": 26864,
+  "httpRoot": {
+   "bytes": 978,
+   "status": 200
+  },
+  "startedAt": "2026-12-21 10:49:18 +08:00 wrapper=26864 return=0",
+  "launch": "Invoke-CimMethod Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config restored Port=18080）",
+  "statusApis": {
+   "zhaocaibao": {
+    "status": 200,
+    "bytes": 5096,
+    "error": null
+   },
+   "imperial-chat": {
+    "status": 200,
+    "bytes": 8733,
+    "error": null
+   },
+   "imperium-battle-pass": {
+    "status": 200,
+    "bytes": 77410,
+    "error": null
+   },
+   "imperium-final-reward": {
+    "status": 200,
+    "bytes": 6618,
+    "error": null
+   },
+   "privilege-gift": {
+    "status": 200,
+    "bytes": 1317,
+    "error": null
+   },
+   "ai-assist": {
+    "status": 200,
+    "bytes": 2248,
+    "error": null
+   },
+   "daily-recharge-task": {
+    "status": 200,
+    "bytes": 946,
+    "error": null
+   }
+  },
+  "zhaocaibaoStatusSummary": {
+   "implemented": true,
+   "activityId": 182,
+   "activityType": 69,
+   "tierCount": 6,
+   "payoutGold": [
+    108,
+    128,
+    168,
+    198,
+    228,
+    288
+   ],
+   "helpTextPresent": true,
+   "day4": {
+    "calendarDay4HasShaCheng2": false,
+    "calendarDay4": [
+     16,
+     5,
+     7,
+     8,
+     17,
+     12,
+     25,
+     6,
+     1,
+     26,
+     9,
+     19,
+     35,
+     36
+    ],
+    "activities": [
+     {
+      "id": 182,
+      "tabName": "招财进宝",
+      "activityType": 69,
+      "startTime": "3-0:0",
+      "endTime": "7-0:0",
+      "supportedLocally": true
+     },
+     {
+      "id": 578,
+      "tabName": "极品投资",
+      "activityType": 8,
+      "startTime": "3-0:0",
+      "endTime": "10-0:0",
+      "supportedLocally": true
+     },
+     {
+      "id": 1302,
+      "tabName": "零元购",
+      "activityType": 40,
+      "startTime": "3-0:0",
+      "endTime": "23-0:0",
+      "supportedLocally": true
+     },
+     {
+      "id": 373,
+      "tabName": "特权专场",
+      "activityType": 65,
+      "startTime": "3-0:0",
+      "endTime": "10-0:0",
+      "supportedLocally": true
+     },
+     {
+      "id": 828,
+      "tabName": "合服预告",
+      "activityType": 71,
+      "startTime": "3-0:0",
+      "endTime": "5-0:0",
+      "supportedLocally": false
+     },
+     {
+      "id": 1187,
+      "tabName": "明日攻城",
+      "activityType": 2,
+      "startTime": "1-0:0",
+      "endTime": "3-0:0",
+      "supportedLocally": false
+     },
+     {
+      "id": 1188,
+      "tabName": "沙城礼包",
+      "activityType": 2,
+      "startTime": "1-0:0",
+      "endTime": "3-0:0",
+      "supportedLocally": true
+     },
+     {
+      "id": 1189,
+      "tabName": "挖矿好礼",
+      "activityType": 2,
+      "startTime": "1-0:0",
+      "endTime": "3-0:0",
+      "supportedLocally": false
+     }
+    ],
+    "note": "1187/1188/1189 配置 endTime=3-0:0，个人第4天已过窗口（1188 本地已支持但不再开放）；578/1302 本地已支持且第4天开放；182 本轮接入；373 本地按配置3-0:0~10-0:0 开放，线上当日 activityData 缺失待后续核对；828(type71) 本地未实现且线上当日未下发。"
+   }
+  },
+  "mysql3306": "LISTEN PID 15804",
+  "scheduledTask": "TianzunAutoRepairWatchdog Running（PT1M、IgnoreNew；下一轮 round 120）"
+ },
+ "limitations": [
+  "仅本地 testuser01(ActorId1) 单角色；黄金通过 fixture 直接加入主背包 270085 堆叠（未测试真实充值/直购获得黄金）；个人开服日通过改 CreatedAt 构造（第4/7/8天）",
+  "档位为服务端 RandomNumberGenerator 六档等概率随机（配置无权重字段）；最终 run-all 实测抽中第6档（288=88+200），较早手动 C 测试抽中第5档（228=88+140），两档到账均与配置一致",
+  "投入/领奖通过客户端原生 ActivityType69CC.ins().sendPush(182) 与 Activity.ins().sendReward(182,0) 实测（OSATarget69Panel 按钮内部最终调用），未做真实鼠标点击与 ActType69AwardWin 弹窗截图校验；未测余额不足时面板点击跳转 GainItemConfig[1458] 充值引导的真实 UI（仅核验配置存在）",
+  "1917（ActivityType69Config 同结构但 ActivityConfig timeType=1 绝对日期场）未接入，实测 C25/134 对 1917 被拒绝",
+  "day4 复核：2 沙城争霸不在 day4 日历（配置已满足）；1187/1188/1189 不在个人第4天开放活动列表（1188 本地已支持但配置 endTime=3-0:0 关闭）；578/1302 第4天开放；373 本地按配置3-0:0~10-0:0 开放但线上当日 activityData 缺失（exists=false，待后续核对）；828(type71) 本地未实现且线上当日未下发",
+  "工作区存在前次被中断 round 119（07:28 暂停）遗留的皇城个人归属 FinalPersonalRewards 源码/公共表结构（本轮未修改该部分、未验证、未计入完成）；正式服务启动自动重建公共表 15 张（含 imperiumpublicinfo_finalpersonalrewards）",
+  "未登录线上 9377 抓包做互动核对，仅复用已知 online-day4-20261221.json 只读证据与本地 1460 配置/客户端 bundle 消费逻辑对齐；未写线上驱动日志；未跑其它玩法全量回归"
+ ],
+ "evidenceDir": "analysis/9377/day4-zhaocai182-r119-20261221/",
+ "evidenceFile": "analysis/9377/day4-zhaocai182-r119-verification-20261221.json"
+}

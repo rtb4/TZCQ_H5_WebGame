@@ -1,0 +1,3401 @@
+{
+  "schemaVersion": 1,
+  "round": 147,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 05:41 +08:00（A 05:41:16 / B 05:43:06 / C 05:44:50 / D 05:46:36 / E 05:48:19 / F 05:50:08 启动测试服务；正式服务 05:51:52 启动，05:56 收尾）",
+  "endedAt": "2026-12-22 05:56 +08:00",
+  "target": "T11 行会扩展后续剩余 — C37/31 行会改名（仅帮主/名称规范≤6字/字符与 emoji 校验/重名与同名/消耗 270009 改名卡/成功广播 S37/57 + 同会 S37/12(2) 刷新/失败退还改名卡）接入 + 静音无头六阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 20/20、B 6/6、C 12/12、D 5/5、E 8/8、F 6/6 共 57/57 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon 404；Release 构建 0 错误 10 既有警告 00:01:51.76；正式服务 PID 27036（wrapper 24396）18080 HTTP 200 root 978B、25/25 status API 200（guild 12395B）；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位核对“霸主神装257 其余剩余”：cond=12（治疗龙珠 63006000..05）与 subCond=7（麻痹/复活龙戒 63003000..05/63004000..05）原服语义未恢复（保持关闭、不臆造）；56016xxx暴怒/56021xxx狂暴余震 cond2 依赖 LevelTemplate80.json 坐骑模板（本地坐骑系统未接入）；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 为独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界当前配置不可达（槽 0..9 底座无 ringLv、角色未激活 974）。顺延核对：127/12 剩余为死亡爆装/至尊装不能入乾坤袋等配置边界；特权 503 已过期阶段直购（2025.8.26~8.31）、192 为开服第27~34天活动；怪物/BOSS/按天活动为盘古刷怪与剑神密藏系统678后续大项；皇图128/126、T16全量抓包、T12/T13 为后续。按规则选择 nextRoundTargets 第8项 T11 行会扩展中客户端主包已有完整入口/规则（GuildChangeNameWin、Guild.sendChangeName C37/31、S37/57 postUpdateGuildName、GuildInfoPanel.onChangeName、背包 270009 使用入口）而服务端尚未接入的 C37/31 行会改名；未重复 r146 C37/14、r145 C37/9、r144 族18；未登录线上 9377、未写线上。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击、未写线上；复用本地 1460 配置与 1460/9377 同版本客户端主包证据）",
+    "evidence": [
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js（1460 主包，模块 72250 Guild / 799214 GuildChangeNameWin / 219623 GuildChangeNameView / 814972 isSystemEmojiLikeCodePoint+textHasSystemEmoji / 329114 ChatMsgType / 348301 BagType）",
+      "analysis/9377/decoded-config/tables/GuildConfig.json（guildNameRule：“行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇”；guildNameCost={id:270009,type:1,count:1}；guildNameReviewRule/guildNameReviewTxt 审核文案；changeNoticeDay=3；posCounts）",
+      "analysis/9377/decoded-config/tables/ItemConfig.json [270009] 行会改名卡（quality=5，desc 使用后获得一次修改行会名称的机会，jumpUse={type:24,jump:2270}）",
+      "本地 WebRoot/local-sdk.js 静音钩子（muted=true）与 WebRoot 资源（openWin 冒烟/截图）；本轮测试脚手架 analysis/9377/guild-rename-r147-20261222/scripts/"
+    ]
+  },
+  "config": {
+    "nameMaxLength": 6,
+    "nameRule": "GuildConfig.guildNameRule：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+    "nameCost": [
+      {
+        "type": 1,
+        "id": 270009,
+        "count": 1
+      }
+    ],
+    "filterChars": "< > & | ' \" \\ : $ 及空白/控制字符",
+    "emojiRule": "复刻客户端 isSystemEmojiLikeCodePoint 码点范围（模块 814972），同样按代理对合并码点",
+    "officeRequirement": "Office=6 帮主（BANGZHU）；非帮主拒绝提示“仅会长可更改行会名称！”（与主包 GuildInfoPanel.onChangeName 文案一致）",
+    "sameName": "拒绝“新行会名称与当前行会名称相同。”且不扣卡",
+    "duplicate": "与其他行会名称忽略大小写重复时拒绝“该行会名称已存在。”且不扣卡",
+    "packet": "C37/31 = ushort LE UTF-8 字节长 + UTF-8 文本 + 0 终止字节；S37/57 = double guildId + string name；S37/12(2) 触发 C37/1"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildPublicState.cs：新增 ChangeName(guildId, operatorActorId, name) 与 GuildNameResult（Gate 内仅 Office>=6 帮主；GuildHelper.ValidateName 二次校验；拒绝与当前名称相同/其他行会忽略大小写同名；Copy/Save 发布 guild.Name 并 changeNameNum+1（int.MaxValue 拒绝）；返回同会成员通知账号），新增 NameTakenByOtherGuild(guildId, name) 只读预检；Validate 行会名长度由 2..12 放宽为 1..12 且禁止控制字符",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 31, ChangeGuildNameAsync)；严格解析 ushort LE 字节长 + UTF-8 + 0 终止字节（长度上限 6*3、总长/终止字节校验、严格 UTF-8 解码）；ValidateName + SyncRoleGuildAsync 无行会拒绝 + Office<6 拒绝 + 同名/跨行会重名预检 + TryNameCost；CommitGameplayAsync 内 RewardHelper.Consume 扣除改名卡，随后 Gate 内 ChangeName，公共改名失败 catch 中 Refund（RewardHelper.Apply 退还本次成本）后重抛；成功后向所有在线就绪会话广播 S37/57(double guildId + string name)，并向同会成员账号推 S37/12(2) 触发 C37/1 同步角色 GuildName 与帮主“改名成功”提示；顶部协议注释补充 C37/31",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 NameMaxLength=6、ValidateName、TextHasSystemEmoji/IsSystemEmojiLikeCodePoint（复刻客户端码点范围）、TryNameCost、GuildConfigString、WriteGuildNameUpdate(S37/57)；Status 更新 protocols.c2s 加 31、s2c 加 57、config.guildConfig.nameMaxLength/nameRule/nameReviewRule/nameCost、rules.name、clientContract.changeName/postUpdateGuildName、onlineBasis、notImplemented（移除改名 C37/31，注明 C37/9/14/31 已实现与 SDK 审核未接入）、verification 指向本轮证据",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；测试夹具只写本体 RoleInfo 的 StateJson（A 清卡、C 注入 3 个 Count=1 的 270009 独立物品 Uid4194351..353 Index19..21、NextItemUid=4194354）并已 restore baseline"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:51.76",
+    "log": "build.log"
+  },
+  "testMethod": {
+    "headless": "Edge --headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720；Port=9420 临时 config（config.ini.bak 备份）；CDP 9510..9515；profile TEMP/opencode/r147-profile-*；muted=true；每阶段后 CloseMainWindow 优雅停测试服务",
+    "phases": {
+      "A": {
+        "account": "testuser01",
+        "actorId": 1,
+        "pid": 27628,
+        "desc": "无行会拒绝 + 建会「测试行会」 + 8 类非法/无卡/同名拒绝 + status API + 面板冒烟"
+      },
+      "B": {
+        "account": "testuser02",
+        "actorId": 3,
+        "pid": 7536,
+        "desc": "无行会拒绝 + 自建第二行会「占名行会」占名(id3) + 无卡拒绝 + 面板冒烟"
+      },
+      "C": {
+        "account": "testuser01",
+        "actorId": 1,
+        "pid": 14948,
+        "desc": "fixture C 注入 270009×3 + 跨行会重名拒绝 + 同名拒绝 + 真实入口改名「测试二号」 + raw 二次改名「测试三号」 + 公告兼容"
+      },
+      "D": {
+        "account": "testuser02",
+        "actorId": 3,
+        "pid": 1380,
+        "desc": "占名行会持久 + 无卡拒绝 + 帮主退出解散行会3 + 申请加入行会1"
+      },
+      "E": {
+        "account": "testuser01",
+        "actorId": 1,
+        "pid": 11672,
+        "desc": "重登持久 + 批准会员入会 + 真实入口改名回用释放名「占名行会」 + 无卡拒绝 + 同名拒绝 + 公告兼容"
+      },
+      "F": {
+        "account": "testuser02",
+        "actorId": 3,
+        "pid": 20848,
+        "desc": "成员重登持久(office=0) + raw/真实入口改名均越权拒绝 + 面板冒烟 + C37/1 同步角色存档"
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 20,
+      "total": 20,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A_initial_no_guild": true,
+        "A_no_guild_rejected": true,
+        "A_no_guild_state": true,
+        "A_created_ok": true,
+        "A_reject_empty": true,
+        "A_reject_overlong": true,
+        "A_reject_space": true,
+        "A_reject_pipe": true,
+        "A_reject_newline": true,
+        "A_reject_emoji": true,
+        "A_reject_same": true,
+        "A_reject_legalNoCard": true,
+        "A_api_200": true,
+        "A_api_protocols": true,
+        "A_api_rules_name": true,
+        "A_api_contract_name": true,
+        "A_api_config_name": true,
+        "A_api_notimpl": true,
+        "A_panel_smoke": true,
+        "A_final_state": true
+      },
+      "data": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "buildings": [],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 99999,
+          "flagIndex": 0,
+          "colorIndex": 0,
+          "logoIndex": 0,
+          "president": "",
+          "members": [],
+          "skills": [],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "changeNameNum": 0,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "noGuild": {
+          "text": "无行会改名",
+          "expectTip": "您尚未加入行会",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "您尚未加入行会。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 0,
+            "buildings": [],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 99999,
+            "flagIndex": 0,
+            "colorIndex": 0,
+            "logoIndex": 0,
+            "president": "",
+            "members": [],
+            "skills": [],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 0,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "created": {
+          "createRet": "sent",
+          "createdOk": true,
+          "snap": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "测试行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "rejections": {
+          "empty": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "请输入行会名字",
+            "tips": [
+              "请输入行会名字。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "overlong": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "行会名称不能超过 6 个字",
+            "tips": [
+              "行会名称不能超过 6 个字。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "space": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "行会名称包含无效字符",
+            "tips": [
+              "行会名称包含无效字符。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "pipe": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "行会名称包含无效字符",
+            "tips": [
+              "行会名称包含无效字符。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "newline": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "行会名称包含无效字符",
+            "tips": [
+              "行会名称包含无效字符。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "emoji": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "行会名称包含无效字符",
+            "tips": [
+              "行会名称包含无效字符。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "same": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "新行会名称与当前行会名称相同",
+            "tips": [
+              "新行会名称与当前行会名称相同。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          },
+          "legalNoCard": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "道具数量不足",
+            "tips": [
+              "道具数量不足。"
+            ],
+            "after": {
+              "guildName": "测试行会",
+              "changeNameNum": 0,
+              "card": 0
+            }
+          }
+        },
+        "api": {
+          "status": 200,
+          "bytes": 9413,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              27,
+              31
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              27,
+              31,
+              57,
+              59
+            ]
+          },
+          "rulesName": "C37/31(string name)：仅帮主（Office=6，客户端 GuildInfoPanel.onChangeName 非帮主提示“仅会长可更改行会名称！”）可修改；名称按 GuildConfig.guildNameRule 不超过 6 字，拒绝空/超长/空白/控制字符/客户端 filterStr 字符/系统 emoji 码点；拒绝与当前名称相同或其他行会同名（忽略大小写）；消耗 GuildConfig.guildNameCost（道具 270009 行会改名卡×1，先校验并扣道具）；成功后行会名更新、changeNameNum+1、向所有在线会话广播 S37/57(double guildId+string name)（客户端 guildNameMap/guildName 刷新）并向同会在线成员推 S37/12(2) 触发 C37/1（客户端 postGuildInfo 检测 guildName 变化 → TipsSuc“改名成功”并关闭 GuildChangeNameWin）；角色存档 GuildName 在 C37/1 时以公共表同步；公共改名失败时退还本次已扣改名卡",
+          "clientChangeName": "C37/31：Guild.sendChangeName(text) 直接 getBytes(31).writeString(text)；真实 UI GuildChangeNameWin.onSureBtn 先查 phpChangeName/changeNameReviewing、iBag.isConsumeEnough(GuildConfig.guildNameCost,true)、非空、RoleMgr.checkName（空白/filterStr/系统 emoji），再 SDK.checkUnion → checkBack 经 Guild.checkChangeName(text)（ReportData.msgSecCheck ChatMsgType.guild_changeName）→ sendChangeName；入口 GuildInfoPanel.onChangeName 要求 myOffice>=BANGZHU(6)（否则 TipsFail“仅会长可更改行会名称！”），背包使用 270009 也校验会长权限。成功链路：S37/57(double guildId+string name) 更新 guildNameMap（非帮主成员同步 guildName）与角色实体显示，S37/12(2) 触发 C37/1，postGuildInfo 旧 guildName 非空且变化 → TipsSuc(“改名成功”)、closeWin(“GuildChangeNameWin”)、ReportUnion(name)；S37/1 读 changeNameNum 改名次数",
+          "clientGuildNameUpdate": "S37/57：readDouble guildId + readString name，写 guildNameMap[guildId]，对 guildID 匹配且在线的非帮主成员同步 this.guildName 并刷新场景角色 guildName 显示",
+          "configName": {
+            "nameMaxLength": 6,
+            "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+            "nameCost": [
+              {
+                "type": 1,
+                "id": 270009,
+                "count": 1
+              }
+            ]
+          },
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；剩余禅让 C37/10、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+            "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ],
+          "verification": "analysis/9377/guild-rename-r147-verification-20261222.json"
+        },
+        "panelSmoke": "ok",
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 0,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        }
+      },
+      "serverPid": 27628,
+      "account": "testuser01",
+      "actorId": 1,
+      "description": "无行会拒绝 + 建会「测试行会」 + 8 类非法/无卡/同名拒绝 + status API + 面板冒烟",
+      "evidence": [
+        "phaseA-client.json",
+        "phaseA-client.png",
+        "phaseA-server-log.txt",
+        "dbcheck-A-final.json"
+      ]
+    },
+    "B": {
+      "ok": true,
+      "passed": 6,
+      "total": 6,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B_initial_no_guild": true,
+        "B_no_guild_rejected": true,
+        "B_created_hold_name": true,
+        "B_no_card_rejected": true,
+        "B_panel_smoke": true,
+        "B_final_consistent": true
+      },
+      "data": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "buildings": [],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 99999,
+          "flagIndex": 0,
+          "colorIndex": 0,
+          "logoIndex": 0,
+          "president": "",
+          "members": [],
+          "skills": [],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "changeNameNum": 0,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "noGuild": {
+          "text": "越权改名",
+          "expectTip": "您尚未加入行会",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "您尚未加入行会。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 0,
+            "buildings": [],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 99999,
+            "flagIndex": 0,
+            "colorIndex": 0,
+            "logoIndex": 0,
+            "president": "",
+            "members": [],
+            "skills": [],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 0,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "created": {
+          "createRet": "sent",
+          "createdOk": true,
+          "snap": {
+            "actorId": -1,
+            "guildID": 3,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "閸曞洤锛?787",
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 257
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "noCard": {
+          "text": "占名二号",
+          "expectTip": "道具数量不足",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "道具数量不足。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 3,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "閸曞洤锛?787",
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 257
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "panelSmoke": "ok",
+        "final": {
+          "actorId": -1,
+          "guildID": 3,
+          "guildName": "占名行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "閸曞洤锛?787",
+          "members": [
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 6,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 257
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 0,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      },
+      "serverPid": 7536,
+      "account": "testuser02",
+      "actorId": 3,
+      "description": "无行会拒绝 + 自建第二行会「占名行会」占名(id3) + 无卡拒绝 + 面板冒烟",
+      "evidence": [
+        "phaseB-client.json",
+        "phaseB-client.png",
+        "phaseB-server-log.txt",
+        "dbcheck-B-final.json"
+      ]
+    },
+    "C": {
+      "ok": true,
+      "passed": 12,
+      "total": 12,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "C_initial_persisted": true,
+        "C_cross_guild_duplicate_rejected": true,
+        "C_same_name_rejected": true,
+        "C_window_open": true,
+        "C_real_change_success": true,
+        "C_real_success_tip": true,
+        "C_after_first_change": true,
+        "C_refresh_after_first": true,
+        "C_second_change_ok": true,
+        "C_after_second_change": true,
+        "C_notice_still_works": true,
+        "C_final_consistent": true
+      },
+      "data": {
+        "before": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 0,
+          "card": 3,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "crossDuplicate": {
+          "text": "占名行会",
+          "expectTip": "该行会名称已存在",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "该行会名称已存在。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "测试行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 0,
+            "card": 3,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "sameName": {
+          "text": "测试行会",
+          "expectTip": "新行会名称与当前行会名称相同",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "新行会名称与当前行会名称相同。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "测试行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 0,
+            "card": 3,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "windowOpen": "ok",
+        "real1": {
+          "text": "测试二号",
+          "check": true,
+          "checkErr": null,
+          "sendRet": "sent",
+          "changed": true,
+          "tipOk": true,
+          "tips": [
+            "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">行会改名卡</font> ",
+            "改名成功"
+          ],
+          "nameMap": "测试二号"
+        },
+        "after1": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试二号",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 1,
+          "card": 2,
+          "nameMapSelf": "测试二号",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "refreshed1": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试二号",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 1,
+          "card": 2,
+          "nameMapSelf": "测试二号",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "second": {
+          "ret2": "sent",
+          "changed2": true,
+          "tip2": true,
+          "tips": [
+            "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">行会改名卡</font> ",
+            "改名成功"
+          ],
+          "nameMap": "测试三号"
+        },
+        "after2": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试三号",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 2,
+          "card": 1,
+          "nameMapSelf": "测试三号",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "noticeAfterRename": {
+          "noticeOk": true,
+          "notice": "改名后公告",
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试三号",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "改名后公告",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 2,
+          "card": 1,
+          "nameMapSelf": "测试三号",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        }
+      },
+      "serverPid": 14948,
+      "account": "testuser01",
+      "actorId": 1,
+      "description": "fixture C 注入 270009×3 + 跨行会重名拒绝 + 同名拒绝 + 真实入口改名「测试二号」 + raw 二次改名「测试三号」 + 公告兼容",
+      "evidence": [
+        "phaseC-client.json",
+        "phaseC-client.png",
+        "phaseC-server-log.txt",
+        "dbcheck-C-final.json"
+      ]
+    },
+    "D": {
+      "ok": true,
+      "passed": 5,
+      "total": 5,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "D_initial_persisted": true,
+        "D_no_card_rejected": true,
+        "D_quit_dissolved": true,
+        "D_apply_join_guild1": true,
+        "D_final_consistent": true
+      },
+      "data": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 3,
+          "guildName": "占名行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "閸曞洤锛?787",
+          "members": [
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 6,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 257
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 0,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "noCard": {
+          "text": "占名二号",
+          "expectTip": "道具数量不足",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "道具数量不足。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 3,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "閸曞洤锛?787",
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 257
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "afterQuit": {
+          "quitRet": "sent",
+          "quitOk": true,
+          "snap": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "閸曞洤锛?787",
+            "members": [],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 0,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "afterJoin": {
+          "joinRet": "sent",
+          "appliedOk": true,
+          "snap": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "閸曞洤锛?787",
+            "members": [],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 0,
+            "changeNameNum": 0,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": true,
+            "permission": [],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "final": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "閸曞洤锛?787",
+          "members": [],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "changeNameNum": 0,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": true,
+          "permission": [],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      },
+      "serverPid": 1380,
+      "account": "testuser02",
+      "actorId": 3,
+      "description": "占名行会持久 + 无卡拒绝 + 帮主退出解散行会3 + 申请加入行会1",
+      "evidence": [
+        "phaseD-client.json",
+        "phaseD-client.png",
+        "phaseD-server-log.txt",
+        "dbcheck-D-final.json"
+      ]
+    },
+    "E": {
+      "ok": true,
+      "passed": 8,
+      "total": 8,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "E_initial_persisted": true,
+        "E_join_approved": true,
+        "E_real_change_reused_name": true,
+        "E_after_change": true,
+        "E_no_card_rejected": true,
+        "E_same_name_rejected": true,
+        "E_notice_still_works": true,
+        "E_final_consistent": true
+      },
+      "data": {
+        "before": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试三号",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "改名后公告",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 2,
+          "card": 1,
+          "nameMapSelf": "",
+          "hasApply": true,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "afterJoin": {
+          "approveRet": "sent",
+          "issuedBeforeRefresh": false,
+          "snap": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "测试三号",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "改名后公告",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 355
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 2,
+            "card": 1,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "real": {
+          "text": "占名行会",
+          "check": true,
+          "checkErr": null,
+          "sendRet": "sent",
+          "changed": true,
+          "tipOk": true,
+          "tips": [
+            "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">行会改名卡</font> ",
+            "改名成功"
+          ],
+          "nameMap": "占名行会"
+        },
+        "afterReal": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "占名行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "改名后公告",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 355
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 3,
+          "card": 0,
+          "nameMapSelf": "占名行会",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "noCard": {
+          "text": "无卡新行",
+          "expectTip": "道具数量不足",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "道具数量不足。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "改名后公告",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 355
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 3,
+            "card": 0,
+            "nameMapSelf": "占名行会",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "sameName": {
+          "text": "占名行会",
+          "expectTip": "新行会名称与当前行会名称相同",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "新行会名称与当前行会名称相同。"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "改名后公告",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 355
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 6,
+            "changeNameNum": 3,
+            "card": 0,
+            "nameMapSelf": "占名行会",
+            "hasApply": false,
+            "permission": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 5,
+            "openDayAddOne": 6,
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "noticeAfterChange": {
+          "noticeOk": true,
+          "notice": "最终公告",
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "占名行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "最终公告",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 355
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "changeNameNum": 3,
+          "card": 0,
+          "nameMapSelf": "占名行会",
+          "hasApply": false,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        }
+      },
+      "serverPid": 11672,
+      "account": "testuser01",
+      "actorId": 1,
+      "description": "重登持久 + 批准会员入会 + 真实入口改名回用释放名「占名行会」 + 无卡拒绝 + 同名拒绝 + 公告兼容",
+      "evidence": [
+        "phaseE-client.json",
+        "phaseE-client.png",
+        "phaseE-server-log.txt",
+        "dbcheck-E-final.json"
+      ]
+    },
+    "F": {
+      "ok": true,
+      "passed": 6,
+      "total": 6,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "F_member_persisted": true,
+        "F_permission_member_empty": true,
+        "F_member_rejected": true,
+        "F_member_rejected_real_entry": true,
+        "F_panel_smoke": true,
+        "F_final_consistent": true
+      },
+      "data": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "占名行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "最终公告",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 355
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "changeNameNum": 3,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "memberReject": {
+          "text": "成员改名",
+          "expectTip": "仅会长可更改行会名称",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "仅会长可更改行会名称！"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "最终公告",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 355
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 0,
+            "changeNameNum": 3,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "memberRealTry": {
+          "check": true,
+          "realRet": "sent",
+          "realRejected": true,
+          "tips": [
+            "仅会长可更改行会名称！",
+            "<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "after": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "占名行会",
+            "guildLv": 1,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "money": 0,
+            "notice": "最终公告",
+            "isAuto": 1,
+            "attrLimit": 60,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "president": "?????185",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "sex": 0,
+                "contribution": 0,
+                "lv": 355
+              }
+            ],
+            "skills": [
+              {
+                "index": 1,
+                "level": 0
+              },
+              {
+                "index": 2,
+                "level": 0
+              },
+              {
+                "index": 3,
+                "level": 0
+              }
+            ],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "myOffice": 0,
+            "changeNameNum": 3,
+            "card": 0,
+            "nameMapSelf": "",
+            "hasApply": false,
+            "permission": [],
+            "phpNotice": 1,
+            "phpChangeName": 0,
+            "changeNameReviewing": 1,
+            "serverOpenDay": 4,
+            "openDayAddOne": 5,
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        },
+        "panelSmoke": "ok",
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "占名行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "最终公告",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "lv": 355
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "changeNameNum": 3,
+          "card": 0,
+          "nameMapSelf": "",
+          "hasApply": false,
+          "permission": [],
+          "phpNotice": 1,
+          "phpChangeName": 0,
+          "changeNameReviewing": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      },
+      "serverPid": 20848,
+      "account": "testuser02",
+      "actorId": 3,
+      "description": "成员重登持久(office=0) + raw/真实入口改名均越权拒绝 + 面板冒烟 + C37/1 同步角色存档",
+      "evidence": [
+        "phaseF-client.json",
+        "phaseF-client.png",
+        "phaseF-server-log.txt",
+        "dbcheck-F-final.json"
+      ]
+    }
+  },
+  "db": {
+    "A-final": {
+      "label": "A-final",
+      "rows": 5,
+      "sumLen": 315046,
+      "id1StateLen": 103087,
+      "id3StateLen": 51452,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 0,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194351,
+      "id1Counters": {
+        "r147-guild-rename-marker": 1
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0||60|1|2|3|1|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "B-final": {
+      "label": "B-final",
+      "rows": 5,
+      "sumLen": 361554,
+      "id1StateLen": 103087,
+      "id3StateLen": 97960,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 3,
+      "id3GuildName": "占名行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 0,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194351,
+      "id1Counters": {
+        "r147-guild-rename-marker": 1
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "2",
+        "members": "2",
+        "applies": "0",
+        "skills": "6"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0||60|1|2|3|1|0\r\n3|占名行会|1|1|1|1|0||60|1|2|3|3|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0\r\n3|3|4|6|1|0|0|0|0|257|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0\r\n3|1|0\r\n3|2|0\r\n3|3|0",
+      "guildCommit": 1
+    },
+    "C-final": {
+      "label": "C-final",
+      "rows": 5,
+      "sumLen": 361778,
+      "id1StateLen": 103311,
+      "id3StateLen": 97960,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试三号",
+      "id3GuildId": 3,
+      "id3GuildName": "占名行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 1,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194354,
+      "id1Counters": {
+        "r147-guild-rename-marker": 1
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "2",
+        "members": "2",
+        "applies": "0",
+        "skills": "6"
+      },
+      "guildRow": "1|测试三号|1|1|1|1|0|改名后公告|60|1|2|3|1|2\r\n3|占名行会|1|1|1|1|0||60|1|2|3|3|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0\r\n3|3|4|6|1|0|0|0|0|257|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0\r\n3|1|0\r\n3|2|0\r\n3|3|0",
+      "guildCommit": 1
+    },
+    "D-final": {
+      "label": "D-final",
+      "rows": 5,
+      "sumLen": 361778,
+      "id1StateLen": 103311,
+      "id3StateLen": 97960,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试三号",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 1,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194354,
+      "id1Counters": {
+        "r147-guild-rename-marker": 1
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "1",
+        "skills": "3"
+      },
+      "guildRow": "1|测试三号|1|1|1|1|0|改名后公告|60|1|2|3|1|2",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0",
+      "applyRows": "1|3|4|閸曞洤锛?787|1|0|355",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "E-final": {
+      "label": "E-final",
+      "rows": 5,
+      "sumLen": 361558,
+      "id1StateLen": 103091,
+      "id3StateLen": 97960,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "占名行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 0,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194354,
+      "id1Counters": {
+        "r147-guild-rename-marker": 1
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|占名行会|1|1|1|1|0|最终公告|60|1|2|3|1|3",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0\r\n1|3|4|0|1|0|0|0|0|355|3600",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "F-final": {
+      "label": "F-final",
+      "rows": 5,
+      "sumLen": 361562,
+      "id1StateLen": 103091,
+      "id3StateLen": 97964,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "占名行会",
+      "id3GuildId": 1,
+      "id3GuildName": "占名行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 0,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194354,
+      "id1Counters": {
+        "r147-guild-rename-marker": 1
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|占名行会|1|1|1|1|0|最终公告|60|1|2|3|1|3",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0\r\n1|3|4|0|1|0|0|0|0|355|3600",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "post-formal-start": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": null,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i270009": 0,
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id3Items": {
+        "i270009": 0
+      },
+      "id1NextItemUid": 4194351,
+      "id1Counters": {},
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "applyRows": "",
+      "skillRows": "",
+      "guildCommit": 1
+    }
+  },
+  "restore": {
+    "output": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Guild=1|?????????",
+      "Id3Guild=undefined|",
+      "Id1Items270009=0",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Counters={}",
+      "Id3Counters={}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables=0",
+      "PublicCommit=0"
+    ],
+    "map": {
+      "RowsCnt": "5",
+      "SUM": "276029",
+      "Id1": "64041",
+      "CreatedAt": "1797504144",
+      "Level": "1000",
+      "Job": "3",
+      "Id2-5": "50312/51481/56822/53373",
+      "Id1Guild": "1|?????????",
+      "Id3Guild": "undefined|",
+      "Id1Items270009": "0",
+      "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Counters": "{}",
+      "Id3Counters": "{}",
+      "RulesSame": "true",
+      "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables": "0",
+      "PublicCommit": "0"
+    },
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configSha256EqualsBak": true,
+    "rulesSame": true,
+    "baselineNote": "restore → restore-final-db.txt：RowsCnt=5/SUM=276029/Id1=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373/Id1Guild=1|?????????（baseline 历史）/Id3Guild=undefined|/Id1Items270009=0/Id1Currencies=[1:60000,33:74000]/Id1Counters={}/Id3Counters={}/RulesSame=true/RulesSha256=A4928653.../PublicTables=0/PublicCommit=0；config 由 config.ini.bak 恢复 Port=18080 且 SHA256 与 bak 一致。post-formal-start：rows=5/sumLen=276029/id1StateLen=64041/publicRows guilds=0/members=0/applies=0/skills=0/guildCommit=1/card270009=0/货币 60000+74000。"
+  },
+  "server": {
+    "formalPid": 27036,
+    "wrapperPid": 24396,
+    "startedAt": "2026-12-22 05:51:52 +08:00（Process.Create wrapper=24396 return=0）",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": "25/25 status API 200",
+    "statusApis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4031,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 12395,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "guildStatus": {
+      "bytes": 12395,
+      "implemented": true,
+      "systemId": 37,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          11,
+          13,
+          14,
+          15,
+          16,
+          17,
+          25,
+          27,
+          31
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          25,
+          27,
+          31,
+          57,
+          59
+        ]
+      },
+      "configName": {
+        "nameMaxLength": 6,
+        "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+        "nameCost": [
+          {
+            "type": 1,
+            "id": 270009,
+            "count": 1
+          }
+        ]
+      },
+      "rulesName": "C37/31(string name)：仅帮主（Office=6，客户端 GuildInfoPanel.onChangeName 非帮主提示“仅会长可更改行会名称！”）可修改；名称按 GuildConfig.guildNameRule 不超过 6 字，拒绝空/超长/空白/控制字符/客户端 filterStr 字符/系统 emoji 码点；拒绝与当前名称相同或其他行会同名（忽略大小写）；消耗 GuildConfig.guildNameCost（道具 270009 行会改名卡×1，先校验并扣道具）；成功后行会名更新、changeNameNum+1、向所有在线会话广播 S37/57(double guildId+string name)（客户端 guildNameMap/guildName 刷新）并向同会在线成员推 S37/12(2) 触发 C37/1（客户端 postGuildInfo 检测 guildName 变化 → TipsSuc“改名成功”并关闭 GuildChangeNameWin）；角色存档 GuildName 在 C37/1 时以公共表同步；公共改名失败时退还本次已扣改名卡",
+      "clientContractChangeName": "C37/31：Guild.sendChangeName(text) 直接 getBytes(31).writeString(text)；真实 UI GuildChangeNameWin.onSureBtn 先查 phpChangeName/changeNameReviewing、iBag.isConsumeEnough(GuildConfig.guildNameCost,true)、非空、RoleMgr.checkName（空白/filterStr/系统 emoji），再 SDK.checkUnion → checkBack 经 Guild.checkChangeName(text)（ReportData.msgSecCheck ChatMsgType.guild_changeName）→ sendChangeName；入口 GuildInfoPanel.onChangeName 要求 myOffice>=BANGZHU(6)（否则 TipsFail“仅会长可更改行会名称！”），背包使用 270009 也校验会长权限。成功链路：S37/57(double guildId+string name) 更新 guildNameMap（非帮主成员同步 guildName）与角色实体显示，S37/12(2) 触发 C37/1，postGuildInfo 旧 guildName 非空且变化 → TipsSuc(“改名成功”)、closeWin(“GuildChangeNameWin”)、ReportUnion(name)；S37/1 读 changeNameNum 改名次数",
+      "clientContractPostUpdateGuildName": "S37/57：readDouble guildId + readString name，写 guildNameMap[guildId]，对 guildID 匹配且在线的非帮主成员同步 this.guildName 并刷新场景角色 guildName 显示",
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；剩余禅让 C37/10、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+        "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+      ],
+      "verification": "analysis/9377/guild-rename-r147-verification-20261222.json"
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r147 已删除；9420/9510..9515 无监听；本轮无头 Edge 残留 0（msedge 仅用户可见 Edge 11 进程，未触碰）；线上驱动 node 10544 未触碰；本轮早期遗留只读查询后台 PowerShell PID 27508 已停止；config.ini 已恢复 Port=18080；watchdog 计划任务 TianzunAutoRepairWatchdog 保持就绪（每 1 分钟，IgnoreNew）",
+    "phaseRunLog": []
+  },
+  "attempts": {
+    "attempt1": "首跑 A 20/20、B 6/6 后 C 阶段启动失败：fixture C 注入单条 270009 Count=3 违反 BagHelper.Validate 的 Overlay=1 上限，服务启动 ReadRankingRoles 校验 StateJson 抛 InvalidDataException 致 9420 未就绪；改为 3 个独立 Count=1 物品后修复。留档 attempts/attempt1/",
+    "attempt2": "二跑 A 20/20、B 6/6、C 12/12、D 5/5、E 7/8、F 6/6；E_join_approved 断言误把刷新前的 members 自动出现纳入条件（服务端 ProcessApply 回 S37/8 并向操作者推 S37/12(5) 只刷新申请列表，客户端不会自动重拉成员列表），DB 与后续 F 均显示成员已加入；修正测试在等待短暂窗口后主动 refreshGuild 校验成员 2 人（同 r146 做法）。留档 attempts/attempt2/",
+    "final": "第三跑全量 A 20/20、B 6/6、C 12/12、D 5/5、E 8/8、F 6/6 共 57/57 全绿"
+  },
+  "limitations": [
+    "线上 9377 未登录/未点击/未写操作；C37/31 与 S37/57 原服回包/审核时序未重新抓包，按本地 1460/9377 同版本主包（模块 72250/799214/219623/814972）与本地 GuildConfig/ItemConfig 实现。",
+    "SDK 敏感词/审核队列未接入：phpChangeName/changeNameReviewing 默认 0/1（S37/76 postPhpGuildName、S37/75 postPhpGuild 未推送）；服务端仅做本地命名规则校验（长度/空白/控制/过滤字符/系统 emoji/重名），不拦截敏感词（客户端 msgSecCheck/SDK.checkUnion 仍为外层入口）；审核提交提示与 1-3 工作日审核流程未实测。",
+    "未测结构坏包（非法 ushort 长度/缺失终止字节/非法 UTF-8）；拒绝统一走 GameplayException 提示而非 S37/14 式结果码（C37/31 无直接回包，客户端依赖 S37/1 变化提示成功）。",
+    "未实测并发跨行会同时抢同名时的“公共改名失败退还改名卡”分支；单线程跨行会重名拒绝（占名行会存在时）已实测且不扣卡。",
+    "未并行双浏览器观察同会在线成员实时收到 S37/57 与 S37/12(2) 后的界面刷新：已实测改名者自身收到 S37/57 后 guildNameMap 更新、收到 S37/12(2) 拉 C37/1 后显示“改名成功”，以及成员 F 重登后 C37/1 看到新名并同步角色存档；S37/57 向全服在线会话广播已实现但未用其他在线玩家实体头顶验证。",
+    "首领/离线成员的角色存档 GuildName 于其下次 C37/1 时同步（F 的 testuser02 已验证）；未逐一验证长期离线角色。",
+    "未做 GuildChangeNameWin 真实鼠标输入/点击截图（openWin 冒烟 + 真实 checkChangeName/sendChangeName 入口 + 协议/DB/截图）；GuildChangeNameView 旧入口未单独走（其同样经 SDK.checkUnion → sendChangeName）；背包使用 270009 跳转（JumpUseType.guildName）仅核对主包角色权限分支，未单独点击背包道具。",
+    "测试用 270009 改名卡通过 fixture 注入（3 个 Count=1 独立物品），未实测商城购买/活动产出改卡；行会改名不涉及真实支付。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归；仍剩余行会协议：S37/32 累计捐献奖励领取（客户端主包无调用入口）、禅让 C37/10、行会任务 C37/19-21、管理记录 C37/22、消息 C37/26、行会战/联盟/商店/图腾/红包/宝藏/跨服/PK 等。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 其余剩余（cond=12/subCond=7 保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界；原生UI；勿重复 r144 族18 与 r136 63005000）",
+    "2) 127/12 剩余细节（乾坤袋…）",
+    "3) 特权其余（503/192…）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续玩法依赖）",
+    "5) 皇图霸业128/126剩余类型/type",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（C37/9 职位变更 r145、C37/14 公告 r146、C37/31 改名 r147 已完成勿重复；剩余 S37/32 累计捐献奖励领取（客户端无调用入口）、禅让 C37/10、行会任务 C37/19-21、管理记录 C37/22、消息 C37/26、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）"
+  ],
+  "evidenceDir": "analysis/9377/guild-rename-r147-20261222/",
+  "evidenceFiles": [
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "phaseC-client.json",
+    "phaseC-client.png",
+    "phaseD-client.json",
+    "phaseD-client.png",
+    "phaseE-client.json",
+    "phaseE-client.png",
+    "phaseF-client.json",
+    "phaseF-client.png",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-C-final.json",
+    "dbcheck-D-final.json",
+    "dbcheck-E-final.json",
+    "dbcheck-F-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "status-api-guild-body.json",
+    "fixture-A.json",
+    "fixture-B.json",
+    "fixture-C.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "run-all-raw.log",
+    "attempts/attempt1/",
+    "attempts/attempt2/",
+    "scripts/"
+  ]
+}

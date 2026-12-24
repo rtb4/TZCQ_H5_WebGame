@@ -1,0 +1,37 @@
+; Paths are relative to the executable directory.
+; Create the database yourself before starting the server.
+; 2026-12-18: production switched to 1460 client data (captured from the 9377 channel).
+[Server]
+ListenIP=127.0.0.1
+Port=18080
+ServerId=1
+ServerName=Local 1460
+; Fixed UTC+8 calendar for siege, guild and seasons. Other gameplay uses RoleInfo.CreatedAt.
+OpenTime=2026-11-24T00:00:00+08:00
+
+[Resources]
+; Download missing static assets from the configured resource host.
+; Set AutoDownloadMissing=0 to disable network downloads and keep local assets usable.
+; 1460 data lives in D:\Tianzun\captures-9377 and D:\Tianzun\analysis\9377.
+ResourceBaseUrl=https://res.tzcq.longget.com
+; Referer required by the official resource CDN.
+ResourceReferer=https://logpay.tzcq.longget.com/
+AutoDownloadMissing=1
+CaptureRoot=D:\Tianzun\captures-9377
+ConfigRoot=D:\Tianzun\analysis\9377\decoded-config
+ResourceIndexPath=D:\Tianzun\analysis\9377\resource-download-index.jsonl
+; Client snapshot for the 1460 capture.
+ClientSnapshotPath=D:\Tianzun\analysis\9377\client-snapshot.json
+
+[GameSetting]
+SaveIntervalSeconds=60
+; New-role spawn from the first post-creation scene packet: 7003/50003, born 1 (330,332).
+FirstMapId=7003
+FirstInstanceId=50003
+
+[DBSetting]
+Database=tzcq_local
+DBIP=127.0.0.1
+DBPT=3306
+User=root
+Pwd=123456

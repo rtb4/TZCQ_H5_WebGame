@@ -1,0 +1,530 @@
+{
+  "schemaVersion": 1,
+  "round": 36,
+  "date": "2026-12-18",
+  "target": "T15 岁典夺宝（副本 30000）原生客户端协议对齐：C1/100→S1/100 BOSS 实体数量、进入/离开 30000 的 S1/13 fbTime 倒计时",
+  "conclusion": "已完成并通过静音无头实测（进入前/进入后/3 秒倒计时/离场清理，C1/100 与 S1/13 均为客户端原生协议格式）",
+  "summary": "实现客户端 UserFb.sendEntityInfo(C1/100) 对应的 S1/100 实体数量包：岁典夺宝 30000 返回当前场次内存活 BOSS 实体数（0/1），使 OSATarget36BossPanel 等 BOSS 数量显示不再恒为 0；进入 30000 的 EnterSceneAsync 统一发送 S1/13（fbId、剩余秒数、进入时刻 Unix 秒），与客户端 UserFb.postFbTime 的 record[fbId]=serverTime+1000*remaining 对齐，驱动 NavBackEarthFbView 原生倒计时，离开 30000（含强制离场）时发送剩余 0 清理旧记录；/api/relive-sys-fb/status 的 spawns 增加 sourceKind 诊断字段。",
+  "changedFiles": [
+    "src/WebGame.Server/Game/Activity/ReliveSysFbHelper.cs（新增 RemainingSeconds 共用剩余秒数；TryForceLeaveReason 复用；Status.spawns 输出 sourceKind）",
+    "src/WebGame.Server/Game/Activity/ReliveSysFbHandler.cs（注册 C1/100 QueryReliveSysFbEntityInfoAsync 响应 S1/100；新增 SendReliveSysFbTimeAsync/ClearReliveSysFbTimeAsync 下发 S1/13；保留 C32/101、C32/102）",
+    "src/WebGame.Server/Game/Map/MapHandler.cs（EnterSceneAsync 进入 30000 后发送 S1/13；TransferSceneAsync 离开 30000 时清理 S1/13）",
+    "src/WebGame.Server/Game/DragonDungeon/DragonDungeonHandler.cs（TransferDragonDungeonAsync 强制离场/互传离开 30000 时清理 S1/13）"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误（10 个既有警告）",
+  "testServer": "测试服务 PID 5828，WEBGAME_AUTOSTART=1 + WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE=16:05，/api/relive-sys-fb/status isOpen=true, fbTimeSeconds=1800, spawnCount=8, rewardCount=16；结束时经 CloseMainWindow 优雅停止",
+  "tests": {
+    "initialTown": {
+      "label": "主城 50003/7003（未进入岁典夺宝）",
+      "beforeQueries": {
+        "map": {
+          "fubenID": 50003,
+          "mapID": 7003,
+          "fbType": 20
+        },
+        "muted": true,
+        "hudText": null,
+        "record30000": null,
+        "serverTime": 1797598576451,
+        "remainFromRecord": null,
+        "startTime": 0,
+        "entityMap": null,
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 0
+          },
+          {
+            "id": 273002,
+            "count": 0
+          },
+          {
+            "id": 273003,
+            "count": 0
+          },
+          {
+            "id": 273004,
+            "count": 0
+          },
+          {
+            "id": 273005,
+            "count": 0
+          },
+          {
+            "id": 273006,
+            "count": 0
+          },
+          {
+            "id": 273007,
+            "count": 0
+          },
+          {
+            "id": 273008,
+            "count": 0
+          }
+        ],
+        "backEarthFbBoss": {},
+        "monsterDeath": 0
+      },
+      "afterQueries": {
+        "map": {
+          "fubenID": 50003,
+          "mapID": 7003,
+          "fbType": 20
+        },
+        "muted": true,
+        "hudText": null,
+        "record30000": null,
+        "serverTime": 1797598577515,
+        "remainFromRecord": null,
+        "startTime": 0,
+        "entityMap": {
+          "273001": 0,
+          "273002": 0,
+          "273003": 0,
+          "273004": 0,
+          "273005": 0,
+          "273006": 0,
+          "273007": 0,
+          "273008": 0
+        },
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 0
+          },
+          {
+            "id": 273002,
+            "count": 0
+          },
+          {
+            "id": 273003,
+            "count": 0
+          },
+          {
+            "id": 273004,
+            "count": 0
+          },
+          {
+            "id": 273005,
+            "count": 0
+          },
+          {
+            "id": 273006,
+            "count": 0
+          },
+          {
+            "id": 273007,
+            "count": 0
+          },
+          {
+            "id": 273008,
+            "count": 0
+          }
+        ],
+        "backEarthFbBoss": {
+          "273001": 2,
+          "273002": 2,
+          "273003": 2,
+          "273004": 2,
+          "273005": 2,
+          "273006": 2,
+          "273007": 2,
+          "273008": 2
+        },
+        "monsterDeath": 0
+      },
+      "assertions": [
+        "record30000=null（此前未收到 S1/13），startTime=0",
+        "C1/100 返回 S1/100 后 iFb.fbEntityMap[\"30000-30000\"].bossMap 为 8 只 BOSS 全 0，getEntityNum(30000,30000,273001..273008) 全 0",
+        "C32/101 返回 backEarthFbBoss 8 只全 2（Unborn），C32/102 monsterDeath=0"
+      ]
+    },
+    "entered30000": {
+      "label": "进入 30000 后",
+      "atEntry": {
+        "map": {
+          "fubenID": 30000,
+          "mapID": 30000,
+          "fbType": 120
+        },
+        "muted": true,
+        "hudText": "岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）",
+        "record30000": 1797600377855,
+        "serverTime": 1797598578931,
+        "remainFromRecord": 1799,
+        "startTime": 1797581100,
+        "entityMap": {
+          "273001": 0,
+          "273002": 0,
+          "273003": 0,
+          "273004": 0,
+          "273005": 0,
+          "273006": 0,
+          "273007": 0,
+          "273008": 0
+        },
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 0
+          },
+          {
+            "id": 273002,
+            "count": 0
+          },
+          {
+            "id": 273003,
+            "count": 0
+          },
+          {
+            "id": 273004,
+            "count": 0
+          },
+          {
+            "id": 273005,
+            "count": 0
+          },
+          {
+            "id": 273006,
+            "count": 0
+          },
+          {
+            "id": 273007,
+            "count": 0
+          },
+          {
+            "id": 273008,
+            "count": 0
+          }
+        ],
+        "backEarthFbBoss": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "monsterDeath": 0
+      },
+      "afterQueries": {
+        "map": {
+          "fubenID": 30000,
+          "mapID": 30000,
+          "fbType": 120
+        },
+        "muted": true,
+        "hudText": "岁典夺宝剩余 29:58（开放时段 16:00-16:30、21:00-21:30）",
+        "record30000": 1797600377855,
+        "serverTime": 1797598579980,
+        "remainFromRecord": 1798,
+        "startTime": 1797581100,
+        "entityMap": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 1
+          },
+          {
+            "id": 273002,
+            "count": 1
+          },
+          {
+            "id": 273003,
+            "count": 1
+          },
+          {
+            "id": 273004,
+            "count": 1
+          },
+          {
+            "id": 273005,
+            "count": 1
+          },
+          {
+            "id": 273006,
+            "count": 1
+          },
+          {
+            "id": 273007,
+            "count": 1
+          },
+          {
+            "id": 273008,
+            "count": 1
+          }
+        ],
+        "backEarthFbBoss": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "monsterDeath": 0
+      },
+      "after3Seconds": {
+        "map": {
+          "fubenID": 30000,
+          "mapID": 30000,
+          "fbType": 120
+        },
+        "muted": true,
+        "hudText": "岁典夺宝剩余 29:56（开放时段 16:00-16:30、21:00-21:30）",
+        "record30000": 1797600377855,
+        "serverTime": 1797598582083,
+        "remainFromRecord": 1796,
+        "startTime": 1797581100,
+        "entityMap": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 1
+          },
+          {
+            "id": 273002,
+            "count": 1
+          },
+          {
+            "id": 273003,
+            "count": 1
+          },
+          {
+            "id": 273004,
+            "count": 1
+          },
+          {
+            "id": 273005,
+            "count": 1
+          },
+          {
+            "id": 273006,
+            "count": 1
+          },
+          {
+            "id": 273007,
+            "count": 1
+          },
+          {
+            "id": 273008,
+            "count": 1
+          }
+        ],
+        "backEarthFbBoss": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "monsterDeath": 0
+      },
+      "assertions": [
+        "地图 30000/30000（fbType=120）；HUD 显示“岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）”",
+        "收到服务端主动下发的 S1/13：record30000=1797600377855、startTime=1797581100（16:05 测试时刻的进入 Unix 秒）、remainFromRecord=1799；3 秒后 remainFromRecord=1796（与 HUD 29:56 同步递减）",
+        "入场后 iFb.record[30000] 非空、iFb.startTime 非 0；客户端原生 NavBackEarthFbView.onTimer 使用 iFb.record[GameMap.fubenID]/1e3，故原生倒计时数据源已接通",
+        "C1/100 响应后 entityMap 8 只 BOSS 全 1，getEntityNum 全 1；C32/101 backEarthFbBoss 全 1（Alive）；C32/102 monsterDeath=0"
+      ]
+    },
+    "leftToTown": {
+      "label": "发送 1/68 返回 50003/7003 后",
+      "afterLeave": {
+        "map": {
+          "fubenID": 50003,
+          "mapID": 7003,
+          "fbType": 20
+        },
+        "muted": true,
+        "hudText": null,
+        "record30000": 1797598582384,
+        "serverTime": 1797598583527,
+        "remainFromRecord": -1,
+        "startTime": 0,
+        "entityMap": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 1
+          },
+          {
+            "id": 273002,
+            "count": 1
+          },
+          {
+            "id": 273003,
+            "count": 1
+          },
+          {
+            "id": 273004,
+            "count": 1
+          },
+          {
+            "id": 273005,
+            "count": 1
+          },
+          {
+            "id": 273006,
+            "count": 1
+          },
+          {
+            "id": 273007,
+            "count": 1
+          },
+          {
+            "id": 273008,
+            "count": 1
+          }
+        ],
+        "backEarthFbBoss": {
+          "273001": 1,
+          "273002": 1,
+          "273003": 1,
+          "273004": 1,
+          "273005": 1,
+          "273006": 1,
+          "273007": 1,
+          "273008": 1
+        },
+        "monsterDeath": 0
+      },
+      "afterQueries": {
+        "map": {
+          "fubenID": 50003,
+          "mapID": 7003,
+          "fbType": 20
+        },
+        "muted": true,
+        "hudText": null,
+        "record30000": 1797598582384,
+        "serverTime": 1797598584445,
+        "remainFromRecord": -2,
+        "startTime": 0,
+        "entityMap": {
+          "273001": 0,
+          "273002": 0,
+          "273003": 0,
+          "273004": 0,
+          "273005": 0,
+          "273006": 0,
+          "273007": 0,
+          "273008": 0
+        },
+        "entityNums": [
+          {
+            "id": 273001,
+            "count": 0
+          },
+          {
+            "id": 273002,
+            "count": 0
+          },
+          {
+            "id": 273003,
+            "count": 0
+          },
+          {
+            "id": 273004,
+            "count": 0
+          },
+          {
+            "id": 273005,
+            "count": 0
+          },
+          {
+            "id": 273006,
+            "count": 0
+          },
+          {
+            "id": 273007,
+            "count": 0
+          },
+          {
+            "id": 273008,
+            "count": 0
+          }
+        ],
+        "backEarthFbBoss": {
+          "273001": 2,
+          "273002": 2,
+          "273003": 2,
+          "273004": 2,
+          "273005": 2,
+          "273006": 2,
+          "273007": 2,
+          "273008": 2
+        },
+        "monsterDeath": 0
+      },
+      "assertions": [
+        "地图回到 50003/7003，HUD 移除；离场收到 S1/13 剩余 0：record30000 与 serverTime 差 -1 秒（已到期），startTime=0",
+        "主城再次查询 C1/100：entityMap 8 只 BOSS 全 0、getEntityNum 全 0（最后成员离场已清场）",
+        "主城再次查询 C32/101：backEarthFbBoss 8 只全 2（Unborn），C32/102 monsterDeath=0"
+      ]
+    }
+  },
+  "client": {
+    "muted": true,
+    "exceptionsCount": 3,
+    "exceptions": [
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first."
+    ],
+    "consoleErrorsCount": 1,
+    "consoleErrors": [
+      "LOG:Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:18080/favicon.ico"
+    ]
+  },
+  "serverLogNote": "Log_20261218.txt 仅既有缺失资源回退日志（如 tlzc_xlbx、map30323 资源）与关闭无头浏览器产生的 WebSocket 断开日志，无本轮 Exception。",
+  "restore": "测试后先经 CloseMainWindow 停止测试服务 PID 5828；RoleInfo 用测试前 mysqldump 备份恢复（TRUNCATE + cmd 重定向导入 exit=0），校验 5 行与测试前一致：Id1 Level=1000, MapId=7003, InstanceId=50003, X=330, Y=332, CreatedAt=1797504144, StateLen=60809，relive-sys-fb:enter/fire-anniversary/relive-sys-fb:20261218 标记均为 0；Id2-5 位置/长度/CreatedAt 与测试前一致。未修改任何配置文件（仅测试服务进程环境变量 override）；临时 profile/脚本/结果/数据库备份已清理。",
+  "finalServer": {
+    "pid": 4908,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start WebGame.Server.exe\"（脱离 shell，无 override）",
+    "indexHttp": 200,
+    "reliveStatus": "realNow=2026-12-18 20:57:47 +08:00, overrideTime=null, isOpen=false, fbTimeSeconds=1800, spawnCount=8, rewardCount=16；spawns 含 sourceKind：273001-273004=client-config-coordinate，273005-273008=client-config-local-central-plaza",
+    "fireAnniversary": "open=false, activeCount=0, runtime.scene={initialized:false,resetPending:false,epoch:0,members:0,hasMonsterList:false}",
+    "mysql3306": "retained"
+  },
+  "stillTodo": [
+    "岁典夺宝：BOSS 击杀后主动推送 S32/102 红点更新、C1/93 查询 30000 返回当前场次 BOSS 状态/墓碑（当前入场 S1/93 已由 SendCombatSceneAsync 下发）、第三组 273005-273008 配置确实无 boosScenePos（继续沿用本地中央广场锚点并标记 sourceKind=client-config-local-central-plaza）、原生战斗结算协议/动画细节复核",
+    "T15 其余项：147/* Imperium、80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升",
+    "T08b：260001/210011/270000；T11：S37/1 行会信息完整包等；T16 全量点击抓包对照；T12/T13 剩余"
+  ],
+  "rawResults": "analysis/9377/anniv-30000-native-protocol-raw-20261218.json"
+}

@@ -1,0 +1,1290 @@
+{
+  "schemaVersion": 1,
+  "round": 85,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 核心阶段：祖灵图腾 240..255 接入（解封/强化/升阶/血祭）+ type77 Primordial 条件 + C127/80 升阶随机属性查询与属性叠加 + 240/1 登录自动解封幂等静默",
+  "evidenceDir": "analysis/9377/primordial-r85-20261220/",
+  "sourceEvidence": "docs-r85 + REPAIR-TARGETS.md + repair-state.json",
+  "build": {
+    "first": {
+      "errors": 0,
+      "warnings": 10,
+      "elapsedSec": 107.85,
+      "dotnetElapsed": "00:01:47.06",
+      "exitCode": 0,
+      "log": "analysis/9377/primordial-r85-20261220/build.log"
+    },
+    "final": {
+      "errors": 0,
+      "warnings": 10,
+      "elapsedSec": 101.91,
+      "dotnetElapsed": "00:01:40.99",
+      "exitCode": 0,
+      "log": "analysis/9377/primordial-r85-20261220/build-final.log",
+      "note": "追加 240/1 幂等静默修复（RebirthHandler）后构建"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": {
+        "passed": 15,
+        "total": 15,
+        "text": "15/15"
+      },
+      "binary": "final",
+      "serverPid": 22612,
+      "client": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9418/favicon.ico"
+      ],
+      "summary": "baseline 未开 1104：登录自动 C127/2 [0,240,1,1] 免费解封首个图腾（level=1，无提示）；S127/1 dataMap 240(5 分支)+241..255(各8分支) 全量；240/1 重复请求幂等静默（tips=[]）；240/2/241/1 因 1104 未开拒绝“皇图霸业尚未开启，无法提升祖灵图腾。”；非法分支/方式/角色索引可读拒绝且无副作用；tipsAtStart=[]"
+    },
+    "B": {
+      "ok": true,
+      "checks": {
+        "passed": 29,
+        "total": 29,
+        "text": "29/29"
+      },
+      "binary": "final",
+      "serverPid": 8756,
+      "client": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9418/favicon.ico"
+      ],
+      "summary": "fixture B（day90/显示10000/总转生100/land15 → 1104 开放；150901×50、150902×50000、150903×50、150904×50；bag20 150501×3、150502×2、150401×2；元宝50,000,000/灵符100,000,000）：全 16 类型配置检查；240/2..5 解封消耗 2/3/3/4 个150901+灵符1M/1M/1M/1.5M；未穿魂印拒绝 posLimit；穿 150501 到150101（cond77 0→1）；242/1 升阶 0→10（150903×26+灵符2,000,000；每级按新层 randAttrWeight 点亮一个未拥有随机属性，C127/80 返回；满级10项全亮 mask=1023；每级 raw 键 83/93/216/276/280/281/296 精确；满级后拒绝）；241/1 强化 0→2（150902×1000/1030+元宝1,000,000/1,010,000；raw280=37,500→75,300；4..13/2 增长）；243/1 血祭 0→3（150904×1/1/2+灵符200k/200k/400k；raw 93/216=200/400/600、276=1000/2000/3000、280/281=12M/24M/42M；满级拒绝）；244/1 图腾2 强化 0→1（穿150501到150201；150902×1000+元宝1M；raw280+37,500）；非法分支/方式/角色索引与 C127/80 type=241 拒绝对齐"
+    },
+    "C": {
+      "ok": true,
+      "checks": {
+        "passed": 13,
+        "total": 13,
+        "text": "13/13"
+      },
+      "binary": "final",
+      "serverPid": 7512,
+      "client": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9418/favicon.ico"
+      ],
+      "summary": "保留 Phase B DB 重登（新进程）：S127/1 恢复 240_1..5=1、241_1=2、242_1=10、243_1=3、244_1=1，245..255=0；C127/80(242) 返回 8 分支且 242/1 全部 [1..10]，C127/80(245) 返回 8 分支空列表；槽150101/150201=150501 持久；材料/货币/属性 raw 持久（150901=38、150902=46970、150903=24、150904=46、bag20 150501=1、元宝46,990,000、灵符92,700,000）；重登后 242/1 与 243/1 满级请求拒绝“该成长已达当前配置上限。”，240/1 重复请求幂等静默；登录无成长错误提示（存在既有“该客户端设置尚未接通。”与“已完成自动治疗”提示）"
+    }
+  },
+  "phaseBDetails": {
+    "env": {
+      "muted": true,
+      "openDayAddOne": 90,
+      "isSysOpen1104": true,
+      "roleLv": 10000,
+      "roleZsLv": 100,
+      "tipsHook": {
+        "showCenterTips": true,
+        "showColorTips": true,
+        "showTips": true
+      },
+      "money0": {
+        "c1": 50000000,
+        "c33": 100000000
+      },
+      "slot150101_0": {
+        "exists": true,
+        "itemId": 0,
+        "hasEquip": false,
+        "openState": true
+      },
+      "slot150201_0": {
+        "exists": true,
+        "itemId": 0,
+        "hasEquip": false,
+        "openState": true
+      },
+      "cond77_0": 0
+    },
+    "configCheck": {
+      "ok": true,
+      "problems": [],
+      "eqType150101Open": false,
+      "hasPrimordialSys": true
+    },
+    "autoUnlock240_1": {
+      "arrived": true,
+      "level": 1,
+      "cond77BeforeEquip": 0
+    },
+    "wear150101": {
+      "worn": true,
+      "slot": {
+        "exists": true,
+        "itemId": 150501,
+        "hasEquip": true,
+        "openState": true
+      },
+      "bag20_150501": 2,
+      "cond77AfterEquip": 1
+    },
+    "activate240": [
+      {
+        "id": 2,
+        "ok": true,
+        "arrived": true,
+        "level": 1,
+        "d901": 2,
+        "exp901": 2,
+        "d33": 1000000,
+        "exp33": 1000000
+      },
+      {
+        "id": 3,
+        "ok": true,
+        "arrived": true,
+        "level": 1,
+        "d901": 3,
+        "exp901": 3,
+        "d33": 1000000,
+        "exp33": 1000000
+      },
+      {
+        "id": 4,
+        "ok": true,
+        "arrived": true,
+        "level": 1,
+        "d901": 3,
+        "exp901": 3,
+        "d33": 1000000,
+        "exp33": 1000000
+      },
+      {
+        "id": 5,
+        "ok": true,
+        "arrived": true,
+        "level": 1,
+        "d901": 4,
+        "exp901": 4,
+        "d33": 1500000,
+        "exp33": 1500000
+      }
+    ],
+    "upgrade242": [
+      {
+        "k": 1,
+        "ok": true,
+        "added": [
+          5
+        ],
+        "indexes": [
+          5
+        ],
+        "d903": 1,
+        "exp903": 1,
+        "d33": 100000,
+        "exp33": 100000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        }
+      },
+      {
+        "k": 2,
+        "ok": true,
+        "added": [
+          9
+        ],
+        "indexes": [
+          5,
+          9
+        ],
+        "d903": 1,
+        "exp903": 1,
+        "d33": 100000,
+        "exp33": 100000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        }
+      },
+      {
+        "k": 3,
+        "ok": true,
+        "added": [
+          4
+        ],
+        "indexes": [
+          4,
+          5,
+          9
+        ],
+        "d903": 1,
+        "exp903": 1,
+        "d33": 150000,
+        "exp33": 150000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        }
+      },
+      {
+        "k": 4,
+        "ok": true,
+        "added": [
+          3
+        ],
+        "indexes": [
+          3,
+          4,
+          5,
+          9
+        ],
+        "d903": 2,
+        "exp903": 2,
+        "d33": 150000,
+        "exp33": 150000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 0
+        }
+      },
+      {
+        "k": 5,
+        "ok": true,
+        "added": [
+          8
+        ],
+        "indexes": [
+          3,
+          4,
+          5,
+          8,
+          9
+        ],
+        "d903": 2,
+        "exp903": 2,
+        "d33": 200000,
+        "exp33": 200000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 60000
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 0,
+          "296": 60000
+        }
+      },
+      {
+        "k": 6,
+        "ok": true,
+        "added": [
+          7
+        ],
+        "indexes": [
+          3,
+          4,
+          5,
+          7,
+          8,
+          9
+        ],
+        "d903": 3,
+        "exp903": 3,
+        "d33": 200000,
+        "exp33": 200000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        }
+      },
+      {
+        "k": 7,
+        "ok": true,
+        "added": [
+          10
+        ],
+        "indexes": [
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10
+        ],
+        "d903": 3,
+        "exp903": 3,
+        "d33": 250000,
+        "exp33": 250000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 0,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        }
+      },
+      {
+        "k": 8,
+        "ok": true,
+        "added": [
+          2
+        ],
+        "indexes": [
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10
+        ],
+        "d903": 4,
+        "exp903": 4,
+        "d33": 250000,
+        "exp33": 250000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 1000,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 0,
+          "216": 0,
+          "276": 1000,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        }
+      },
+      {
+        "k": 9,
+        "ok": true,
+        "added": [
+          1
+        ],
+        "indexes": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10
+        ],
+        "d903": 4,
+        "exp903": 4,
+        "d33": 300000,
+        "exp33": 300000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 200,
+          "93": 0,
+          "216": 0,
+          "276": 1000,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        },
+        "expectedRaw": {
+          "83": 200,
+          "93": 0,
+          "216": 0,
+          "276": 1000,
+          "280": 0,
+          "281": 6000000,
+          "296": 60000
+        }
+      },
+      {
+        "k": 10,
+        "ok": true,
+        "added": [
+          6
+        ],
+        "indexes": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "d903": 5,
+        "exp903": 5,
+        "d33": 300000,
+        "exp33": 300000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 200,
+          "93": 0,
+          "216": 0,
+          "276": 1000,
+          "280": 6000000,
+          "281": 6000000,
+          "296": 60000
+        },
+        "expectedRaw": {
+          "83": 200,
+          "93": 0,
+          "216": 0,
+          "276": 1000,
+          "280": 6000000,
+          "281": 6000000,
+          "296": 60000
+        }
+      }
+    ],
+    "upgrade242Summary": {
+      "finalLevel": 10,
+      "finalIndexes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "d903Through242": 26,
+      "c33SpentThrough242": 6500000,
+      "allTenIndexes": true,
+      "finalRawDiff": {
+        "83": 200,
+        "93": 0,
+        "216": 0,
+        "276": 1000,
+        "280": 6000000,
+        "281": 6000000,
+        "296": 60000
+      },
+      "finalDiff": {
+        "2": 205539082,
+        "4": 3149018,
+        "5": 3151163,
+        "6": 3149018,
+        "7": 3151163,
+        "8": 3149018,
+        "9": 3151163,
+        "10": 1995497,
+        "11": 1995800,
+        "12": 1995497,
+        "13": 1995800,
+        "54": 4000,
+        "60": 4000,
+        "83": 200,
+        "181": 4000,
+        "276": 1000,
+        "280": 6000000,
+        "281": 6000000,
+        "296": 60000
+      }
+    },
+    "enhance241": [
+      {
+        "k": 1,
+        "ok": true,
+        "d902": 1000,
+        "d1": 1000000,
+        "rawOk": true,
+        "diff": {
+          "2": 28750,
+          "4": 1150,
+          "5": 1150,
+          "6": 1150,
+          "7": 1150,
+          "8": 1150,
+          "9": 1150,
+          "10": 281,
+          "11": 281,
+          "12": 281,
+          "13": 281,
+          "280": 37500
+        }
+      },
+      {
+        "k": 2,
+        "ok": true,
+        "d902": 1030,
+        "d1": 1010000,
+        "rawOk": true,
+        "diff": {
+          "2": 57730,
+          "4": 2309,
+          "5": 2310,
+          "6": 2309,
+          "7": 2310,
+          "8": 2309,
+          "9": 2310,
+          "10": 561,
+          "11": 561,
+          "12": 561,
+          "13": 561,
+          "280": 75300
+        }
+      }
+    ],
+    "blood243": [
+      {
+        "k": 1,
+        "ok": true,
+        "d904": 1,
+        "d33": 200000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 200,
+          "216": 200,
+          "276": 1000,
+          "280": 12000000,
+          "281": 12000000,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 200,
+          "216": 200,
+          "276": 1000,
+          "280": 12000000,
+          "281": 12000000,
+          "296": 0
+        }
+      },
+      {
+        "k": 2,
+        "ok": true,
+        "d904": 1,
+        "d33": 200000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 400,
+          "216": 400,
+          "276": 2000,
+          "280": 24000000,
+          "281": 24000000,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 400,
+          "216": 400,
+          "276": 2000,
+          "280": 24000000,
+          "281": 24000000,
+          "296": 0
+        }
+      },
+      {
+        "k": 3,
+        "ok": true,
+        "d904": 2,
+        "d33": 400000,
+        "rawOk": true,
+        "rawDiff": {
+          "83": 0,
+          "93": 600,
+          "216": 600,
+          "276": 3000,
+          "280": 42000000,
+          "281": 42000000,
+          "296": 0
+        },
+        "expectedRaw": {
+          "83": 0,
+          "93": 600,
+          "216": 600,
+          "276": 3000,
+          "280": 42000000,
+          "281": 42000000,
+          "296": 0
+        }
+      }
+    ],
+    "enhance244": {
+      "ok": true,
+      "worn": true,
+      "slot": {
+        "exists": true,
+        "itemId": 150501,
+        "hasEquip": true,
+        "openState": true
+      },
+      "d902": 1000,
+      "d1": 1000000,
+      "rawOk": true,
+      "expectedRaw": {
+        "83": 0,
+        "93": 0,
+        "216": 0,
+        "276": 0,
+        "280": 37500,
+        "281": 0,
+        "296": 0
+      },
+      "diff": {
+        "2": 55000,
+        "4": 2200,
+        "5": 2200,
+        "6": 2200,
+        "7": 2200,
+        "8": 2200,
+        "9": 2200,
+        "10": 491,
+        "11": 491,
+        "12": 491,
+        "13": 491,
+        "280": 37500
+      }
+    },
+    "rejects": {
+      "241_1_noEquip": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:请先穿戴该成长对应部位的装备。"
+        ]
+      },
+      "242_1_noEquip": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:请先穿戴该成长对应部位的装备。"
+        ]
+      },
+      "242_1_max": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:该成长已达当前配置上限。"
+        ]
+      },
+      "243_1_max": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:该成长已达当前配置上限。"
+        ]
+      },
+      "244_1_noEquip": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:请先穿戴该成长对应部位的装备。"
+        ]
+      },
+      "241_badId9": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:祖灵图腾分支无效。"
+        ]
+      },
+      "241_cost2": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:祖灵图腾成长方式无效。"
+        ]
+      },
+      "241_role1": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:该成长分支或消耗方式尚未开放。"
+        ]
+      },
+      "127_80_type241": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:祖灵图腾升阶类型无效。"
+        ]
+      }
+    },
+    "rand242": {
+      "arrived": true,
+      "indexes": [],
+      "mapIds": 8
+    },
+    "final": {
+      "levels": {
+        "level-system:240:1": 1,
+        "level-system:240:2": 1,
+        "level-system:240:3": 1,
+        "level-system:240:4": 1,
+        "level-system:240:5": 1,
+        "level-system:241:1": 2,
+        "level-system:242:1": 10,
+        "level-system:243:1": 3,
+        "level-system:244:1": 1
+      },
+      "randCounters": [
+        {
+          "key": "primordial-rand:242:1",
+          "mask": 1023,
+          "bits": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ],
+      "slot150101": {
+        "exists": true,
+        "itemId": 150501,
+        "hasEquip": true,
+        "openState": true
+      },
+      "slot150201": {
+        "exists": true,
+        "itemId": 150501,
+        "hasEquip": true,
+        "openState": true
+      },
+      "bag20_150501": 1,
+      "rand242": {
+        "arrived": true,
+        "indexes": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "mapIds": 8
+      },
+      "cond77Final": 1
+    }
+  },
+  "phaseCDetails": {
+    "levels": {
+      "240_1": 1,
+      "240_2": 1,
+      "240_3": 1,
+      "240_4": 1,
+      "240_5": 1,
+      "241_1": 2,
+      "242_1": 10,
+      "243_1": 3,
+      "244_1": 1
+    },
+    "allTypeFirstIds": {
+      "240": 1,
+      "241": 2,
+      "242": 10,
+      "243": 3,
+      "244": 1,
+      "245": 0,
+      "246": 0,
+      "247": 0,
+      "248": 0,
+      "249": 0,
+      "250": 0,
+      "251": 0,
+      "252": 0,
+      "253": 0,
+      "254": 0,
+      "255": 0
+    },
+    "rand242": {
+      "arrived": true,
+      "indexes": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "mapIds": 8
+    },
+    "rand245": {
+      "arrived": true,
+      "indexes": [],
+      "mapIds": 8
+    },
+    "money": {
+      "c1": 46990000,
+      "c33": 92700000
+    },
+    "items": {
+      "a150901": 38,
+      "a150902": 46970,
+      "a150903": 24,
+      "a150904": 46,
+      "b501": 1
+    },
+    "slots": {
+      "slot150101": {
+        "exists": true,
+        "itemId": 150501,
+        "hasEquip": true,
+        "openState": true
+      },
+      "slot150201": {
+        "exists": true,
+        "itemId": 150501,
+        "hasEquip": true,
+        "openState": true
+      }
+    },
+    "attrs": {
+      "2": 1154845384,
+      "4": 18719305,
+      "5": 18732788,
+      "6": 18719305,
+      "7": 18732788,
+      "8": 18719305,
+      "9": 18732788,
+      "10": 10727284,
+      "11": 10729411,
+      "12": 10727284,
+      "13": 10729411,
+      "54": 38000,
+      "55": 24000,
+      "56": 24000,
+      "57": 24000,
+      "60": 38100,
+      "83": 10200,
+      "93": 600,
+      "181": 14000,
+      "216": 600,
+      "276": 5600,
+      "280": 168112800,
+      "281": 48000000,
+      "296": 60000
+    },
+    "existingTipsAtStart": [
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。",
+      "showCenterTips:该客户端设置尚未接通。"
+    ],
+    "rejects": {
+      "relogin_242_1_max": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:该成长已达当前配置上限。"
+        ]
+      },
+      "relogin_243_1_max": {
+        "ok": true,
+        "unchanged": true,
+        "tips": [
+          "showCenterTips:该成长已达当前配置上限。"
+        ]
+      },
+      "relogin_240_1_idempotent_silent": {
+        "ok": true,
+        "unchanged": true,
+        "tips": []
+      }
+    }
+  },
+  "database": {
+    "phaseA": {
+      "stateLen": 97620,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "growthCounters": [
+        [
+          "level-system:240:1",
+          1
+        ]
+      ],
+      "randCounters": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseB": {
+      "stateLen": 101133,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirthLevel": 100,
+      "land": 15,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "growthCounters": [
+        [
+          "level-system:240:1",
+          1
+        ],
+        [
+          "level-system:240:2",
+          1
+        ],
+        [
+          "level-system:240:3",
+          1
+        ],
+        [
+          "level-system:240:4",
+          1
+        ],
+        [
+          "level-system:240:5",
+          1
+        ],
+        [
+          "level-system:241:1",
+          2
+        ],
+        [
+          "level-system:242:1",
+          10
+        ],
+        [
+          "level-system:243:1",
+          3
+        ],
+        [
+          "level-system:244:1",
+          1
+        ]
+      ],
+      "randCounters": [
+        {
+          "key": "primordial-rand:242:1",
+          "mask": 1023,
+          "bits": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ],
+      "itemCount": 46,
+      "nextItemUid": 4194365,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 46990000
+        },
+        {
+          "Type": 33,
+          "Amount": 92700000
+        }
+      ]
+    },
+    "phaseC": {
+      "stateLen": 101133,
+      "growthCounters": [
+        [
+          "level-system:240:1",
+          1
+        ],
+        [
+          "level-system:240:2",
+          1
+        ],
+        [
+          "level-system:240:3",
+          1
+        ],
+        [
+          "level-system:240:4",
+          1
+        ],
+        [
+          "level-system:240:5",
+          1
+        ],
+        [
+          "level-system:241:1",
+          2
+        ],
+        [
+          "level-system:242:1",
+          10
+        ],
+        [
+          "level-system:243:1",
+          3
+        ],
+        [
+          "level-system:244:1",
+          1
+        ]
+      ],
+      "randCounters": [
+        {
+          "key": "primordial-rand:242:1",
+          "mask": 1023,
+          "bits": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ],
+      "itemCount": 46,
+      "nextItemUid": 4194365,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 46990000
+        },
+        {
+          "Type": 33,
+          "Amount": 92700000
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "personalDay": 4,
+      "land": 1,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "growthCounters": [],
+      "randCounters": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "restore": "baseline-roleinfo.sql restored; RowsCnt=5/SUM=276029/Id1 StateLen=64041/CreatedAt=1797504144/Level=1000/Job=3/TestMarkers 9项全0; bin config.ini sameAsBak Port=18080; r85 temp/profile/headless Edge 0; 9418/9508 no listener",
+  "serverFinal": {
+    "pid": 22768,
+    "startedAt": "2026-12-20 03:38:21 +08:00",
+    "root200": true,
+    "apis": {
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 47745,
+        "len": 35307
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248,
+        "len": 1992
+      },
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317,
+        "len": 1135
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946,
+        "len": 732
+      }
+    },
+    "battlePass": {
+      "overrideActive": false,
+      "activeSeasonId": 0,
+      "now": "2026-12-20 03:39:56 +08:00"
+    },
+    "mysql3306": {
+      "name": "mysqld",
+      "pid": 20796
+    },
+    "scheduledTask": {
+      "state": "Running",
+      "name": "TianzunAutoRepairWatchdog"
+    }
+  },
+  "artifactsToKeep": [
+    "phaseB-firstrun-wearassert-client.json/.png（首轮测试断言时序留档，业务数据正确）",
+    "phaseC-firstrun-undefinedvar-client.json/.png",
+    "phaseC-secondrun-keys-client.json/.png"
+  ],
+  "scriptCorrections": "Phase B 重跑前修正 checks.wear150101 使用步骤内 bag20_150501===2（而非最终值1）；Phase C 修正 initial 变量作用域与 240/1 静默幂等预期；修正 steps-B/C 中对象字面量键 240_1 被 JS 解析为数字分隔符 2401 的笔误（Phase B 首/二次运行 checks 未依赖该键；验证汇总改用 dbcheck 规范键名）",
+  "limitations": [
+    "黑盒实测仅覆盖 240/2..5、241/1、242/1、243/1、244/1；245..255 其余类型仅配置核对 + 登录 S127/1 目录下发（共用同一通用实现），未逐类型实际升级。",
+    "242 升阶随机为服务端 Random.Shared 按配置 randAttrWeight 抽取；已实测一条完整 10 级路径（每级权重约束、不重复、第10级全亮），未与原服随机分布/保底做大数据统计对照。",
+    "未做真实鼠标点击 PrimordialWearPanel/PrimordialQiangHuaPanel/PrimordialShengJiePanel/PrimordialXueJiPanel/PrimordialTongLingPanel 与抽奖/商店/回收/日志面板及截图；本轮用客户端原生协议函数（LevelTypeAttrSystem.sendLevelUp、EquipTypeAttrSystem.sendChangeEquip/sendPrimordiaAttrs）驱动。",
+    "未实现完整 Primordial 其余系统：抽奖 C80/223 info、C80/224 draw（PrimordialRwardConfig 5池）、C80/225 poolUp、C80/226 record、C80/227 fetchReward、祈魂符150905/150906；通灵套装 EquipTypeSuitConfig[128..132]/EquipTypeSuitLevelConfig 与 ZhouTianXingCC 激活/属性/技能；回收/自动回收（4145/4146/4147/5151、primordialSoulAutoRecycle）；商店 PrimordialShopPanel；effAttr/showEffAttr 187/188 专门核对。",
+    "其余 38 件魂印装备（150103..150608）未逐件穿戴；五图腾 15 种成长类型 × 8 槽位未全量逐一黑盒。",
+    "重登登录提示中存在 18 条既有“该客户端设置尚未接通。”与“已完成自动治疗”（既有客户端设置/自动治疗提示，本轮未处理）；本轮已消除成长相关“该成长已达当前配置上限。”登录提示（Phase A 修复后 tipsAtStart=[]；Phase C 无成长错误提示）。",
+    "242 满级非 raw 键（2/4..13）因 54/60/181 百分比与 179/180/14/15/21 展开按服务端统一 AddSource 结算，记录增长幅度并精确核对 raw 键 83/93/216/276/280/281/296；未逐项展开百分比精确公式。",
+    "失败留档：Phase A 首轮运行发现登录自动 240/1 重复请求触发“该成长已达当前配置上限。”提示（修复后重跑，首轮 JSON 被覆盖未单独留档）；Phase B 首轮 checks.wear150101 使用最终 bag20 值 1 而非步骤值 2（业务全对，脚本修正后重跑）；Phase C 前两轮分别为 initial 未定义与数字分隔符键 240_1→2401 的测试脚本笔误（业务正确，修正后重跑全绿）。"
+  ]
+}

@@ -1,0 +1,934 @@
+{
+  "schemaVersion": 1,
+  "round": 175,
+  "date": "2026-12-23",
+  "target": "T15 皇图霸业 147/12 每日占领奖励列表 + 147/13 领取 — UTC+8 每日 0 点业务日归属与玩家守将锁存（ImperiumPublicInfo.DailyCities）",
+  "status": "completed",
+  "ok": true,
+  "summary": "每日占领奖励按 UTC+8 业务日首次皇图霸业公共推进锁存（先完成到达/终占结算，再对 ImperiumMapConfig 全部 93 座配置 dayOverlordRewards/dayVassalRewards 的城池记录 OwnerCampId 与当前玩家守将 ActorId/Name；保留最近 7 个业务日）；147/12 列表与 147/13 领取改读当日锁存快照：同日白天新占城不可领（B1），次日重新锁存后可领（C1），当前守将被罢免后列表仍按快照显示守将并按快照领取（D1），重复领取拒绝；非本阵营/无主快照不可领（C3）；6 阶段静音无头 Edge 39/39 检查全绿；构建 0 错误 10 既有警告 00:01:35.08；restore baseline 一致；正式服务 WMI PID 22940（wrapper 20300，2026-12-23 01:43:34 +08:00）+ 30/30 GET /api 200。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority：礼包/宝箱审计缺口剩余全部证据不足保持拒绝不重复；T15 其余项与 T11 剩余中，ImperiumDailyRewardHelper.Status.notImplemented 明确记录“昨日镇守/今日 0 点归属锁存仍未实现（当前按领奖时当前赛季归属校验）”，且本地配置 ImperiumTabConfig[2]「每日0点结算后，可领取以下奖励：根据本联盟每日占领的城池，部分城池的守将可额外领取守将奖励」与 HelpInfoConfig 287 第6条给出直接语义依据；选择该最小可验证子项实现并实测。未登录线上 9377、未写线上、未触碰线上只读 Edge/驱动。",
+  "onlineBasis": {
+    "localConfig": "本地 1460 decoded-config：ImperiumTabConfig[2]（每日0点结算后可领取每日占领奖励/农田奖励，守将可额外领取守将奖励）、HelpInfoConfig[287]（守将说明第6条：成功镇守城池后全服每日可领取每日占领奖励，部分城池守将另有守将专属奖励）、ImperiumMapConfig（109 节点，93 座配置 dayOverlordRewards/dayVassalRewards 的每日奖励城，初始 initialCampId 全 0；1701 落石村 nodeType8 exclusiveCampId1 initShield70000 dayOverlordRewards=[150915×2] defenderDailyReward=[]）、ImperiumBaseConfig（troopsDelay=20/costTroops=2000/cityBreakDelay=86400/limitTroops=10000/secondRecover=7）、ImperiumMapLinkConfig（营地 1801 仅连 1701、营地 1803 仅连 1703，无主城不能作为连通中间节点）、ImperiumSeasonConfig（赛季1 2026-11-11~11-23、赛季2 2026-12-05 12:00~12-17 12:00）、ItemConfig[150915] useType=3 useArg=[150902×1500] 自动使用。",
+    "clientContract": "固定主包模块 8340898 ImperialSys：sendDailyRewardList C147/12 空包、sendGetDailyReward C147/13(nodeId)、postDailyRewardList 更新 dailyRewardList、sendDismissDefender C147/9(nodeId)、sendCityInfo C147/27(nodeId)；ImperialFirstOccupyRewardBuilder.buildData(cityMap, isSameAllianceCamp, dailyRewardList) 生成本阵营可领视图；ImperialSys.dismissDefender 调用前校验仅国王/总指挥可罢免；本地 1460 客户端契约与 r114/r156-r158 证据一致。",
+    "onlineProbe": "本轮未登录线上 9377、未写线上、未触碰线上只读 Edge 9237 与驱动 v5.4；锁存时序未对原服抓包核对。"
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs：新增 ListSafe<ImperiumDailyCityEntry> DailyCities 字段与 ImperiumDailyCityEntry{Id,SeasonId,DayStamp,NodeId,OwnerCampId,DefenderActorId,DefenderName}（每赛季每业务日每座每日奖励城池一条归属与玩家守将快照）。",
+    "修改 src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs：新增常量 MaxDailyCities=1000、DailyRetentionDays=7；构造/Read/Save 读写 DailyCities 子表；Copy/Read/WriteDailyCities 辅助；State 新增 DailyCities 与 DailyCityRecord；Validate 校验业务日/城池/归属/守将与唯一键(SeasonId,DayStamp,NodeId)。PublicStateStore 自动建表 imperiumpublicinfo_dailycities。",
+    "修改 src/WebGame.Server/Game/Imperium/ImperiumDailyRewardHelper.cs：新增 HasDailySnapshot/EnsureDailySnapshot（逐座每日奖励城锁存 OwnerCampId=Cities 记录优先否则 initialCampId、守将=Defenders 当前记录；按 DayStamp 降序保留最近 7 个业务日）/DefenderForDay/DefenderActorIdForDay；OwnedNodes 改读当日 DailyCities 快照并与 camps/Alliances 判定；BuildList/ErrorCode/Claim 使用当日快照归属与守将（Claim 守将叠加按快照 DefenderForDay）；Status 新增 snapshotRule 并更新 notImplemented/类注释。",
+    "修改 src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：AdvanceImperiumSnapshotAsync 增加 dailyDue 判断并在写锁内于到达/终占结算之后调用 EnsureDailySnapshot（保存并记录日志「皇图霸业每日占领奖励锁存：赛季 X 业务日 Y 锁存城池 N 座」）；HandleImperiumGetDailyRewardAsync 的 isDefender 日志判断改读快照守将。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema（新增字段由 PublicStateStore 自动建表）；未修改 GET /api/* 路由。"
+  ],
+  "build": {
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:35.08",
+    "log": "D:/Tianzun/analysis/9377/imperium-daily-snapshot-r175-20261223/build.log",
+    "preBuildStop": "优雅关闭上一正式服务 PID 26180（CloseMainWindow closed=True exited=True）",
+    "attempt1": "首次构建 3 个错误（dailyLocked/lockedStamp 声明在 try 作用域内）已修正后第二次构建退出码 0、0 错误 10 既有警告。"
+  },
+  "verification": {
+    "ok": true,
+    "totalChecks": 39,
+    "passedChecks": 39,
+    "failedChecks": [],
+    "phases": {
+      "A1": {
+        "clientOk": true,
+        "muted": true,
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "A1_dailyListQueryOk": true,
+          "A1_initial1701Unavailable": true,
+          "A1_noDefenderReward": true
+        },
+        "checksPassed": 5,
+        "checksTotal": 5,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "steps": {},
+        "db": {
+          "rows": "6",
+          "sumLen": "419219",
+          "public": {
+            "dailyCitiesCount": "93",
+            "dailyCitiesByDay": "20261208:93",
+            "dailyCities1202": "2|20261208|1202|0|0|",
+            "cities": "NULL",
+            "cityRows": "0",
+            "defenders": "NULL",
+            "defenderRows": "0",
+            "dispatches": "0",
+            "settled": "0",
+            "attackers": "0",
+            "commit": "ImperiumPublicInfo|2"
+          },
+          "id1": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 1
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 500000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0,
+            "bag150909": 0
+          },
+          "id3": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 3
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 500000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": null,
+            "dailyRewardNodes": null,
+            "bag150905": 0,
+            "bag150902": 0
+          }
+        }
+      },
+      "A3": {
+        "clientOk": true,
+        "muted": true,
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "A3_dispatch14AllSuccess": true,
+          "A3_troopsAfter": true
+        },
+        "checksPassed": 4,
+        "checksTotal": 4,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "steps": {
+          "A3_dispatch14": {
+            "total": 14,
+            "successCount": 14,
+            "failures": [],
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 140000
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "422129",
+          "public": {
+            "dailyCitiesCount": "93",
+            "dailyCitiesByDay": "20261208:93",
+            "dailyCities1202": "2|20261208|1202|0|0|",
+            "cities": "NULL",
+            "cityRows": "0",
+            "defenders": "NULL",
+            "defenderRows": "0",
+            "dispatches": "14",
+            "settled": "0",
+            "attackers": "0",
+            "commit": "ImperiumPublicInfo|30"
+          },
+          "id1": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 1
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 360000,
+              "DailyTroops": 140000,
+              "SeasonTroops": 140000,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 1796702400,
+              "dispatchCount": 14
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0,
+            "bag150909": 0
+          },
+          "id3": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 3
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 500000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": null,
+            "dailyRewardNodes": null,
+            "bag150905": 0,
+            "bag150902": 0
+          }
+        }
+      },
+      "B1": {
+        "clientOk": true,
+        "muted": true,
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "B1_listQueryOk": true,
+          "B1_sameDaySnapshotStillUnavailable": true,
+          "B1_rejectListUpdated": true,
+          "B1_rejectNoReward": true,
+          "B1_actualCityNowCamp1Defender1": true
+        },
+        "checksPassed": 7,
+        "checksTotal": 7,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "steps": {
+          "B1_reject1701": {
+            "gotListUpdate": true,
+            "latencyMs": 1514,
+            "before": {
+              "count": 93,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 0,
+                "defenderAid": 0,
+                "defenderName": ""
+              },
+              "builder1701": {
+                "nodeId": 1701,
+                "state": 0
+              }
+            },
+            "after": {
+              "count": 93,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 0,
+                "defenderAid": 0,
+                "defenderName": ""
+              },
+              "builder1701": {
+                "nodeId": 1701,
+                "state": 0
+              }
+            },
+            "itemsBefore": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "itemsAfter": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "tips": []
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "422129",
+          "public": {
+            "dailyCitiesCount": "93",
+            "dailyCitiesByDay": "20261208:93",
+            "dailyCities1202": "2|20261208|1202|0|0|",
+            "cities": "2:1701:1:1796724000",
+            "cityRows": "1",
+            "defenders": "2|1701|1|?????185|1796724000",
+            "defenderRows": "1",
+            "dispatches": "14",
+            "settled": "14",
+            "attackers": "1",
+            "commit": "ImperiumPublicInfo|31"
+          },
+          "id1": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 1
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 360000,
+              "DailyTroops": 140000,
+              "SeasonTroops": 140000,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 1796702400,
+              "dispatchCount": 14
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0,
+            "bag150909": 0
+          },
+          "id3": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 3
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 500000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": null,
+            "dailyRewardNodes": null,
+            "bag150905": 0,
+            "bag150902": 0
+          }
+        }
+      },
+      "C1": {
+        "clientOk": true,
+        "muted": true,
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "C1_listQueryOk": true,
+          "C1_newDay1701Claimable": true,
+          "C1_defenderNameMatchesRole": true,
+          "C1_builder1701Claimable": true,
+          "C1_claimableCountAtLeast1": true
+        },
+        "checksPassed": 7,
+        "checksTotal": 7,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "steps": {},
+        "db": {
+          "rows": "6",
+          "sumLen": "422135",
+          "public": {
+            "dailyCitiesCount": "186",
+            "dailyCitiesByDay": "20261208:93;20261209:93",
+            "dailyCities1202": "2|20261208|1202|0|0|;2|20261209|1202|0|0|",
+            "cities": "2:1701:1:1796724000",
+            "cityRows": "1",
+            "defenders": "2|1701|1|?????185|1796724000",
+            "defenderRows": "1",
+            "dispatches": "14",
+            "settled": "14",
+            "attackers": "1",
+            "commit": "ImperiumPublicInfo|32"
+          },
+          "id1": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 1
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 10000,
+              "DailyTroops": 0,
+              "SeasonTroops": 140000,
+              "DailyStamp": 20261209,
+              "LastRecoverTime": 1796702400,
+              "dispatchCount": 14
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0,
+            "bag150909": 0
+          },
+          "id3": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 3
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 500000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261208,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": null,
+            "dailyRewardNodes": null,
+            "bag150905": 0,
+            "bag150902": 0
+          }
+        }
+      },
+      "C3": {
+        "clientOk": true,
+        "muted": true,
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "C3_listQueryOk": true,
+          "C3_camp3NotInCamp1Snapshot": true,
+          "C3_rejectListUpdated": true,
+          "C3_rejectNoReward": true
+        },
+        "checksPassed": 6,
+        "checksTotal": 6,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "steps": {
+          "C3_reject1701": {
+            "gotListUpdate": true,
+            "latencyMs": 1253,
+            "before": {
+              "count": 93,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 0,
+                "defenderAid": 0,
+                "defenderName": ""
+              },
+              "builder1701": null
+            },
+            "after": {
+              "count": 93,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 0,
+                "defenderAid": 0,
+                "defenderName": ""
+              },
+              "builder1701": null
+            },
+            "itemsBefore": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "itemsAfter": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "tips": [
+              "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+            ]
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "468428",
+          "public": {
+            "dailyCitiesCount": "186",
+            "dailyCitiesByDay": "20261208:93;20261209:93",
+            "dailyCities1202": "2|20261208|1202|0|0|;2|20261209|1202|0|0|",
+            "cities": "2:1701:1:1796724000",
+            "cityRows": "1",
+            "defenders": "2|1701|1|?????185|1796724000",
+            "defenderRows": "1",
+            "dispatches": "14",
+            "settled": "14",
+            "attackers": "1",
+            "commit": "ImperiumPublicInfo|32"
+          },
+          "id1": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 1
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 10000,
+              "DailyTroops": 0,
+              "SeasonTroops": 140000,
+              "DailyStamp": 20261209,
+              "LastRecoverTime": 1796702400,
+              "dispatchCount": 14
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0,
+            "bag150909": 0
+          },
+          "id3": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 3
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 10000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261209,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0
+          }
+        }
+      },
+      "D1": {
+        "clientOk": true,
+        "muted": true,
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "D1_beforeDismissCityCamp1Defender1": true,
+          "D1_currentDefenderDismissed": true,
+          "D1_listQueryOk": true,
+          "D1_snapshotStillHasDefender1": true,
+          "D1_claimListUpdated": true,
+          "D1_claimDelta150902x3000": true,
+          "D1_stateNowClaimed": true,
+          "D1_duplicateRejectedNoDelta": true
+        },
+        "checksPassed": 10,
+        "checksTotal": 10,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "steps": {
+          "D1_claim1701BySnapshot": {
+            "gotListUpdate": true,
+            "latencyMs": 1832,
+            "before": {
+              "count": 1,
+              "claimableCount": 1,
+              "claimable": [
+                {
+                  "nodeId": 1701,
+                  "state": 1,
+                  "defenderAid": 1,
+                  "defenderName": "?????185"
+                }
+              ],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 1,
+                "defenderAid": 1,
+                "defenderName": "?????185"
+              },
+              "builder1701": {
+                "nodeId": 1701,
+                "state": 1
+              }
+            },
+            "after": {
+              "count": 1,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 2,
+                "defenderAid": 1,
+                "defenderName": "?????185"
+              },
+              "builder1701": {
+                "nodeId": 1701,
+                "state": 2
+              }
+            },
+            "itemsBefore": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "itemsAfter": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 3000,
+              "i150915": 0
+            },
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 3000,
+              "i150915": 0
+            },
+            "tips": [
+              "showCenterTips:已完成自动治疗",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 2</font>",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 2</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 3000</font>"
+            ]
+          },
+          "D1_duplicate1701": {
+            "gotListUpdate": true,
+            "latencyMs": 1256,
+            "before": {
+              "count": 1,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 2,
+                "defenderAid": 1,
+                "defenderName": "?????185"
+              },
+              "builder1701": {
+                "nodeId": 1701,
+                "state": 2
+              }
+            },
+            "after": {
+              "count": 1,
+              "claimableCount": 0,
+              "claimable": [],
+              "entry1701": {
+                "nodeId": 1701,
+                "state": 2,
+                "defenderAid": 1,
+                "defenderName": "?????185"
+              },
+              "builder1701": {
+                "nodeId": 1701,
+                "state": 2
+              }
+            },
+            "itemsBefore": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 3000,
+              "i150915": 0
+            },
+            "itemsAfter": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 3000,
+              "i150915": 0
+            },
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "tips": []
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "468662",
+          "public": {
+            "dailyCitiesCount": "186",
+            "dailyCitiesByDay": "20261208:93;20261209:93",
+            "dailyCities1202": "2|20261208|1202|0|0|;2|20261209|1202|0|0|",
+            "cities": "2:1701:1:1796724000",
+            "cityRows": "1",
+            "defenders": "NULL",
+            "defenderRows": "0",
+            "dispatches": "14",
+            "settled": "14",
+            "attackers": "1",
+            "commit": "ImperiumPublicInfo|33"
+          },
+          "id1": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 1
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 10000,
+              "DailyTroops": 0,
+              "SeasonTroops": 140000,
+              "DailyStamp": 20261209,
+              "LastRecoverTime": 1796702400,
+              "dispatchCount": 14
+            },
+            "dailyRewardDate": 20261209,
+            "dailyRewardNodes": [
+              1701
+            ],
+            "bag150905": 0,
+            "bag150902": 3000,
+            "bag150909": 0
+          },
+          "id3": {
+            "imperiumCamp": {
+              "SeasonId": 2,
+              "ZoneId": 1,
+              "CampId": 3
+            },
+            "imperiumTroops": {
+              "SeasonId": 2,
+              "Troops": 10000,
+              "DailyTroops": 0,
+              "SeasonTroops": 0,
+              "DailyStamp": 20261209,
+              "LastRecoverTime": 0,
+              "dispatchCount": 0
+            },
+            "dailyRewardDate": 0,
+            "dailyRewardNodes": [],
+            "bag150905": 0,
+            "bag150902": 0
+          }
+        }
+      }
+    },
+    "dbAuditFinal1701": {
+      "label": "phaseD1-final",
+      "at": "2026-12-22T17:43:18.644Z",
+      "daily1701": "2|20261208|1701|0|0|;2|20261209|1701|1|1|?????185",
+      "dailyNonZero": "2|20261209|1701|1|1",
+      "dailyDays": "20261208:93;20261209:93",
+      "dailyTotal": "186",
+      "cities": "2:1701:1:1796724000",
+      "defenders": "NULL",
+      "dispatches": "14",
+      "settled": "14",
+      "attackers": "1",
+      "commit": "ImperiumPublicInfo|33"
+    },
+    "restore": {
+      "restoreFinalDb": [
+        "RowsCnt=6",
+        "SUM=418917",
+        "IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "Id1CreatedAt=1797504144",
+        "Id1Level=1000",
+        "Id3Level=141",
+        "Id1Position=7003/50003/330/327",
+        "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+        "Id3Currencies=[]",
+        "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+        "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+        "Id1StateSameAsPrepare=true",
+        "Id3StateSameAsPrepare=true",
+        "Id1ImperiumCamp={\"SeasonId\":0,\"ZoneId\":0,\"CampId\":0}",
+        "Id3ImperiumCamp=null",
+        "Id1HasMarker=false",
+        "RulesSame=true",
+        "ConfigPort=Port=18080",
+        "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+        "ItemConfigSha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA",
+        "PublicTables=0",
+        "PublicCommit=0",
+        "DroppedTables=19"
+      ],
+      "baselineSameAsPrepare": {
+        "rows": 6,
+        "sumLen": 418917,
+        "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "id1StateSameAsPrepare": true,
+        "id3StateSameAsPrepare": true,
+        "droppedImperiumTables": 19
+      }
+    },
+    "formalServer": {
+      "pid": 22940,
+      "wrapper": 20300,
+      "startedAt": "2026-12-23 01:43:34 +08:00 +08:00",
+      "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；Port=18080）",
+      "httpRoot": {
+        "status": 200,
+        "bytes": 978
+      },
+      "apiTotal": 30,
+      "apiOk": 30,
+      "apiFailed": [],
+      "postFormalDb": {
+        "rows": "6",
+        "sumLen": "418917",
+        "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "id1Camp": {
+          "SeasonId": 0,
+          "ZoneId": 0,
+          "CampId": 0
+        },
+        "id1Currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "id1Markers": {},
+        "id1DailyRewardDate": 0,
+        "id1DailyRewardNodes": [],
+        "publicTables": "19",
+        "dailyCitiesCount": "0",
+        "commit": "ImperiumPublicInfo|1",
+        "cities": "NULL",
+        "defenders": "NULL",
+        "dispatches": "0"
+      }
+    },
+    "notes": [
+      "A1（testuser01，override 2026-12-08T12:00:00 固定）：首次 C147/12 触发锁存业务日 20261208 共 93 城（DB dailyCitiesByDay=20261208:93，1701 OwnerCampId=0/DefenderActorId=0）；camp1 列表 1701 state=0、claimableCount=0、defenderAid=0，无异常。",
+      "A3（testuser01，同日 12:00 固定）：C147/2 向 1701 派兵 14 次×5 全部成功（troops 500000→360000，dailyTroops=140000，seasonTroops=140000）；DB dispatches=14、pending=0、settled=0、cities=NULL；日志到达时间 1796702420（12-08 12:00:20）。",
+      "B1（testuser01，override 2026-12-08T18:00:00 固定，同业务日）：Advance 结算 14 条到期派兵（日志「城池 1701 归属 0->1（青龙1部），攻方累计攻城值 80000，占领时间 1796724000，自动守将 1」；DB cities=2:1701:1:1796724000、defenders=1701|ActorId1、settled=14、attackers=1）；但 20261208 快照 1701 仍为 0/0（当天首次请求时无主），camp1 列表 1701 仍 state=0、领取被拒 errorCode=3 无物品变化；证明同日白天新占领后当日不可领。",
+      "C1（testuser01，override 2026-12-09T00:10:00 固定，新业务日）：首次请求生成 20261209 快照（93 城，日志「赛季 2 业务日 20261209 锁存城池 93 座」；DB dailyByDay=20261208:93;20261209:93）；camp1 列表 1701 state=1、defenderAid=1、defenderName=角色名、builder 1701 state=1、claimableCount≥1；本阶段不领取。",
+      "C3（testuser02 camp3，override 2026-12-09T00:10:00 固定）：camp3 列表 1701 state=0、claimableCount=0；尝试领取被拒（日志 errorCode=3），无物品变化；证明次日快照按 20261209 归属（camp1）而非其他阵营可领。",
+      "D1（testuser01，override 2026-12-09T12:00:00 固定）：先 reqCity 1701 owner=1/defenderAid=1；调用 C147/9 罢免守将后 reqCity 1701 owner=1/defenderAid=0（DB defenders=NULL，当前已无玩家守将）；再次请求 C147/12 列表仍 1701 state=1/defenderAid=1/defenderName=角色名（按快照）；领取成功（日志「守将=True，ImperiumDailyRewardDate=20261209，已领城池=[1701]」），物品 delta 150905=0、150909=0、150915=0、150902=+3000（1701 配置 dayOverlordRewards=[150915×2] 自动使用成 150902×3000，提示「获得 [强化]蕴灵石精 x 2 / 获得 [强化]蕴灵石 x 3000」）；after 列表 1701 state=2/defenderAid=1；重复领取被拒 errorCode=4 无变化；DB 角色 dailyRewardDate=20261209/Nodes=[1701]/bag150902=3000，DailyCities 20261209 条目仍 OwnerCampId=1/DefenderActorId=1。",
+      "DB 最终审计 audit-phaseD1-final-1701.json：daily1701=2|20261208|1701|0|0|;2|20261209|1701|1|1|?????185；dailyDays=20261208:93;20261209:93；dailyTotal=186；cities=2:1701:1:1796724000；defenders=NULL；dispatches=14；settled=14；attackers=1；commit=ImperiumPublicInfo|33。",
+      "restore：baseline RoleInfo 恢复（rows=6/sum=418917/idLens 同 prepare；Id1/Id3 StateSha256 同 prepare；Id1ImperiumCamp 归零 SeasonId=0/ZoneId=0/CampId=0；markers 空；ConfigPort=Port=18080、ConfigSha256=22985C22...、RulesSame=true、PublicTables=0、PublicCommit=0、DroppedTables=19）。",
+      "正式服务启动后（post-formal-start）：18080 HTTP 200 root 978B，GET /api 路由 30/30 返回 200；DB rows=6/sum=418917/idLens 同 baseline，Id1 camp 归零、markers 空、bag150902=0；ImperiumPublicInfo 空图重建 19 张子表（含 imperiumpublicinfo_dailycities）commit=ImperiumPublicInfo|1、dailyTotal=0、cities/defenders/dispatches=0。"
+    ]
+  },
+  "limitations": [
+    "未登录线上 9377 抓包核对原服 147/12/13 的锁存时序；依据本地 1460 配置文本（ImperiumTabConfig[2]/HelpInfoConfig[287]）与客户端消费逻辑对齐。",
+    "锁存为惰性生成：在 UTC+8 每个业务日的首次皇图霸业公共推进（AdvanceImperiumSnapshotAsync，任意 147 请求）时，先推进已到期派兵到达结算/终占结算，再锁存当日归属与守将；非独立 0 点定时任务。跨 0 点后的归属取“当日首次请求时已完成到达结算后的状态”。",
+    "147/14/15 农田奖励未接入同一业务日快照（仍按领取时当前归属/连通与当前职位快照）；本轮仅 147/12/13 每日占领奖励。",
+    "实测选 1701 落石村（camp1 专属和平城 nodeType=8，initShield=70000，dayOverlordRewards=[150915×2]，defenderDailyReward 空）：验证了当前守将被罢免后列表仍按快照显示 defenderAid/defenderName 且领取按快照判定守将（日志守将=True），但该城无守将专属奖励配置，未验证守将专属奖励金额叠加（r114 已在 1202 验证过叠加规则）。",
+    "尝试 1202 与 camp3 作为攻占方失败：r126 之后断路保护使 camp3（营地 1803 仅连 1703）对 1202 判定攻方断路（日志「城池 1202 对阵营 3 断路（攻方）」），未占领；随后 camp1 对 1202 亦断路（营 1801 仅连 1701），改用 1701 完成实测；失败尝试留存 attempts/。",
+    "测试使用测试进程环境变量 WEBGAME_IMPERIUM_TIME_OVERRIDE 固定/切换业务日（2026-12-08 12:00、18:00，2026-12-09 00:10、12:00；赛季 2），正式服务未设置该变量；未实测 7 个业务日以上裁剪（仅 2 个业务日共存 186 行）、并发多账号请求同一业务日首次锁存竞争、跨赛季裁剪。",
+    "仅实测 testuser01(Id1,camp1) 与 testuser02(Id3,camp3) 两角色；装备/属性未涉及；未做真实鼠标点击与截图（原生协议 C147/12、C147/13、C147/9、C147/27、C147/2 + 客户端 iConf/ImperialSys 回调校验）。",
+    "本轮未触碰线上只读 Edge 9237、未修改线上驱动 v5.4 与日志；未运行其它玩法全量回归。"
+  ],
+  "evidenceDir": "analysis/9377/imperium-daily-snapshot-r175-20261223/",
+  "evidenceFile": "analysis/9377/imperium-daily-snapshot-r175-verification-20261223.json",
+  "evidenceDirListing": [
+    "attempts",
+    "audit-phaseD1-final-1701.json",
+    "audit-post-formal-start-1701.json",
+    "backup-src",
+    "baseline-roleinfo.sql",
+    "build.log",
+    "config.ini.bak",
+    "dbcheck-B3-console.log",
+    "dbcheck-phaseA1-final.json",
+    "dbcheck-phaseA3-final.json",
+    "dbcheck-phaseB1-final.json",
+    "dbcheck-phaseC1-final.json",
+    "dbcheck-phaseC3-final.json",
+    "dbcheck-phaseD1-final.json",
+    "dbcheck-post-formal-start.json",
+    "fixture-console.log",
+    "fixture-initial.json",
+    "fixture-role-1.sql",
+    "fixture-role-3.sql",
+    "formal-server-pid.txt",
+    "formal-server-started-at.txt",
+    "phaseA1-cdp.log",
+    "phaseA1-client.json",
+    "phaseA1-dbcheck.log",
+    "phaseA1-server-pid.txt",
+    "phaseA1-start.log",
+    "phaseA1-stop.log",
+    "phaseA3-cdp.log",
+    "phaseA3-client.json",
+    "phaseA3-dbcheck.log",
+    "phaseA3-server-pid.txt",
+    "phaseA3-start.log",
+    "phaseA3-stop.log",
+    "phaseB1-cdp.log",
+    "phaseB1-client.json",
+    "phaseB1-dbcheck.log",
+    "phaseB1-server-pid.txt",
+    "phaseB1-start.log",
+    "phaseB1-stop.log",
+    "phaseB3-server-pid.txt",
+    "phaseC1-cdp.log",
+    "phaseC1-client.json",
+    "phaseC1-dbcheck.log",
+    "phaseC1-server-pid.txt",
+    "phaseC1-start.log",
+    "phaseC1-stop.log",
+    "phaseC3-cdp.log",
+    "phaseC3-client.json",
+    "phaseC3-dbcheck.log",
+    "phaseC3-server-pid.txt",
+    "phaseC3-start.log",
+    "phaseC3-stop.log",
+    "phaseD1-cdp.log",
+    "phaseD1-client.json",
+    "phaseD1-dbcheck.log",
+    "phaseD1-server-pid.txt",
+    "phaseD1-start.log",
+    "phaseD1-stop.log",
+    "post-formal-dbcheck.log",
+    "prebuild-stop.txt",
+    "prepare-console.log",
+    "prepare.json",
+    "restore-console.log",
+    "restore-final-db.txt",
+    "scripts",
+    "server-log-excerpt.txt",
+    "status-api-final.json"
+  ]
+}

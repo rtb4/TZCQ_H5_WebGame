@@ -1,0 +1,31 @@
+{
+  "source": "固定客户端FairylandCC、FairylandFbConfig、FairylandBossConfig、InstanceConfig和NpcBaseConfig；UI文字优先。本地刷新映射不声称原服实测。",
+  "localRules": {
+    "spawnCount": 1,
+    "publicRespawnSeconds": 300,
+    "journeyStaySeconds": 300,
+    "journeyResultStaySeconds": 60,
+    "hiddenNpcOffsetX": 3,
+    "landing": "优先真实born，按距离、横坐标、纵坐标选最近合法且本批不重叠的格",
+    "hiddenEntrance": "血煞三个秘境各同时一名角色，入场后该入口保留关闭至本次一小时截止；进程重启重新开放入口",
+    "drop": "沿用统一怪物模板掉落判定，不使用FairylandFbConfig或FairylandBossConfig的展示奖励",
+    "worldShared": "失落仙域261301..303、封神366xx和国内西游37001..05/37101按本服共享地图承载；isPublic=0不等同于个人挑战。国内西游BOSS刷新取UI明确的120分钟，不应用公共缺省300秒。",
+    "journey": "异界200层只从原生60/2进入，按角色隔离，每明确模板一只且不复生，实际杀清后同次保存passReward与永久层数；未知免费资格来源不虚构free；monReward展示不额外当保证奖励发放。300秒挑战为本服规则，60秒结果停留来自YiJieZhengTuCC.startCountdownTimer/handleTimeout。",
+    "hiddenNpcSource": "NPC92119..21由NpcBaseConfig明确绑定52005..07，但原区域无坐标。当前以52004真实born为锚点，向右3格、依次向下1..3格取最近合法空格。本服S254/2负责出现消失和原地复活次数，不改原生协议。",
+    "worldSources": ["CommonNpcFbConfig/509", "GodWorldMapConfig", "AccHighClassConfig/1..2", "WestJourneyFbConfig/1..5", "JourneyFbConfig/1..200", "TransferConf/52004/52004/1"]
+  },
+  "maps": {
+    "52001": { "system": 936, "entitlement": 52001, "freeSeconds": 7200, "paidSeconds": 7200, "source": "NpcBaseConfig/92115", "localMonsters": [39041,39042,39043,39044], "monsterSource": "MonstersConfig/39041..39044，轮回大陆本服显式布置" },
+    "52002": { "system": 936, "entitlement": 52002, "paidSeconds": 21600, "from": [52001], "source": "NpcBaseConfig/92116", "localMonsters": [39051,39052,39053,39054], "monsterSource": "MonstersConfig/39051..39054，轮回大陆本服显式布置" },
+    "52003": { "system": 936, "entitlement": 52002, "from": [52002], "source": "NpcBaseConfig/92117", "localMonsters": [] },
+    "52004": { "system": 937, "entitlement": 52004, "freeSeconds": 7200, "paidSeconds": 21600, "source": "NpcBaseConfig/92118", "localMonsters": [39061,39062,39063,39064], "monsterSource": "MonstersConfig/39061..39064，血煞大陆本服显式布置" },
+    "52005": { "system": 937, "entitlement": 52004, "private": true, "hidden": true, "staySeconds": 3600, "from": [52004], "source": "NpcBaseConfig/92119", "localMonsters": [39061,39062,39063,39064], "monsterSource": "同大陆52004明确模板的本服显式映射" },
+    "52006": { "system": 937, "entitlement": 52004, "private": true, "hidden": true, "staySeconds": 3600, "from": [52004], "source": "NpcBaseConfig/92120", "localMonsters": [39071,39072], "monsterSource": "同大陆52007明确绑定模板的本服显式映射" },
+    "52007": { "system": 937, "entitlement": 52004, "private": true, "hidden": true, "staySeconds": 3600, "from": [52004], "source": "NpcBaseConfig/92121", "localMonsters": [] },
+    "52008": { "system": 937, "entitlement": 52004, "from": [52004], "source": "FairylandFbConfig/52008", "localMonsters": [] },
+    "52009": { "system": 936, "entitlement": 52002, "private": true, "from": [52002], "dailyLimit": 1, "source": "NpcBaseConfig/92462和FairylandFbConfig/52009", "localMonsters": [] },
+    "52010": { "system": 938, "entitlement": 52010, "paidSeconds": 21600, "continuousFree": true, "source": "NpcBaseConfig/90087", "localMonsters": [39081,39082,39083,39084], "monsterSource": "MonstersConfig/39081..39084，幽冥大陆本服显式布置" },
+    "52011": { "system": 938, "entitlement": 52011, "paidSeconds": 21600, "continuousFree": true, "from": [52010], "source": "NpcBaseConfig/90088", "localMonsters": [39088,39089,39090,39091], "monsterSource": "MonstersConfig/39088..39091，幽冥大陆本服显式布置" },
+    "52012": { "system": 938, "entitlement": 52012, "paidSeconds": 21600, "continuousFree": true, "from": [52011], "source": "NpcBaseConfig/90089", "localMonsters": [39095,39096,39097,39098], "monsterSource": "MonstersConfig/39095..39098，幽冥大陆本服显式布置" }
+  }
+}

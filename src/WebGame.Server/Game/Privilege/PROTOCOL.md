@@ -84,3 +84,10 @@
 本次背包扩展的具体协议、自动保护边界及验收项见[背包交付](../Item/BACKPACK.md)和[回收说明](../Item/RECYCLE.md)。
 
 未自行编译、运行或执行测试；需由用户实机验收。
+
+## 智能辅助系统 AiAssistant（2026-12-19 第63轮接入）
+
+- 协议：系统 80（`PackageID.SmallFunc`）/消息 168..170。`S80/168 s2cAIAssistInfo`：`required int32 actCnt=1; required int32 isDailyAwarded=2; optional double count=3`（生成 `Game/Privilege/Generated/AiAssist.cs`）；`C80/168 c2sAIAssistInfo`、`C80/169 c2sAIAssistActivate`、`C80/170 c2sAIAssistDailyAward` 均为空消息（RegisterEmpty 严格拒绝非空正文）。
+- 客户端消费：`AiSecretaryCC(type=48, alipayType=118, id=1)` 的 `postAiAssistantInfo` 写 `actCnt/isDailyAwarded/renewCnt`；`getAiSecretaryActData()` 读 `AddUpConfig[getCfgType()][1].tequan` 对应 `ExperienceCardCC.dataMap[id]`（S3/35、S3/36：`int id, double endTime, int num`）未到期；`round=actCnt+1||1`。`AiAssistantPanel.updateTask` 依 `TeQuanMiscConfig.AITequanActive[round-1]||[last]` 检查任务 96/1/1 或 `freeLingFu`（`MoneyConst.sponsor=33` 灵符），并以 `filterAwardByDay(awards, GameServer.openDayAddOne)` 选每日奖励；`reChargePay=showReCharge(cfg.payId, RechargeType.addUpRecharge=12, 1e4*getCfgType()+1)`；`initView` 以 `isSysOpen(cfg.sysId=878)?reward:newReward`。
+- 服务端规则（`AIAssistHelper`）：`OpenSystemConfig[738]` 真实条件评估（openlevel=1/openday=2/taskLimit=[[92,1,7]]，按个人开服日）；绑定特权 256 普通 10 天（`aiAssistantTips2`，“绑定持续10天”），支付宝渠道 118/447 30 天（`aiAssistantTips6`）仅配置解析；激活第 1 轮任务 96/1/1 累计登录 5 天（`RedPacketActivities.LoginDays`，登录时主动 S9/31(96) 并订阅 96 组），第 2/3 轮及以后消耗灵符 18880000/28880000；每日奖励 `mailId=685` 按个人开服日 `[0,15]/[16,25]/[26,999]` 投递邮件，投递键 `ai-assist:daily:{yyyyMMdd}`，同业务日重复幂等、键冲突明确抛错不静默吞奖；付费直购 48：`param=480001`、`payId=368`、`rmb=30`、`noLimit=1`、奖励 `381451×1 + 21502003×1 + 270360×1`（`21502003` 为 `useType=38/useArg=384/autoUse=2` 的飞剑多倍经验特权，经既有自动使用生效不入包），`RenewCount+1` 并绑定 +10 天。测试专用环境变量 `WEBGAME_AI_ASSIST_DAY_OVERRIDE=yyyyMMdd` 仅用于跨日验证，正式服务不设置时按真实 UTC+8 业务日。
+- 只读诊断：`GET /api/ai-assist/status`。

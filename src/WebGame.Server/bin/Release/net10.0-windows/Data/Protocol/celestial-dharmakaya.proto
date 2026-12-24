@@ -1,0 +1,47 @@
+syntax = "proto2";
+package celestial_dharmakaya;
+option csharp_namespace = "WebGame.Server.CelestialDharmakayaProtocol";
+
+// 固定主包CelestialDharmakayaCC：系统145，请求1/2/3/4，响应1/2/3。
+message c2sFaShenData {}
+message c2sFaShenLvUp {
+  required int32 faShenId = 1;
+  required int32 partIdx = 2;
+}
+message c2sFaShenBattleSet {
+  required int32 idx = 1;
+  required int32 op = 2;
+  optional int32 faShenId = 3;
+}
+message c2sFaShenUnlockSlot {
+  required int32 idx = 1;
+}
+message faShenKeyValueProto {
+  optional int32 key = 1;
+  optional int32 value = 2;
+}
+message faShenDataProto {
+  required int32 id = 1;
+  optional int32 active = 2;
+  optional int32 star = 3;
+  repeated faShenKeyValueProto parts = 4;
+}
+message faShenBattlePosProto {
+  required int32 idx = 1;
+  optional int32 faShenId = 2;
+}
+message s2cFaShenData {
+  repeated faShenDataProto fashens = 1;
+  repeated faShenBattlePosProto battlePos = 2;
+  optional int32 unlockSlots = 3;
+}
+message s2cFaShenLvUp {
+  required int32 faShenId = 1;
+  required int32 partIdx = 2;
+  required int32 level = 3;
+  optional int32 star = 4;
+}
+message s2cFaShenBattleSet {
+  required int32 idx = 1;
+  required int32 faShenId = 2;
+}

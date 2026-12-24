@@ -1,0 +1,1753 @@
+{
+  "round": 45,
+  "date": "2026-12-19",
+  "title": "T15 皇图霸业 126 悬赏任务族第三轮：type=361 击杀指定怪物（param 怪物编号闭区间）接入真实 monster-kill 事件（静音无头两阶段实测）",
+  "prioritySource": "repair-state.json currentWork.nextPriority / nextRoundTargets（T15 皇图霸业 126 其余 type）",
+  "onlineEvidence": {
+    "mainBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "configRoot": "analysis/9377/decoded-config/tables",
+    "taskType361": {
+      "config": "SystemTypeTaskConfig/126/1：id 3,5,6,10,11（imperiumOpenDay [1,10]）与 id 32,34,35,39,40（[11,12]），共 10 条，全部 reset=1",
+      "descAndParams": [
+        {
+          "ids": [
+            3,
+            32
+          ],
+          "desc": "击杀福利BOSS",
+          "target": 1,
+          "param": [
+            [
+              40001,
+              40011
+            ]
+          ],
+          "monsterIdCount": 11
+        },
+        {
+          "ids": [
+            5,
+            6,
+            34,
+            35
+          ],
+          "desc": "获得太初圣龙归属",
+          "target": [
+            1,
+            3,
+            1,
+            3
+          ],
+          "param": [
+            [
+              610010,
+              610010
+            ]
+          ],
+          "monsterIdCount": 1
+        },
+        {
+          "ids": [
+            10,
+            39
+          ],
+          "desc": "击杀任意体力BOSS",
+          "target": 5,
+          "param": [
+            [
+              410101,
+              410103
+            ],
+            [
+              410001,
+              410030
+            ],
+            [
+              111101,
+              111150
+            ],
+            [
+              112101,
+              112150
+            ],
+            [
+              113101,
+              113150
+            ]
+          ],
+          "monsterIdCount": 183
+        },
+        {
+          "ids": [
+            11,
+            40
+          ],
+          "desc": "击杀法象BOSS/始祖BOSS",
+          "target": 3,
+          "param": [
+            [
+              150101,
+              150124
+            ],
+            [
+              150201,
+              150224
+            ],
+            [
+              150301,
+              150324
+            ]
+          ],
+          "monsterIdCount": 72
+        }
+      ],
+      "allMonsterIdsExistInMonstersConfig": true,
+      "crossTaskEvidence": "同族其他任务组（99/100 组）85 条 type=361 的 desc 均为“击杀/掉落指定怪物”且 param 同为怪物编号闭区间，确认 361 语义为 param 区间怪物；兼容既有真实 monster-kill 事件（gameEvent.Id=MonsterId）"
+    },
+    "realEventSource": "CombatAttackHandler 真实怪物死亡确认后发送 GameplayEvent(\"monster-kill\", target.Spawn.MonsterId, 1, target.SceneId, map.InstanceType)；TaskHelper.OnEvent 以 definition.EventIds.Contains(gameEvent.Id) 匹配，361 任务 Daily=true（reset=1 跨日由 DayStamp 清理）"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBounty/ImperiumBountyHelper.cs：新增 KillMonsterType=361、KillMonsterEventKind=\"monster-kill\"；TryMonsterKillRanges 解析 param 为 [start,end] 正整数闭区间（跨度上限 10000 防御，固定配置最大 50）并 ExpandMonsterIds 去重升序展开；Classify(task, config) 对 361 校验 reset=1、param 合法、全部怪物编号存在于 MonstersConfig，设置 EventKind=monster-kill/EventIds=展开编号/Daily=true，不合法保留明确阻塞；Status 新增 killMonster 诊断（type/eventKind/reset/monsterIdCount=267/tasks 逐条 target/desc/openDays/ranges/monsterIdCount/executable/blocker）并更新 note",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：126 组调用 ImperiumBountyHelper.Classify(task, config) 传入配置以核对 MonstersConfig 引用（其余分类不变）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status note 更新为 306/474/361 已接入，taskGroupImplemented 保持 false、taskGroupPartial=true，不虚报 126 全量"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "errors": 0,
+    "warnings": 10,
+    "note": "10 个既有警告；未修改游戏配置、decoded-config 最终恢复哈希一致、WebRoot 或 proto"
+  },
+  "testEnvironment": {
+    "browser": "Edge headless --headless=new --mute-audio --disable-gpu --remote-debugging-port=9253(A)/9254(B)，每阶段独立临时 profile，window.__localAudioMuted=true（两阶段均 true）",
+    "cdp": "Node 26 内置 WebSocket 直连 CDP；Page.addScriptToEvaluateOnNewDocument 注入 WebSocket 帧 hook（偏移12 sys/13 msg/14 body）；采集 S9/31、S9/33、S9/86 帧并解码",
+    "login": "testuser01 / test123456；/api/login 写 sessionStorage webgame.login 后 /game，等 iConf.$initFinish=true 与 RoleMgr/iEmgr/UserTask 就绪，RoleMgr.ins().sendEnterGame(1)，主动 UserTask.ins().sendTaskData(126) 与 ImperialSys.ins().sendBaseInfo()",
+    "serverOverride": "阶段A WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00（赛季2第6天，测试服务 PID 23644）；阶段B WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-16T12:00:00+08:00（赛季2第12天，测试服务 PID 10568）",
+    "roleInjection": "测前备份 RoleInfo 5 行（UTF-8 mysqldump，backup-roleinfo-utf8.sql）；仅对 Id=1 注入 CreatedAt=2026-09-10T12:00:00+08:00（真实 UTC+8 今日零点-100天+12:00，PersonalOpenDay=101/openDayAddOne=101）、StateJson.ExtraLevel=9000、ExtraRebirthLevel=100、Counters[\"mainland:land\"]=15；未注入任何物品/特权",
+    "monsterFixture": "临时测试用 fixture（测后已恢复原哈希）：阶段A 在 bin/Release Data/monster-spawns.json 增加 4 条 50003/7003 出生点邻格（331,332 / 330,331 / 330,333 / 332,332）的怪物 40001，并把 decoded-config MonstersConfig[40001] 的 type2 生命 3600000→10、type149 10000→1、type4 10000→1；阶段B 将 4 条 fixture 怪物改为 610010 并把 MonstersConfig[610010] 的 type2 81600000000000→10（type4/5=1）。真实副本/主城原配置中 40001 与 610010 均无启用普通刷怪点，测试结束后 fixture 条目与怪物模板全部从备份恢复，哈希与源文件一致",
+    "combatDrive": "通过客户端原生 AiMgr.autoFindEnemy() 自动锁定并攻击出生点旁真实怪物，经真实 C1/技能请求→服务端 AttackMonsterOwnedAsync→怪物死亡→CombatAttackHandler monster-kill 事件；击杀/领取阶段通过 UserTask.ins().sendTaskReward(126,1,id) 发原生 C9/32 领取，另有重复领取与失败拒绝调用",
+    "roleBackupNote": "本轮首次 UTF-8 全表 mysqldump 备份（测前 DB 因新代码自然初始化 10 条 361 任务缓存条目 StateJson CHAR_LENGTH=64041；关键字段与历史基线一致：Level=1000, MapId=7003, InstanceId=50003, X=330, Y=332, CreatedAt=1797504144, ExtraLevel=0, ExtraRebirthLevel=0, DayCardAmount=2000, TotalCardAmount=2000, Items=32, Privileges={5,7,391}, NextItemUid=4194351）。测后恢复备份并校验一致（不虚报为旧的 60809 长度：新代码使 Tasks 新增 10 条 361 零进度条目，属正常持久化缓存）"
+  },
+  "phaseA": {
+    "label": "赛季2第6天（override 2026-12-10T12:00:00+08:00）：fixture 40001×4；验证 type=361 真实击杀推进 task3（target=1）、其他 361/306/474 不误推进、领取与幂等、拒绝未完成/不可见任务、DB 持久化",
+    "muted": true,
+    "imperial": {
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "seasonDay": 6,
+      "isOpen": true
+    },
+    "monsterFixture": [
+      {
+        "handle": 1000000000001,
+        "monsterId": null,
+        "x": 331,
+        "y": 332,
+        "hp": 10,
+        "isDead": false
+      },
+      {
+        "handle": 1000000000002,
+        "monsterId": null,
+        "x": 330,
+        "y": 331,
+        "hp": 10,
+        "isDead": false
+      },
+      {
+        "handle": 1000000000003,
+        "monsterId": null,
+        "x": 330,
+        "y": 333,
+        "hp": 10,
+        "isDead": false
+      },
+      {
+        "handle": 1000000000004,
+        "monsterId": null,
+        "x": 331,
+        "y": 331,
+        "hp": 10,
+        "isDead": false
+      }
+    ],
+    "initial": {
+      "tasks": {
+        "3": {
+          "value": 0,
+          "state": 0
+        },
+        "5": {
+          "value": 0,
+          "state": 0
+        },
+        "6": {
+          "value": 0,
+          "state": 0
+        },
+        "10": {
+          "value": 0,
+          "state": 0
+        },
+        "11": {
+          "value": 0,
+          "state": 0
+        },
+        "26": {
+          "value": 0,
+          "state": 0
+        },
+        "27": {
+          "value": 0,
+          "state": 0
+        },
+        "28": {
+          "value": 0,
+          "state": 0
+        },
+        "29": {
+          "value": 0,
+          "state": 0
+        },
+        "32": {
+          "value": 0,
+          "state": 0
+        },
+        "34": {
+          "value": 0,
+          "state": 0
+        },
+        "35": {
+          "value": 0,
+          "state": 0
+        },
+        "39": {
+          "value": 0,
+          "state": 0
+        },
+        "40": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 0,
+        "i150910": 0,
+        "i150913": 0,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 0,
+        "isBuyAdvanced": false
+      },
+      "autoFight": false
+    },
+    "timeline": [
+      {
+        "t": 1797616816231,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616816633,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616817046,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616817430,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616817831,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616818221,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616818616,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616819001,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616819385,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616819768,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616820151,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616820600,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616820985,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616821350,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616821715,
+        "task3": {
+          "value": 0,
+          "state": 0
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616822093,
+        "task3": {
+          "value": 1,
+          "state": 1
+        },
+        "task5": 0,
+        "task6": 0,
+        "task10": 0,
+        "task11": 0,
+        "alive": 3,
+        "dead": 0,
+        "autoFight": true
+      }
+    ],
+    "timelineDone": true,
+    "afterKill": {
+      "tasks": {
+        "3": {
+          "value": 1,
+          "state": 1
+        },
+        "5": {
+          "value": 0,
+          "state": 0
+        },
+        "6": {
+          "value": 0,
+          "state": 0
+        },
+        "10": {
+          "value": 0,
+          "state": 0
+        },
+        "11": {
+          "value": 0,
+          "state": 0
+        },
+        "26": {
+          "value": 0,
+          "state": 0
+        },
+        "27": {
+          "value": 0,
+          "state": 0
+        },
+        "28": {
+          "value": 0,
+          "state": 0
+        },
+        "29": {
+          "value": 0,
+          "state": 0
+        },
+        "32": {
+          "value": 0,
+          "state": 0
+        },
+        "34": {
+          "value": 0,
+          "state": 0
+        },
+        "35": {
+          "value": 0,
+          "state": 0
+        },
+        "39": {
+          "value": 0,
+          "state": 0
+        },
+        "40": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 0,
+        "i150910": 0,
+        "i150913": 0,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 0,
+        "isBuyAdvanced": false
+      },
+      "monsters": [
+        {
+          "handle": 1000000000001,
+          "monsterId": null,
+          "x": 331,
+          "y": 332,
+          "hp": 10,
+          "isDead": false
+        },
+        {
+          "handle": 1000000000002,
+          "monsterId": null,
+          "x": 330,
+          "y": 331,
+          "hp": 10,
+          "isDead": false
+        },
+        {
+          "handle": 1000000000003,
+          "monsterId": null,
+          "x": 330,
+          "y": 333,
+          "hp": 10,
+          "isDead": false
+        }
+      ],
+      "autoFight": false
+    },
+    "s9_31_decoded": [
+      {
+        "group": 126,
+        "index": 0,
+        "count": 9,
+        "rows": [
+          {
+            "index": 1,
+            "id": 3,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 5,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 6,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 10,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 11,
+            "value": 0,
+            "state": 0
+          }
+        ]
+      },
+      {
+        "group": 126,
+        "index": 0,
+        "count": 9,
+        "rows": [
+          {
+            "index": 1,
+            "id": 3,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 5,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 6,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 10,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 11,
+            "value": 0,
+            "state": 0
+          }
+        ]
+      }
+    ],
+    "s9_33_decoded": [
+      {
+        "t": 1797616821990,
+        "group": 126,
+        "index": 1,
+        "id": 3,
+        "value": 1,
+        "state": 1
+      },
+      {
+        "t": 1797616823981,
+        "group": 126,
+        "index": 1,
+        "id": 3,
+        "value": 1,
+        "state": 2
+      }
+    ],
+    "s9_86": [
+      {
+        "t": 1797616810092,
+        "body": "0802100118002000"
+      },
+      {
+        "t": 1797616824212,
+        "body": "0802100118642000"
+      }
+    ],
+    "s9_31_frames": [
+      {
+        "t": 1797616814500,
+        "len": 12,
+        "body": "000000000000000000000000"
+      },
+      {
+        "t": 1797616814798,
+        "len": 192,
+        "body": "7e0000000000000009000000010000000300000000000000000000000000000001000000050000000000000000000000000000000100000006000000000000000000000000000000010000000a000000000000000000000000000000010000000b000000000000000000000000000000010000001a0000000000000000000000"
+      },
+      {
+        "t": 1797616814798,
+        "len": 192,
+        "body": "7e0000000000000009000000010000000300000000000000000000000000000001000000050000000000000000000000000000000100000006000000000000000000000000000000010000000a000000000000000000000000000000010000000b000000000000000000000000000000010000001a0000000000000000000000"
+      }
+    ],
+    "framesBySysMsg": {
+      "C0/0": 1,
+      "C1/0": 1,
+      "C2/0": 1,
+      "C9/0": 1,
+      "C0/1": 1,
+      "C1/1": 1,
+      "C2/1": 1,
+      "S0/1": 1,
+      "S0/2": 1,
+      "S0/23": 1,
+      "S0/14": 1,
+      "S0/91": 2,
+      "S0/92": 1,
+      "S0/19": 1,
+      "S0/61": 4,
+      "S0/41": 1,
+      "S0/68": 1,
+      "S0/62": 1,
+      "S0/85": 1,
+      "S9/83": 1,
+      "S9/86": 2,
+      "S9/85": 1,
+      "S2/44": 1,
+      "S2/70": 1,
+      "S2/58": 1,
+      "C9/1": 1,
+      "S1/125": 39,
+      "S1/94": 1,
+      "S0/66": 1,
+      "S0/89": 2,
+      "S0/77": 1,
+      "S0/43": 1,
+      "S0/45": 1,
+      "S0/44": 1,
+      "S9/69": 1,
+      "S9/5": 1,
+      "S0/3": 1,
+      "S0/99": 1,
+      "S0/4": 5,
+      "S1/93": 31,
+      "S0/67": 2,
+      "S2/20": 1,
+      "S0/35": 1,
+      "S9/31": 3,
+      "S0/11": 1,
+      "S2/1": 17,
+      "S0/32": 17,
+      "S0/24": 18,
+      "S1/175": 1,
+      "S0/8": 7,
+      "S0/10": 1,
+      "S9/33": 2,
+      "S1/72": 1,
+      "S1/73": 2,
+      "S0/42": 1
+    },
+    "db": {
+      "stateLen": 68049,
+      "nextItemUid": 4194356,
+      "tasks126": {
+        "3": {
+          "Progress": 1,
+          "State": 2,
+          "DayStamp": 20261219
+        },
+        "5": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "6": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "10": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "11": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "26": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "27": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "28": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "29": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "32": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "34": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "35": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "39": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "40": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "55": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        }
+      },
+      "claims126": [
+        "task:SystemTypeTaskConfig/126/1/3"
+      ],
+      "items": [
+        {
+          "Uid": 4194353,
+          "ItemId": 150913,
+          "Count": 1000,
+          "Index": 21,
+          "BagType": 1
+        },
+        {
+          "Uid": 4194354,
+          "ItemId": 150909,
+          "Count": 100,
+          "Index": 22,
+          "BagType": 1
+        }
+      ],
+      "itemCount": 36,
+      "battlePass": {
+        "SeasonId": 2,
+        "Round": 2,
+        "Level": 1,
+        "Experience": 100,
+        "Advanced": 0,
+        "FreeClaimed": [],
+        "AdvancedClaimed": []
+      },
+      "privileges": [
+        "5",
+        "7",
+        "391"
+      ],
+      "extraLevel": 9000,
+      "extraRebirthLevel": 100,
+      "mainland": 15,
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "PurchaseSequence": 0,
+        "CardDayStamp": 20261218
+      }
+    },
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://127.0.0.1:18080/favicon.ico"
+      }
+    ],
+    "afterClaim3": {
+      "tasks": {
+        "3": {
+          "value": 1,
+          "state": 2
+        },
+        "5": {
+          "value": 0,
+          "state": 0
+        },
+        "6": {
+          "value": 0,
+          "state": 0
+        },
+        "10": {
+          "value": 0,
+          "state": 0
+        },
+        "11": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 100,
+        "i150910": 0,
+        "i150913": 1000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 100,
+        "isBuyAdvanced": false
+      }
+    },
+    "afterRepeat3": {
+      "tasks": {
+        "3": {
+          "value": 1,
+          "state": 2
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 100,
+        "i150910": 0,
+        "i150913": 1000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 100,
+        "isBuyAdvanced": false
+      }
+    },
+    "afterReject5": {
+      "tasks": {
+        "5": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 100,
+        "i150910": 0,
+        "i150913": 1000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 100,
+        "isBuyAdvanced": false
+      }
+    },
+    "afterReject32": {
+      "tasks": {
+        "32": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 100,
+        "i150910": 0,
+        "i150913": 1000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 100,
+        "isBuyAdvanced": false
+      }
+    },
+    "verify": {
+      "task3KilledByRealMonster40001": true,
+      "noFalseProgressOnOther361": true,
+      "s9_31InitialAllZero": true,
+      "s9_33State1PushedOnKill": true,
+      "claimRewardsMatchConfig": true,
+      "repeatClaimIdempotent": true,
+      "rejectUnfinishedTask5NoChange": true,
+      "rejectInvisibleTask32NoChange": true,
+      "dbPersisted": true,
+      "noConsoleErrors": true
+    }
+  },
+  "phaseB": {
+    "label": "赛季2第12天（override 2026-12-16T12:00:00+08:00）：fixture 610010×4；验证 task34(target=1) 与 task35(target=3) 累计与封顶、领取、幂等、拒绝 day6 不可见任务3、DB 持久化",
+    "muted": true,
+    "imperial": {
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "seasonDay": 12,
+      "isOpen": true
+    },
+    "monsterFixture": [
+      {
+        "handle": 1000000000001,
+        "monsterId": null,
+        "x": 331,
+        "y": 332,
+        "hp": 10,
+        "isDead": false
+      },
+      {
+        "handle": 1000000000002,
+        "monsterId": null,
+        "x": 330,
+        "y": 331,
+        "hp": 10,
+        "isDead": false
+      },
+      {
+        "handle": 1000000000003,
+        "monsterId": null,
+        "x": 330,
+        "y": 333,
+        "hp": 10,
+        "isDead": false
+      },
+      {
+        "handle": 1000000000004,
+        "monsterId": null,
+        "x": 331,
+        "y": 331,
+        "hp": 10,
+        "isDead": false
+      }
+    ],
+    "initial": {
+      "tasks": {
+        "3": {
+          "value": 0,
+          "state": 0
+        },
+        "32": {
+          "value": 0,
+          "state": 0
+        },
+        "34": {
+          "value": 0,
+          "state": 0
+        },
+        "35": {
+          "value": 0,
+          "state": 0
+        },
+        "39": {
+          "value": 0,
+          "state": 0
+        },
+        "40": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 0,
+        "i150910": 0,
+        "i150913": 0,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 0,
+        "isBuyAdvanced": false
+      },
+      "autoFight": false
+    },
+    "timeline": [
+      {
+        "t": 1797616908619,
+        "task34": {
+          "value": 0,
+          "state": 0
+        },
+        "task35": {
+          "value": 0,
+          "state": 0
+        },
+        "task39": {
+          "value": 0,
+          "state": 0
+        },
+        "task40": {
+          "value": 0,
+          "state": 0
+        },
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616908951,
+        "task34": {
+          "value": 0,
+          "state": 0
+        },
+        "task35": {
+          "value": 0,
+          "state": 0
+        },
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616909277,
+        "task34": {
+          "value": 0,
+          "state": 0
+        },
+        "task35": {
+          "value": 0,
+          "state": 0
+        },
+        "alive": 4,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616911681,
+        "task34": {
+          "value": 1,
+          "state": 1
+        },
+        "task35": {
+          "value": 2,
+          "state": 0
+        },
+        "task39": {
+          "value": 0,
+          "state": 0
+        },
+        "task40": {
+          "value": 0,
+          "state": 0
+        },
+        "alive": 2,
+        "dead": 0,
+        "autoFight": true
+      },
+      {
+        "t": 1797616912021,
+        "task34": {
+          "value": 1,
+          "state": 1
+        },
+        "task35": {
+          "value": 3,
+          "state": 1
+        },
+        "task39": {
+          "value": 0,
+          "state": 0
+        },
+        "task40": {
+          "value": 0,
+          "state": 0
+        },
+        "alive": 1,
+        "dead": 0,
+        "autoFight": true
+      }
+    ],
+    "timelineDone": true,
+    "afterKill": {
+      "tasks": {
+        "3": {
+          "value": 0,
+          "state": 0
+        },
+        "32": {
+          "value": 0,
+          "state": 0
+        },
+        "34": {
+          "value": 1,
+          "state": 1
+        },
+        "35": {
+          "value": 3,
+          "state": 1
+        },
+        "39": {
+          "value": 0,
+          "state": 0
+        },
+        "40": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 0,
+        "i150910": 0,
+        "i150913": 0,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 0,
+        "isBuyAdvanced": false
+      },
+      "monsters": [],
+      "autoFight": false
+    },
+    "s9_31_decoded": [
+      {
+        "group": 126,
+        "index": 0,
+        "count": 13,
+        "rows": [
+          {
+            "index": 1,
+            "id": 32,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 34,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 35,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 39,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 40,
+            "value": 0,
+            "state": 0
+          }
+        ]
+      },
+      {
+        "group": 126,
+        "index": 0,
+        "count": 13,
+        "rows": [
+          {
+            "index": 1,
+            "id": 32,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 34,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 35,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 39,
+            "value": 0,
+            "state": 0
+          },
+          {
+            "index": 1,
+            "id": 40,
+            "value": 0,
+            "state": 0
+          }
+        ]
+      }
+    ],
+    "s9_33_decoded": [
+      {
+        "t": 1797616911291,
+        "group": 126,
+        "index": 1,
+        "id": 34,
+        "value": 1,
+        "state": 1
+      },
+      {
+        "t": 1797616911291,
+        "group": 126,
+        "index": 1,
+        "id": 35,
+        "value": 1,
+        "state": 0
+      },
+      {
+        "t": 1797616911534,
+        "group": 126,
+        "index": 1,
+        "id": 35,
+        "value": 2,
+        "state": 0
+      },
+      {
+        "t": 1797616911880,
+        "group": 126,
+        "index": 1,
+        "id": 35,
+        "value": 3,
+        "state": 1
+      },
+      {
+        "t": 1797616913297,
+        "group": 126,
+        "index": 1,
+        "id": 34,
+        "value": 1,
+        "state": 2
+      },
+      {
+        "t": 1797616914891,
+        "group": 126,
+        "index": 1,
+        "id": 35,
+        "value": 3,
+        "state": 2
+      }
+    ],
+    "s9_86": [
+      {
+        "t": 1797616900212,
+        "body": "0802100118002000"
+      },
+      {
+        "t": 1797616913597,
+        "body": "0802100118c8012000"
+      },
+      {
+        "t": 1797616915109,
+        "body": "080210011890032000"
+      }
+    ],
+    "s9_31_frames": [
+      {
+        "t": 1797616906890,
+        "len": 12,
+        "body": "000000000000000000000000"
+      },
+      {
+        "t": 1797616906903,
+        "len": 272,
+        "body": "7e000000000000000d0000000100000020000000000000000000000000000000010000002200000000000000000000000000000001000000230000000000000000000000000000000100000027000000000000000000000000000000010000002800000000000000000000000000000001000000370000000000000000000000"
+      },
+      {
+        "t": 1797616907414,
+        "len": 272,
+        "body": "7e000000000000000d0000000100000020000000000000000000000000000000010000002200000000000000000000000000000001000000230000000000000000000000000000000100000027000000000000000000000000000000010000002800000000000000000000000000000001000000370000000000000000000000"
+      }
+    ],
+    "framesBySysMsg": {
+      "C0/0": 1,
+      "C1/0": 1,
+      "C2/0": 1,
+      "C9/0": 1,
+      "C0/1": 1,
+      "C1/1": 1,
+      "C2/1": 1,
+      "S0/1": 1,
+      "S0/2": 1,
+      "S0/23": 1,
+      "S0/14": 1,
+      "S0/91": 2,
+      "S0/92": 1,
+      "S0/19": 1,
+      "S0/61": 4,
+      "S0/41": 1,
+      "S0/68": 1,
+      "S0/62": 1,
+      "S0/85": 1,
+      "S9/83": 1,
+      "S9/86": 3,
+      "S9/85": 1,
+      "S2/44": 1,
+      "S2/70": 1,
+      "S2/58": 1,
+      "C9/1": 1,
+      "S1/125": 39,
+      "S1/94": 1,
+      "S0/66": 1,
+      "S0/89": 2,
+      "S0/77": 1,
+      "S0/43": 1,
+      "S0/45": 1,
+      "S0/44": 1,
+      "S9/69": 1,
+      "S9/5": 1,
+      "S0/3": 1,
+      "S0/99": 1,
+      "S0/4": 5,
+      "S1/93": 34,
+      "S0/67": 2,
+      "S2/20": 1,
+      "S0/35": 1,
+      "S9/31": 3,
+      "S0/11": 1,
+      "S2/1": 4,
+      "S0/32": 4,
+      "S0/24": 4,
+      "S0/10": 4,
+      "S9/33": 6,
+      "S1/72": 4,
+      "S1/175": 1,
+      "S1/73": 3
+    },
+    "db": {
+      "stateLen": 66211,
+      "nextItemUid": 4194358,
+      "tasks126": {
+        "3": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "5": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "6": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "10": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "11": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "26": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "27": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "28": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "29": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "32": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "34": {
+          "Progress": 1,
+          "State": 2,
+          "DayStamp": 20261219
+        },
+        "35": {
+          "Progress": 3,
+          "State": 2,
+          "DayStamp": 20261219
+        },
+        "39": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "40": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        },
+        "55": {
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 20261219
+        }
+      },
+      "claims126": [
+        "task:SystemTypeTaskConfig/126/1/34",
+        "task:SystemTypeTaskConfig/126/1/35"
+      ],
+      "items": [
+        {
+          "Uid": 4194354,
+          "ItemId": 150913,
+          "Count": 6000,
+          "Index": 22,
+          "BagType": 1
+        },
+        {
+          "Uid": 4194355,
+          "ItemId": 150909,
+          "Count": 300,
+          "Index": 23,
+          "BagType": 1
+        }
+      ],
+      "itemCount": 37,
+      "battlePass": {
+        "SeasonId": 2,
+        "Round": 2,
+        "Level": 1,
+        "Experience": 400,
+        "Advanced": 0,
+        "FreeClaimed": [],
+        "AdvancedClaimed": []
+      },
+      "privileges": [
+        "5",
+        "7",
+        "391"
+      ],
+      "extraLevel": 9000,
+      "extraRebirthLevel": 100,
+      "mainland": 15,
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "PurchaseSequence": 0,
+        "CardDayStamp": 20261218
+      }
+    },
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      {
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://127.0.0.1:18080/favicon.ico"
+      }
+    ],
+    "afterClaim34": {
+      "tasks": {
+        "34": {
+          "value": 1,
+          "state": 2
+        },
+        "35": {
+          "value": 3,
+          "state": 1
+        },
+        "39": {
+          "value": 0,
+          "state": 0
+        },
+        "40": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 100,
+        "i150910": 0,
+        "i150913": 3000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 200,
+        "isBuyAdvanced": false
+      }
+    },
+    "afterClaim35": {
+      "tasks": {
+        "34": {
+          "value": 1,
+          "state": 2
+        },
+        "35": {
+          "value": 3,
+          "state": 2
+        },
+        "39": {
+          "value": 0,
+          "state": 0
+        },
+        "40": {
+          "value": 0,
+          "state": 0
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 300,
+        "i150910": 0,
+        "i150913": 6000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 400,
+        "isBuyAdvanced": false
+      }
+    },
+    "afterRepeat35": {
+      "tasks": {
+        "34": {
+          "value": 1,
+          "state": 2
+        },
+        "35": {
+          "value": 3,
+          "state": 2
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 300,
+        "i150910": 0,
+        "i150913": 6000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 400,
+        "isBuyAdvanced": false
+      }
+    },
+    "afterReject3": {
+      "tasks": {
+        "3": {
+          "value": 0,
+          "state": 0
+        },
+        "34": {
+          "value": 1,
+          "state": 2
+        },
+        "35": {
+          "value": 3,
+          "state": 2
+        }
+      },
+      "items": {
+        "i150901": 0,
+        "i150909": 300,
+        "i150910": 0,
+        "i150913": 6000,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 1,
+        "exp": 400,
+        "isBuyAdvanced": false
+      }
+    },
+    "verify": {
+      "task34Target1Completed": true,
+      "task35Target3Accumulated": true,
+      "target3ProgressSequence": true,
+      "saturationCapAtTarget3": true,
+      "task34And35DoNotProgressOthers": true,
+      "s9_31Day12Assigned13": true,
+      "claim34": true,
+      "claim35": true,
+      "repeatClaim35Idempotent": true,
+      "rejectInvisibleTask3": true,
+      "dbPersisted": true,
+      "noConsoleErrors": true
+    }
+  },
+  "restore": {
+    "configRestored": {
+      "MonstersConfigSha256": "45592EE69FC80BC62487C8950984DF0736059564C1FC4662363D83095E8C9518",
+      "monsterSpawnsSourceSha256": "58FB2CD69693FC85253D15E8F1F9FD9C38C90F5C623ADFCA08DC0E52F61E9E4B",
+      "monsterSpawnsBinSha256": "58FB2CD69693FC85253D15E8F1F9FD9C38C90F5C623ADFCA08DC0E52F61E9E4B"
+    },
+    "roleInfoRestored": "TRUNCATE TABLE RoleInfo + 导入 backup-roleinfo-utf8.sql；最终 5 行：Id1 Level=1000 MapId=7003 InstanceId=50003 X=330 Y=332 CreatedAt=1797504144 CHAR_LENGTH(StateJson)=64041，NextItemUid=4194351 Items=32 Privileges={5,7,391} ExtraLevel=0 ExtraRebirthLevel=0 mainland:land=1 TotalCardAmount=2000 DayCardAmount=2000 PurchaseSequence=0，claims126=[]，150913/150916 不存在，tasks126 全部 Progress=0/State=0/DayStamp=20261219；Id2-5 与备份一致（StateLen 50312/51481/56822/53373，位置/CreatedAt 与历史基线一致）",
+    "temporaryFiles": "t15-r45 script/profile/backup 已清理；无残留无头 Edge（0 条）"
+  },
+  "finalServer": {
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_AUTOSTART=1 && cd /d ... && start \"\" WebGame.Server.exe，脱离 shell，无 override）；WMI ReturnValue=0 wrapperPid=15408",
+    "serverPid": 11208,
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-19 02:03:28 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, taskGroupImplemented=false, taskGroupPartial=true, executableTaskIds=[3,5,6,10,11,26,27,28,29,32,34,35,39,40,55,56,57,58,59,60,61,62], killMonster={type:361,eventKind:monster-kill,reset:1,monsterIdCount:267,tasks:[3,5,6,10,11,32,34,35,39,40 均 executable=true]}",
+    "statusFile": "analysis/9377/imperium-bounty-killmonster-status-final-20261219.json",
+    "mysql3306": "LISTEN PID 20796"
+  },
+  "evidenceFiles": [
+    "analysis/9377/imperium-bounty-killmonster-verification-20261219.json",
+    "analysis/9377/imperium-bounty-killmonster-raw-phase-a-20261219.json",
+    "analysis/9377/imperium-bounty-killmonster-raw-phase-b-20261219.json",
+    "analysis/9377/imperium-bounty-killmonster-status-day6-20261210.json",
+    "analysis/9377/imperium-bounty-killmonster-status-day12-20261216.json",
+    "analysis/9377/imperium-bounty-killmonster-status-final-20261219.json"
+  ],
+  "remaining": "126 其余 12 种 type（228 祖灵问卜 2 条、462 派兵攻城 2 条、396 天罚殿悬赏宝箱 2 条、439 高级秘境 2 条、473 武碑击杀 2 条、389 五行地狱 BOSS 归属 2 条、362 上古神龙 6 条、10 活动参与 6 条、302 腾龙遗迹 2 条、464 五域争霸 6 条、330 必爆/诸神之战 BOSS 6 条、381 沙城争霸 2 条；共 40 条，其中 reset=2 24 条含 openWeek 周期与无 param 活动参与语义未确认）暂未接入；150913 useType=96 兵力使用分支、ImperiumBattlePassBaseConfig.mail=889 补发邮件、147/* 其余系统未实现；T15 其余项（80/223..230、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、172 火龙之心 366 页签）、T08b、T11、T16、T12/T13 剩余。",
+  "frameCaptureNote": "WebSocket hook 为控制内存仅保留每个 S9/31 body 前 128 字节（可完整容纳 5 条 20 字节任务行与 count 字段）；阶段A count=9、前5行 id=3,5,6,10,11；阶段B count=13、前5行 id=32,34,35,39,40；其余 day12 的 55..62 行由 day12 API assignedTaskIdsToday 与客户端 taskDataList 13 条全 0 状态共同证明，且 task54 等不可见任务不下发。"
+}

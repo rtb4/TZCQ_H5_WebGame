@@ -1,0 +1,1093 @@
+{
+  "schemaVersion": 1,
+  "round": 134,
+  "date": "2026-12-21",
+  "target": "族89/兽祖神试可选收尾：方案0 替代组（count 1：280401→320801）库存充足路径 12 槽 Roll+Cancel；280401 耗尽回退 320801 并继承；方案1 616001×160 继承；4 类非法替代拒绝；次日 override 重登持久化；新增 GET /api/beast-trial/status",
+  "selectionNote": "按看板/state nextRoundTargets 首位「开服第3天活动剩余」：373 线上 9377 2026-12-21 10:02 +08 day4 抓包仍 act373 exists=false/open=false，需跨日（2026-12-22/day5）重新只读抓包核对；12 必爆神宝 BOSS/2 沙城争霸实际玩法按看板归入「怪物刷新/BOSS/按天活动」项。为不空转，本轮转下一优先项「族89/兽祖神试可选收尾」，完成 r83/r84 剩余中的方案0 库存充足路径、全部12槽替代配置与在线跨日（次日 override 重登）验证，并新增只读诊断 API 作为代码交付。",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 17/17、Phase B 13/13 共 30/30 全部通过；两阶段 muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；构建 0 错误 10 既有警告（00:01:20.31）；DB 与恢复一致；正式服务 PID 24368 HTTP 200、18/18 status API 200（新增 beast-trial 22818B）。",
+  "onlineBasis": {
+    "config": "本地 1460 decoded-config：OpenSystemConfig[1068]（生肖神相觉醒 openlevel1/openday1/propLimitInfo item165>=18/chapterIds[[58,113]]，与兽祖神试共用；700 生肖刻印/714 装备刻印）；BeastTrialPoolConfig[1..5]（equipLimit 槽位137..146 品阶>=5，engravingLimit 8000/9000）；BeastTrialConfig[1..5][1..12]（每池消耗 21401..21405×12，每池 2 个图腾项位于位置/索引 2p+1 与 2p+2：本池 index 3/4、5/6、7/8、9/10、11/12，isTotem=1 发 totemItemId×1，其余发 rewards）；ItemComposeCostConfig[89][1][1..12]（12条 type18 槽位品阶 + type70 章节 2..6）；EquipEngravingBaseConfig[135..146]（原成本 400101..400112×1 + 灵符(type0 id33)×1,000,000；supplement 原石键下 {\"1\":[280401,320801],\"160\":[616001]}）；ItemConfig[280401 1阶生肖任选箱, 320801 1阶生肖神装任选, 616001 生肖宝玉, 400601..400612 神相6阶, 21401..21422]；MoneyConfig[33] 灵符",
+    "client": "主包 ShouZuShenShiSys（SmallFunc80 regPb196/197）、EquipEngravingCC.calcSupplementCost/postSetSupplementIndex/sendRandInfo(4/114)/sendSetInfo(4/115)/sendClearInfo(4/116)、ShengXiaoUpData（完美度索引保存在 .index，.attrId/.buffId，showPre=attrConfig.showPre+buffConfig.showPre）、ShengXiaoUpPosData.setInfo 将 upData/randData 分别 setInfo(e.perfectIndex,...)/(i.perfectIndex,...)、RecycleCC autoRecycle",
+    "online": "本轮未登录线上 9377 抓包；线上只读依据沿用既有 online-day4-20261221.json（act373 exists=false/open=false）与 day3 r93 抓包"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Mainland/BeastTrialStatusHelper.cs：配置驱动只读诊断（OpenSystemConfig[1068/700/714]、BeastTrialPoolConfig/BeastTrialConfig 5池×12祭坛/图腾项、ItemComposeCostConfig[89][1] 12条 type18/type70 章节门槛、EquipEngravingBaseConfig[135..146] 原成本与 supplement 两组一致校验、choiceIndex 0/1 映射、rules/clientContract/knownLimitations/onlineBasis/verification；不读写角色存档）",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/beast-trial/status",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "note": "10 个均为既有警告；新增文件 0 警告",
+    "elapsed": "00:01:20.31",
+    "log": "build.log"
+  },
+  "testSetup": {
+    "edge": "--headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720（CDP 9510；临时 profile TEMP/opencode/r134/r134-profile-9510，结束后已清理）",
+    "port": "9420（临时修改 bin config.ini，测后由 config.ini.bak 恢复 Port=18080，SHA256 一致）",
+    "account": "testuser01（Id=1/ActorId=1，1000 级道士）",
+    "fixtureA": {
+      "kind": "land18-claim113-slot135to146-rank6-280401x12-320801x12-616001x2000",
+      "injected": "槽135..146 = 400601..400612 rank6 bind；bag1 280401×12、320801×12、616001×2000；货币元宝60000/灵符30,000,000；land=18；claim task:GodsTransformTaskConfig/113；level-system:227:1=5；marker r134-beast-closeout-marker=1（无 engraving/beast-trial 计数）",
+      "note": "保留 baseline CreatedAt=1797504144；登录后 isSysOpen(1068)=true、isSysOpen(700)=true"
+    },
+    "fixtureB": {
+      "kind": "keep-phaseA-nextday-relogin",
+      "override": "WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-22T12:00:00+08:00",
+      "note": "保留 Phase A 存档直接重登，验证章节/刻印/资源持久化；线上无新操作"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": "17/17",
+      "checksMap": {
+        "muted": true,
+        "hooks": true,
+        "sysOpen1068_700": true,
+        "chapter1": true,
+        "slots12Rank6": true,
+        "config12Consistent": true,
+        "initialStock": true,
+        "api_status_ok": true,
+        "loop12_scheme0_280401_roll_cancel": true,
+        "afterLoop_inventory": true,
+        "fallback_Scheme0_320801_135_roll_replace": true,
+        "scheme1_616001x160_146_roll_replace": true,
+        "rawRejects4": true,
+        "finalInventory": true,
+        "finalEngraving": true,
+        "panelOpenNoError": true,
+        "noAnomalies": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseA-client.png",
+      "evidence": "phaseA-client.json",
+      "serverPid": "15996",
+      "serverStartedAt": "2026-12-21 22:33:59 +08:00",
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "isSysOpen1068": true,
+        "isSysOpen700": true,
+        "chapter": 1,
+        "tipHooks": {
+          "center": false,
+          "color": false,
+          "tips": false,
+          "showColorTips": true,
+          "showCenterTips": true,
+          "showTips": true
+        },
+        "framesHook": true,
+        "cfgSlots": [
+          {
+            "pos": 135,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400101,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 136,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400102,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 137,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400103,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 138,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400104,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 139,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400105,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 140,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400106,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 141,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400107,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 142,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400108,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 143,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400109,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 144,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400110,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 145,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400111,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          },
+          {
+            "pos": 146,
+            "grpId": 1,
+            "levelLimit": 3,
+            "origId": 400112,
+            "g1": [
+              280401,
+              320801
+            ],
+            "g160": [
+              616001
+            ],
+            "ok": true
+          }
+        ]
+      },
+      "api": {
+        "httpOk": true,
+        "implemented": true,
+        "systemId": 1068,
+        "poolCount": 5,
+        "positionsPerPool": 12,
+        "allCompletedChapter": 6,
+        "poolsOk": true,
+        "familyCount": 12,
+        "chapterGateCount": 10,
+        "slotCount": 12,
+        "allSlotsConsistent": true,
+        "ids0": [
+          280401,
+          320801
+        ],
+        "ids1": [
+          616001
+        ],
+        "choice1Count": 160,
+        "verRound": 134,
+        "jsonChars": 21606,
+        "utf8Bytes": 22818,
+        "bytesNote": "浏览器 JSON.stringify(j).length=21606 字符；与正式服务同配置 UTF-8 字节 22818B"
+      },
+      "loop": [
+        {
+          "pos": 135,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 15,
+          "attr": 7,
+          "skill": 3,
+          "showPre": 4700,
+          "afterRoll": {
+            "b280401": 11,
+            "c33": 29000000
+          },
+          "afterCancel": {
+            "b280401": 11,
+            "c33": 29000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 136,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 20,
+          "attr": 9,
+          "skill": 4,
+          "showPre": 9900,
+          "afterRoll": {
+            "b280401": 10,
+            "c33": 28000000
+          },
+          "afterCancel": {
+            "b280401": 10,
+            "c33": 28000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 137,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 12,
+          "attr": 7,
+          "skill": 3,
+          "showPre": 1700,
+          "afterRoll": {
+            "b280401": 9,
+            "c33": 27000000
+          },
+          "afterCancel": {
+            "b280401": 9,
+            "c33": 27000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 138,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 19,
+          "attr": 8,
+          "skill": 7,
+          "showPre": 8800,
+          "afterRoll": {
+            "b280401": 8,
+            "c33": 26000000
+          },
+          "afterCancel": {
+            "b280401": 8,
+            "c33": 26000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 139,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 27,
+          "attr": 7,
+          "skill": 8,
+          "showPre": 6700,
+          "afterRoll": {
+            "b280401": 7,
+            "c33": 25000000
+          },
+          "afterCancel": {
+            "b280401": 7,
+            "c33": 25000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 140,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 26,
+          "attr": 9,
+          "skill": 4,
+          "showPre": 5900,
+          "afterRoll": {
+            "b280401": 6,
+            "c33": 24000000
+          },
+          "afterCancel": {
+            "b280401": 6,
+            "c33": 24000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 141,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 26,
+          "attr": 10,
+          "skill": 6,
+          "showPre": 6000,
+          "afterRoll": {
+            "b280401": 5,
+            "c33": 23000000
+          },
+          "afterCancel": {
+            "b280401": 5,
+            "c33": 23000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 142,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 27,
+          "attr": 7,
+          "skill": 7,
+          "showPre": 6700,
+          "afterRoll": {
+            "b280401": 4,
+            "c33": 22000000
+          },
+          "afterCancel": {
+            "b280401": 4,
+            "c33": 22000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 143,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 39,
+          "attr": 10,
+          "skill": 2,
+          "showPre": 9000,
+          "afterRoll": {
+            "b280401": 3,
+            "c33": 21000000
+          },
+          "afterCancel": {
+            "b280401": 3,
+            "c33": 21000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 144,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 40,
+          "attr": 9,
+          "skill": 2,
+          "showPre": 9900,
+          "afterRoll": {
+            "b280401": 2,
+            "c33": 20000000
+          },
+          "afterCancel": {
+            "b280401": 2,
+            "c33": 20000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 145,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 46,
+          "attr": 8,
+          "skill": 3,
+          "showPre": 5800,
+          "afterRoll": {
+            "b280401": 1,
+            "c33": 19000000
+          },
+          "afterCancel": {
+            "b280401": 1,
+            "c33": 19000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        },
+        {
+          "pos": 146,
+          "cost": "1:280401:1|0:33:1000000",
+          "costOk": true,
+          "stepOk": true,
+          "perfect": 43,
+          "attr": 8,
+          "skill": 1,
+          "showPre": 2800,
+          "afterRoll": {
+            "b280401": 0,
+            "c33": 18000000
+          },
+          "afterCancel": {
+            "b280401": 0,
+            "c33": 18000000,
+            "randPerfect": 0,
+            "zodiac": 0
+          }
+        }
+      ],
+      "fallback135": {
+        "ok": true,
+        "cost": "1:320801:1|0:33:1000000",
+        "pendingPerfect": 14,
+        "pendingShow": 4000,
+        "afterRoll": {
+          "b320801": 11,
+          "c33": 17000000,
+          "rand": {
+            "hasMap": true,
+            "hasRand": true,
+            "hasUp": true,
+            "randPerfect": 14,
+            "randAttr": 10,
+            "randSkill": 7,
+            "randShowPre": 4000,
+            "upPerfect": 0,
+            "upAttr": 0,
+            "upSkill": 0,
+            "upShowPre": 0,
+            "zodiac": 0
+          }
+        },
+        "afterReplace": {
+          "b320801": 11,
+          "c33": 17000000,
+          "slot": {
+            "hasMap": true,
+            "hasRand": true,
+            "hasUp": true,
+            "randPerfect": 0,
+            "randAttr": 0,
+            "randSkill": 0,
+            "randShowPre": 0,
+            "upPerfect": 14,
+            "upAttr": 10,
+            "upSkill": 7,
+            "upShowPre": 4000,
+            "zodiac": 4000
+          },
+          "zodiac": 4000
+        }
+      },
+      "scheme1_146": {
+        "ok": true,
+        "cost": "1:616001:160|0:33:1000000",
+        "pendingPerfect": 43,
+        "pendingShow": 2600,
+        "afterRoll": {
+          "b616001": 1840,
+          "c33": 16000000,
+          "rand": {
+            "hasMap": true,
+            "hasRand": true,
+            "hasUp": true,
+            "randPerfect": 43,
+            "randAttr": 6,
+            "randSkill": 2,
+            "randShowPre": 2600,
+            "upPerfect": 0,
+            "upAttr": 0,
+            "upSkill": 0,
+            "upShowPre": 0,
+            "zodiac": 0
+          }
+        },
+        "afterReplace": {
+          "b616001": 1840,
+          "c33": 16000000,
+          "slot": {
+            "hasMap": true,
+            "hasRand": true,
+            "hasUp": true,
+            "randPerfect": 0,
+            "randAttr": 0,
+            "randSkill": 0,
+            "randShowPre": 0,
+            "upPerfect": 43,
+            "upAttr": 6,
+            "upSkill": 2,
+            "upShowPre": 2600,
+            "zodiac": 2600
+          },
+          "zodiac": 2600
+        }
+      },
+      "rawRejects": [
+        {
+          "name": "count2_not_in_config",
+          "framesDelta": 0,
+          "tips": [
+            "showCenterTips:刻印替代材料无效。"
+          ],
+          "unchanged": true,
+          "expectSubstr": "刻印替代材料无效",
+          "ok": true
+        },
+        {
+          "name": "count160_wrong_id",
+          "framesDelta": 0,
+          "tips": [
+            "showCenterTips:刻印替代材料无效。"
+          ],
+          "unchanged": true,
+          "expectSubstr": "刻印替代材料无效",
+          "ok": true
+        },
+        {
+          "name": "wrong_type_item_as_money",
+          "framesDelta": 0,
+          "tips": [
+            "showCenterTips:刻印替代材料类型与固定配置不一致。"
+          ],
+          "unchanged": true,
+          "expectSubstr": "刻印替代材料类型与固定配置不一致",
+          "ok": true
+        },
+        {
+          "name": "incomplete_cost_list",
+          "framesDelta": 0,
+          "tips": [
+            "showCenterTips:刻印成本列表不完整。"
+          ],
+          "unchanged": true,
+          "expectSubstr": "刻印成本列表不完整",
+          "ok": true
+        }
+      ],
+      "final": {
+        "inventory": {
+          "b280401": 0,
+          "b320801": 11,
+          "b616001": 1840,
+          "g280401": 0,
+          "g320801": 11,
+          "g616001": 1840,
+          "money": {
+            "c1": 60000,
+            "c33": 16000000
+          }
+        },
+        "finalZodiac": {
+          "135": 4000,
+          "136": 0,
+          "137": 0,
+          "138": 0,
+          "139": 0,
+          "140": 0,
+          "141": 0,
+          "142": 0,
+          "143": 0,
+          "144": 0,
+          "145": 0,
+          "146": 2600
+        },
+        "pendingAllZero": true,
+        "only135And146": true
+      },
+      "panel": {
+        "called": true,
+        "existsBefore": true
+      }
+    },
+    "B": {
+      "ok": true,
+      "checks": "13/13",
+      "checksMap": {
+        "muted": true,
+        "sysOpen1068_700": true,
+        "chapter1Persisted": true,
+        "slots12Rank6": true,
+        "persistedZodiac": true,
+        "persistedInherited": true,
+        "persistedInventory": true,
+        "calcAll12Scheme0": true,
+        "calcAll12Scheme1": true,
+        "api_status_ok": true,
+        "crossDayOverride": true,
+        "panelOpenNoError": true,
+        "noAnomalies": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseB-client.png",
+      "evidence": "phaseB-client.json",
+      "serverPid": "20932",
+      "serverStartedAt": "2026-12-21 22:36:28 +08:00",
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "serverTimeS": 1797912023,
+        "serverIso": "2026-12-22T04:00:23.000Z",
+        "isSysOpen1068": true,
+        "isSysOpen700": true,
+        "chapter": 1,
+        "zodiac": {
+          "135": 4000,
+          "136": 0,
+          "137": 0,
+          "138": 0,
+          "139": 0,
+          "140": 0,
+          "141": 0,
+          "142": 0,
+          "143": 0,
+          "144": 0,
+          "145": 0,
+          "146": 2600
+        },
+        "inv": {
+          "b280401": 0,
+          "b320801": 11,
+          "b616001": 1840,
+          "g280401": 0,
+          "g320801": 11,
+          "g616001": 1840,
+          "money": {
+            "c1": 60000,
+            "c33": 16000000
+          }
+        }
+      },
+      "api": {
+        "httpOk": true,
+        "bytes": 21606,
+        "implemented": true,
+        "systemId": 1068,
+        "poolCount": 5,
+        "positionsPerPool": 12,
+        "poolsOk": true,
+        "familyCount": 12,
+        "chapterGateCount": 10,
+        "slotCount": 12,
+        "allSlotsConsistent": true
+      },
+      "calc": {
+        "calc0": {
+          "135": "1:320801:1|0:33:1000000",
+          "136": "1:320801:1|0:33:1000000",
+          "137": "1:320801:1|0:33:1000000",
+          "138": "1:320801:1|0:33:1000000",
+          "139": "1:320801:1|0:33:1000000",
+          "140": "1:320801:1|0:33:1000000",
+          "141": "1:320801:1|0:33:1000000",
+          "142": "1:320801:1|0:33:1000000",
+          "143": "1:320801:1|0:33:1000000",
+          "144": "1:320801:1|0:33:1000000",
+          "145": "1:320801:1|0:33:1000000",
+          "146": "1:320801:1|0:33:1000000"
+        },
+        "calc1": {
+          "135": "1:616001:160|0:33:1000000",
+          "136": "1:616001:160|0:33:1000000",
+          "137": "1:616001:160|0:33:1000000",
+          "138": "1:616001:160|0:33:1000000",
+          "139": "1:616001:160|0:33:1000000",
+          "140": "1:616001:160|0:33:1000000",
+          "141": "1:616001:160|0:33:1000000",
+          "142": "1:616001:160|0:33:1000000",
+          "143": "1:616001:160|0:33:1000000",
+          "144": "1:616001:160|0:33:1000000",
+          "145": "1:616001:160|0:33:1000000",
+          "146": "1:616001:160|0:33:1000000"
+        }
+      },
+      "panel": {
+        "called": true,
+        "existsBefore": true
+      }
+    }
+  },
+  "db": {
+    "phaseA": {
+      "stateLen": 106557,
+      "createdAt": 1797504144,
+      "land": 18,
+      "openSystemsCount": 90,
+      "has1068": true,
+      "slotCount": 12,
+      "engraving": {
+        "engraving:135:attr": 10,
+        "engraving:135:perfect": 14,
+        "engraving:135:skill": 7,
+        "engraving:135:star": 0,
+        "engraving:135:zodiac": 4000,
+        "engraving:146:attr": 6,
+        "engraving:146:perfect": 43,
+        "engraving:146:skill": 2,
+        "engraving:146:star": 0,
+        "engraving:146:zodiac": 2600
+      },
+      "mats": {
+        "b1_280401": 0,
+        "b1_320801": 11,
+        "b1_616001": 1840,
+        "any_21401_21405": {
+          "21401": 0,
+          "21402": 0,
+          "21403": 0,
+          "21404": 0,
+          "21405": 0
+        }
+      },
+      "itemCount": 46,
+      "nextItemUid": 4194366,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 16000000
+        }
+      ],
+      "markers": {
+        "r134-beast-closeout-marker": 1
+      }
+    },
+    "phaseB": {
+      "stateLen": 106559,
+      "createdAt": 1797504144,
+      "land": 18,
+      "has1068": true,
+      "slotCount": 12,
+      "engraving": {
+        "engraving:135:attr": 10,
+        "engraving:135:perfect": 14,
+        "engraving:135:skill": 7,
+        "engraving:135:star": 0,
+        "engraving:135:zodiac": 4000,
+        "engraving:146:attr": 6,
+        "engraving:146:perfect": 43,
+        "engraving:146:skill": 2,
+        "engraving:146:star": 0,
+        "engraving:146:zodiac": 2600
+      },
+      "mats": {
+        "b1_280401": 0,
+        "b1_320801": 11,
+        "b1_616001": 1840,
+        "any_21401_21405": {
+          "21401": 0,
+          "21402": 0,
+          "21403": 0,
+          "21404": 0,
+          "21405": 0
+        }
+      },
+      "itemCount": 46,
+      "nextItemUid": 4194366,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 16000000
+        }
+      ],
+      "markers": {
+        "r134-beast-closeout-marker": 1
+      }
+    },
+    "restoreText": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0",
+    "postRestoreBaseline": {
+      "stateLen": 63983,
+      "createdAt": 1797504144,
+      "land": 1,
+      "has1068": false,
+      "slotCount": 0,
+      "engravingKeys": 0,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "markers": {
+        "round134Marker": 0,
+        "engravingKeys": 0,
+        "beastTrialKeys": 0
+      }
+    }
+  },
+  "cleanupAndFormalServer": {
+    "tempRemoved": true,
+    "listen9420_9510": false,
+    "r134EdgeResidual": 0,
+    "mysql3306Pid": 15804,
+    "watchdog": "Running/enabled (PT1M, IgnoreNew)",
+    "formalServer": {
+      "pid": 24368,
+      "wrapperPid": 24252,
+      "startedAt": "2026-12-21 22:39:10 +08:00",
+      "url": "http://127.0.0.1:18080/",
+      "httpStatus": 200,
+      "rootBytes": 978,
+      "wmiReturn": 0,
+      "configPort": 18080,
+      "configRestoredSameAsBak": true
+    },
+    "statusApis": {
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 6056
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818,
+        "implemented": true,
+        "systemId": 1068,
+        "poolCount": 5,
+        "positionsPerPool": 12,
+        "allCompletedChapter": 6,
+        "family89Count": 12,
+        "chapterGateCount": 10,
+        "slotCount": 12,
+        "allSlotsConsistent": true,
+        "choice0": [
+          280401,
+          320801
+        ],
+        "choice1": [
+          616001
+        ],
+        "choice1Count": 160,
+        "poolsOk": true,
+        "verification": {
+          "round": 134,
+          "evidence": "analysis/9377/beast-trial-closeout-r134-verification-20261221.json",
+          "evidenceDir": "analysis/9377/beast-trial-closeout-r134-20261221/"
+        }
+      }
+    },
+    "postFormalStartBaseline": {
+      "stateLen": 63983,
+      "createdAt": 1797504144,
+      "land": 1,
+      "has1068": false,
+      "slotCount": 0,
+      "engravingKeys": 0,
+      "mats": {
+        "b1_280401": 0,
+        "b1_320801": 0,
+        "b1_616001": 0,
+        "any_21401_21405": {
+          "21401": 0,
+          "21402": 0,
+          "21403": 0,
+          "21404": 0,
+          "21405": 0
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "markers": {
+        "round134Marker": 0,
+        "engravingKeys": 0,
+        "beastTrialKeys": 0
+      }
+    }
+  },
+  "limitations": [
+    "真实鼠标坐标点击祭坛/结果窗/Canvas 降级确认弹窗按钮未自动化（使用原生客户端方法与 openWin 冒烟 + 截图）",
+    "在线连续跨零点未单独实测；本轮以次日 override 重登验证章节/刻印/资源持久化",
+    "原成本库存充足路径沿用 r84 Phase G 实测（本轮 12 槽均未注入原石 400101..400112，全部走替代材料）",
+    "仅本地 testuser01；未登录线上 9377 抓包；未跑其它玩法全量回归；未改配置/decoded-config/WebRoot/proto/Generated/DB schema；无后台/无头 Edge 残留",
+    "开服第3天活动剩余中 373 线上 day4 抓包仍缺失需跨日核对；12 必爆神宝 BOSS/2 沙城争霸玩法未在本地实现（归怪物/BOSS/按天活动项）"
+  ],
+  "attempt1Note": "首跑 Phase A 因测试脚本读客户端 ShengXiaoUpData.perfectIndex（实际完美度索引属性名为 .index；.attrId/.buffId 正确）、tipsHook 判断键误用 center/tips、且第146槽出现无关客户端自动使用提示，导致 hooks/loop/fallback/scheme1 误失败；DB 扣费与服务端索引均正确（135: attr10/perfect17/skill5；146: attr9/perfect49/skill1）。修正脚本读取字段与错误提示过滤后重跑 Phase A 17/17、Phase B 13/13。attempt1 原始证据保留在 attempt1/。",
+  "nextRoundTargets": [
+    "开服第3天活动剩余（373 线上 day4/day5 红点/dayBuy 跨日只读核对；12 必爆神宝 BOSS/2 沙城争霸玩法归入怪物/BOSS/按天活动）",
+    "霸主神装257 剩余（ExclusiveSkillSourceUid/缴械返还/EquipSuitHelper top SupId 独立黑盒触发；战斗伤害/被动技能断言；乾坤袋/死亡掉落边界；原生 UI 点击截图）",
+    "127/12 剩余细节（乾坤袋满格卸下回退主包/替换边界；跨日/重登持久化；更多槽119/134装备）",
+    "特权其余（503/192 端到端复核；RechargePrivilegeConfig/useItemReward 展示；AI 助手 UI 联动；teQuanRewards 缺口径保持阻塞）",
+    "怪物刷新/BOSS 刷新位置/时间/按天活动（12 必爆神宝 BOSS、2 沙城争霸逐鹿皇城 338、残器 311201..311204 归属 2464 评估）",
+    "皇图霸业 128 剩余、126 剩余类型/type（147/* Imperium 与 9/86..87 战令剩余边角已完成勿重复）",
+    "T16 全量点击抓包对照",
+    "T12/T13 剩余细节",
+    "T11 行会扩展后续（勿重复 r132 核心；捐献 C37/13、技能/建筑成功升级实测、职位变更 C37/9、禅让 C37/10、踢人 C37/11、公告 C37/14、行会战/商店/图鉴/技能/跨服/PK）"
+  ]
+}

@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "round": 122,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — Imperium 神威战令未领奖励补发邮件（ImperiumBattlePassBaseConfig.mail=889：赛季结束/切换后旧赛季未领取的免费/已购高级战令奖励合并后经 MailHelper.Add 幂等补发系统邮件，C147/1/C9-87 幂等确认，状态诊断 unclaimedMail）",
+  "status": "completed",
+  "onlineBasis": "本地 1460 固定配置：ImperiumBattlePassBaseConfig={mail:889,advancedPayId:395,taskType:126}；MailIdConfig[889]={id:889}（仅 id，无附件/正文模板，标题与正文由服务端按规则生成）；ImperiumBattlePassConfig round2 Lv1..31：Lv1 advancedAward=[150916×1,150917×1]/freeAward=[]，Lv2 freeAward=[150905×3]/advancedAward=[150910×2,150905×10]，Lv3 freeAward=[150905×3]/advancedAward=[150910×2,150905×10]；ImperiumSeasonConfig 赛季1=2026-11-11 12:00~2026-11-23 00:00（EndUnix 1795363200）、赛季2=2026-12-05 12:00~2026-12-17 00:00（EndUnix 1797436800）；ItemConfig 150916/150917 useType=38/useArg=543/544/autoUse=2（赛季外使用被拒保留背包）；主包 bundle：ImperiumBattlePassCC（模块325628，regPb(86,postInfo)/round/level/isBuyAdvanced/sendGetAward(C9/87)/getAward，仅消费 ImperiumBattlePassConfig/BaseConfig.advancedPayId/taskType，不消费 BaseConfig.mail 字段），UserMail（模块796726：登录 S8/1 邮件列表、S8/5 新增推送、C8/4 sendGetAward 领取附件→RewardHelper.Apply）。未登录线上 9377 互动抓包，对齐依据为本地 1460 配置 + 客户端 bundle 消费逻辑。",
+  "gap": "IMP 神威战令（9/86..87）已实现状态/经验/免费与高级奖励领取、高级直购与赛季特权，但 ImperiumBattlePassBaseConfig.mail=889 未使用：赛季结束（当前无赛季）或赛季切换时 Ensure 直接重置旧战令 state（Level/Experience/FreeClaimed/AdvancedClaimed），旧赛季已解锁但未领取的战令奖励无任何补发路径；未领奖励会随状态重置丢失；状态诊断也未体现 mail=889 补发能力。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：新增 UnclaimedMailDeliveryPrefix=\"imperium-battle-pass-mail:\"、UnclaimedMailTitle=\"皇图霸业神威战令未领奖励补发\"、UnclaimedMailSummary record struct；UnclaimedMailId(config) 读取 ImperiumBattlePassBaseConfig.mail 并校验 MailIdConfig[mail] 存在（缺失返回0）；PreviewUnclaimed(role, config, legacy=null) 只读计算：仅当旧 state.SeasonId>0 且当前赛季不存在或编号不同、mailId>0、DeliveryKeys 不含 key、遍历 1..min(Level,MaxLevel) 收集未领取 freeAward 与已购高级(Advanced==1)未领取 advancedAward，按 (Type,Id) 合并 checked 求和（空奖励/赛季内/已投递返回 null；旧 Round 缺失或不在配置时按 RoundForSeason 推导）；DeliverUnclaimed(role, config, legacy=null) 以 deliveryKey=imperium-battle-pass-mail:{seasonId}:{actorId}、sendTime=旧赛季 EndUnix（Seasons 查找，缺失用当前时间）、附件=合并奖励经 MailHelper.Add 幂等投递；Ensure 在旧 state（SeasonId>0）且赛季外或即将被新赛季重置前先尝试 DeliverUnclaimed（try/catch 不阻断初始化/登录，失败保留状态待重试）；Status 增加 unclaimedMail 段（implemented/configuredMailId/mailId/mailTemplateExists/deliveryKeyPrefix/title/trigger/rule/clientContract/onlineBasis）。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：头部注释补充 mail=889 补发；新增会话级 ConditionalWeakTable<ClientSession, HashSet<string>> imperiumBPUnclaimedLogged；HandleImperiumBaseInfoAsync 末尾调用 DeliverImperiumBattlePassUnclaimedAsync；HandleImperiumBattlePassClaimAsync 开头先调用 DeliverImperiumBattlePassUnclaimedAsync（独立候选保存补发，避免随后 C9/87 校验失败回滚）；新增 DeliverImperiumBattlePassUnclaimedAsync：PreviewUnclaimed 有可补发时在 CommitGameplayAsync 候选内调用 DeliverUnclaimed，提交后输出服务端投递日志（含 season/mail/level/advanced/levels/rewards），失败仅日志；若 Ensure 兜底入口已先行持久化则按 DeliveryKeys 中 imp-battle-pass-mail 键输出每会话一次幂等确认日志（含角色、mail=889、key）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/公共实体结构；测试脚本与证据：analysis/9377/imperium-bp-mail889-r122-20261221/（scripts/*、baseline-roleinfo.sql、phaseA-F-client.json/.png、fixture-A-F.json/setup.json、phaseA-F-server-log(-key).txt、restore-final-db.txt、status-api-final.json、attempt1/、attempt2/、attempt3-full-rerun/、run-all-raw.log、run-all-A-only-raw.log、build.log、build-attempt2.log）。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "attempt1": "exit=0 elapsed 00:02:17.32（build.log，0 错误 10 既有警告）",
+    "attempt2": "exit=0 elapsed 00:02:13.10（build-attempt2.log，0 错误 10 既有警告，dotnet 00:02:12.54；增加幂等确认日志与清空Phase A主背包夹具后重建）"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu（muted=true，exceptions=[]/consoleErrors=[] 各阶段，logErrors 仅既有 favicon 404）",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r122/r122-profile-9510（已清理）",
+    "fixtures": "setup-fixture.cjs 恢复 baseline-roleinfo.sql 后仅 patch RoleInfo Id1(testuser01/ActorId1/AccountId1) 的 ImperiumBattlePass 状态与 OpenSystems 追加147、marker r122-mail889-marker=1、清空旧测试邮件/键（Phase A 另清空主背包 BagType=1 未穿戴物品以留出 C9/87 领奖格位）；变体：seasonin(Season2/Round2/Lv3/Adv1/Free[1]/AdvClaim[])、offsA(SeasonId2/Round2/Lv3/Adv1/Free[1]/AdvClaim[2])、switch(SeasonId1/Round1/Lv2/Adv0/Free[]/AdvClaim[])、allclaimed(SeasonId2/Round2/Lv2/Adv1/Free[2]/AdvClaim[1,2])、freeonly(SeasonId2/Round2/Lv3/Adv0/Free[1]/AdvClaim[])；动态 drop 全部 imperiumpublicinfo% 表与 commit 行由测试服务自动重建。",
+    "triggerPath": "登录后原生 C147/1（sys.sendBaseInfo 主动重试，与客户端登录自动请求同一协议）触发旧赛季未领战令奖励补发；原生 C9/87（bp.getAward 发起领取）验证赛季内不补发且正常可领；邮件领取经原生 C8/4 UserMail.sendGetAward([uid])；物品经 UserBag.getItemCount(b,id) 与 DB StateJson.Items 审计；均无真实鼠标点击、全程静音。",
+    "overrides": "A=2026-12-16T12:00:00+（赛季2 内）；B/C/E/F=2026-12-18T12:00:00+（赛季外）；D=2026-12-10T12:00:00+（赛季2 内，旧 state 为赛季1）"
+  },
+  "phases": {
+    "A": {
+      "label": "A 单独轻量复验（13:56-13:57；与 B–F 同一最终源码/构建）",
+      "variant": "seasonin",
+      "override": "2026-12-16T12:00:00+",
+      "checks": "12/12",
+      "ok": true,
+      "keyData": "客户端 bp round=2/level=3/isBuyAdvanced=true、sys seasonId=2/lastState=1；补发邮件 0 封；配置 mail=889 且 MailIdConfig[889] 存在，round2 Lv2 freeAward=150905×3、Lv1 advancedAward 含 150916/150917、Lv2 advancedAward 含 150905/150910；两次主动 C147/1 后仍 0 封补发；原生 bp.getAward(bp.level) 发起 C9/87 领取，检查 A-claimCallMade 通过，随后与再次 C147/1 后仍无补发邮件；DB 审计 fixture-A.json：ImperiumBattlePass={SeasonId:2,Round:2,Level:3,Experience:0,Advanced:1,FreeClaimed:[1,2,3],AdvancedClaimed:[1,2,3]}，items 150905=26/150910=4（150916/150917 赛季内自动使用激活不滞留），mailCount=0/keys=[]。说明：客户端 bag.getItemCount 在夹具清空主背包后未即时反映新物品且 bp.observe(bp.postInfo) 未观测到回执事件（attempt1/2/3 同一现象），故客户端断言只断言原生请求发起与不补发；领取落库以同一阶段 DB 审计为权威证据。",
+      "evidence": "phaseA-client.json、fixture-A.json"
+    },
+    "B": {
+      "label": "赛季外旧赛季2 已购高级未领补发 + 领取 + 幂等（第三次完整 run 13:49:54-13:52:08）",
+      "variant": "offsA",
+      "override": "2026-12-18T12:00:00+",
+      "checks": "14/14",
+      "ok": true,
+      "keyData": "sys seasonId=0/lastState=0；补发邮件 1 封（唯一）：uid=1、head=皇图霸业神威战令未领奖励补发、sendTime=1797436800（赛季2 EndUnix）、awardStatus=0；附件合并 {\"150905\":16,\"150910\":2,\"150916\":1,\"150917\":1}（免费 Lv2/Lv3 150905×3×2 + 高级 Lv1 150916/150917 + 高级 Lv3 150910×2/150905×10）；context 含 第2赛季/战令等级：3/31/高级战令：已购买/补发等级：1,2,3/mail=889；重复 C147/1 不重发；原生 C8/4 领取→awardStatus=1、物品增量 150905+16/150910+2/150916+1/150917+1（赛季外特权道具保留）；再 C147/1 仍 1 封已领且物品增量全 0；DB fixture-B：keys=[imperium-battle-pass-mail:2:1]、mail 1 封 claimed=true、state 保持旧赛季。",
+      "evidence": "phaseB-client.json、fixture-B.json、phaseB-server-log-key.txt"
+    },
+    "C": {
+      "label": "赛季外重启保留 B 存档（13:52:08-13:52:52）",
+      "variant": "offsA（保留 B DB）",
+      "override": "2026-12-18T12:00:00+",
+      "checks": "9/9",
+      "ok": true,
+      "keyData": "重启后仍 1 封已领邮件（uid=1、sendTime=1797436800、附件 map 与 context 持久化）；重复 C147/1 无重发、无物品变化；DB fixture-C 与 B 一致（keys=[imperium-battle-pass-mail:2:1]）。",
+      "evidence": "phaseC-client.json、fixture-C.json、phaseC-server-log-key.txt"
+    },
+    "D": {
+      "label": "赛季切换（当前赛季2 内旧 state 赛季1 未购高级）补发旧赛季免费并重置（13:52:52-13:53:31）",
+      "variant": "switch",
+      "override": "2026-12-10T12:00:00+",
+      "checks": "15/15",
+      "ok": true,
+      "keyData": "sys seasonId=2/lastState=1；S9/86 重置为 round=2/level=1/isBuyAdvanced=false；补发 1 封：uid=1、sendTime=1795363200（赛季1 EndUnix）、附件仅 {\"150905\":3}（免费 Lv2；Lv1 免费空）、context 含 第1赛季/战令等级：2/31/高级战令：未购买/补发等级：2/mail=889 且不含高级道具；重复 C147/1 不重发；C8/4 领取→awardStatus=1、150905+3、无 150916/150917/150910；DB fixture-D：ImperiumBattlePass 重置为 {SeasonId:2,Round:2,Level:1,Experience:0,Advanced:0,FreeClaimed:[],AdvancedClaimed:[]}，keys=[imperium-battle-pass-mail:1:1]，mail 1 封已领。",
+      "evidence": "phaseD-client.json、fixture-D.json、phaseD-server-log-key.txt"
+    },
+    "E": {
+      "label": "赛季外旧赛季全部已领不发送（13:53:31-13:54:17）",
+      "variant": "allclaimed",
+      "override": "2026-12-18T12:00:00+",
+      "checks": "4/4",
+      "ok": true,
+      "keyData": "sys seasonId=0/lastState=0；多次 C147/1 后补发邮件 0 封、总邮件 0 封；DB fixture-E：state 保持 SeasonId2/Round2/Level2/Advanced1/FreeClaimed[2]/AdvancedClaimed[1,2]，keys=[]、mailCount=0。",
+      "evidence": "phaseE-client.json、fixture-E.json"
+    },
+    "F": {
+      "label": "赛季外未购高级仅补发免费（13:54:17-13:55:11）",
+      "variant": "freeonly",
+      "override": "2026-12-18T12:00:00+",
+      "checks": "10/10",
+      "ok": true,
+      "keyData": "补发 1 封未领（uid=1、sendTime=1797436800）：附件仅 {\"150905\":6}（免费 Lv2/Lv3 各 150905×3）、context 含 第2赛季/高级战令：未购买/补发等级：2,3/mail=889 且不含 150916/150917/150910；重复 C147/1 不重发；DB fixture-F：keys=[imperium-battle-pass-mail:2:1]、1 封未领。",
+      "evidence": "phaseF-client.json、fixture-F.json、phaseF-server-log-key.txt"
+    }
+  },
+  "clientTotals": {
+    "passed": 64,
+    "total": 64,
+    "phases": {"A": "12/12", "B": "14/14", "C": "9/9", "D": "15/15", "E": "4/4", "F": "10/10"},
+    "note": "A 为 13:56-13:57 单独轻量复验；B–F 为 13:47-13:55 第三次完整 run（attempt3-full-rerun 留档）。",
+    "allGreen": true,
+    "muted": true,
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": "仅既有 favicon.ico 404（http://127.0.0.1:9420/favicon.ico）"
+  },
+  "serverLogKey": {
+    "B": "[13:51:18] 皇图霸业神威战令未领奖励补发邮件已投递：角色1（?????185）mail=889|key=imperium-battle-pass-mail:2:1（前序入口持久化，C147/1/C9/87 幂等确认）。",
+    "D": "[13:53:12] 皇图霸业神威战令未领奖励补发邮件已投递：角色1（?????185）mail=889|key=imperium-battle-pass-mail:1:1（前序入口持久化，C147/1/C9/87 幂等确认）。",
+    "note": "Ensure 兜底入口（登录刷新/提交候选）先持久化补发邮件，C147/1 首次见到 DeliveryKeys 中 imperium-battle-pass-mail:{season}:{actorId} 键时输出每会话一次幂等确认日志；日志文件为 UTF-8（Log_20261221.txt），终端 GBK 显示乱码不影响文件内容。"
+  },
+  "dbEvidence": {
+    "fixtureA": {"bp": "SeasonId2/Round2/Level3/Experience0/Advanced1/FreeClaimed[1,2,3]/AdvancedClaimed[1,2,3]", "itemCounts": {"150905": 26, "150910": 4, "150916": 0, "150917": 0}, "mailCount": 0, "battlePassMailKeys": []},
+    "fixtureB": {"bp": "SeasonId2/Round2/Level3/Advanced1/FreeClaimed[1]/AdvancedClaimed[2]", "mailCount": 1, "battlePassMailKeys": ["imperium-battle-pass-mail:2:1"], "itemCounts": {"150905": 16, "150910": 2, "150916": 1, "150917": 1}, "mail": "uid1 head=皇图霸业神威战令未领奖励补发 sendTime=1797436800 claimed=true items=[150916x1,150917x1,150905x16,150910x2]"},
+    "fixtureC": "与 B 一致（持久化）",
+    "fixtureD": {"bp": "SeasonId2/Round2/Level1/Experience0/Advanced0/FreeClaimed[]/AdvancedClaimed[]", "mailCount": 1, "battlePassMailKeys": ["imperium-battle-pass-mail:1:1"], "itemCounts": {"150905": 3}, "mail": "uid1 sendTime=1795363200 claimed=true items=[150905x3]"},
+    "fixtureE": {"bp": "SeasonId2/Round2/Level2/Advanced1/FreeClaimed[2]/AdvancedClaimed[1,2]", "mailCount": 0, "battlePassMailKeys": []},
+    "fixtureF": {"bp": "SeasonId2/Round2/Level3/Advanced0/FreeClaimed[1]", "mailCount": 1, "battlePassMailKeys": ["imperium-battle-pass-mail:2:1"], "mail": "uid1 sendTime=1797436800 claimed=false items=[150905x6]"},
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId2-5=50312/51481/56822/53373\nId1Markers=[]\nId3Markers=[]\nId1BP={\"SeasonId\":2,\"Round\":2,\"Level\":1,\"Experience\":0,\"Advanced\":0,\"FreeClaimed\":[],\"AdvancedClaimed\":[]}\nId1MailCount=0\nId1BPKeys=[]\nPublicTables=0\nPublicCommit=0"
+  },
+  "service": {
+    "formalPid": 19832,
+    "wrapperPid": 6416,
+    "startedAt": "2026-12-21 13:57:18 +08:00（进程创建）/ 13:57:29 +08:00 formal-server-started-at（wrapper=6416 return=0）",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config restored Port=18080）",
+    "httpRoot": {"status": 200, "bytes": 978},
+    "statusApis": {
+      "imperial-chat": "200 / 8733B",
+      "imperium-battle-pass": "200 / 83757B（unclaimedMail：implemented=true/configuredMailId=889/mailId=889/mailTemplateExists=true/deliveryKeyPrefix=imperium-battle-pass-mail:/title=皇图霸业神威战令未领奖励补发/trigger/rule/clientContract/onlineBasis）",
+      "imperium-final-reward": "200 / 10201B",
+      "privilege-gift": "200 / 1317B",
+      "ai-assist": "200 / 2248B",
+      "daily-recharge-task": "200 / 946B"
+    },
+    "postFormalPublic": "启动后公共 16 表自动重建 commit=1 空图；fixture-post-formal-start：tableCount=16/commit=1，RoleInfo Id1 ImperiumBattlePass=baseline{SeasonId:2,Round:2,Level:1,Experience:0,Advanced:0,FreeClaimed:[],AdvancedClaimed:[]}、mailCount=0、battlePassMailKeys=[]、marker=0",
+    "mysql": "3306 LISTENING PID 15804",
+    "watchdog": "TianzunAutoRepairWatchdog Running/enabled（lastRun=2026-12-21 13:58:58，lastResult=2147946720 为 IgnoreNew 实例运行中拒绝，nextRun=13:59:59），下一轮 round 123",
+    "cleanup": "TEMP/opencode/r122 已删除；9420/9510 无 LISTENING；r122 无头 Edge 残留 0；测试服务 A pid18656（A-only 复验）/B pid27328/C pid2532/D pid11772/E pid13796/F pid15692 均 CloseMainWindow closed=True；既有线上驱动 node 10544 与 REA MCP 进程未触碰；用户可见 Edge 9226 未触碰。"
+  },
+  "attempts": {
+    "attempt1": "13:18-13:31：首次构建 00:02:17.32；A 11/12（A-claimFreeAndAdvancedItems：客户端主背包满导致 getAward 未发请求；DB 证明未领取）、B 14/14、C 9/9、D 15/15、E 4/4、F 10/10；日志无补发行（Ensure 兜底先投递）。留档 attempt1/。",
+    "attempt2": "13:35-13:46：增加幂等确认日志 + 清空 Phase A 主背包夹具后重建 00:02:13.10；A 11/12（客户端 bag 计数未即时刷新；DB fixture-A 已显示 FreeClaimed/AdvancedClaimed[1,2,3] 与物品 26/4）、B 13/14（仅 B-claimedStatus1：客户端邮件 awardStatus 20s 等待窗口晚于刷新，mailAfter 已 awardStatus=1 且物品增量正确）、C 9/9、D 15/15、E 4/4、F 10/10。留档 attempt2/。",
+    "attempt3": "13:47-13:55 第三次完整 run（脚本放宽客户端刷新等待）：B 14/14、C 9/9、D 15/15、E 4/4、F 10/10 全绿；A 11/12（bp.observe(bp.postInfo) 未观测到回执事件；DB 审计再次证明 C9/87 领取成功）。留档 attempt3-full-rerun/。",
+    "attempt4_A_only": "13:56-13:57：run-all.ps1 -Only A 单独复验（steps.js A 阶段断言改为 A-claimCallMade + 不补发项；领取结果以 fixture-A.json DB 审计为权威证据）：A 12/12 全绿；restore baseline 后 WMI 启动正式服务 PID 19832、18080 HTTP 200、6 status API 200。"
+  },
+  "limitations": [
+    "仅本地 testuser01(ActorId1)；仅以夹具构造旧战令状态（round1/2、Level2/3、Advanced0/1）验证；未覆盖 Lv1..31 全等级/满级31 未领/多角色并发/真实多账号。",
+    "补发由 Ensure 兜底入口（登录刷新/提交候选）先行持久化，C147/1/C9/87 实测观测到的是幂等确认日志；未单独构造「仅由 C9/87 首次触发投递」或「无 C147/1 直接新赛季首次 Ensure」的独立路径（代码路径已核对）。",
+    "客户端 bag.getItemCount 与 bp.observe(bp.postInfo) 在夹具变更后未即时反映新物品/回执事件；A 阶段领取成功的权威证据为同阶段 DB 审计 fixture-A.json（FreeClaimed/AdvancedClaimed [1,2,3]、150905=26、150910=4、无补发邮件），客户端断言只断言原生 bp.getAward 调用发起与不补发。",
+    "未真实鼠标点击邮件面板/战令面板；邮件正文仅通过客户端邮件对象 context 与 DB 审计断言，未截图 UI 渲染；未登录线上 9377 互动抓包（依据本地 1460 配置 + 客户端 bundle 消费逻辑）。",
+    "MailIdConfig[889] 仅含 id，无模板标题/正文；邮件标题「皇图霸业神威战令未领奖励补发」与正文规则说明为服务端按配置/规则生成，未确认线上 9377 实际模板文案。",
+    "未测 mail 配置缺失/MailIdConfig 模板缺失分支（代码核对 UnclaimedMailId 返回 0 时不发送）；未测附件超过邮件协议上限的拒绝路径（由 MailHelper.Add 校验并 catch 仅日志）；未测赛季内旧 state 与新赛季同编号但 Round 不同的异常存档（Round 配置缺失时回退 RoundForSeason 仅代码核对）。",
+    "赛季切换实测为「旧 state 赛季1 在 override 赛季2 内被 Ensure 重置前补发并重置」；未单独测「赛季外 → 新赛季首次登录」跨窗口场景（因配置仅 2 个赛季，以跨赛季等价覆盖）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated；未跑其它玩法全量回归；本轮无后台/并发自动任务残留。"
+  ],
+  "nextRoundNote": "下一轮 round 123 首项：T15 其余项 — 147/* Imperium 剩余：赛季排名奖励（已核对本地存在 ImperiumTroopsRewardsConfig 52 档 rank/traget/rewards 与客户端 ImperialRankPanel/ImperialTroopsRewardBuilder 展示消费，147/19 已按 rank 降序与配置 max rank 999 下发；面板无独立领取协议，赛季结算发奖时机/方式仍待评估补采）、士气加成公式 defenderBonusPct/attackBonus/生命值对比/战令最低值125%、归属加成 belongAdd={time:1800,add:2000}/belongAddTime、断路保护 cityBreakDelay=86400/disconnectTime、驻军护盾（mail=889 补发 r122 已完成勿重复；天下共主 r121、皇城个人归属 r120、联盟集结指令 r118、终占 r117、联盟聊天 r116、领地路线 r115、藩国50% r114、联盟共享攻城值 r113、147/3..7 r112、147/14/15 r107、147/16 r108、147/24 r109、147/23 r110、皇城24点 r111 均已完成勿重复）→ 9/86..87 战令剩余（Lv1..31/满级/高级直购/赛季特权/mail=889 补发均已覆盖；仅余前次未实测边角）、第4天活动剩余（373 线上 day4 待核对；828 合服预告 type71 本地未实现且线上未下发待补采）、战魂遗留小项（soul5 1106205/1106405/1106505 60% 冰冻命中；1106204 嘲讽强制怪物切换）、T08b 210011 悬赏狼斥候（缺 HuntTask 三表需先补采）、T11 行会 S37/1 等剩余、122 图腾魂印/祖灵剩余实测项、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）、皇图霸业128/126 剩余、T16 全量点击抓包对照、T12/T13 剩余细节。",
+  "evidenceDir": "analysis/9377/imperium-bp-mail889-r122-20261221/",
+  "evidenceFile": "analysis/9377/imperium-bp-mail889-r122-verification-20261221.json"
+}

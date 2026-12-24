@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "round": 82,
+  "date": "2026-12-20",
+  "target": "族89/兽祖神试完整系统 — SmallFunc80 C80/196抽奖 + S80/196全量状态 + S80/197抽奖结果 + BeastTrialConfig/PoolConfig 消耗/图腾/解锁条件 + 章节真实推进(beast-trial:chapter) + 客户端autoRecycle联动",
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 99.89,
+    "log": "analysis/9377/beast-trial-20261220/build.log",
+    "note": "首次构建含Validate不变量缺陷(101.81s/0错误)；定位后修正BeastTrialHelper.Validate并重新Release构建(99.89s/0错误10既有警告)后重跑A/B/C全部阶段"
+  },
+  "clientProtocol": {
+    "system": "PackageID.SmallFunc=80 (ShouZuShenShiSys: regPb(196 postInfo)/regPb(197 postDrawResult))",
+    "c2sBeastTrialDraw": "C80/196 {pos:int32 field1}；客户端 sendOpenAltar(pos)=canDraw&&sendPb(196,{pos})，由原生面板 ShouZuShenShiWin.onItemTap 在祭坛未开启、condList全部satisfied、isConsumeEnough(getCosts(showChapterId),true) 后调用",
+    "s2cBeastTrialInfo": "S80/196 {curlPool:int32 field1, drawIndex:repeated KeyKeyValueProto field2{key:pool, value:repeated keyValueProto{key:pos,value:index}}}；postInfo 更新 curChapterId=curlPool、chapterDataMap[pool][pos]=index 并调用 autoRecycle()",
+    "s2cBeastTrialDrawResult": "S80/197 {curPool:int32 field1, drawIndex:repeated keyValueProto field2{key:pos,value:index}}；postDrawResult 以 curPool 查 BeastTrialConfig 判断 isTotem，抽到图腾时 canDraw=false 1秒后打开 ShouZuShenShiResultWin，否则仅返回[pool,map]",
+    "config": "BeastTrialConfig[1..5][1..12]: costs=[21401..21405 ×12，位于乾坤袋bagType=8，ringLv=1]；isTotem=1 发 totemItemId(池1位置3/4=21413/21414，池2位置5/6=21415/21416，池3位置7/8=21417/21418，池4位置9/10=21419/21420，池5位置11/12=21421/21422)，否则发 rewards(21411..21422 各×1)；BeastTrialPoolConfig[1..5] equipLimit=[[137,5],[138,5]]/[[139,5],[140,5]]/[[141,5],[142,5]]/[[143,5],[144,5]]/[[145,5],[146,5]] 且 engravingLimit 完美度 8000/9000/9000/9000/9000；客户端 checkCond(pool) 读 EquipEngravingCC.getZodiacProByEquipPos(pos)>=engravingLimit 且槽位装备 itemRank>=equipLimit",
+    "clientRecycle": "ShouZuShenShiSys.autoRecycle 在 isSysOpen(1068) 时遍历 recycleMap(21401..21405→pool)，对 a<pool 已通关章节的消耗品调用 RecycleCC.sendRecycleTypeSelect(1,4133,s+1)（ItemRecycleConfig[4133]={tab:3,itemList:[21401..21405],cond limit id165>=18,typeName:'兽祖神试'}）"
+  },
+  "changes": [
+    "新增 src/WebGame.Server/Game/Mainland/BeastTrialHelper.cs：Chapter(读beast-trial:chapter默认1)、Draws(读取 beast-trial:pool:{pool}:pos:{pos}=>index)、Validate(保存/加载校验：章节1..6、每池value连续1..N、pool<chapter必须12条、pool==chapter允许0..11条、pool>chapter必须0条、未知键拒绝)、RequirePoolUnlocked(复刻客户端checkCond：equipLimit槽位已穿戴itemRank + engravingLimit已继承刻印showPre=Counters engraving:{pos}:zodiac)、Draw(校验系统1068开放、章节/位置/未开启/池条件，取BeastTrialConfig[pool][已抽数+1]，RewardHelper.Consume扣2140x×12，RewardHelper.Apply发isTotem?totemItemId:rewards，写DrawKey并第12抽推进beast-trial:chapter=pool+1)、InfoState(编码S80/196 curlPool+每池drawIndex)、DrawResultState(编码S80/197 curPool+{pos,index})、RewardOf(配置奖励/totemItemId)",
+    "新增 src/WebGame.Server/Game/Mainland/BeastTrialHandler.cs：RegisterBeastTrialHandlers 注册 RegisterBinary(80,196,DrawBeastTrialAsync)；严格解析c2sBeastTrialDraw(body仅允许field1 int32 pos)，CommitGameplayAsync(BeastTrialHelper.Draw)，随后先SendAsync S80/196全量状态再SendAsync S80/197本次结果",
+    "修改 src/WebGame.Server/Network/PacketHandlerHelper.cs：RegisterHandlers 在 RegisterFlippingFunHandlers 后调用 RegisterBeastTrialHandlers()",
+    "修改 src/WebGame.Server/Game/Role/RoleHelper.cs：BeastTrialInfoState(role) 委托 BeastTrialHelper.InfoState(role)，登录入图S80/196从仅curlPool扩展为curlPool+全量drawIndex",
+    "修改 src/WebGame.Server/Mysql/GameRepository.cs：SaveRole校验链新增 BeastTrialHelper.Validate(role)",
+    "文档 src/WebGame.Server/Game/Compound/COMPOUND.md 追加第82轮章节，REPAIR-TARGETS.md / analysis/9377/repair-state.json / DEPLOY-LOCAL.md / analysis/9377/COMPARE-1460-20261218.md 更新第82轮记录"
+  ],
+  "configuredFacts": {
+    "system1068": "OpenSystemConfig[1068]={funName:'生肖神相觉醒',openlevel:1,openday:1,openzs:0,propLimitInfo:[{id:165,type:'>=',value:18}],chapterIds:[[58,113]]}；测试夹具 mainland:land=18 + Claims加入 task:GodsTransformTaskConfig/113 后服务端OpenSystems含1068、客户端isSysOpen(1068)=true",
+    "items": "21401..21405 bagType=8/ringLv=1/overlayCount=99999999/recycle=4133；21411..21422 普通可堆叠quality6，21411子鼠..21422亥猪；乾坤袋 level-system:227:1=1 提供Level1容量",
+    "engraving": "EquipEngravingAttrConfig perfect18 attr10 showPre=8000(80%)、perfect19 attr10 showPre=9000(90%)；MainlandEngravingSlot 登录S4/114由 counters engraving:{pos}:perfect/attr/skill 重建；引擎 MainlandEngravingHelper.Get(role,pos,\"zodiac\") 为已继承showPre之和",
+    "types": "MapEnterCondType.ShouZuShenShi=70 读取 ShouZuShenShiSys.curChapterId>=value；89 [神相]6阶 index3/4 cond type70 value2+type18 id137 value5，index5/6 value3+id139，index1/2 仅 type18 id135/136"
+  },
+  "phases": {
+    "A": {
+      "pid": 18924,
+      "cdp": 9490,
+      "profile": "r82-profile-A",
+      "ok": true,
+      "checks": "15/15",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["favicon.ico 404 (既有)"],
+      "screenshot": "phaseA-client.png",
+      "environment": "land18+claim113(1068开放)+乾坤袋Level1；槽137=400603(寅虎rank6)/槽138=400604(卯兔rank6) 但未继承刻印(zodiac=0)；bag8 21401×24/21402×24/21403×12；createdAt=1797504144",
+      "summary": "muted=true；isSysOpen(1068)=true；curChapterId=1/showChapterId=1；getProgress(1)=0/getTotal(1)=2/isOpenAll(1)=false；getCosts(1)=[{type:1,id:21401,count:12}]；客户端 checkCond(1)=false、checkCond(2)=false、engraving137/138 zodiacPro=0；客户侧提示与协议拒绝：A1 sz.sendOpenAltar(1) -> showCenterTips『兽祖神试解锁条件未满足：寅虎生肖刻印完美度需达到80%（当前0%）。』且无副作用；A2 sendPb(196,{pos:13}) -> 『祭坛位置无效。』；A3 sendPb(196,{pos:0}) -> 『祭坛位置无效。』；初始与最终快照完全一致(货币/bag8/奖励/槽位/章节)。DB phaseA-final：beastTrialCounters=[]、bag8 21401×24/21402×24/21403×12、slots 137=400603/138=400604、rewards=[]、货币60000/74000、has1068=true、itemCount=37"
+    },
+    "B": {
+      "pid": 11552,
+      "cdp": 9491,
+      "profile": "r82-profile-B",
+      "ok": true,
+      "checks": "24/24",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["favicon.ico 404 (既有)"],
+      "screenshot": "phaseB-client.png",
+      "environment": "land18+claim113+乾坤袋Level1；槽137=400603/槽138=400604；已继承刻印 engraving:137/138 perfect=18 attr=10 skill=1 zodiac=8000；bag8 21401×156/21402×24/21403×12；reward 21411..21422 初始0",
+      "summary": "muted=true；客户端 checkCond(1)=true、checkCond(2)=false、engraving137/138 zodiacPro=8000。通过客户端原生 sendOpenAltar(pos) 顺序开启池1 12个祭坛(pos=1..12)，每次捕获 GameSocket PACK_HANDLER[80][196/197] 真实解码帧：12次 S80/197 均为 {curPool:1, drawIndex:[{key:pos,value:pos}]}；12次 S80/196 均更新 chapterDataMap[1][pos]=pos 与 curChapterId(前11次1、第12次2)，最终帧 curlPool=2 且 drawIndex 池1含12条；每次扣 bag8 21401×12（156→144→...→12），主包对应奖励+1且其他奖励不变（21411子鼠..21422亥猪各1，uid4194356..4194367 index19..30 bindtrue），货币60000/74000不变；抽到图腾 index3(寅虎21413)/index4(卯兔21414) 时 canDraw 翻转为 false 约1s后恢复（证明客户端 postDrawResult 收到197并以 curPool/isTotem 正确识别）、非图腾位置不翻转；getProgress(1): 0→0→1→2→2..→2，getTotal(1)=2；第12抽后 curChapterId=2、showChapterId=2、isOpenAll(1)=true、getCosts(1)=[]、getCosts(2)=[{id:21402,count:12}]。89 type70 真实生效：index1 pass=0、index3 pass=1(type70 value2 + 槽137 rank6)、index5 pass=0(value3)。客户端 autoRecycle 随后发3/11写 DB recycle:choice:4133:1=1(池1消耗品21401)，未勾选21402。DB phaseB-final：beast-trial:chapter=2、pool1 pos1..12=1..12；rewards 21411..21422 各1(uid4194356..4194367,index19..30,bindtrue)；bag8 21401×12/21402×24/21403×12；recycleCounters=[recycle:auto=1, recycle:choice:4133:1=1]；itemCount=49/nextItemUid=4194368；stateLen=100534"
+    },
+    "C": {
+      "pid": 16852,
+      "cdp": 9493,
+      "profile": "r82-profile-C",
+      "ok": true,
+      "checks": "20/20",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["favicon.ico 404 (既有)"],
+      "screenshot": "phaseC-client.png",
+      "environment": "保留Phase B DB重登；夹具仅追加池2条件：槽139=400605(辰龙rank6)/槽140=400606(巳蛇rank6) + engraving:139/140 perfect=19 attr=10 skill=1 zodiac=9000",
+      "summary": "muted=true；重登后S80/196恢复 curChapterId=2/showChapterId=2、chapterDataMap[1] 12条、chapterDataMap[2]={}、奖励21411..21422各1、bag8 21401=12/21402=24/21403=12；池1 getProgress=2/getTotal=2/isOpenAll=true；池2 checkCond(2)=true、checkCond(1)=true、getProgress(2)=0/getTotal(2)=2/getCosts(2)=[{id:21402,count:12}]、engraving139/140=9000、槽139/140 rank6；89条件 env index1=0/index3=1/index5=0。C1 池2乱序点 pos=5 -> 顺序 index=1：S80/197={curPool:2,drawIndex:[{key:5,value:1}]}，S80/196池2 {5:1}，bag8 21402 24→12，主包21411 1→2，chapter仍2；C2 重复 pos=5（sendOpenAltar）-> 『该祭坛已经开启。』无副作用；C3 点 pos=1 -> index=2：197={curPool:2,drawIndex:[{key:1,value:2}]}，池2映射{5:1,1:2}，bag8 21402 12→0堆叠移除，主包21412 1→2；C4 pos=3 且21402不足 -> 『道具数量不足。』无副作用；C5 sendPb(196,{pos:13}) -> 『祭坛位置无效。』；C6 sendPb(196,{}) -> 『祭坛位置无效。』；C7 已抽 pos=1 -> 『该祭坛已经开启。』。最终 chapterDataMap[2]={1:2,5:1}、curChapterId=2、bag8 21402=0/21401=12/21403=12、21411/21412各2、其余奖励各1、货币不变。DB phaseC-final：beast-trial:chapter=2、pool1 12条、pool2 pos5=1/pos1=2；rewards 21411×2/21412×2/21413..21422各1；bag8 21401×12/21403×12(21402已耗尽移除)；recycle:choice:4133:1=1(无4133:2)；itemCount=50/nextItemUid=4194370；stateLen=100966"
+    }
+  },
+  "processFindings": [
+    "首次Phase B(00:29，旧构建)：C80/196请求已发送(GameSocket sys=80 msg=196)但DB未变化且无服务端提示；根因是 BeastTrialHelper.Validate 误将 pool>=chapter 全判为必须0条，当前进行中池(pool==chapter)抽1次后保存校验抛 InvalidDataException；修正为 pool<chapter 必须12条、pool==chapter 允许0..11条、pool>chapter 必须0条并重新构建。",
+    "第二次Phase B(00:43，修复Validate后 PID 24032，phaseB-firstrun DB留档)：第1抽成功保存(beast-trial:pool:1:pos:1=1,bag8 21401=144,主包21411×1 uid4194356)但测试判据超时；原因是测试通过实例覆盖 sz.postDrawResult 无效(构造时 regPb(197,e.postDrawResult) 已捕获原型方法引用)，改用 GameSocket.ins().PACK_HANDLER[80][196/197] 包装真实解码回调后重跑全绿。",
+    "diag-client.json/.png 留档于旧构建下 hook sendPb/sendToServer 的排查结果(发送2次80/196均ok，DB未变)，用于确认协议发送链路与服务端保存缺陷。",
+    "测试夹具中服务端openDayAddOne在env中为4(createdAt=1797504144个人日4)，与round 78记录的个人日3差异仅因当前日期推进；1068开放条件为openlevel1/openday1，不受影响。",
+    "客户端登录初始化仍出现一次『该任务分组尚无完整条件适配。』提示(TaskHandler.cs:46，与兽祖神试无关，基线/测试账号既有任务查询被拒)，以及『已完成自动治疗』提示；本轮未处理，记录为既有现象。"
+  ],
+  "restore": "restore.cjs TRUNCATE RoleInfo+导入baseline-roleinfo.sql(313756B) -> restore-final-db.txt：RowsCnt=5/SUM=276029/Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3/Id2-5=50312/51481/56822/53373/TestMarkers(beast-trial:,ItemId:2140,ItemId:2141,ItemId:2142,ItemId:40060,ItemId:40061,engraving:137:,mainland:land:18,level-system:227:1:1)=0/0/0/0/0/0/0/0/0；post-restore-baseline：stateLen=64041/createdAt=1797504144/personalDay=4/land=1/universeBag=null/openSystemsCount=54 has1068=false/beastTrialCounters=[]/engravingCounters=[]/slots=[]/bag8=[]/rewards=[]/itemCount=32/nextItemUid=4194351/货币60000/74000；bin config.ini 恢复 Port=18080；r82 TEMP/profile/无头Edge残留0；port9415无监听",
+  "serverFinal": {
+    "pid": 24260,
+    "startedAt": "2026-12-20 00:49:23 +08:00",
+    "root": 200,
+    "apis": {
+      "privilegeGift": {"code": 200, "bytes": 1317},
+      "aiAssist": {"code": 200, "bytes": 2248},
+      "dailyRechargeTask": {"code": 200, "bytes": 946},
+      "imperiumBattlePass": {"code": 200, "bytes": 47745}
+    },
+    "mysql3306": "PID 20796",
+    "port9415Listen": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running (next 00:50)"
+  },
+  "evidenceDir": "analysis/9377/beast-trial-20261220/",
+  "limitations": [
+    "只实测池1完整12抽与池2两次乱序抽奖及边界；池3/4/5（槽141..146+刻印条件、池消耗品21403..21405、图腾21417..21422）仅配置核对，未逐池实测；全部完成后的chapter=6/AllCompleted 拒绝路径未黑盒触发。",
+    "客户端 ShouZuShenShiWin 面板本次通过 openWin('ShouZuShenShiWin') 尝试打开（日志显示加载 shouzushenshi.json/szssTask_bg.png/21401.png 等资源，viewClassesHasWin=true），但未做真实鼠标点击祭坛（脚本调用原生 sys.sendOpenAltar(pos) 与协议层/客户端逻辑校验）；未对 ShouZuShenShiResultWin 做截图。",
+    "池解锁条件校验服务端复刻客户端 checkCond(equipLimit/engravingLimit)，测试通过夹具注入已继承刻印 counters(perfect/attr/skill/zodiac)与S4/114下发；未走真实刻印Roll/Replace流程。",
+    "客户端 autoRecycle 只验证写入回收选择 recycle:choice:4133:1=1（未开启自动回收特权提交3/9实际回收扣除池1剩余21401×12）。",
+    "任务提示『该任务分组尚无完整条件适配。』(TaskHandler.cs:46)与『已完成自动治疗』为既有现象，未在本轮处理。",
+    "族89 index5..12 的 type70 value3..6 真实章节推进到3..6 未实测（仅 index3 value2 在chapter=2时 pass=1、index5 value3 pass=0 验证）；122原生面板/完整Primordial、霸主神装剩余、127/12剩余、T15其余、T08b、T11、T16、T12/T13、按天活动剩余、特权、怪物刷新、BOSS刷新位置时间等保留。"
+  ]
+}

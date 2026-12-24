@@ -1,0 +1,107 @@
+{
+  "round": 201,
+  "project": "D:\\Tianzun",
+  "title": "740 次元挖矿基础闭环 — C49/6 基地信息、C49/7 日志、C49/8 雇佣→S49/14 + S49/8；UTC+8 双倍时段；513/514/515/516 特权；跨日重置/过期矿工清理",
+  "status": "completed",
+  "at": "2026-12-23 16:50 +08:00",
+  "selectedReason": "按 round 200 currentWork.nextPriority 置顶项 0（今日开服第6天剩余活动实际玩法内容）选择 740 次元挖矿：主包 DimensionLodeCC 333143 消费 C49/6/7/8 与 S49/6/7/8/14，配置 OreBaseConfig/CrossOerConfig 完整；实现最小可验证基础闭环并保留掠夺/复仇/求助/矿场采矿为下一轮。",
+  "alignmentBasis": [
+    "本地 1460 decoded-config OreBaseConfig：oreLimit=3/plunderLimit=2/plunderCnt=1/plunderWorkerLimit=2/helpLimit=3/lootTimeLimit=60/fightTime=60/openDay=2/openMainland=7/crossFbId=208001/crossWarId=208002/pos 60 点/enterReward 4 项；playDesc 第1/2条每日次数、第4条每天 12：20-14：20 点与 21：00-23：00 点双倍时间。",
+    "CrossOerConfig 3 档矿工：1 天魔矿工 npcId=92530 time=900 cost=货币33×30000 rewards=274602×5+33×50000+1×500000；2 星王矿工 npcId=92531 cost=33×100000 rewards=274602×10+33×150000+1×1500000；3 神龙矿工 npcId=92532 cost=270123×1 rewards=21158×1+274601×1+33×300000；openDay [0,14]/[15,999] 档含 50001×1；successRewards/helpRewards/plunderRewards 各档备掠夺/复仇/帮助结算。",
+    "OpenSystemConfig[740]：次元挖矿 openlevel=1/openday=1/openday2=2/taskLimit [[92,1,7]]；OreBaseConfig.openDay=2/openMainland=7（客户端 CC.isSysOpen 判定）。",
+    "TeQuanConfig[282..286].specAttr：513/514/515（TaskTemplateAddUpConfig[1..3] rewards 分别 33×100000、274602×20、300014×30）、516（dimensionLodeAddTime +1，对齐 CC.isHaveHireTimes=hireTimes<oreLimit+getSpecialAttrByType(516)）、517（dimensionLodeDouble 双倍消耗/奖励，本轮未接入）。",
+    "主包模块 333143 DimensionLodeCC：regPb 6 postBaseInfo(oerInfo,doubleFlag)、7 postLogInfo(log)、8 postTimesInfo(ore/loot/help 已用次数)、14 postHireResult(workerLv/reward/revenge/specAttr 打开 DimensionLodeDigResultPanel)、15 postHelpSuccessTips、16 postLootTips；sendBaseData C49/6、sendLog C49/7、sendHire(lv) C49/8、sendLoot/sendRevenge/sendHelp/sendCheckHelp/sendHelpFight/sendCurse 等（C49/9..13/17 本轮未注册）。",
+    "主包面板：269881 DimensionLodeEnterPanel / 808356 DimensionLodeHirePanel 打开时 sendBaseData+sendLog；413543 DimensionLodeDigResultPanel（isPrivilegeDouble 与 getMergeReward 513/514/515）；683717 DimensionLodeRedPoint；2165 DimensionLodeHarvestItem（isDoubleTime 展示双倍）；292679 DimensionLodeHireItem；协议表 mod-169746（49:{6..17} c2s 与 6/7/8/9/12/13/14/15/16 s2c 映射）与 2d0e0a34...js 中 clt2srv 49 包消息定义/required 字段。",
+    "OreHarvestConfig 20 种矿脉 / OreWorkerConfig 26 级 / OreWorkerTaskConfig 25 档 / OreRecycleConfig 回收：均存在配置，但 34001 矿场进入/采矿/升级/回收本轮未接入，写入 Status.notImplemented。"
+  ],
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/DimensionLode/dimension-lode.proto（package webgame.dimensionlode，csharp_namespace WebGame.Server.DimensionLodeProtocol）：c2sCrossOre、c2sCrossOreLog、c2sCrossStartOre{required lv=1}、CrossOreInfo（14 required 字段，对齐主包 crossOreInfoProto）、CrossOrePlunderer、CrossOreLog（required time/text/revengeFlag/aid/sid/job/power/name/workerLv，optional double=10）、s2cCrossOre{oerInfo,doubleFlag}、s2cCrossOreLog{log}、s2cCrossOreInfo{ore,plunder,help}、CrossOreRevenge、RewardProto、s2cCrossOreResult{workerLv,reward,revenge,specAttr}。",
+    "新增 src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs：SystemId=740/PackageId=49；DoubleWindows 解析 playDesc 第4条（回退 12:20-14:20、21:00-23:00）；IsDoubleTime（env WEBGAME_DIMENSIONLODE_DOUBLE=1/0 强制，仅测试）；IsOpen（env WEBGAME_DIMENSIONLODE_OPEN=1/0 强制，默认 role.Game.OpenSystems.Contains(740)）；Normalize/NeedsMaintenance（UTC+8 yyyyMMdd 跨日重置 ore/plunder/help、清理 miner-end<=now 矿工）；Hire（校验开放/lv/TryWorker/无活跃矿工/oreLimit+Special(516)/DayGrouped(cost) 扣费/DayGrouped(rewards) 发放并双倍时段×2/513/514/515 特权加成 Apply/写 dimension-lode:day,ore,miner-lv,miner-end,miner-double,miner-spec）；BaseResponse（全服 roster 活跃矿工 oerInfo + doubleFlag，位置 pos[ActorId%posCount]）；InfoResponse（S49/8 已用次数）；LogResponse（空 S49/7）；ResultResponse（S49/14）；Status（368 行级配置/规则/notImplemented 7 项/onlineBasis/verification r201）。",
+    "新增 src/WebGame.Server/Game/DimensionLode/DimensionLodeHandler.cs：partial NetworkEngine.RegisterDimensionLodeHandlers 注册 RegisterEmpty C49/6 QueryDimensionLodeBaseAsync、RegisterEmpty C49/7 QueryDimensionLodeLogAsync、RegisterProtobuf C49/8 c2sCrossStartOre.Parser StartDimensionLodeOreAsync(rejectUnknownFields:true)；C49/6 维护提交后 SendDimensionLodeBaseAsync(S49/6)+S49/8；C49/7 下发空 S49/7；C49/8 提交成功后 S49/14+S49/8+S49/6 并写 r201 成功日志（含次数/奖励明细/双倍/特权加成/endTime）。",
+    "修改 src/WebGame.Server/WebGame.Server.csproj：加入 Game\\DimensionLode\\dimension-lode.proto 的 Protobuf 生成（Game\\DimensionLode\\Generated\\DimensionLode.cs 显式 Compile）。",
+    "修改 src/WebGame.Server/Network/PacketHandlerHelper.cs：RegisterHandlers 末尾 RegisterDimensionLodeHandlers()。",
+    "修改 src/WebGame.Server/WebService/WebServiceEngine.cs：新增只读 app.MapGet(\"/api/dimension-lode/status\", () => Results.Json(DimensionLodeHelper.Status(gameConfig)))（GET /api 36→37）。",
+    "修改 src/WebGame.Server/Game/Login/LoginHandler.cs：加载后与提交候选两处调用 DimensionLodeHelper.Normalize(role/candidate, config)（登录归一化跨日重置与过期矿工清理）。",
+    "未改 WebRoot/游戏配置/DB schema；config.ini 测试临时 Port=9420 已恢复 Port=18080。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "finalExit": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:49.56",
+    "notes": [
+      "首次构建 5 错误 CS1061：DimensionLodeHandler 缺 using Google.Protobuf（ToByteArray 扩展）；补 using 后重建 0 错误 10 既有警告 00:01:44.51（build-attempt0.log）。",
+      "只读 API 校验发现 Status.notImplemented 文案写 OreWorkerConfig 25 级（实际 26 级）；修改文案后最终重建 0 错误 10 既有警告 00:01:49.56（build.log）。"
+    ]
+  },
+  "verification": {
+    "method": "静音无头 Edge（--headless=new --mute-audio --disable-gpu ... --window-size=1280,720；CDP 9510；每阶段使用临时 Port=9420 的测试服务与 WEBGAME_DIMENSIONLODE_DOUBLE 强制时段；fixture 通过 RoleInfo.StateJson 注入特权与计数器，非充值获取）；每阶段 client JSON 记录 muted=true、exceptions=[]、consoleErrors=[]、pageErrors=[]、logErrors 仅既有 favicon.ico 404。",
+    "phases": {
+      "A": {
+        "account": "testuser01 (Id=1, ActorId=1)",
+        "env": "WEBGAME_DIMENSIONLODE_DOUBLE=0",
+        "checks": 35,
+        "passed": 35,
+        "failed": [],
+        "result": "配置断言 oreLimit=3/plunderLimit=2/plunderCnt=1/plunderWorkerLimit=2/helpLimit=3/lootTimeLimit=60/fightTime=60/posLen=60/workers(92530,92531,92532,time=900)；C49/6+7 发出，打开 DimensionLodeEnterPanel/HirePanel 无异常；非法 lv0/4/99 与在场矿工再次雇佣均拒绝无副作用；真实 C49/8 lv1 扣 33×30000 发 274602×5+33×50000+1×500000（m33 74000→94000、m1 60000→560000、背包 274602 0→5、其他货币/物品不变）；S49/6 base 1 项 lv1 aid1 sid1 job3 x10 y9 power96862 doubleFlag0 specAttr=false（endTime=1798015981≈now+900）；S49/8 hireTimes=1/loot=0/help=0；CC.getWorkingMiner()=aid1；CC.getOtherMiner()=[]；S49/14 被消费（DigResultPanel 打开后再次 sendBaseData 正常）。",
+        "dbcheck": "dbcheck-phaseA-final.json：sumLen=419075；Id1 counters {dimension-lode:day:20261223, ore:1, miner-lv:1, miner-end:1798015981}；cur m1=560000,m33=94000；背包 274602=5；Privileges=[5,7,391]；items=33；Id3 未变 items=14。",
+        "evidence": ["phaseA-client.json", "dbcheck-phaseA-final.json"]
+      },
+      "B": {
+        "account": "testuser02 (Id=3, ActorId=3)",
+        "env": "WEBGAME_DIMENSIONLODE_DOUBLE=1",
+        "checks": 30,
+        "passed": 30,
+        "failed": [],
+        "result": "C49/6 下发 doubleFlag=1、base 含 Id1 lv1 矿工（aid1,doubleFlag0,power0）；fixture 特权 282/283/284（specAttr 513/514/515）与 33=100000；真实 C49/8 lv2：双倍时段基础 274602×20+33×300000+1×3000000 与特权加成 33×100000+274602×20+300014×30；最终 m33=100000-100000+300000+100000=400000、m1=3000000、背包 274602=40、300014=30、21158/274601/50001/270123=0；S49/8 hireTimes=1；workMinerLv 从默认 1 变 2（证明 S49/14 postHireResult/DigResultPanel 真实消费 workerLv=2）；S49/6 base 2 项按 aid 排序 [Id1 lv1 double0, Id3 lv2 double1]；再次雇佣被拒无副作用。",
+        "dbcheck": "dbcheck-phaseB-final.json：sumLen=466434；Id3 counters {day:20261223, ore:1, miner-lv:2, miner-end:1798016069, miner-double:1}；cur m1=3000000,m33=400000；背包 274602=40,300014=30；Privileges=[5,7,282,283,284,391]；items=16；Id1 保持 A。",
+        "evidence": ["phaseB-client.json", "dbcheck-phaseB-final.json"]
+      },
+      "C": {
+        "account": "testuser01 (Id=1)",
+        "env": "WEBGAME_DIMENSIONLODE_DOUBLE=0",
+        "checks": 14,
+        "passed": 14,
+        "failed": [],
+        "result": "fixture 设 Id1 昨日 day=20261222/ore=3/plunder=2/help=3/miner-lv=2/miner-end=now-5/miner-double=1/miner-spec=1 + 特权 285/286（516/517）；登录 Normalize 后 C49/6 base 仅剩 Id3 lv2 矿工（过期 Id1 矿工清理）、hireTimes/lootTimes/helpTimes 全 0、doubleFlag=0；跨日重置后再次 C49/8 lv1 成功（m33 94000→114000、m1 560000→1060000、背包 274602 5→10、hireTimes=1）并生成新 Id1 lv1 矿工（endTime=1798016141，doubleFlag0/specAttr=false），base 2 项；再次雇佣拒绝无副作用。",
+        "dbcheck": "dbcheck-phaseC-final.json：sumLen=466551；Id1 counters {day:20261223, ore:1, miner-lv:1, miner-end:1798016141}（昨日 ore/plunder/help 与旧 miner-double/miner-spec 已清）；cur m1=1060000,m33=114000；背包 274602=10；Privileges=[5,7,285,286,391]；items=33；Id3 保持。",
+        "evidence": ["phaseC-client.json", "dbcheck-phaseC-final.json"]
+      },
+      "D": {
+        "account": "testuser01 (Id=1)",
+        "env": "WEBGAME_DIMENSIONLODE_DOUBLE=0",
+        "checks": 11,
+        "passed": 11,
+        "failed": [],
+        "result": "fixture 设 Id1 今日 day=20261223/ore=3/plunder=0/help=0/无 miner-* + 特权 285(516)/286；C49/6 返回 base 仅 Id3 lv2、hireTimes=3、doubleFlag=0；真实 C49/8 lv1 成功第 4 次（证明 oreLimit 3 + 516 加成=4）：hireTimes=4、m33 114000-30000+50000=134000、m1 1060000+500000=1560000、背包 274602 10→15、新 Id1 lv1 矿工 endTime=1798016202；再次雇佣拒绝无副作用。",
+        "dbcheck": "dbcheck-phaseD-final.json：sumLen=466533；Id1 counters {day:20261223, ore:4, miner-lv:1, miner-end:1798016202}；cur m1=1560000,m33=134000；背包 274602=15；Privileges=[5,7,285,286,391]；items=33；Id3 保持。",
+        "evidence": ["phaseD-client.json", "dbcheck-phaseD-final.json"]
+      }
+    },
+    "totalChecks": "A35/35 + B30/30 + C14/14 + D11/11 = 90/90 全绿",
+    "attempts": [
+      "attempt1：A 33/34（红点装饰器返回值断言）、B 26/29、C 14/14、D 6/11（D 期望沿用前一阶段旧金额）；留档 attempts/attempt1。",
+      "attempt2：A 35/35、B 28/30、C 6/14、D 8/11；定位为测试就绪竞态：服务端 NetworkEngine.DispatchAsync 对 session.Ready=false 的游戏内包静默丢弃，客户端 ready 早于 EnterGame 提交完成；留档 attempts/attempt2。",
+      "attempt3：修复测试脚手架为可观测回包就绪探针+幂等重试与正确阶段金额期望后 90/90 全绿（run-all-attempt3.log）。"
+    ],
+    "serverLog": "Log_20261223.txt r201 成功日志：16:38:03 角色1 lv1 第1次 274602x5/33x50000/1x500000 endTime=1798015981；16:39:31 角色3 lv2 第1次 双倍时段 274602x20/33x300000/1x3000000 + 特权加成 33x100000/274602x20/300014x30 endTime=1798016069；16:40:42 角色1 lv1 第1次 endTime=1798016141；16:41:44 角色1 lv1 第4次（516） endTime=1798016202；拒绝请求不写成功日志。"
+  },
+  "dbAndService": {
+    "restore": "restore.cjs：RowsCnt=6/SUM=418917/IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773/CreatedAt 同 prepare/Id1&Id3 StateSha256 同 prepare（01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163 / 984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1）/OpenSystemsSameAsPrepare=true/CrossTowerCounters={}/AllRolesR19200MarkerCount=0/WatchItems=[]/Privileges=[5,7,391]/RulesSame=true/ServerCalendarRulesSame=true/ConfigPort=18080/ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE/ConfigSameAsPrepare=true/PublicTablesGuild=0/PublicTablesSilentFirst=0/PublicCommit=0。",
+    "formalService": "WMI Win32_Process.Create（start-formal.ps1 -Port 18080）启动正式服务 PID 21764（wrapper 18916，2026-12-23 16:46:49 +08:00）；18080 HTTP 200 root 978B；GET /api 37/37 200；/api/dimension-lode/status 200 8437B dimensionLodeOk=true。",
+    "postFormalStart": "dbcheck-post-formal-start.json：rows=6/sumLen=418917/idLens 同 prepare/Id1 位置 7003/50003/330/327/cur 1=60000,33=74000/items=32/Privileges=[5,7,391]/dimension-lode counters 空；Id3 位置 7003/50003/328/335/items=14/Privileges=[5,7,391]；公共表 Guild=8/SilentFirst=2/commit=2。",
+    "apiCheck": "status-api-final.json：total=37/ok=37/failed=[]/dimensionLodeOk=true/statusCheckOk=true；systemId=740/packageId=49/packageName=Mine/workers 3 档 npcId 92530/92531/92532 time 900/oreWorkerCount=26/oreWorkerTaskCount=25/posCount=60/crossFbId=208001/crossWarId=208002/doubleWindows 12:20-14:20 与 21:00-23:00/protocols implementedC2s[6,7,8] implementedS2c[6,7,8,14] pendingC2s[9,10,11,12,13,17] pendingS2c[9,12,13,15,16]/notImplemented 7 项。",
+    "cleanup": "9420/9510 无监听；TEMP/opencode/r201-profile-9510 与 r201 fixture 已清理；无 r201 无头 Edge 残留；仅 18080(21764)/3306(3440)/9237(线上只读既有 23752) 监听；计划任务 TianzunAutoRepairWatchdog 保持启用。"
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未做 CDP 探针；线上只读 Edge 9237 与驱动日志未触碰。",
+    "本轮仅实现 C49/6 基地信息、C49/7 日志（空列表）、C49/8 雇佣→S49/14 + S49/8；C49/9 掠夺/C49/10 复仇/C49/11 求助/C49/12 检查帮助/C49/13 帮助战斗/C49/17 诅咒与 S49/9/12/13/15/16 未注册；Status.notImplemented 7 项已登记。",
+    "OreBaseConfig.crossFbId=208001 次元矿场（34001）进入与 OreHarvestConfig 20 种矿脉采矿、OreWorkerConfig 26 级矿工升级、OreWorkerTaskConfig 25 档任务、OreRecycleConfig 回收、enterReward 领取、jump 界面跳转、跨服矿场 208002 战斗未实现。",
+    "特权 282..285 通过 fixture 注入 Privileges 验证（513/514/515 加成与 516 次数上限），未用真实充值特权账号；517（dimensionLodeDouble 双倍消耗/取消）未实现，specAttr 恒 false，客户端取消特殊属性 528 白名单未扩展。",
+    "S49/7 当前固定空日志，无掠夺/复仇记录与复仇红点；S49/16 掠夺提示未实现；CC.getOtherMiner()/plunderer/plunderCnt 状态未实现。",
+    "S49/14 消费通过 workMinerLv 从默认 1→2（B 阶段）与结果到账验证；钩子 postHireResult 未拦截到参数（regPb 持有构造时函数引用），因此未直接断言 S49/14 JSON 字节。",
+    "双倍时段通过环境变量 WEBGAME_DIMENSIONLODE_DOUBLE=1/0 强制验证，未在真实 UTC+8 12:20-14:20 或 21:00-23:00 时段挂机实测；open 通过 fixture OpenSystems/fixture 与既有 r187 入口条件验证，未另测 WEBGAME_DIMENSIONLODE_OPEN=0 真实拒绝（Status 中记录）。",
+    "服务端 session.Ready=false 时游戏内包被静默丢弃（既有机制）；测试已加就绪探针+幂等重试，不代表线上会自动重发。"
+  ]
+}

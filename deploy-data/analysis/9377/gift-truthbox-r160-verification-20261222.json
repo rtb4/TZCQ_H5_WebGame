@@ -1,0 +1,1312 @@
+{
+  "schemaVersion": 1,
+  "round": 160,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 19:17 +08:00",
+  "endedAt": "2026-12-22 19:50 +08:00",
+  "target": "礼包/宝箱审计缺口优先 — useType=1 天罚殿悬赏宝箱（32201-32245，45 条）必得灵符 + 神雷真言分组概率解析（TryResolveTruthBox/TruthBoxStatus 接入 /api/item-gift/status truthBox）；静音无头 Edge 实测 22/22 全绿",
+  "status": "completed",
+  "ok": true,
+  "okNote": "静音无头 Edge 22/22 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404。单次 8 项逐一 iBag.sendUseItem 成功（均扣 1、灵符+880000、恰得 1 个允许品级真言，DB/客户端一致）：32201→2111103 紫霄一 L1；32202→2111104 紫霄念 L1；32203→2111104 紫霄念 L1；32204→2111404 紫霄念 L4；32205→2111505 紫霄净 L5；32206→2112103 青冥二 L1；32236→2118102 无始照 L1；32245→2119502 太初震 L5。批量 32202×200：1品 115（57.5%，区间[92,148]）、2品 85（42.5%，区间[52,108]），货币+176,000,000。拒绝回归 10742/10041/400011/10023 均物品保留=1、货币/真言总数不变、frames sent=1/recv=1。final DB/客户端一致：货币 {1:60000,33:183114000,其余0}、成功箱全0、拒绝物=1、真言总数 208=客户端（紫霄205/青冥1/无始1/太初1，无其它系列），unexpected=[]。status API 200（88368B）：fixedText 143/45、allPreview 7/30 保持；truthBox.matchedCount=45（32201..32245）/rejectedCount=0，权重逐组断言通过。restore baseline 一致（Rows=6/SUM=418917/Id1=103156/Id6=103773/货币60000+74000/Id1TruthTotal=0/Id1CountersSameAsPrepare=true/Id1StateSha256=BE911509.../Id6StateSha256=17975B1A.../ConfigPort=18080/PublicTables=0/PublicCommit=0）。正式服务 WMI PID 22576（wrapper 3208，19:46:50 启动）18080 HTTP 200 root 978B、27/27 status API 200（item-gift 88368B truthBox 45/0）；post-formal-start baseline 一致（公共表重建5张/commit=1）。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority 与 nextRoundTargets 第 0 项（用户 2026-12-22 优先：礼包/宝箱审计缺口清单并入自动修复）。r158 已完成 useType=1 固定奖励文案 143 条、r159 已完成 useType=1 明确全量发放 7 条勿重复；本轮从剩余缺口选择证据最完整、可批量严格核对的 useType=1 previewUnsupported 子类“天罚殿 N 层悬赏宝箱 32201-32245（45 条）”：desc 必得固定灵符 + 逐档概率行 + 同系列指定品质 [雷帝真言] 候选，45/45 全量配置核对一致。未重复 r158/r159、r157 岁典夺宝、r156/r155 行会、r152-r154 day5 活动等。未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "onlineBasis": {
+    "at": "本轮未登录线上 9377 抓包（线上只读 Edge 9237/驱动 v5.4 保持未触碰）；未写线上；依据本地 1460 decoded-config 与同版本客户端协议。",
+    "localConfig": "ItemConfig.json（sha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA）、ItemDescConfig.json（sha256=7BF4888DD281A0E78F8B1881365804B33A224E5E5EDFFBE729F9CFB52AA26F70）、MoneyConfig.json（sha256=506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2）。",
+    "configFacts": "MoneyConfig[33].name=灵符（唯一货币名；ItemConfig 同名物品 50021/320207 由 MoneyConfig 优先规则排除）；45 个天罚殿悬赏宝箱 desc：使用后必得灵符*880000和<系列>神雷随机X[~Y]品真言*1，多层概率行 60/40 或 50/30/20；awardPreview 为同系列 [雷帝真言]<系列>·<属性>，9 系列×5 品×6 属性=270 真言，quality=2..6 对应 1..5 品，组内 6 属性、跨组属性集合一致。",
+    "clientContract": "主包道具使用为 C3/8（iBag.sendUseItem → sendInts(8,itemId,count,bagType)）；服务端拒绝时以 GameplayException → SendNoticeAsync 返回且候选回滚不扣物；奖励走 RewardHelper.Apply 统一发放（物品/货币）与 S3/14 回执。",
+    "localEvidence": [
+      "status-api-item-gift-test.json",
+      "status-api-item-gift-formal.json",
+      "verify-truthbox-r160.json",
+      "status-api-final.json",
+      "probe.json"
+    ]
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Item/ItemGiftHelper.cs：新增 TruthBoxLead/TruthBoxProbabilityLine/TruthWordItemName 正则、TruthBoxUseArgFields、TryResolveTruthBox（仅 useType=1；useArg 仅 dropId/way/show/useGrid；解析“使用后必得<固定奖励>*N和<系列>神雷随机X[~Y]品真言*1”；单层无概率行默认100%，多层逐档概率须覆盖且合计100%、最多两位小数；awardPreview 仅 type/id/count=1、同系列[雷帝真言]、quality=品级+1、各品级组数量相同且>=2、组内属性/编号不重复、跨组属性集合一致；候选权重=百分比×100，固定奖励按使用数量放大）与 TruthBoxStatus 只读诊断。",
+    "修改 src/WebGame.Server/Game/Item/ItemGiftHelper.cs FixedTextStatus：返回对象追加 truthBox = TruthBoxStatus(config)；原 matchedCount=143/rejectedLeadCount=45、allPreview 7/30 保持不变。",
+    "修改 src/WebGame.Server/Game/Item/ItemUseHelper.cs UseRandomGift：在 TryResolveAllPreview 之后调用 TryResolveTruthBox，成功则加入必得固定奖励（按数量放大）并 Roll 真言（每个礼包独立抽一次）后合并返回；失败仍抛原“该礼包的随机分支已预留”。",
+    "未修改 GET /api/item-gift/status 路由（响应随 FixedTextStatus 增加 truthBox）；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。"
+  ],
+  "build": {
+    "at": "2026-12-22 19:36 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:28.92",
+    "log": "build.log",
+    "tail": "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000.\u0000c\u0000s\u0000(\u00005\u00009\u0000,\u00002\u00007\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �my\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000s\u0000.\u0000M\u0000y\u0000s\u0000q\u0000l\u0000C\u0000o\u0000l\u0000u\u0000m\u0000n\u0000I\u0000n\u0000f\u0000o\u0000.\u0000F\u0000i\u0000e\u0000l\u0000d\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u0000n\u0000u\u0000l\u0000l\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000.\u0000c\u0000s\u0000(\u00006\u00000\u0000,\u00002\u00007\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �my\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000s\u0000.\u0000M\u0000y\u0000s\u0000q\u0000l\u0000C\u0000o\u0000l\u0000u\u0000m\u0000n\u0000I\u0000n\u0000f\u0000o\u0000.\u0000T\u0000y\u0000p\u0000e\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u0000n\u0000u\u0000l\u0000l\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00003\u0000,\u00002\u00000\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000P\u0000a\u0000s\u0000s\u0000w\u0000o\u0000r\u0000d\u0000I\u0000t\u0000e\u0000r\u0000a\u0000t\u0000i\u0000o\u0000n\u0000s\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000\n\u0000\r\u0000\n\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00002\u00008\u0000.\u00009\u00002\u0000\r\u0000\n\u0000"
+  },
+  "statusApi": {
+    "path": "/api/item-gift/status",
+    "httpStatus": 200,
+    "bytesFormal": 88368,
+    "fixedTextMatchedCount": 143,
+    "fixedTextRejectedLeadCount": 45,
+    "allPreviewMatchedCount": 7,
+    "allPreviewRejectedCount": 30,
+    "truthBoxMatchedCount": 45,
+    "truthBoxRejectedCount": 0,
+    "truthBoxMatchedIds": [
+      32201,
+      32202,
+      32203,
+      32204,
+      32205,
+      32206,
+      32207,
+      32208,
+      32209,
+      32210,
+      32211,
+      32212,
+      32213,
+      32214,
+      32215,
+      32216,
+      32217,
+      32218,
+      32219,
+      32220,
+      32221,
+      32222,
+      32223,
+      32224,
+      32225,
+      32226,
+      32227,
+      32228,
+      32229,
+      32230,
+      32231,
+      32232,
+      32233,
+      32234,
+      32235,
+      32236,
+      32237,
+      32238,
+      32239,
+      32240,
+      32241,
+      32242,
+      32243,
+      32244,
+      32245
+    ],
+    "truthBoxSample32202": {
+      "itemId": 32202,
+      "name": "天罚殿2层悬赏宝箱",
+      "fixedRewards": [
+        {
+          "type": 0,
+          "id": 33,
+          "count": 880000
+        }
+      ],
+      "weights": [
+        6000,
+        6000,
+        6000,
+        6000,
+        6000,
+        6000,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000
+      ],
+      "candidatesCount": 12
+    },
+    "truthBoxSample32205": {
+      "itemId": 32205,
+      "weights": [
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        5000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        3000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000,
+        2000
+      ],
+      "candidatesCount": 18
+    }
+  },
+  "verification": {
+    "summary": {
+      "passed": 22,
+      "total": 22,
+      "failures": []
+    },
+    "checks": {
+      "ready_muted_items_present": true,
+      "single_32201_applied": true,
+      "single_32202_applied": true,
+      "single_32203_applied": true,
+      "single_32204_applied": true,
+      "single_32205_applied": true,
+      "single_32206_applied": true,
+      "single_32236_applied": true,
+      "single_32245_applied": true,
+      "batch_32202_200_distribution": true,
+      "reject_10742_kept": true,
+      "reject_10041_kept": true,
+      "reject_400011_kept": true,
+      "reject_10023_kept": true,
+      "final_currencies": true,
+      "final_truth_total_808": true,
+      "final_series_totals": true,
+      "final_success_boxes_consumed": true,
+      "final_reject_items_kept": true,
+      "final_client_matches_db": true,
+      "api_truthbox_status": true,
+      "no_client_errors": true
+    },
+    "ready": {
+      "dbCur33": 74000,
+      "clientCur33": 74000,
+      "dbTestItems": {
+        "10023": 1,
+        "10041": 1,
+        "10742": 1,
+        "32201": 1,
+        "32202": 201,
+        "32203": 1,
+        "32204": 1,
+        "32205": 1,
+        "32206": 1,
+        "32236": 1,
+        "32245": 1,
+        "400011": 1
+      },
+      "clientTestItems": {
+        "i32201": 1,
+        "i32202": 201,
+        "i32203": 1,
+        "i32204": 1,
+        "i32205": 1,
+        "i32206": 1,
+        "i32236": 1,
+        "i32245": 1,
+        "i10742": 1,
+        "i10041": 1,
+        "i400011": 1,
+        "i10023": 1
+      },
+      "truthSumDb": 0,
+      "truthSumClient": 0,
+      "muted": true,
+      "tipsLen": 0
+    },
+    "singleSteps": [
+      {
+        "itemId": 32201,
+        "name": "天罚殿1层悬赏宝箱",
+        "series": "紫霄",
+        "range": "1品",
+        "probs": {
+          "1": 100
+        },
+        "candidateCount": 6,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2111103,
+            "name": "[雷帝真言]紫霄·一",
+            "quality": 2,
+            "level": 1,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 954000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32202,
+        "name": "天罚殿2层悬赏宝箱",
+        "series": "紫霄",
+        "range": "1~2品",
+        "probs": {
+          "1": 60,
+          "2": 40
+        },
+        "candidateCount": 12,
+        "boxBefore": 201,
+        "boxAfter": 200,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2111104,
+            "name": "[雷帝真言]紫霄·念",
+            "quality": 2,
+            "level": 1,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 200,
+        "clientCur33": 1834000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32203,
+        "name": "天罚殿3层悬赏宝箱",
+        "series": "紫霄",
+        "range": "1~3品",
+        "probs": {
+          "1": 50,
+          "2": 30,
+          "3": 20
+        },
+        "candidateCount": 18,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2111104,
+            "name": "[雷帝真言]紫霄·念",
+            "quality": 2,
+            "level": 1,
+            "delta": 1,
+            "clientCount": 2
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 2714000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32204,
+        "name": "天罚殿4层悬赏宝箱",
+        "series": "紫霄",
+        "range": "2~4品",
+        "probs": {
+          "2": 50,
+          "3": 30,
+          "4": 20
+        },
+        "candidateCount": 18,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2111404,
+            "name": "[雷帝真言]紫霄·念",
+            "quality": 5,
+            "level": 4,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 3594000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32205,
+        "name": "天罚殿5层悬赏宝箱",
+        "series": "紫霄",
+        "range": "3~5品",
+        "probs": {
+          "3": 50,
+          "4": 30,
+          "5": 20
+        },
+        "candidateCount": 18,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2111505,
+            "name": "[雷帝真言]紫霄·净",
+            "quality": 6,
+            "level": 5,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 4474000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32206,
+        "name": "天罚殿6层悬赏宝箱",
+        "series": "青冥",
+        "range": "1品",
+        "probs": {
+          "1": 100
+        },
+        "candidateCount": 6,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2112103,
+            "name": "[雷帝真言]青冥·二",
+            "quality": 2,
+            "level": 1,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 5354000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32236,
+        "name": "天罚殿36层悬赏宝箱",
+        "series": "无始",
+        "range": "1品",
+        "probs": {
+          "1": 100
+        },
+        "candidateCount": 6,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2118102,
+            "name": "[雷帝真言]无始·照",
+            "quality": 2,
+            "level": 1,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 6234000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 32245,
+        "name": "天罚殿45层悬赏宝箱",
+        "series": "太初",
+        "range": "3~5品",
+        "probs": {
+          "3": 50,
+          "4": 30,
+          "5": 20
+        },
+        "candidateCount": 18,
+        "boxBefore": 1,
+        "boxAfter": 0,
+        "dbCurDelta": 880000,
+        "dbTruthDelta": 1,
+        "gained": [
+          {
+            "id": 2119502,
+            "name": "[雷帝真言]太初·震",
+            "quality": 6,
+            "level": 5,
+            "delta": 1,
+            "clientCount": 1
+          }
+        ],
+        "allowedLevelsOk": true,
+        "clientBoxAfter": 0,
+        "clientCur33": 7114000,
+        "clientMatchesDb": true,
+        "newTips": [],
+        "ok": true
+      }
+    ],
+    "batchSteps": [
+      {
+        "itemId": 32202,
+        "name": "天罚殿2层悬赏宝箱",
+        "count": 200,
+        "expected": {
+          "1": 60,
+          "2": 40
+        },
+        "ranges": {
+          "1": [
+            92,
+            148
+          ],
+          "2": [
+            52,
+            108
+          ]
+        },
+        "stats": {
+          "1": {
+            "count": 115,
+            "share": 0.575,
+            "expectedShare": 0.6,
+            "range": [
+              92,
+              148
+            ],
+            "inRange": true
+          },
+          "2": {
+            "count": 85,
+            "share": 0.425,
+            "expectedShare": 0.4,
+            "range": [
+              52,
+              108
+            ],
+            "inRange": true
+          }
+        },
+        "total": 200,
+        "outside": 0,
+        "boxBefore": 200,
+        "boxAfter": 0,
+        "dbCurDelta": 176000000,
+        "clientBoxAfter": 0,
+        "clientCur33": 183114000,
+        "clientMatchesDb": true,
+        "ok": true
+      }
+    ],
+    "rejectedSteps": [
+      {
+        "itemId": 10742,
+        "label": "上古神技随机箱（80%传承宝术/20%八奇技含多候选与括号，不匹配天罚殿模板）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "truthSame": true,
+        "newTips": [],
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "ok": true
+      },
+      {
+        "itemId": 10041,
+        "label": "【行会图腾】（有概率掉落以下图腾，无完整概率与固定必得模板）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "truthSame": true,
+        "newTips": [],
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "ok": true
+      },
+      {
+        "itemId": 400011,
+        "label": "特戒随机箱（以下任意一项奖励回归）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "truthSame": true,
+        "newTips": [],
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "ok": true
+      },
+      {
+        "itemId": 10023,
+        "label": "臻品宝袋（随机一项回归）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "truthSame": true,
+        "newTips": [],
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "ok": true
+      }
+    ],
+    "final": {
+      "dbCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 183114000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "clientCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 183114000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "expectCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 183114000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "dbTruthTotal": 208,
+      "clientTruthTotal": 208,
+      "expectTruthTotal": 208,
+      "seriesTotals": {
+        "紫霄": 205,
+        "青冥": 1,
+        "赤焰": 0,
+        "玄阴": 0,
+        "金罡": 0,
+        "碧落": 0,
+        "白虹": 0,
+        "无始": 1,
+        "太初": 1
+      },
+      "nonZeroTruthIds": 17,
+      "unexpectedTruth": [],
+      "boxZeroOk": true,
+      "rejectKeptOk": true,
+      "clientMatchesDbFinal": true,
+      "dbTestItems": {
+        "10023": 1,
+        "10041": 1,
+        "10742": 1,
+        "32201": 0,
+        "32202": 0,
+        "32203": 0,
+        "32204": 0,
+        "32205": 0,
+        "32206": 0,
+        "32236": 0,
+        "32245": 0,
+        "400011": 1
+      },
+      "clientTestItems": {
+        "i32201": 0,
+        "i32202": 0,
+        "i32203": 0,
+        "i32204": 0,
+        "i32205": 0,
+        "i32206": 0,
+        "i32236": 0,
+        "i32245": 0,
+        "i10742": 1,
+        "i10041": 1,
+        "i400011": 1,
+        "i10023": 1
+      }
+    },
+    "statusApiCheck": {
+      "httpStatus": 200,
+      "bytes": 88368,
+      "fixedTextMatchedCount": 143,
+      "fixedTextRejectedLeadCount": 45,
+      "allPreviewMatchedCount": 7,
+      "allPreviewRejectedCount": 30,
+      "truthBoxMatchedCount": 45,
+      "truthBoxRejectedCount": 0,
+      "matchedIds": [
+        32201,
+        32202,
+        32203,
+        32204,
+        32205,
+        32206,
+        32207,
+        32208,
+        32209,
+        32210,
+        32211,
+        32212,
+        32213,
+        32214,
+        32215,
+        32216,
+        32217,
+        32218,
+        32219,
+        32220,
+        32221,
+        32222,
+        32223,
+        32224,
+        32225,
+        32226,
+        32227,
+        32228,
+        32229,
+        32230,
+        32231,
+        32232,
+        32233,
+        32234,
+        32235,
+        32236,
+        32237,
+        32238,
+        32239,
+        32240,
+        32241,
+        32242,
+        32243,
+        32244,
+        32245
+      ],
+      "fixedOk": true,
+      "weightsOk": true,
+      "candOk": true,
+      "prevOk": true,
+      "sample32202": {
+        "itemId": 32202,
+        "name": "天罚殿2层悬赏宝箱",
+        "fixedRewards": [
+          {
+            "type": 0,
+            "id": 33,
+            "count": 880000
+          }
+        ],
+        "weights": [
+          6000,
+          6000,
+          6000,
+          6000,
+          6000,
+          6000,
+          4000,
+          4000,
+          4000,
+          4000,
+          4000,
+          4000
+        ],
+        "candidatesCount": 12
+      }
+    },
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+    ],
+    "boundedBy": "无头 Edge（--headless=new --mute-audio --disable-gpu --disable-extensions --no-first-run --no-default-browser-check --window-size=1280,720，CDP 9515，profile TEMP/opencode/r160/profile-9515）；testuser01；Port=9420 测试服务；muted=true；logErrors 仅 favicon.ico 404。"
+  },
+  "db": {
+    "baselinePrepare": {
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Map": "7003/50003/330/327",
+      "id1Level": 1000,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194352,
+      "id1Counters": {
+        "ascension:extra-level": 0,
+        "stronger:treasure:world-journey-start:lo": 0,
+        "stronger:treasure:world-journey-start:hi": 0,
+        "stronger:treasure:world-journey-until:lo": 0,
+        "stronger:treasure:world-journey-until:hi": 0,
+        "heaven-trial:day": 20261222,
+        "heaven-trial:success": 0,
+        "heaven-trial:resets": 0,
+        "client-setting:256": 1,
+        "client-setting:231": 1,
+        "level-system:230:1": 1,
+        "client-setting:46": 1102,
+        "client-setting:207": 0,
+        "client-setting:237": 1797920442,
+        "client-setting:238": 0,
+        "client-setting:250": 0,
+        "client-setting:251": 0,
+        "client-setting:252": 0,
+        "client-setting:270": 0,
+        "client-setting:272": 0,
+        "client-setting:328": 0,
+        "client-setting:247": 0,
+        "boss-reminder:26611:26611:780001": 1,
+        "boss-reminder:26612:26612:780002": 1,
+        "boss-reminder:26613:26613:780003": 1,
+        "boss-reminder:26614:26614:780004": 1,
+        "boss-reminder:302001:302001:39104": 1,
+        "boss-reminder:302002:302002:39105": 1,
+        "boss-reminder:302002:302002:39106": 1,
+        "client-setting:347": 0,
+        "recycle:auto": 1,
+        "mainland:land": 1,
+        "mainland:entered:1": 1,
+        "client-setting:329": 1,
+        "act8890:got:2": 1,
+        "act8890:turn": 1,
+        "act8890:index": 2,
+        "act8890:state": 1,
+        "act8890:free": 1,
+        "level-system:240:1": 1,
+        "lds:box:lv:1": 1
+      },
+      "id1Items": {
+        "12058": 1,
+        "201000": 15,
+        "202000": 15,
+        "204001": 1,
+        "205001": 1,
+        "207001": 1,
+        "270321": 1,
+        "270368": 1,
+        "270369": 2,
+        "271310": 1,
+        "274501": 1,
+        "300001": 51,
+        "300002": 51,
+        "500009": 1104,
+        "1000001": 1,
+        "1000002": 1,
+        "1000003": 1,
+        "1000004": 1,
+        "1000005": 1,
+        "1000006": 1,
+        "1000007": 1,
+        "1000008": 1,
+        "1000041": 1,
+        "1000042": 1,
+        "1000053": 1,
+        "1000056": 1
+      },
+      "id6Name": "烟雨浮生",
+      "id6ItemCount": 29,
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "fixtureInjected": {
+      "injected": [
+        [
+          32201,
+          1
+        ],
+        [
+          32202,
+          201
+        ],
+        [
+          32203,
+          1
+        ],
+        [
+          32204,
+          1
+        ],
+        [
+          32205,
+          1
+        ],
+        [
+          32206,
+          1
+        ],
+        [
+          32236,
+          1
+        ],
+        [
+          32245,
+          1
+        ],
+        [
+          10742,
+          1
+        ],
+        [
+          10041,
+          1
+        ],
+        [
+          400011,
+          1
+        ],
+        [
+          10023,
+          1
+        ]
+      ],
+      "rows": 6,
+      "sumLen": 421490,
+      "idLens": "1:105729/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1ItemCount": 44,
+      "id1NextItemUid": 4194364,
+      "id1TestItemCounts": {
+        "10023": 1,
+        "10041": 1,
+        "10742": 1,
+        "32201": 1,
+        "32202": 201,
+        "32203": 1,
+        "32204": 1,
+        "32205": 1,
+        "32206": 1,
+        "32236": 1,
+        "32245": 1,
+        "400011": 1
+      }
+    },
+    "pre": {
+      "stage": "pre",
+      "at": "2026-12-22T11:45:36.596Z",
+      "rows": 6,
+      "sumLen": 421490,
+      "idLens": "1:105729/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 44,
+      "id1NextItemUid": 4194364,
+      "id1TestItemCounts": {
+        "10023": 1,
+        "10041": 1,
+        "10742": 1,
+        "32201": 1,
+        "32202": 201,
+        "32203": 1,
+        "32204": 1,
+        "32205": 1,
+        "32206": 1,
+        "32236": 1,
+        "32245": 1,
+        "400011": 1
+      },
+      "id1TruthItemTotal": 0,
+      "id1TruthItemNonZero": {},
+      "id1Counters": {},
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 0,
+      "publicCommit": 0
+    },
+    "A_final": {
+      "stage": "A-final",
+      "at": "2026-12-22T11:46:32.900Z",
+      "rows": 6,
+      "sumLen": 465897,
+      "idLens": "1:150136/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 183114000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 244,
+      "id1NextItemUid": 4194572,
+      "id1TestItemCounts": {
+        "10023": 1,
+        "10041": 1,
+        "10742": 1,
+        "32201": 0,
+        "32202": 0,
+        "32203": 0,
+        "32204": 0,
+        "32205": 0,
+        "32206": 0,
+        "32236": 0,
+        "32245": 0,
+        "400011": 1
+      },
+      "id1TruthItemTotal": 208,
+      "id1TruthItemNonZero": {
+        "2111101": 17,
+        "2111102": 19,
+        "2111103": 27,
+        "2111104": 18,
+        "2111105": 13,
+        "2111106": 24,
+        "2111201": 23,
+        "2111202": 7,
+        "2111203": 15,
+        "2111204": 11,
+        "2111205": 14,
+        "2111206": 15,
+        "2111404": 1,
+        "2111505": 1,
+        "2112103": 1,
+        "2118102": 1,
+        "2119502": 1
+      },
+      "id1Counters": {},
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "postFormalStart": {
+      "stage": "post-formal-start",
+      "at": "2026-12-22T11:46:59.595Z",
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194352,
+      "id1TestItemCounts": {
+        "10023": 0,
+        "10041": 0,
+        "10742": 0,
+        "32201": 0,
+        "32202": 0,
+        "32203": 0,
+        "32204": 0,
+        "32205": 0,
+        "32206": 0,
+        "32236": 0,
+        "32245": 0,
+        "400011": 0
+      },
+      "id1TruthItemTotal": 0,
+      "id1TruthItemNonZero": {},
+      "id1Counters": {},
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "restore": {
+      "RowsCnt": "6",
+      "SUM": "418917",
+      "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1": "103156",
+      "Id3": "51481",
+      "Id6": "103773",
+      "Id6Name": "烟雨浮生",
+      "CreatedAt": "1797504144",
+      "Level": "1000",
+      "Job": "3",
+      "Map": "7003/50003/330/327",
+      "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies": "[]",
+      "Id6Currencies": "[{\"Type\":33,\"Amount\":4307800},{\"Type\":1,\"Amount\":7398000}]",
+      "Id1TestItems": "{\"10023\":0,\"10041\":0,\"10742\":0,\"32201\":0,\"32202\":0,\"32203\":0,\"32204\":0,\"32205\":0,\"32206\":0,\"32236\":0,\"32245\":0,\"400011\":0}",
+      "Id1TruthTotal": "0",
+      "Id1TruthNonZero": "{}",
+      "Id1R160Counters": "{}",
+      "Id1CountersSameAsPrepare": "true",
+      "Id1StateSha256": "BE911509DF2AC138658A0BE1AD23BC118C0676391A1D508CC88E87C2990047EB",
+      "Id6StateSha256": "17975B1A26D8F2B5DBF1661AE0D9891B0D1F55A12FF3886335A6645A06EA515F",
+      "RulesSame": "true",
+      "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "ConfigPort": "Port=18080",
+      "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare": "true",
+      "ItemConfigSha256": "B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA",
+      "ItemDescConfigSha256": "7BF4888DD281A0E78F8B1881365804B33A224E5E5EDFFBE729F9CFB52AA26F70",
+      "MoneyConfigSha256": "506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2",
+      "PublicTables": "0",
+      "PublicCommit": "0",
+      "DroppedTables": "5"
+    },
+    "note": "测试结束 restore.cjs：DELETE RoleInfo 后导入 baseline-roleinfo.sql（Id1..6），丢弃 GuildPublicInfo* 公共表并删除 publicstatecommitinfo GuildPublicInfo 记录（restore-final-db.txt 时 PublicTables=0/PublicCommit=0）；随后 WMI 无 override 启动正式服务，服务端按既有机制重建 5 张 GuildPublicInfo 表并 commit=1（post-formal-start）。Id6 烟雨浮生 全程保持未变（103773 字符、StateJson sha256=17975B1A...）。"
+  },
+  "formalService": {
+    "pid": 22576,
+    "wrapperPid": 3208,
+    "startedAt": "2026-12-22 19:46:50 +08:00 wrapper=3208 http200=True",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "passed": 27,
+      "total": 27,
+      "failed": []
+    },
+    "itemGiftApiBytes": 88368,
+    "mysql3306": "LISTEN pid=3440",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running (PT1M/IgnoreNew)"
+  },
+  "cleanup": {
+    "tempDirRemoved": true,
+    "headlessEdgeResidualR160": 0,
+    "listenPortsAfter": [
+      "3306 pid=3440",
+      "18080 pid=22576",
+      "9237 pid=20356 (online read-only Edge untouched)"
+    ],
+    "visibleEdge9226AndOnline9237": "未触碰（线上只读 Edge 9237/驱动 v5.4 保留；9420/9515/9516 无监听）"
+  },
+  "attempts": [
+    {
+      "id": "probe",
+      "summary": {
+        "ok": true
+      },
+      "evidence": "probe.json（CDP 9516 无头诊断；profile 已清理）",
+      "findings": {
+        "purpose": "诊断 32202/32203×300 批量未生效：客户端限制还是服务端拒绝",
+        "result": {
+          "useType32202": 1,
+          "checkUseArg300": true,
+          "getUseCount300": 300,
+          "surplusSlots": 231,
+          "sendUseItem_300_sent": true,
+          "sendUseItem_300_tips": [
+            "该客户端设置尚未接通。",
+            "背包空间不足。"
+          ],
+          "sendUseItem_300_db32202": [
+            301,
+            301
+          ],
+          "sendUseItem_300_dbCur33": [
+            74000,
+            74000
+          ],
+          "rawSendInts_300_tips": [
+            "背包空间不足。"
+          ],
+          "rawSendInts_300_db32202": [
+            301,
+            301
+          ],
+          "sendUseItem_150_db32202": [
+            301,
+            151
+          ],
+          "sendUseItem_150_dbCur33": [
+            74000,
+            132074000
+          ],
+          "sendUseItem_150_again_tips": [
+            "背包空间不足。"
+          ],
+          "sendUseItem_150_again_db32202": [
+            151,
+            151
+          ],
+          "conclusion": "300 次请求确由客户端 sendInts(8,32202,300,0) 发出；服务端因真言逐件占格（不可叠加）、角色剩余 231 格装不下 300 个而抛“背包空间不足。”回滚；150 成功（占 150 格），再 150 因仅剩 81 格失败；200 可成功。非协议/代码缺陷。"
+        }
+      }
+    },
+    {
+      "id": "attempt1",
+      "summary": {
+        "ok": false,
+        "passed": 18,
+        "total": 24,
+        "failures": [
+          "batch_32202_300_distribution",
+          "batch_32203_300_distribution",
+          "final_currencies",
+          "final_truth_total_808",
+          "final_series_totals",
+          "final_success_boxes_consumed"
+        ]
+      },
+      "evidence": "attempts/attempt1/verify-truthbox-r160-attempt1.json + attempts/attempt1/run-all-raw-attempt1.log",
+      "findings": "首批量设计 32202×300/32203×300/32205×200；8 个单次 + 拒绝 4 项通过；两个 300 批量因真言逐件占格、角色仅 231 空格触发服务端“背包空间不足。”回滚未生效（probe 实证），改为单账号可行批量 32202×200；其余 32203/32204/32205/32245 用单次样本 + API 权重断言覆盖。"
+    },
+    {
+      "id": "attempt2",
+      "summary": {
+        "passed": 22,
+        "total": 22,
+        "failures": []
+      },
+      "evidence": "verify-truthbox-r160.json + run-all-raw.log（最终一次运行）",
+      "findings": "fixture 32202×201/32203×1/32205×1 + 8 单次 + 32202×200 批量 + 4 拒绝回归；全量运行一次通过 22/22，serviceOk=True，正式服务 PID 22576（wrapper 3208）。"
+    }
+  ],
+  "limitations": [
+    "本轮未登录线上 9377 抓包，未对原服 C3/8 使用天罚殿悬赏宝箱的回包/提示/掉落表（dropId 4010001..4010045 的 DropConfig 在本地 decoded-config 缺失）取证；依据本地 1460 ItemConfig.desc/awardPreview/quality 与同版本客户端协议。",
+    "仅覆盖 45 个天罚殿 N 层悬赏宝箱（useType=1 previewUnsupported 中 45 条）；其余 322 个 previewUnsupported、455 个 dropTableBoxes、useType=48 其余 33 个、useType=7 8+9 个、useType=38 4+333 个未改动，继续留待下一轮。",
+    "必得灵符 880000 来自 desc 文案，awardPreview 不包含该货币；未按 dropId 掉落表交叉核对。",
+    "批量统计仅 32202×200（1品 115/57.5% vs 60%、2品 85/42.5% vs 40%，4σ 区间内）；32203/32204/32205/32245 的 1~3品/2~4品/3~5品概率模板由单次样本 + /api/item-gift/status 权重逐组断言覆盖，未做各批量分布统计；未测单次使用数量 500 上限、并发使用、背包满/溢出边界。",
+    "真言逐件占格（不可叠加）：testuser01 剩余 231 格，300 个真言超出空间触发服务端“背包空间不足。”回滚（probe 实证：300 请求确已发出 sendInts(8,32202,300,0)，DB 未变；150 成功；第二次 150 因仅剩 81 格失败）；因此批量设计为 32202×200。",
+    "仅 testuser01 单账号；未实测发出真言在天罚殿系统中的后续消耗/激活，仅验证到账、DB/客户端一致与系列/品级正确。",
+    "首次全量运行 18/24 失败证据留档 attempts/attempt1/；probe.json 为根因证据；最终 attempt2 一次 22/22 全绿。",
+    "测试期间服务端按既有静态资源补全机制补齐真言物品 icon（非本轮代码/配置改动）。"
+  ],
+  "evidenceDir": "analysis/9377/gift-truthbox-r160-20261222/",
+  "evidenceFile": "D:/Tianzun/analysis/9377/gift-truthbox-r160-verification-20261222.json",
+  "evidenceFiles": [
+    "verify-truthbox-r160.json",
+    "status-api-item-gift-test.json",
+    "status-api-item-gift-formal.json",
+    "status-api-final.json",
+    "prepare.json",
+    "fixture-inject.json",
+    "audit-pre.json",
+    "audit-A-final.json",
+    "audit-post-formal-start.json",
+    "restore-final-db.txt",
+    "build.log",
+    "probe.json",
+    "run-all-raw.log",
+    "attempts/attempt1/",
+    "scripts/"
+  ]
+}

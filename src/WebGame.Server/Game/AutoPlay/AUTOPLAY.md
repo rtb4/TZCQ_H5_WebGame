@@ -83,3 +83,10 @@ noAtkBossChangeMapOnTimer与changeMapOnTimer由客户端已有1秒计时器驱�
 6. 离线地图增删可结束客户端队列；没有真实待领收益时不得产生物品或扣款。
 
 未编译、启动、运行测试或连接数据库，仅进行静态协议、语法和调用链审查。
+
+## C1/93 BOSS刷新倒计时：放行西游界与封神大世界（2026-12-20）
+
+- 西游界面板（`WestJourneyFb`）底部「存活情况 X/Y」走 `iFb.sendBossReliveData(fbId, sceneId)` = **C1/93**，Y 取 `WestJourneyFbConfig.bossIds` 条数，X 统计回包里 `relieveTime<=0`（或 `belongShow1` 有值时 `leftBlood>0`）的行。
+- 封神大世界/封神试炼同属 `isPublic:0`、部分 `cross:1`，原服由跨服进程刷 BOSS；本服按本地公共场景铺怪，因此 `QueryAutoPlayBossesAsync` 的空包分支增加 `!WestJourneyGodWorldHelper.IsMap(instance, scene)`，覆盖 `36600~36616`、`37001~37009`。
+- 封神面板的「刷新BOSS / 刷新小怪 / x只」不走 1/93，走 `UserFb.sendEntityInfo` = **C1/100**，处理器见 `Game/Map/FbEntityInfoHandler.cs`。
+- 刷怪数量与复活时间的改动见 `Game/Monster/WEST-JOURNEY-GOD-WORLD.md`。

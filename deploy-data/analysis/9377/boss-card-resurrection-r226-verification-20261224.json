@@ -1,0 +1,92 @@
+{
+  "round": 226,
+  "completedAt": "2026-12-24 08:20 +08:00",
+  "topic": "T15 其余项 — useType=54 墓碑BOSS召唤卷轴通用化（FunctionCardConfig 全 30 类；C3/53 扩展到剑气长城以外死亡BOSS；C3/8 直接使用明确拒绝）",
+  "ok": true,
+  "selection": "按看板 T15 其余项 useType=54 墓碑BOSS召唤：核对主包 ItemUseType.resurrection=54：ItemUseCC.dealUseType 在死亡墓碑附近双击调用 iFb.isHaveResurrectionBoss(true) 取最近墓碑 [monsterId,index,posX,posY] 并发送 iBag.sendUseResurrection(itemId,index,monsterId,posX,posY)=C3/53，不走 C3/8；本地 C3/53 原先仅允许 SwordWallHelper.IsMap 的剑气长城36图；FunctionCardConfig 共30类(剑神11/封神6/幽冥4/盘古1/苍天4/西游1/瑶池1/火龙1/至尊1)覆盖30条卷轴，其余71条 useType=54（70条旧版N阶至尊召唤卷轴300041..300270 + 1条300025军神召唤令）无 FunctionCardConfig 映射。",
+  "evidence": {
+    "localConfig": "analysis/9377/decoded-config/tables/FunctionCardConfig.json 30类/剑神type1..10+99999/封神47..52/幽冥53..56/盘古57/苍天58/先天59/荒古60/混沌61/西游62/瑶池63(282101..282105, item395009)/火龙64/至尊65；BossPlazeConfig[6][261401] 282101..282105 坐标/reliveCD 2400..7200s + viewRewards 含330005/330006；monster-spawns.json 36701 五只BOSS enabled固定配置；SwordWallHelper.Card 已支持全表。",
+    "clientMain": "captures-9377/objects/2d/2d0e0a...js 模块496285 ItemUseCC.dealUseType(useType=resurrection 分支 -> isHaveResurrectionBoss(true)+sendUseResurrection)；模块7083533 UserFb.postBossReliveData(S1/93 每项 bossId,x,y,leftBlood,double relieveTime,index；leftBlood<=0 且 hideSceneTombstone!=1 -> createTombstone)；模块59907 UserBag.sendUseResurrection(C3/53)/doUseResurrection(S3/53 4ints+setBossCardData 3ints)/sendBossCardInfo(C3/54)/postBossCardInfo(S3/54)；模块200642 BossCardData{type,subType,useCount}；模块7085102 isHaveResurrectionBoss 取屏幕可见按距离最近墓碑。"
+  },
+  "changes": {
+    "sourceFiles": [
+      "src/WebGame.Server/Game/SwordWall/SwordWallHelper.cs",
+      "src/WebGame.Server/Game/SwordWall/SwordWallHandler.cs",
+      "src/WebGame.Server/Game/Combat/CombatHandler.cs",
+      "src/WebGame.Server/Game/Item/ItemUseHelper.cs"
+    ],
+    "summary": "SwordWallHelper 新增 TestHpEnvironment=WEBGAME_SWORDWALL_TEST_HP、IsCardMonster(FunctionCardConfig idRange)、HidesSceneTombstone、TestMonsterHp；SwordWallHandler UseSwordWallResurrectionAsync 保留剑气长城 BossId/索引/入口资格分支，新增非剑气长城通用分支（死亡Boss实体 monsterId+坐标匹配、6格距离、hideSceneTombstone拒绝、FunctionCardConfig 通用卡校验、SceneOwnerActorId+EnsureMonsters、扣卷与次数持久化）, MaintainSwordWallResurrectionAsync 复生后剑气长城走 PublishSwordWallBossStateAsync，其他地图走 PublishBossSceneStateAsync(S1/93)；成功写 r226 C3/53 日志；CombatHandler.EnsureMonsters 支持测试 env 降低卡对应BOSS实例生命；ItemUseHelper.ResolveEffect 对 useType=54 C3/8 直接使用抛出「请在对应BOSS墓碑六格以内双击使用召唤卷轴，物品已保留。」。未改 proto/Generated/WebRoot/WebServiceEngine/配置/DB schema（GET /api 37）。"
+  },
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "finalLog": "analysis/9377/boss-card-resurrection-r226-20261224/build2.log",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:55.54",
+    "note": "首次 build.log 0错误11警告（新增 CS8600 MonsterInfo target 可空赋值），改为 MonsterInfo? found+throw 后 build2.log 0错误10既有警告。"
+  },
+  "verification": {
+    "headlessEdge": "--headless=new --mute-audio --disable-gpu --disable-extensions；CDP 9510；临时 config Port=9420；每阶段 muted=true、exceptions=[]、consoleErrors=[]、pageErrors=[]、logErrors 仅既有 favicon 404；测试脚手架 run-cdp.mjs 在页面加载注入 AiMgr/stopMove 抑制器防止自动主线移动角色秒杀测试BOSS。",
+    "client": {
+      "A": {
+        "ok": true, "muted": true, "passed": 28, "total": 28, "exceptions": 0, "consoleErrors": 0, "pageErrors": 0,
+        "summary": "Id1 在 261401/36701 (71,30)；S3/54 收到 30 类卡 useCount=0；配置统计 useType=54 共101（FunctionCardConfig覆盖30/旧版70/其他1）；真实技能10001一刀击杀282101(测试HP=100)→墓碑index=1坐标71,30→iFb.isHaveResurrectionBoss(true)=[282101,1,71,30]；负向：远距x=78拒绝「请在对应BOSS墓碑六格以内使用召唤卷。」、错卷395013/旧版300041拒绝「该召唤卷不能复生此BOSS。」、原始C3/8使用395009拒绝「请在对应BOSS墓碑六格以内双击使用召唤卷轴，物品已保留。」；正向：sendUseResurrection(395009,1,282101,71,30)→S3/53 useCount=1、墓碑移除、282101实体恢复、395009 2→1；已复生再次发送拒绝「该墓碑正在结算或BOSS已经复生。」；65/1=0、395013/300041/299994/300000/394000 均1。"
+      },
+      "B": {
+        "ok": true, "muted": true, "passed": 20, "total": 20, "exceptions": 0, "consoleErrors": 0, "pageErrors": 0,
+        "summary": "重启保留 A 状态：S3/54 恢复 63/1 useCount=1、背包395009=1、395013/300041等1；fixture移到 (32,30)；真实技能击杀282102→墓碑index=2→hb=[282102,2,32,30]；sendUseResurrection(395009,2,282102,32,30)→useCount=2、墓碑移除、282102实体恢复、395009 1→0；65/1=0及其余卷轴未受副作用；客户端原生提示「消耗 瑶池圣地BOSS召唤卷轴」。"
+      },
+      "total": 48, "passed": 48
+    },
+    "aggregate": {
+      "ok": true, "passed": 42, "total": 42,
+      "file": "analysis/9377/boss-card-resurrection-r226-20261224/aggregate.json",
+      "extraItems": {
+        "A": ["330005:b1/i19/x1"],
+        "B": ["330005:b1/i19/x1", "330006:b1/i20/x1"],
+        "note": "330005 元素精华(41-50转)/330006 万年寒铁(51-60转) 分别对应 BossPlazeConfig[6][261401][282101/282102].viewRewards 最后一格，为击杀BOSS正常自动入包奖励；itemCount A=39(32+6注入-1用掉+1奖励)、B=39(32+6注入-2用掉+2奖励)，货币保持不变。"
+      }
+    },
+    "logcheck": {
+      "ok": true, "lines": 2, "checks": 5,
+      "file": "analysis/9377/boss-card-resurrection-r226-20261224/logcheck.json",
+      "parsed": [
+        {"actor": 1, "item": 395009, "boss": 282101, "instance": 261401, "scene": 36701, "x": 71, "y": 30, "type": 63, "subType": 1, "used": 1, "mode": "通用卡"},
+        {"actor": 1, "item": 395009, "boss": 282102, "instance": 261401, "scene": 36701, "x": 32, "y": 30, "type": 63, "subType": 1, "used": 2, "mode": "通用卡"}
+      ]
+    },
+    "db": {
+      "A": {"rows": 3, "sumLen": 210078, "id1Position": "36701/261401/71/30", "id1ItemCount": 39, "bossCardCounters": {"boss-card:63:1:count": 1, "boss-card:63:1:day": 20261224}, "markers": {"r226-marker": 1}, "targetCounts": {"395009": 1, "395013": 1, "300041": 1, "299994": 1, "300000": 1, "394000": 1, "395001": 0}, "currencies": {"33": 74000, "1": 60000}, "id1StateSha": "22517FC5", "id3StateSha": "984A204C", "id5StateSha": "F5999255"},
+      "B": {"rows": 3, "sumLen": 210225, "id1Position": "36701/261401/32/30", "id1ItemCount": 39, "bossCardCounters": {"boss-card:63:1:count": 2, "boss-card:63:1:day": 20261224}, "markers": {"r226-marker": 1}, "targetCounts": {"395009": 0, "395013": 1, "300041": 1, "299994": 1, "300000": 1, "394000": 1, "395001": 0}, "currencies": {"33": 74000, "1": 60000}, "id1StateSha": "6842EFDF", "id3StateSha": "984A204C", "id5StateSha": "F5999255"},
+      "restore": {"rows": 3, "ids": "1,3,5", "sum": 208010, "idLens": "1:103156/3:51481/5:53373", "accountsSameAsPrepare": true, "id1StateSameAsPrepare": true, "id3StateSameAsPrepare": true, "createdAtSame": true, "openSystemsSame": true, "privileges": ["5", "7", "391"], "bossCardCounters": {}, "markers": {}, "targetItems": [], "itemCounts": {"1": 32, "3": 14}, "configPort": "Port=18080", "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE", "configSameAsPrepare": true, "rulesSame": true, "serverCalendarRulesSame": true, "publicTables": 0, "publicCommit": 0, "droppedTables": 10},
+      "postFormalCurrent": {"rows": 3, "sumLen": 208010, "idLens": "1:103156/3:51481/5:53373", "id1": {"position": "7003/50003/330/327", "level": 1000, "itemCount": 32, "cards": {}, "markers": {}}, "id3": {"position": "7003/50003/328/335", "level": 141, "itemCount": 14}, "id5": {"position": "7003/50003/330/332", "level": 1, "itemCount": 28}, "sha": ["01EAD057", "984A204C", "F5999255"]}
+    },
+    "server": {"pid": 23596, "wrapperPid": 7668, "launch": "start-formal.ps1 -Port 18080 WMI Win32_Process.Create cmd /c set WEBGAME_AUTOSTART=1 && start（脱离 shell）", "startedAt": "2026-12-24 08:14:49 +08:00", "httpStatus": 200, "rootBytes": 978, "apiTotal": 37, "apiOk": 37, "failed": [], "listen": ["18080(23596)", "3306(11156)"], "noListen": [9237, 9420, 9510], "watchdog": "Running/enabled"}
+  },
+  "limits": [
+    "仅实测瑶池圣地 261401/36701 类型 63（282101/282102 + 卷轴395009）；其余 19 类卷轴（剑神/封神/幽冥/盘古/苍天/先天/荒古/混沌/西游/瑶池剩余/火龙/至尊）中，剑神11条由既有剑气长城分支保持（本轮未重跑剑神 C3/53 无头），其余类型本地 spawn 未启用（封神/幽冥/盘古/苍天/先天/荒古/混沌/西游/火龙）或回归区域为观测15s刷新（至尊 130xxx enabled 11处），本轮未逐个地图击杀/复生实测，但共用 FunctionCardConfig 校验与通用分支。",
+    "70 条旧版 N 阶至尊召唤卷轴 300041..300270 与 1 条 300025【至尊】军神召唤令为 useType=54 但不在 FunctionCardConfig 映射表内（配置统计未覆盖71条），继续被 Card 校验拒绝且不臆造映射；300025 描述为军神召唤令（bagType=2）与墓碑 BOSS 流程不同，仅统计未实现。",
+    "hideSceneTombstone=1 的拒绝分支仅代码实现，未构造该类模板实测；普通地图 6 格距离上限沿用剑气长城规则，未从线上抓包核对通用地图实际距离上限。",
+    "测试通过 WEBGAME_SWORDWALL_TEST_HP=100 降低 FunctionCardConfig 对应 BOSS 实例生命以真实技能(10001)一刀击杀；正式不设置该环境变量；真实生产血量下击杀未测。",
+    "击杀 BOSS 自动入包 330005/330006（BossPlazeConfig viewRewards）由客户端拾取/奖励路径产生，本轮未单独定位具体拾取协议/日志，仅以 DB allItems 差异确认物品与配置对应；客户端自动寻路/自动战斗通过测试脚手架注入的 AiMgr/stopMove 抑制器关闭，正式前端不加载该脚本。",
+    "未登录线上 9377/未写线上/未做 CDP 探针（未触碰 9237 与驱动日志）；未做真实鼠标双击卷轴与 UI 截图（按客户端双击同路径 isHaveResurrectionBoss(true)→sendUseResurrection 实测）。",
+    "尝试留档：attempt1 fixture 主背包 Bag1 index 1..6 与基线1..18冲突致服务启动 ValidateGameState 失败（改101..106）；attempt2 客户端登录自动主线/自动战斗移动角色并秒杀测试BOSS（run-cdp 注入早期 stopAi + steps 持续 stopAi）；attempt3 聚合 itemCount 口径未计击杀奖励 330005/330006（扩展 dbcheck allItems 精确核对后修正）；最终 attempt4 客户端48/48+聚合42/42全绿，服务端源码自 attempt1 后未再修改。"
+  ],
+  "evidenceFiles": [
+    "analysis/9377/boss-card-resurrection-r226-verification-20261224.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/aggregate.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/logcheck.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/phaseA-client.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/phaseB-client.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/dbcheck-phaseA-final.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/dbcheck-phaseB-final.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/dbcheck-post-formal-final.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/restore-final-db.txt",
+    "analysis/9377/boss-card-resurrection-r226-20261224/server-log-r226.txt",
+    "analysis/9377/boss-card-resurrection-r226-20261224/status-api-final.json",
+    "analysis/9377/boss-card-resurrection-r226-20261224/build2.log",
+    "analysis/9377/boss-card-resurrection-r226-20261224/scripts/*",
+    "analysis/9377/boss-card-resurrection-r226-20261224/attempts/attempt1..3"
+  ]
+}

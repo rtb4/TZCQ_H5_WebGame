@@ -1,0 +1,2487 @@
+{
+  "schemaVersion": 1,
+  "round": 155,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 11:27 +08:00",
+  "endedAt": "2026-12-22 12:06 +08:00",
+  "target": "T11 行会扩展剩余 — 行会任务 C37/19/S37/19/S37/20/C37/21（GuildTaskConfig 9 项：财神日签每日 + 官职达到太史..神王 8 档）与行会红包 C37/69/C37/70/S37/69/S37/70/S37/73/S37/74 接入（A 30/30、B 12/12 共 42/42 全绿）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 30/30、Phase B 12/12 共 42/42 全绿；muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404。A：无行会 9 条任务 state=0 + 无行会领奖拒；建会「任务红包行会」（Id1 将军9，office:active:9）C37/19 返回 id1 财神日签/太史3/司马6/将军9 state=1（param 1/3/6/9）、id5..9 state=0；审批 testuser02（Id3 皇帝12，office:active:12）入会后其任务 id1..7 state=1（param 10/11/12）、id8/9 state=0；未完成 id5 拒「行会任务尚未完成。」、不存在 id99 拒「行会任务不存在。」；领 id1 财神日签成功 → S37/73(101,1)+S37/20 state=2，重复拒「行会任务奖励已经领取。」；依次领 id2/3/4 → 资格 102/103/104，bagMap 4 项、task1..4 state=2；发送数量 10 拒「红包数量不符合行会任务配置。」且 103 资格保留、无资格 999 拒「没有可发送的行会红包。」；发 id4(将军9,50000 灵符/20 个) → S37/74 删 104、S37/69 广播红包 id=1 两页一致、page1 自动抢自己 2599（remainNum 19）、page2 抢 968（remainNum 18、S37/70 两页广播一致）、重复抢拒「您已经抢过该红包。」；发 id3(司马6,10000/20) → 红包 id=2 page1 自动抢 525、page2 抢 264，两页红包一致；A-final 页面/DB 灵符 Id1=77124(74000+2599+525)、Id3=1232(968+264)，Counters guild-task:1:day=20261222/1..4:claimed=1、guild-redbag:send:1=101/send:2=102；GuildActTaskPanel/GuildTaskRedBagPanel openWin/closeWin 冒烟 ok；status API protocols c2s 含 19/21/69/70、s2c 含 19/20/69/70/73/74、guildTaskConfig 9 项、redBagConfig.storage=memory-only。B（服务重启保留 A 存档；fixture B code=日 day=20261221 昨日、FortuneSign 今日已抽；红包内存清空）：登录自动 C37/19 在 60s 内到达（autoInitLogin=true），tasks id1 state=1（跨日重置可再领）、id2..4 state=2（官职已领永久）、id5..9 state=0；bagMap 重推 101/102（103/104 已消费）、redBags=[]、m33=77124 持久；跨日再领 id1 成功 → state=2、bagMap 101/102，重复拒；发送持久资格 102 → 新进程红包 id=1(task2,5000/20)、S37/74 删 102、自动抢 258 → m33=77382；B-final DB Id1 灵符 77382、Id3 1232、send:1=101 保留、send:2 已消费、guild-task:1:day=20261222；restore baseline 一致（Rows=5/SUM=276029/Id1=64041/CreatedAt=1797504144/货币 60000+74000/Counters 空/marker=0/guildTables=0/commit=0/ConfigPort=18080/RulesSame=true/SHA256 A4928653...）。",
+  "selectionReason": "按 repair-state.nextRoundTargets/currentWork.nextPriority 第 1 项 T15 其余项（80/223..230 为 2025 固定日期线上已过期未开放、9/86..87 已支持、战令/战魂/Imperium 已完成部分勿重复、新职业/技能/属性/BUFF/道具/转生/盘古/飞升本地均已实现较深需逐系统核对）；T11 行会剩余中审阅客户端主包发现 GuildRedBagCC.initLogin 每次登录自动发 C37/19 且服务端完全未注册（GuildTaskConfig 9 项、GuildTaskInfo/行会任务面板 GuildActTaskPanel、行会红包面板 GuildTaskRedBagPanel/GuildRedBagData/GuildRedBagCC 协议与 UI 均完整），任务完成条件可直接对接本地既有真实系统（OfficeHelper.Highest 官职 + FortuneSign 899 当日抽签），选择为 45-60 分钟最小可验证子项实现行会任务 + 行会红包全链路；未重复 r145-r150 行会项、r151 岁典夺宝、r152-r154 day5 活动。",
+  "onlineBasis": {
+    "at": "本轮未登录线上 9377 抓包（沿用本地 1460 decoded-config 与同版本客户端主包作为证据）；未写线上、未改线上驱动",
+    "evidenceFiles": [
+      "analysis/9377/guild-task-r155-20261222/scripts/ref-guild-72250.js（主包模块 72250 Guild 提取）",
+      "analysis/9377/guild-task-r155-20261222/scripts/ref-guildredbag-988572.js（主包模块 988572 GuildRedBagCC 提取）"
+    ],
+    "localConfig": "GuildTaskConfig 9 项：id1 type405 财神日签 target1 dayType1 mission1 ybTotal{id:33,type:0,count:88888} redBagMin/Max 20（无 isShow）；id2..9 type406 官职达到太史/司马/将军/都督/丞相/皇帝/仙王/神王 target 3/6/9/10/11/12/13/14 dayType4 mission1 isShow1 ybTotal 灵符33×5000/10000/50000/50000/80000/100000/200000/400000 redBagMin/Max 20 awardList 空；OfficeHelper.Highest（EnnoblementUpConfig 1..16）；FortuneSignStateInfo（DayStamp/TodayLiteralUsed/TodayPracticalUsed）。",
+    "clientContract": "GuildTaskInfo 4 ints(taskId,param,npcId,state)；Guild.sendGetGuildTask=C37/19 空包（GuildRedBagCC.initLogin 自动发送）→ S37/19 count+count×4ints；S37/20 postTaskUpdate 4ints；Guild.sendGetTaskAward(taskId)=C37/21 int；GuildActTaskItem state 0→前往(Lang.c23)/1→领取(Lang.c10)/2→已完成(Lang.c19)，getHadFinishTaskLen 统计 state>1；GuildRedBagCC（模块 988572）C37/69 sendRedBag(id,num)=sendInts(69,id,num)、C37/70 sendRobRedBag(id)=sendInts(70,id)；S37/69 postGuildRedBag count+每项 id+GuildRedBagData(double belongId,string name,9×int job/sex/subJob/taskId/totalNum/remainNum/endTime/totalMoney/isGot,int recCount,records double/string/int)，belongId==自己且!isGot且remainNum>=1 自动 C37/70；S37/70 postUpdateGuildRedBag(int id,double roleId,string name,int cnt)；S37/73 postSendBagAdd(ints(2) id/taskId)；S37/74 postSendBagReduce(int id)；GuildTaskRedBagPanel/GuildMyRedBagItem getShowList=sendBagMap 可发送项 + 未领取 isShow 任务占位(id=-1 灰色 TipsFail guildRedBagTip2)。"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Guild/GuildTaskHelper.cs：GuildTaskConfig 9 项读取/校验；StateOf（无行会 0；type405 财神日签每日：FortuneSign.DayStamp=今日且 TodayLiteralUsed/TodayPracticalUsed → 1，Counters guild-task:1:day=今日且 claimed=1 → 2；type406 官职：OfficeHelper.Highest>=target → 1，claimed=1 → 2）；ParamOf；WriteTaskList（S37/19 count+4ints×9）；WriteTaskUpdate（S37/20 4ints）；ClaimTask（校验任务存在/已入会/state=1，写 claimed/day，生成/保留待发资格 guild-redbag:send:{taskId}=ActorId*100+taskId）；PendingSends；ConsumePendingSend（C37/69 消费并删除资格键）",
+    "新增 src/WebGame.Server/Game/Guild/GuildRedBagStore.cs：进程内按行会隔离红包存储（GuildRedBagEntry/GuildRedBagTake，字段对齐 S37/69 GuildRedBagData）；Create（校验数量/金额，EndTime=0 不过期，货币取任务 ybTotal type0/id33 灵符）；Snapshot（过滤过期，含已抢完项由客户端按钮置灰）；TryTake（校验存在/未过期/未抢完/未抢过，随机拆分：剩余个数>1 取 1..min(剩余金额-剩余个数+1, 剩余金额/剩余个数*2)，最后一份取剩余）；RollbackTake；Clear；Summary",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：注册 C37/19 QueryGuildTasksAsync、C37/21 ClaimGuildTaskAsync、C37/69 SendGuildRedBagAsync、C37/70 RobGuildRedBagAsync；QueryGuildTasksAsync 回 S37/19 并在有行会时推 S37/69 全量（isGot 按查看者是否已抢个性化）与 S37/73 全部待发资格；ClaimGuildTaskAsync 在 CommitGameplayAsync 内 ClaimTask → S37/73(sendId,taskId)+S37/20(state=2)；SendGuildRedBagAsync 在 CommitGameplayAsync 内 ConsumePendingSend+数量校验 → GuildRedBagStore.Create → S37/74(sendId) + 同会在线广播 S37/69(count=1,id+entry，含发送者触发自动抢自己)；RobGuildRedBagAsync TryTake → CommitGameplayAsync RewardHelper.Apply(currencyType,currencyId,cnt) 失败 RollbackTake → 同会在线广播 S37/70(id,roleId,name,cnt)；CreateGuildAsync/QuitGuildAsync(解散) 调用 GuildRedBagStore.Clear",
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：Status protocols c2s 加 19/21/69/70、s2c 加 19/20/69/70/73/74；config 增加 guildTaskConfig（9 项完整配置摘要）与 redBagConfig（storage/taskSendStorage/expire/splitRule/currencySource）；storage.redBag；rules.tasks/redBag；clientContract.tasks/redBag；onlineBasis 更新（GuildTaskConfig/GuildRedBagCC/GuildRedBagData/GuildTaskRedBagPanel 等模块）；notImplemented 更新（行会任务与红包已实现，剩余行会领地战斗型任务/管理记录事件/行会战等）；verification 指向 guild-task-r155-verification-20261222.json"
+  ],
+  "build": {
+    "at": "2026-12-22 11:44 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:51.56",
+    "log": "build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 30,
+      "total": 30,
+      "failures": [],
+      "checks": {
+        "A_status_api_contract": true,
+        "A_env_muted_and_panels": true,
+        "A_initial_9tasks_state0": true,
+        "A_initial_bags_empty": true,
+        "A_initial_money": true,
+        "A_no_guild_claim_rejected": true,
+        "A_created_guild": true,
+        "A_tasks_office9_states": true,
+        "A_tasks_param": true,
+        "A_bags_empty_after_query": true,
+        "A_join_approved": true,
+        "A_tasks_office12_states": true,
+        "A_tasks_page2_params": true,
+        "A_claim_incomplete_rejected": true,
+        "A_claim_unknown_rejected": true,
+        "A_claim_fortune_sign_ok": true,
+        "A_claim_duplicate_rejected": true,
+        "A_claim_office_tasks_ok": true,
+        "A_send_wrong_count_rejected": true,
+        "A_send_no_qualification_rejected": true,
+        "A_send_reduce_and_auto_rob": true,
+        "A_auto_rob_amount_and_money": true,
+        "A_page2_receives_broadcast": true,
+        "A_rob_broadcast_both_pages": true,
+        "A_rob_amount_and_money": true,
+        "A_rob_duplicate_rejected": true,
+        "A_send_second_ok": true,
+        "A_two_redbags_consistent": true,
+        "A_final_state": true,
+        "A_panel_open_smoke": true
+      },
+      "muted": {
+        "page1": true,
+        "page2": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico",
+        "page2: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-22T03:58:55.279Z",
+      "endedAt": "2026-12-22T04:00:07.038Z",
+      "summary": {
+        "statusApi": {
+          "status": 200,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              31,
+              69,
+              70
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59,
+              69,
+              70,
+              73,
+              74
+            ]
+          },
+          "taskConfigCount": 9,
+          "redBagConfig": {
+            "storage": "memory-only",
+            "taskSendStorage": "role StateJson.Counters guild-redbag:send:{taskId}=sendId",
+            "expire": "EndTime=0（GuildConfig/GuildTaskConfig 未给出红包过期时长；0=不过期，对齐客户端 0!==endTime 判定）",
+            "splitRule": "剩余个数>1：1..min(剩余金额-剩余个数+1, 剩余金额/剩余个数*2) 随机整数；最后一份取剩余全部；每个红包每角色一次",
+            "currencySource": "GuildTaskConfig.ybTotal（当前 9 项均为 type=0 货币 id=33 灵符）"
+          }
+        },
+        "env": {
+          "ready": {
+            "page1": {
+              "login": {
+                "ok": true,
+                "account": "testuser01",
+                "serverId": 1
+              },
+              "enterTry": "sent:1",
+              "muted": true,
+              "openDayAddOne": 1
+            },
+            "page2": {
+              "login": {
+                "ok": true,
+                "account": "testuser02",
+                "serverId": 1
+              },
+              "enterTry": "sent:3",
+              "muted": true,
+              "openDayAddOne": 1
+            }
+          },
+          "muted": {
+            "page1": true,
+            "page2": true
+          }
+        },
+        "initial": {
+          "page1": {
+            "guildID": 0,
+            "guildName": "",
+            "myOffice": 0,
+            "guildLv": 0,
+            "members": [],
+            "tasks": [
+              {
+                "taskId": 1,
+                "param": 1,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "财神日签"
+              },
+              {
+                "taskId": 2,
+                "param": 3,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到太史"
+              },
+              {
+                "taskId": 3,
+                "param": 6,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到司马"
+              },
+              {
+                "taskId": 4,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到将军"
+              },
+              {
+                "taskId": 5,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到都督"
+              },
+              {
+                "taskId": 6,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到丞相"
+              },
+              {
+                "taskId": 7,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到皇帝"
+              },
+              {
+                "taskId": 8,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到仙王"
+              },
+              {
+                "taskId": 9,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到神王"
+              }
+            ],
+            "bagMap": {},
+            "redBags": {},
+            "m1": 60000,
+            "m33": 74000,
+            "tipsCount": 0,
+            "hasTaskPanel": true,
+            "hasRedBagPanel": true,
+            "hasRedBagCC": true,
+            "hasTaskNpcWin": true
+          },
+          "page2": {
+            "guildID": 0,
+            "guildName": "",
+            "myOffice": 0,
+            "guildLv": 0,
+            "members": [],
+            "tasks": [
+              {
+                "taskId": 1,
+                "param": 1,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "财神日签"
+              },
+              {
+                "taskId": 2,
+                "param": 3,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到太史"
+              },
+              {
+                "taskId": 3,
+                "param": 6,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到司马"
+              },
+              {
+                "taskId": 4,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到将军"
+              },
+              {
+                "taskId": 5,
+                "param": 10,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到都督"
+              },
+              {
+                "taskId": 6,
+                "param": 11,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到丞相"
+              },
+              {
+                "taskId": 7,
+                "param": 12,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到皇帝"
+              },
+              {
+                "taskId": 8,
+                "param": 12,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到仙王"
+              },
+              {
+                "taskId": 9,
+                "param": 12,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到神王"
+              }
+            ],
+            "bagMap": {},
+            "redBags": {},
+            "m1": 0,
+            "m33": 0,
+            "tipsCount": 0,
+            "hasTaskPanel": true,
+            "hasRedBagPanel": true,
+            "hasRedBagCC": true,
+            "hasTaskNpcWin": true
+          }
+        },
+        "noGuildClaim": {
+          "tipped": true,
+          "tips": [
+            "您尚未加入行会。"
+          ],
+          "bagMap": {}
+        },
+        "created": {
+          "guildID": 1,
+          "guildName": "任务红包行会",
+          "myOffice": 6,
+          "guildLv": 1,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {},
+          "redBags": {},
+          "m1": 60000,
+          "m33": 74000,
+          "tipsCount": 3,
+          "hasTaskPanel": true,
+          "hasRedBagPanel": true,
+          "hasRedBagCC": true,
+          "hasTaskNpcWin": true
+        },
+        "tasksAfterCreate": {
+          "guildID": 1,
+          "guildName": "任务红包行会",
+          "myOffice": 6,
+          "guildLv": 1,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {},
+          "redBags": {},
+          "m1": 60000,
+          "m33": 74000,
+          "tipsCount": 3,
+          "hasTaskPanel": true,
+          "hasRedBagPanel": true,
+          "hasRedBagCC": true,
+          "hasTaskNpcWin": true
+        },
+        "joined": {
+          "page1": {
+            "guildID": 1,
+            "guildName": "任务红包行会",
+            "myOffice": 6,
+            "guildLv": 1,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0
+              }
+            ],
+            "tasks": [
+              {
+                "taskId": 1,
+                "param": 1,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "财神日签"
+              },
+              {
+                "taskId": 2,
+                "param": 3,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到太史"
+              },
+              {
+                "taskId": 3,
+                "param": 6,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到司马"
+              },
+              {
+                "taskId": 4,
+                "param": 9,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到将军"
+              },
+              {
+                "taskId": 5,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到都督"
+              },
+              {
+                "taskId": 6,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到丞相"
+              },
+              {
+                "taskId": 7,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到皇帝"
+              },
+              {
+                "taskId": 8,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到仙王"
+              },
+              {
+                "taskId": 9,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到神王"
+              }
+            ],
+            "bagMap": {},
+            "redBags": {},
+            "m1": 60000,
+            "m33": 74000,
+            "tipsCount": 4,
+            "hasTaskPanel": true,
+            "hasRedBagPanel": true,
+            "hasRedBagCC": true,
+            "hasTaskNpcWin": true
+          },
+          "page2": {
+            "guildID": 1,
+            "guildName": "任务红包行会",
+            "myOffice": 0,
+            "guildLv": 1,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0
+              }
+            ],
+            "tasks": [
+              {
+                "taskId": 1,
+                "param": 1,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "财神日签"
+              },
+              {
+                "taskId": 2,
+                "param": 3,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到太史"
+              },
+              {
+                "taskId": 3,
+                "param": 6,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到司马"
+              },
+              {
+                "taskId": 4,
+                "param": 9,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到将军"
+              },
+              {
+                "taskId": 5,
+                "param": 10,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到都督"
+              },
+              {
+                "taskId": 6,
+                "param": 11,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到丞相"
+              },
+              {
+                "taskId": 7,
+                "param": 12,
+                "npcId": 0,
+                "state": 1,
+                "cfgName": "官职达到皇帝"
+              },
+              {
+                "taskId": 8,
+                "param": 12,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到仙王"
+              },
+              {
+                "taskId": 9,
+                "param": 12,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到神王"
+              }
+            ],
+            "bagMap": {},
+            "redBags": {},
+            "m1": 0,
+            "m33": 0,
+            "tipsCount": 11,
+            "hasTaskPanel": true,
+            "hasRedBagPanel": true,
+            "hasRedBagCC": true,
+            "hasTaskNpcWin": true
+          }
+        },
+        "tasksPage2": {
+          "guildID": 1,
+          "guildName": "任务红包行会",
+          "myOffice": 0,
+          "guildLv": 1,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0
+            }
+          ],
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 10,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 11,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 12,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 12,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 12,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {},
+          "redBags": {},
+          "m1": 0,
+          "m33": 0,
+          "tipsCount": 11,
+          "hasTaskPanel": true,
+          "hasRedBagPanel": true,
+          "hasRedBagCC": true,
+          "hasTaskNpcWin": true
+        },
+        "rejectIncomplete": {
+          "tip1": true,
+          "tip2": true,
+          "tips": [
+            "行会任务尚未完成。",
+            "行会任务不存在。"
+          ],
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {}
+        },
+        "claim1": {
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            }
+          }
+        },
+        "claim1Dup": {
+          "tipped": true,
+          "tips": [
+            "行会任务奖励已经领取。"
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            }
+          }
+        },
+        "claim234": {
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            },
+            "102": {
+              "id": 102,
+              "taskId": 2
+            },
+            "103": {
+              "id": 103,
+              "taskId": 3
+            },
+            "104": {
+              "id": 104,
+              "taskId": 4
+            }
+          }
+        },
+        "sendRejects": {
+          "tipCount": true,
+          "tipNoQual": true,
+          "tips": [
+            "红包数量不符合行会任务配置。",
+            "没有可发送的行会红包。"
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            },
+            "102": {
+              "id": 102,
+              "taskId": 2
+            },
+            "103": {
+              "id": 103,
+              "taskId": 3
+            },
+            "104": {
+              "id": 104,
+              "taskId": 4
+            }
+          }
+        },
+        "redBag1AfterSend": {
+          "page1": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 4,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 19,
+              "endTime": 0,
+              "totalMoney": 50000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 2599
+                }
+              ]
+            }
+          },
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            },
+            "102": {
+              "id": 102,
+              "taskId": 2
+            },
+            "103": {
+              "id": 103,
+              "taskId": 3
+            }
+          },
+          "m33": 76599
+        },
+        "redBag1AtPage2": {
+          "redBags": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 4,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 19,
+              "endTime": 0,
+              "totalMoney": 50000,
+              "isGot": false,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 2599
+                }
+              ]
+            }
+          },
+          "m33": 0
+        },
+        "redBag1AfterRob": {
+          "page2": {
+            "id": 1,
+            "belongId": 1,
+            "belongName": "?????185",
+            "taskId": 4,
+            "job": 3,
+            "sex": 0,
+            "subJob": 0,
+            "totalNum": 20,
+            "remainNum": 18,
+            "endTime": 0,
+            "totalMoney": 50000,
+            "isGot": true,
+            "records": [
+              {
+                "roleId": 1,
+                "name": "?????185",
+                "cnt": 2599
+              },
+              {
+                "roleId": 3,
+                "name": "閸曞洤锛?787",
+                "cnt": 968
+              }
+            ]
+          },
+          "page1": {
+            "id": 1,
+            "belongId": 1,
+            "belongName": "?????185",
+            "taskId": 4,
+            "job": 3,
+            "sex": 0,
+            "subJob": 0,
+            "totalNum": 20,
+            "remainNum": 18,
+            "endTime": 0,
+            "totalMoney": 50000,
+            "isGot": true,
+            "records": [
+              {
+                "roleId": 1,
+                "name": "?????185",
+                "cnt": 2599
+              },
+              {
+                "roleId": 3,
+                "name": "閸曞洤锛?787",
+                "cnt": 968
+              }
+            ]
+          },
+          "page1m33": 76599,
+          "page2m33": 968
+        },
+        "dupRob": {
+          "tipDup": true,
+          "tips": [
+            "<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "您已经抢过该红包。"
+          ],
+          "m33": 968
+        },
+        "redBag2AfterSend": {
+          "redBags": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 4,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 18,
+              "endTime": 0,
+              "totalMoney": 50000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 2599
+                },
+                {
+                  "roleId": 3,
+                  "name": "閸曞洤锛?787",
+                  "cnt": 968
+                }
+              ]
+            },
+            "2": {
+              "id": 2,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 3,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 19,
+              "endTime": 0,
+              "totalMoney": 10000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 525
+                }
+              ]
+            }
+          },
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            },
+            "102": {
+              "id": 102,
+              "taskId": 2
+            }
+          },
+          "m33": 77124
+        },
+        "redBag2Final": {
+          "page1": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 4,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 18,
+              "endTime": 0,
+              "totalMoney": 50000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 2599
+                },
+                {
+                  "roleId": 3,
+                  "name": "閸曞洤锛?787",
+                  "cnt": 968
+                }
+              ]
+            },
+            "2": {
+              "id": 2,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 3,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 18,
+              "endTime": 0,
+              "totalMoney": 10000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 525
+                },
+                {
+                  "roleId": 3,
+                  "name": "閸曞洤锛?787",
+                  "cnt": 264
+                }
+              ]
+            }
+          },
+          "page2": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 4,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 18,
+              "endTime": 0,
+              "totalMoney": 50000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 2599
+                },
+                {
+                  "roleId": 3,
+                  "name": "閸曞洤锛?787",
+                  "cnt": 968
+                }
+              ]
+            },
+            "2": {
+              "id": 2,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 3,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 18,
+              "endTime": 0,
+              "totalMoney": 10000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 525
+                },
+                {
+                  "roleId": 3,
+                  "name": "閸曞洤锛?787",
+                  "cnt": 264
+                }
+              ]
+            }
+          },
+          "page1m33": 77124,
+          "page2m33": 1232
+        },
+        "panelSmoke": {
+          "GuildActTaskPanel": "opened",
+          "GuildTaskRedBagPanel": "opened"
+        },
+        "amounts": {
+          "x1": 2599,
+          "x2": 968,
+          "x3": 525,
+          "x4": 264,
+          "redBag1": 1,
+          "redBag2": 2
+        },
+        "result": {
+          "amounts": {
+            "x1": 2599,
+            "x2": 968,
+            "x3": 525,
+            "x4": 264
+          },
+          "page1Client": {
+            "m33": 77124,
+            "m1": 60000,
+            "tasks": [
+              {
+                "taskId": 1,
+                "param": 1,
+                "npcId": 0,
+                "state": 2,
+                "cfgName": "财神日签"
+              },
+              {
+                "taskId": 2,
+                "param": 3,
+                "npcId": 0,
+                "state": 2,
+                "cfgName": "官职达到太史"
+              },
+              {
+                "taskId": 3,
+                "param": 6,
+                "npcId": 0,
+                "state": 2,
+                "cfgName": "官职达到司马"
+              },
+              {
+                "taskId": 4,
+                "param": 9,
+                "npcId": 0,
+                "state": 2,
+                "cfgName": "官职达到将军"
+              },
+              {
+                "taskId": 5,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到都督"
+              },
+              {
+                "taskId": 6,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到丞相"
+              },
+              {
+                "taskId": 7,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到皇帝"
+              },
+              {
+                "taskId": 8,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到仙王"
+              },
+              {
+                "taskId": 9,
+                "param": 9,
+                "npcId": 0,
+                "state": 0,
+                "cfgName": "官职达到神王"
+              }
+            ],
+            "bagMap": {
+              "101": {
+                "id": 101,
+                "taskId": 1
+              },
+              "102": {
+                "id": 102,
+                "taskId": 2
+              }
+            },
+            "redBags": {
+              "1": {
+                "id": 1,
+                "belongId": 1,
+                "belongName": "?????185",
+                "taskId": 4,
+                "job": 3,
+                "sex": 0,
+                "subJob": 0,
+                "totalNum": 20,
+                "remainNum": 18,
+                "endTime": 0,
+                "totalMoney": 50000,
+                "isGot": true,
+                "records": [
+                  {
+                    "roleId": 1,
+                    "name": "?????185",
+                    "cnt": 2599
+                  },
+                  {
+                    "roleId": 3,
+                    "name": "閸曞洤锛?787",
+                    "cnt": 968
+                  }
+                ]
+              },
+              "2": {
+                "id": 2,
+                "belongId": 1,
+                "belongName": "?????185",
+                "taskId": 3,
+                "job": 3,
+                "sex": 0,
+                "subJob": 0,
+                "totalNum": 20,
+                "remainNum": 18,
+                "endTime": 0,
+                "totalMoney": 10000,
+                "isGot": true,
+                "records": [
+                  {
+                    "roleId": 1,
+                    "name": "?????185",
+                    "cnt": 525
+                  },
+                  {
+                    "roleId": 3,
+                    "name": "閸曞洤锛?787",
+                    "cnt": 264
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 12,
+      "total": 12,
+      "failures": [],
+      "checks": {
+        "A_status_api_contract": true,
+        "B_env_muted": true,
+        "B_login_auto_or_refresh": true,
+        "B_crossday_fortune_reset_state1": true,
+        "B_pending_send_requalified_101_102": true,
+        "B_redbag_memory_empty_after_restart": true,
+        "B_money_persisted": true,
+        "B_crossday_reclaim_fortune_ok": true,
+        "B_crossday_duplicate_rejected": true,
+        "B_send_persisted_qualification_ok": true,
+        "B_final_state": true,
+        "B_panel_open_smoke": true
+      },
+      "muted": {
+        "page1": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-22T04:00:24.990Z",
+      "endedAt": "2026-12-22T04:00:55.820Z",
+      "summary": {
+        "statusApi": {
+          "status": 200,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              31,
+              69,
+              70
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59,
+              69,
+              70,
+              73,
+              74
+            ]
+          },
+          "taskConfigCount": 9,
+          "redBagConfig": {
+            "storage": "memory-only",
+            "taskSendStorage": "role StateJson.Counters guild-redbag:send:{taskId}=sendId",
+            "expire": "EndTime=0（GuildConfig/GuildTaskConfig 未给出红包过期时长；0=不过期，对齐客户端 0!==endTime 判定）",
+            "splitRule": "剩余个数>1：1..min(剩余金额-剩余个数+1, 剩余金额/剩余个数*2) 随机整数；最后一份取剩余全部；每个红包每角色一次",
+            "currencySource": "GuildTaskConfig.ybTotal（当前 9 项均为 type=0 货币 id=33 灵符）"
+          }
+        },
+        "env": {
+          "ready": {
+            "page1": {
+              "login": {
+                "ok": true,
+                "account": "testuser01",
+                "serverId": 1
+              },
+              "enterTry": "sent:1",
+              "muted": true,
+              "openDayAddOne": 1
+            }
+          },
+          "muted": {
+            "page1": true
+          }
+        },
+        "init": {
+          "guildID": 1,
+          "guildName": "任务红包行会",
+          "myOffice": 6,
+          "guildLv": 1,
+          "members": [],
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 1,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            },
+            "102": {
+              "id": 102,
+              "taskId": 2
+            }
+          },
+          "redBags": {},
+          "m1": 60000,
+          "m33": 77124,
+          "tipsCount": 1,
+          "hasTaskPanel": true,
+          "hasRedBagPanel": true,
+          "hasRedBagCC": true,
+          "hasTaskNpcWin": true
+        },
+        "autoInitLogin": true,
+        "crossdayClaim": {
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            },
+            "102": {
+              "id": 102,
+              "taskId": 2
+            }
+          },
+          "tips": [
+            "该客户端设置尚未接通。",
+            "该客户端设置尚未接通。"
+          ]
+        },
+        "crossdayDup": {
+          "tipDup": true,
+          "tips": [
+            "行会任务奖励已经领取。"
+          ]
+        },
+        "phaseBSend": {
+          "redBags": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 2,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 19,
+              "endTime": 0,
+              "totalMoney": 5000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 258
+                }
+              ]
+            }
+          },
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            }
+          },
+          "m33": 77382,
+          "beforeMoney": 77124,
+          "x5": 258,
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ]
+        },
+        "panelSmoke": {
+          "GuildActTaskPanel": "opened",
+          "GuildTaskRedBagPanel": "opened"
+        },
+        "final": {
+          "m33": 77382,
+          "m1": 60000,
+          "tasks": [
+            {
+              "taskId": 1,
+              "param": 1,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "财神日签"
+            },
+            {
+              "taskId": 2,
+              "param": 3,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到太史"
+            },
+            {
+              "taskId": 3,
+              "param": 6,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到司马"
+            },
+            {
+              "taskId": 4,
+              "param": 9,
+              "npcId": 0,
+              "state": 2,
+              "cfgName": "官职达到将军"
+            },
+            {
+              "taskId": 5,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到都督"
+            },
+            {
+              "taskId": 6,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到丞相"
+            },
+            {
+              "taskId": 7,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到皇帝"
+            },
+            {
+              "taskId": 8,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到仙王"
+            },
+            {
+              "taskId": 9,
+              "param": 9,
+              "npcId": 0,
+              "state": 0,
+              "cfgName": "官职达到神王"
+            }
+          ],
+          "bagMap": {
+            "101": {
+              "id": 101,
+              "taskId": 1
+            }
+          },
+          "redBags": {
+            "1": {
+              "id": 1,
+              "belongId": 1,
+              "belongName": "?????185",
+              "taskId": 2,
+              "job": 3,
+              "sex": 0,
+              "subJob": 0,
+              "totalNum": 20,
+              "remainNum": 19,
+              "endTime": 0,
+              "totalMoney": 5000,
+              "isGot": true,
+              "records": [
+                {
+                  "roleId": 1,
+                  "name": "?????185",
+                  "cnt": 258
+                }
+              ]
+            }
+          }
+        },
+        "result": {
+          "x5": 258
+        }
+      }
+    }
+  },
+  "db": {
+    "baselineCheck": {
+      "label": "final-baseline-check",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1FortuneDay": 0,
+      "id1FortuneLiteral": false,
+      "id1TaskCounters": {},
+      "id1SendCounters": {},
+      "id1OfficeActive": {},
+      "id3TaskCounters": {},
+      "id3SendCounters": {},
+      "id3OfficeActive": {},
+      "marker": 0,
+      "guildTables": "0",
+      "guilds": -1,
+      "members": "",
+      "commit": "0"
+    },
+    "preA": {
+      "label": "pre-A",
+      "rows": 5,
+      "sumLen": 276013,
+      "id1StateLen": 64027,
+      "id3StateLen": 51479,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 0,
+      "id3GuildId": 0,
+      "id1FortuneDay": 20261222,
+      "id1FortuneLiteral": true,
+      "id1TaskCounters": {},
+      "id1SendCounters": {},
+      "id1OfficeActive": {
+        "office:active:9": 1
+      },
+      "id3TaskCounters": {},
+      "id3SendCounters": {},
+      "id3OfficeActive": {
+        "office:active:12": 1
+      },
+      "marker": 1,
+      "guildTables": "0",
+      "guilds": -1,
+      "members": "",
+      "commit": "0"
+    },
+    "preB": {
+      "label": "pre-B",
+      "rows": 5,
+      "sumLen": 361756,
+      "id1StateLen": 103235,
+      "id3StateLen": 98014,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/327",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 77124
+        }
+      ],
+      "id3Currencies": [
+        {
+          "Type": 33,
+          "Amount": 1232
+        }
+      ],
+      "id1GuildId": 1,
+      "id3GuildId": 1,
+      "id1FortuneDay": 20261222,
+      "id1FortuneLiteral": true,
+      "id1TaskCounters": {
+        "guild-task:1:day": 20261221,
+        "guild-task:1:claimed": 1,
+        "guild-task:2:claimed": 1,
+        "guild-task:3:claimed": 1,
+        "guild-task:4:claimed": 1
+      },
+      "id1SendCounters": {
+        "guild-redbag:send:1": 101,
+        "guild-redbag:send:2": 102
+      },
+      "id1OfficeActive": {
+        "office:active:9": 1
+      },
+      "id3TaskCounters": {},
+      "id3SendCounters": {},
+      "id3OfficeActive": {
+        "office:active:12": 1
+      },
+      "marker": 1,
+      "guildTables": "1",
+      "guilds": 1,
+      "members": "1|1|6;1|3|0",
+      "commit": "1"
+    },
+    "aFinal": {
+      "label": "A-final",
+      "rows": 5,
+      "sumLen": 361814,
+      "id1StateLen": 103293,
+      "id3StateLen": 98014,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/327",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 77124
+        }
+      ],
+      "id3Currencies": [
+        {
+          "Type": 33,
+          "Amount": 1232
+        }
+      ],
+      "id1GuildId": 1,
+      "id3GuildId": 1,
+      "id1FortuneDay": 20261222,
+      "id1FortuneLiteral": true,
+      "id1TaskCounters": {
+        "guild-task:1:day": 20261222,
+        "guild-task:1:claimed": 1,
+        "guild-task:2:claimed": 1,
+        "guild-task:3:claimed": 1,
+        "guild-task:4:claimed": 1
+      },
+      "id1SendCounters": {
+        "guild-redbag:send:1": 101,
+        "guild-redbag:send:2": 102
+      },
+      "id1OfficeActive": {
+        "office:active:9": 1
+      },
+      "id3TaskCounters": {},
+      "id3SendCounters": {},
+      "id3OfficeActive": {
+        "office:active:12": 1
+      },
+      "marker": 1,
+      "guildTables": "1",
+      "guilds": 1,
+      "members": "1|1|6;1|3|0",
+      "commit": "1"
+    },
+    "bFinal": {
+      "label": "B-final",
+      "rows": 5,
+      "sumLen": 361788,
+      "id1StateLen": 103267,
+      "id3StateLen": 98014,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/327",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 77382
+        }
+      ],
+      "id3Currencies": [
+        {
+          "Type": 33,
+          "Amount": 1232
+        }
+      ],
+      "id1GuildId": 1,
+      "id3GuildId": 1,
+      "id1FortuneDay": 20261222,
+      "id1FortuneLiteral": true,
+      "id1TaskCounters": {
+        "guild-task:1:day": 20261222,
+        "guild-task:1:claimed": 1,
+        "guild-task:2:claimed": 1,
+        "guild-task:3:claimed": 1,
+        "guild-task:4:claimed": 1
+      },
+      "id1SendCounters": {
+        "guild-redbag:send:1": 101
+      },
+      "id1OfficeActive": {
+        "office:active:9": 1
+      },
+      "id3TaskCounters": {},
+      "id3SendCounters": {},
+      "id3OfficeActive": {
+        "office:active:12": 1
+      },
+      "marker": 1,
+      "guildTables": "1",
+      "guilds": 1,
+      "members": "1|1|6;1|3|0",
+      "commit": "1"
+    },
+    "restore": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nMap=7003/50003/330/332\nId2-5=50312/51481/56822/53373\nId1Guild=1|?????????\nId3Guild=0|\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId1FortuneDay=0\nId1Counters={}\nId3Counters={}\nRulesSame=true\nRulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8\nConfigPort=Port=9420\nConfigSha256=5C7A6B4538ACFB16F405705C0D6DFB90A6896707638E02D7E990A2AF71F3C29C\nPublicTables=0\nPublicCommit=0",
+    "summary": "pre-A rows=5/sumLen=276013/id1=64027/id3=51479/Id1 灵符74000/Id3 空/office:active:9 与 12/marker=1；A-final rows=5/sumLen=361814/id1=103293/id3=98014/Id1 灵符77124(+2599+525)/Id3 灵符1232(+968+264)/guild-task:1:day=20261222+1..4:claimed=1/guild-redbag:send:1=101+send:2=102/Id1 GuildId1/Id3 GuildId1/guilds=1/members=1|1|6;1|3|0/commit=1；pre-B 103239（day 改 20261221）；B-final rows=5/sumLen=361788/id1=103267/Id1 灵符77382(+258)/Id3 1232/send:1=101 保留/send:2 已消费/guild-task:1:day=20261222；restore baseline rows=5/sumLen=276029/id1=64041/Id3=51481/货币 60000+74000/Id3 空/Counters guild-task/send/office 空/marker=0/guildTables=0/commit=0/ConfigPort=18080/RulesSame=true/RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8。"
+  },
+  "statusApi": {
+    "status": 200,
+    "protocols": {
+      "c2s": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        21,
+        22,
+        25,
+        26,
+        27,
+        31,
+        69,
+        70
+      ],
+      "s2c": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        22,
+        25,
+        26,
+        27,
+        31,
+        57,
+        59,
+        69,
+        70,
+        73,
+        74
+      ]
+    },
+    "taskConfigCount": 9,
+    "redBagConfig": {
+      "storage": "memory-only",
+      "taskSendStorage": "role StateJson.Counters guild-redbag:send:{taskId}=sendId",
+      "expire": "EndTime=0（GuildConfig/GuildTaskConfig 未给出红包过期时长；0=不过期，对齐客户端 0!==endTime 判定）",
+      "splitRule": "剩余个数>1：1..min(剩余金额-剩余个数+1, 剩余金额/剩余个数*2) 随机整数；最后一份取剩余全部；每个红包每角色一次",
+      "currencySource": "GuildTaskConfig.ybTotal（当前 9 项均为 type=0 货币 id=33 灵符）"
+    }
+  },
+  "server": {
+    "pid": 16960,
+    "wrapperPid": 11504,
+    "startedAt": "2026-12-22 12:02:56 +08:00 wrapper=11504 return=0",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": "26/26 status API 200",
+    "guildApiBytes": 30129,
+    "guildApiSummary": {
+      "c2s": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        21,
+        22,
+        25,
+        26,
+        27,
+        31,
+        69,
+        70
+      ],
+      "s2c": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        22,
+        25,
+        26,
+        27,
+        31,
+        57,
+        59,
+        69,
+        70,
+        73,
+        74
+      ],
+      "taskConfigCount": 9,
+      "redBagStorage": "memory-only",
+      "notImplementedCount": 7,
+      "verification": "analysis/9377/guild-task-r155-verification-20261222.json"
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/enabled（PT1M，IgnoreNew+lock）；下一轮由 watchdog 自动衔接",
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1FortuneDay": 0,
+      "id1FortuneLiteral": false,
+      "id1TaskCounters": {},
+      "id1SendCounters": {},
+      "id1OfficeActive": {},
+      "id3TaskCounters": {},
+      "id3SendCounters": {},
+      "id3OfficeActive": {},
+      "marker": 0,
+      "guildTables": "1",
+      "guilds": 0,
+      "members": "NULL",
+      "commit": "1"
+    },
+    "baseline": "post-formal-start 与 restore baseline 一致：rows=5/sumLen=276029/id1=64041/Id1 货币 60000+74000/Id3 空/Counters 空/marker=0；正式服务启动后 GuildPublicInfo 空表重建（guildTables=1/guilds=0/members=NULL/commit=1）。",
+    "residual": "本轮测试无头 Edge 已全部关闭（profile 已删除）；测试端口 9420/9510/9511/9530 无监听；TEMP/opencode/r155 已清理；用户可见 Edge 9226 与线上只读 Edge 9237/驱动 v5.4 未触碰。"
+  },
+  "limitations": [
+    "① 本轮未登录线上 9377 抓包；行会任务/红包协议与字段依据本地 1460 decoded-config（GuildTaskConfig）与同版本客户端主包（模块 72250/988572/748660/628284/175922/989696/393969）及 LanguageConfig；未对原服 C37/19/21/69/70 与 S37/19/20/69/70/73/74 真实回包、任务完成条件、红包过期时长/随机拆分算法取证。",
+    "② 任务完成条件为本地按配置字段推断：id1 type405 财神日签 dayType1 每日（当日 FortuneSign.DayStamp=今日且 TodayLiteralUsed/TodayPracticalUsed）；id2..9 type406 官职达到 target（OfficeHelper.Highest 最高已激活官职>=target，永久）；配置 9 项均 mission=1/type405/406，未配置行会领地战斗型任务（emFightGuildFlag/emFightGuildTravel/emFightGuildDestroy/emGuildDonateCnt/emJoinGuildLeaderCnt）未实现。",
+    "③ 领取 C37/21 仅生成/保留 S37/73 待发红包资格（GuildTaskConfig.awardList 为空），不发普通物品/直接货币；红包含义按客户端 GuildTaskRedBagPanel/GuildMyRedBagItem/GuildActTaskPanel 消费逻辑推断；拒绝文案为本地实现（行会任务不存在。/行会任务尚未完成。/行会任务奖励已经领取。/没有可发送的行会红包。/红包数量不符合行会任务配置。/红包不存在或已失效。/红包已被抢完。/您已经抢过该红包。/红包已过期。）未对原服抓包核验。",
+    "④ 红包 EndTime=0（不过期：GuildConfig/GuildTaskConfig 未给出时长，客户端 setAllList 判定 0!=endTime&&endTime<=serverTimeS 隐藏）；未推送 S37/71 postRemoveRedBag 过期移除与 S37/72 postAddUpCnt addUpMoney（客户端未发现消费点）；红包本体 GuildRedBagStore 为进程内存，服务重启清空（Phase B 已实测 redBags=[]），待发资格/任务领取事实随角色 StateJson.Counters 落库。",
+    "⑤ 随机拆分：剩余个数>1 取 1..min(剩余金额-剩余个数+1, 剩余金额/剩余个数*2)，最后一份取剩余全部；每个红包每角色一次；实测仅 2 个红包各 2 人各抢 1 次（红包1 50000→2599+968 剩 46433/18 份；红包2 10000→525+264 剩 9211/18 份；B 红包 5000→258 剩 4742/19 份），未测 20 份全部抢完/最后一份取剩余/多人并发抢/入账失败 RollbackTake 故障注入。",
+    "⑥ 官职激活（office:active:9、office:active:12）与财神日签今日已抽（FortuneSign.DayStamp=20261222/TodayLiteralUsed=true）为 fixture 注入，未走真实官职激活（真充门槛）或活动 899 抽奖路径；跨日通过 fixture 将 guild-task:1:day 改为昨日 20261221 模拟，未真实等待零点；仅 testuser01/testuser02 两账号同进程，未测 3+ 成员/多会隔离（Store 按 guildId 隔离、创建/解散 Clear）。",
+    "⑦ 未做原生面板真实鼠标点击/截图（openWin/closeWin 冒烟 + 原生客户端方法 sendGetTaskAward/sendRedBag/sendRobRedBag + 状态/提示/DB 验证）；Phase A 首跑（attempt1）出现 1 条既有登录 hideAwayEntity TypeError 与 1 次 15s 初始等待超时；attempt2 发现 B 断言误把未消费资格 101 当作已消费（实现正确）；attempt3（最终）A 30/30、B 12/12 全绿、exceptions=[]；logErrors 仅既有 favicon.ico 404。",
+    "⑧ 未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；客户端首次加载时服务端按既有静态资源补全机制补齐 h32/345/resource/sheet/guildredbag.json/png 与 h32/122/resource/image/single/guildtask_bg.png 到本地 WebRoot 缓存。未跑其它玩法全量回归。"
+  ],
+  "nextRoundPriority": "1) T15 其余项（80/223..230 为 2025 固定日期线上已过期未开放、9/86..87 已支持、战令/战魂/Imperium 已完成部分勿重复；新职业/技能/属性/BUFF/道具/转生/盘古/飞升 剩余逐系统核对）→ 2) T11 行会扩展剩余（行会捐献累计奖励 S37/32 无客户端入口、管理记录 type6/9/10/12-16 依赖行会副本/商店/强盗/联盟/宣战、行会战/商店/图腾/宝藏/跨服/PK、行会领地任务型 C37/58/64/65/S37/71/72；勿重复 r155 行会任务+红包、r145–r150 已完成项）→ 3) T08b 剩余（210011 悬赏列表已对齐但 HuntTask 三表缺失保持阻塞）→ 4) T16 全量点击抓包对照 → 5) T12/T13 剩余细节 → 6) 霸主神装257剩余 → 7) 127/12 剩余细节 → 8) 特权其余 → 9) 怪物/BOSS按天活动 → 10) 皇图128/126。",
+  "evidenceDir": "analysis/9377/guild-task-r155-20261222/",
+  "evidenceFiles": [
+    "analysis/9377/guild-task-r155-verification-20261222.json",
+    "analysis/9377/guild-task-r155-20261222/phaseA-client.json",
+    "analysis/9377/guild-task-r155-20261222/phaseB-client.json",
+    "analysis/9377/guild-task-r155-20261222/dbcheck-pre-A.json",
+    "analysis/9377/guild-task-r155-20261222/dbcheck-A-final.json",
+    "analysis/9377/guild-task-r155-20261222/dbcheck-pre-B.json",
+    "analysis/9377/guild-task-r155-20261222/dbcheck-B-final.json",
+    "analysis/9377/guild-task-r155-20261222/dbcheck-final-baseline-check.json",
+    "analysis/9377/guild-task-r155-20261222/restore-final-db.txt",
+    "analysis/9377/guild-task-r155-20261222/build.log",
+    "analysis/9377/guild-task-r155-20261222/status-api-guild-body.json",
+    "analysis/9377/guild-task-r155-20261222/verification.json",
+    "analysis/9377/guild-task-r155-20261222/attempts/attempt1/",
+    "analysis/9377/guild-task-r155-20261222/attempts/attempt2/"
+  ]
+}

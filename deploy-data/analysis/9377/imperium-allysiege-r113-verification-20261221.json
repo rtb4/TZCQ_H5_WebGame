@@ -1,0 +1,801 @@
+{
+  "schemaVersion": 1,
+  "round": 113,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 联盟共享攻城值累加（city.allianceId=城主联盟码、campAllianceAttackList 按联盟码合并宗主国+藩国攻城值、到达结算/皇城日结按联盟累计判定守方与攻方并由胜出联盟内贡献最高阵营获得归属；SiegeKeyOf）",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—147/* Imperium 剩余）执行。round 107..112 已分别完成 147/14/15、147/16、147/24、147/23、皇城非决战每日 24 点结算、147/3..7 联盟申请/同意/拒绝/真实视图与藩王/副指挥/S147/1 allianceId/147/20 联盟成员；本轮选取 nextRoundTargets 明确列首、客户端 ImperialSys 消费逻辑明确且可在本地双角色双阵营结盟场景下完整实测的「联盟共享攻城值累加」。",
+  "onlineBasis": "ImperiumBaseConfig.allianceHelpStrArr 第2条「进攻和防守时，宗主国和藩国的攻城值将累加在一起」（第1条共同占领/路线连接共享、第5条藩国50%奖励仍待后续）；客户端主包 bundle（captures-9377-compare/objects/2d/2d0e...js）ImperialSys（模块8340898）：getAllianceAttackValue(city, allianceId) 按 allianceId 聚合读取 campAllianceAttackList 条目；getDefenseSiegeValue(city,cfg)=有主城 getAllianceAttackValue(city, city.allianceId)/无主 initShield；getMaxAttackEntry(city) 排除 city.allianceId（有主时）后取 attackValue 最大条目；getSelfAllianceId()=selfAllianceCode>0?selfAllianceCode:campId；getSelfAllianceAttackSiegeValue 先按 selfAllianceId 读取，否则 campId+allyCampId 累加；getOccupyAttackSiegeValue/getMaxSiegeValueAmongAll/getOccupyPercent 按上述条目计算；calculate/parseCitySnapshot 解析 city.allianceId+campAllianceAttackList{allianceId,attackValue}；配置 ImperiumMapConfig[1202] 雷泽墟 nodeType=3/initShield=130000/canOccupy=1/openAtkCityDay=4、ImperiumBaseConfig.costTroops=2000/troopsDelay=20/openLeagueDay=4；ImperiumCampHelper.AssignedCampId=(ActorId-1)%16+1（ActorId1→camp1、ActorId3→camp3）。",
+  "gap": "city.allianceId 原恒取 ownerCampId（未结盟语义）；campAllianceAttackList 原按阵营 campId 聚合；ResolveCity/ResolveKingCityAtDay 守方/攻方判定按单一阵营 campId 比较，同盟双方攻城值无法累加、胜出判定不识别联盟。",
+  "codeChanges": [
+    "ImperiumAllianceHelper.cs：AllianceCodeOf 增加按 IReadOnlyList<AllianceRecord> 重载（State 版委托）；新增 SiegeKeyOf（已结盟=AllianceCode 100*宗主+藩国，未结盟=campId）；注释与 Status.rules.siegeSharing/clientContract/notImplemented 更新（路线共享/藩国50%奖励/聊天频道仍未实现）",
+    "ImperiumSettlementHelper.cs：新增 CampAttackValues/AllianceAttackValues/TopCampOfAlliance 辅助；ResolveKingCityAtDay 与 ResolveCity 改为按联盟聚合：守方值=有主时守方联盟累计（同盟双方累加）/无主 initShield，攻方=其他联盟累计，最高攻方联盟超过守方时由该联盟内本城累计最高阵营（同值 campId 升序）获得归属（未结盟时与原逻辑完全等价）；Status.rules defense/occupy/kingCity/allianceSiege/notImplemented 与头部注释同步",
+    "ImperiumMapHelper.cs：MapInfo/TryCityInfo/BuildCity 增加可选参数 alliances（默认 null 保持兼容）；BuildCity 的 city.allianceId=城主所属联盟码（已结盟=AllianceCode，未结盟=ownerCampId）；campAllianceAttackList 按 SiegeKeyOf 聚合为每联盟一条（SortedDictionary 按联盟键升序，同盟双方个人/阵营攻城值相加）；Status ownerRule/emptyFields/notImplemented 同步",
+    "ImperiumBattlePassHandler.cs：HandleImperiumMapInfoAsync 与 HandleImperiumCityInfoAsync 调用传入 state.Alliances",
+    "Status 文案同步：ImperiumTroopsHelper（arrivalSettlement/blockers）、ImperiumAppointHelper、ImperiumFarmRewardHelper、ImperiumDailyRewardHelper、ImperiumRankHelper、ImperiumAttackOrderHelper、ImperiumFirstOccupyHelper、ImperiumBattlePassHelper（note 两处）",
+    "analysis/9377/imperium-allysiege-r113-20261221/*（baseline-roleinfo.sql、fixture-A/B/C.json、phaseA/B/C-client.json/.png、phaseA/B/C-run.log、build.log、dbcheck-phaseC-final.json、dbcheck-post-formal-start.json、restore-final-db.txt、restore-stdout.txt、status-api-final.json、config.ini.bak、formal-server-*、scripts/*）",
+    "REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "warningsNote": "既有 10 个 nullable/unused 警告（build.log 尾部重复列示共 20 行 warning CS）",
+    "elapsed": "00:01:45.22",
+    "log": "analysis/9377/imperium-allysiege-r113-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r113/r113-profile-9510（测试后清理）",
+    "override": "2026-12-08T12:00:00+（赛季2 第4天，openLeagueDay=4）",
+    "fixture": "baseline RoleInfo 恢复后：Id1 testuser01(ActorId1/AccountId1)=camp1 SeasonTroops300000/Troops500000；Id3 testuser02(ActorId3/AccountId4)=camp3 SeasonTroops200000/Troops500000；OpenSystems+147；marker r113-imperium-allysiege-marker；清空 ImperiumPublicInfo 全部 12 表与 commit（测试服务启动自动重建空图）"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "total": 23,
+      "passed": 23,
+      "failed": [],
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-20T19:23:45.503Z",
+      "finishedAt": "2026-12-20T19:25:00.140Z",
+      "summary": "testuser01 camp1 国王未结盟：初始 base season2/camp1/pos1/allianceId0/troops500000/seasonTroops300000、view rows16、ops[1]=0/others1、apply 空、members solo aid1 pos1 allianceId0 isSuzerain=true、1202 owner0/initShield130000/allianceId0/defenseNative130000/percent0；派兵 1202 7 次×5（每次 5×2000=10000，共 70000）成功后 troops430000/daily70000/season370000；+23.5s 到达后 owner 仍 0（70000<=130000）、attackList=[{allianceId:1,attackValue:70000}]（未结盟按 campId）、defenseNative130000、percent native 53.846(UI floor 53)、dispatchCount0；147/23 values=[{playerName:\"青龙1部.\"+name1,attackValue70000,rank1}]；147/26 stats=[{campId1,attackValue70000,isOwner0,connected1}]（保持按阵营）；147/22/147/16 空；向 camp3 申请投靠成功 result0+applyEvent，S147/3 sent=[{1,3}]、ops[3]=2、allianceId0、rows16；city 不变",
+      "cityAfterAlone": {
+        "nodeId": 1202,
+        "ownerCampId": 0,
+        "initShield": 130000,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "occupyTime": 0,
+        "occupantName": "",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 0,
+        "dispatchCount": 0,
+        "attackList": [
+          {
+            "allianceId": 1,
+            "attackValue": 70000
+          }
+        ],
+        "defenseNative": 130000,
+        "occupyPercentNative": 53.84615384615385,
+        "selfAllyAttackNative": 70000,
+        "occupyAttackNative": 70000,
+        "maxAttackEntry": {
+          "allianceId": 1,
+          "attackValue": 70000
+        },
+        "maxAmongAllNative": 130000,
+        "all3AttackNative": 0,
+        "all1AttackNative": 70000,
+        "allyAttackNative": 0
+      },
+      "final": {
+        "base": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 430000,
+          "dailyTroops": 70000,
+          "seasonTroops": 370000,
+          "serverReady": true
+        },
+        "apply": {
+          "sent": [
+            {
+              "applicantCampId": 1,
+              "targetCampId": 3
+            }
+          ],
+          "received": []
+        },
+        "rows": 16,
+        "ops": {
+          "1": 0,
+          "2": 1,
+          "3": 2,
+          "4": 1,
+          "5": 1,
+          "6": 1,
+          "7": 1,
+          "8": 1,
+          "9": 1,
+          "10": 1,
+          "11": 1,
+          "12": 1,
+          "13": 1,
+          "14": 1,
+          "15": 1,
+          "16": 1
+        },
+        "city1202": {
+          "nodeId": 1202,
+          "ownerCampId": 0,
+          "initShield": 130000,
+          "defenderAid": 0,
+          "defenderSid": 0,
+          "defenderHp": 0,
+          "occupyTime": 0,
+          "occupantName": "",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 0,
+          "dispatchCount": 0,
+          "attackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 70000
+            }
+          ],
+          "defenseNative": 130000,
+          "occupyPercentNative": 53.84615384615385,
+          "selfAllyAttackNative": 70000,
+          "occupyAttackNative": 70000,
+          "maxAttackEntry": {
+            "allianceId": 1,
+            "attackValue": 70000
+          },
+          "maxAmongAllNative": 130000,
+          "all3AttackNative": 0,
+          "all1AttackNative": 70000,
+          "allyAttackNative": 0
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "total": 33,
+      "passed": 33,
+      "failed": [],
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-20T19:25:23.251Z",
+      "finishedAt": "2026-12-20T19:27:13.135Z",
+      "summary": "testuser02 camp3 国王：初始 base camp3/pos1/allianceId0/seasonTroops200000、apply.received=[{1,3}]、ops[1]=3/ops[3]=0、members solo aid3 pos1 allianceId0 isSuzerain=true、1202 未结盟 attackList=[{1,70000}]；接受 camp1（C147/4 applicantCampId=1）result0+auto.applyDelta/baseDelta≥1 → 宗主 camp3/藩国 camp1/联盟码 301：base camp3/pos1/allianceId301、view rows15 无 camp1 行、row3={overlordCampId3,overlordAllianceCode301,overlordKingName=name3,vassalCampId1,vassalKingName=name1,vassalCampName:\"青龙1部\",cityStats全0}、ops[3]=4/ops[1]=undefined（恰15键）、helpers allyCampId1/allyOf1=3/allyOf3=1/selfAllianceId301/same1=same3=true/same2=false/isSelfKing=true/isCommander=true/isKingOrVassal=true、selfRow=row3、apply 清空、members 2人（aid3 camp3 pos1 allianceId301 isSuzerain=true；aid1 camp1 pos3 allianceId301 isSuzerain=false）、候选 aid=[1,3]；结盟后既有 camp1 70000 立即并入联盟 301：city owner0/allianceId0/attackList=[{301,70000}]、all3AttackNative=70000/all1AttackNative=0/selfAllyAttackNative=70000/maxAttackEntry{301,70000}、percent native 53.846(floor 53)；147/23 仍个人 青龙1部.name1 70000 rank1；147/26 仍按阵营 camp1 70000；camp3 再派兵 6次×5=60000 → 等待到达后总 130000=initShield 仍不占城：owner0/attackList=[{301,130000}]/defenseNative130000/percent100/selfAllyAttackNative130000/occupyAttackNative130000/maxAmongAllNative130000/dispatchCount0；147/26 两阵营 camp1 70000 isOwner0/camp3 60000 isOwner0；147/23 两条 青龙1部.name1 70000 rank1、白虎1部.name3 60000 rank2；追加派兵 1次×5=10000 → 总 140000>130000 由联盟 301 占领：ownerCampId=1（camp1 70000 与 camp3 70000 同值按 campId 升序）、occupyTime=1796702493、allianceId=301、defenderAid=1/defenderSid=1/defenderHp=413630/occupantName=name1、attackList=[{301,140000}]（不清空）、defenseNative140000、dispatchCount0；助手 maxAttackEntry=null/occupyAttackNative=0/percent0/maxAmongAllNative140000；147/22 history=[{occupyTime1796702493,nodeId1202,campName:\"青龙1部\"}]；147/16 zoneLogs=[{type1,time1796702493,params:[\"青龙1部\",\"\",\"雷泽墟\",name1]}]；147/26 camp1 70000 isOwner1/camp3 70000 isOwner0（保持按阵营真实值）；147/23 两条 70000/70000 rank1/2",
+      "cityMerged": {
+        "nodeId": 1202,
+        "ownerCampId": 0,
+        "initShield": 130000,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "occupyTime": 0,
+        "occupantName": "",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 0,
+        "dispatchCount": 7,
+        "attackList": [
+          {
+            "allianceId": 301,
+            "attackValue": 70000
+          }
+        ],
+        "defenseNative": 130000,
+        "occupyPercentNative": 53.84615384615385,
+        "selfAllyAttackNative": 70000,
+        "occupyAttackNative": 70000,
+        "maxAttackEntry": {
+          "allianceId": 301,
+          "attackValue": 70000
+        },
+        "maxAmongAllNative": 130000,
+        "all3AttackNative": 70000,
+        "all1AttackNative": 0,
+        "allyAttackNative": 70000
+      },
+      "cityEqualShield": {
+        "nodeId": 1202,
+        "ownerCampId": 0,
+        "initShield": 130000,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "occupyTime": 0,
+        "occupantName": "",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 0,
+        "dispatchCount": 0,
+        "attackList": [
+          {
+            "allianceId": 301,
+            "attackValue": 130000
+          }
+        ],
+        "defenseNative": 130000,
+        "occupyPercentNative": 100,
+        "selfAllyAttackNative": 130000,
+        "occupyAttackNative": 130000,
+        "maxAttackEntry": {
+          "allianceId": 301,
+          "attackValue": 130000
+        },
+        "maxAmongAllNative": 130000,
+        "all3AttackNative": 130000,
+        "all1AttackNative": 0,
+        "allyAttackNative": 130000
+      },
+      "cityOccupied": {
+        "nodeId": 1202,
+        "ownerCampId": 1,
+        "initShield": 130000,
+        "defenderAid": 1,
+        "defenderSid": 1,
+        "defenderHp": 413630,
+        "occupyTime": 1796702493,
+        "occupantName": "?????185",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 301,
+        "dispatchCount": 0,
+        "attackList": [
+          {
+            "allianceId": 301,
+            "attackValue": 140000
+          }
+        ],
+        "defenseNative": 140000,
+        "occupyPercentNative": 0,
+        "selfAllyAttackNative": 140000,
+        "occupyAttackNative": 0,
+        "maxAttackEntry": null,
+        "maxAmongAllNative": 140000,
+        "all3AttackNative": 140000,
+        "all1AttackNative": 0,
+        "allyAttackNative": 140000
+      },
+      "final": {
+        "base": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 301,
+          "troops": 430000,
+          "dailyTroops": 70000,
+          "seasonTroops": 270000,
+          "serverReady": true
+        },
+        "rows": 15,
+        "row3": {
+          "overlordCampId": 3,
+          "overlordAllianceCode": 301,
+          "overlordKingName": "閸曞洤锛?787",
+          "vassalCampId": 1,
+          "vassalKingName": "?????185",
+          "vassalCampName": "青龙1部",
+          "cityStats": {
+            "kingCity": 0,
+            "mainCity": 0,
+            "city": 0,
+            "pass": 0
+          }
+        },
+        "apply": {
+          "sent": [],
+          "received": []
+        },
+        "members": [
+          {
+            "aid": 3,
+            "name": "閸曞洤锛?787",
+            "campId": 3,
+            "allianceId": 301,
+            "position": 1,
+            "seasonTroops": 200000,
+            "power": 500000,
+            "isSuzerain": true,
+            "serverName": "白虎1部"
+          },
+          {
+            "aid": 1,
+            "name": "?????185",
+            "campId": 1,
+            "allianceId": 301,
+            "position": 3,
+            "seasonTroops": 370000,
+            "power": 430000,
+            "isSuzerain": false,
+            "serverName": "青龙1部"
+          }
+        ],
+        "city": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "initShield": 130000,
+          "defenderAid": 1,
+          "defenderSid": 1,
+          "defenderHp": 413630,
+          "occupyTime": 1796702493,
+          "occupantName": "?????185",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 301,
+          "dispatchCount": 0,
+          "attackList": [
+            {
+              "allianceId": 301,
+              "attackValue": 140000
+            }
+          ],
+          "defenseNative": 140000,
+          "occupyPercentNative": 0,
+          "selfAllyAttackNative": 140000,
+          "occupyAttackNative": 0,
+          "maxAttackEntry": null,
+          "maxAmongAllNative": 140000,
+          "all3AttackNative": 140000,
+          "all1AttackNative": 0,
+          "allyAttackNative": 140000
+        },
+        "history": [
+          {
+            "occupyTime": 1796702493,
+            "nodeId": 1202,
+            "campName": "青龙1部"
+          }
+        ],
+        "zoneLogs": [
+          {
+            "type": 1,
+            "time": 1796702493,
+            "params": [
+              "青龙1部",
+              "",
+              "雷泽墟",
+              "?????185"
+            ]
+          }
+        ],
+        "stats": [
+          {
+            "campId": 1,
+            "campName": "青龙1部",
+            "attackValue": 70000,
+            "isOwner": 1,
+            "connected": 1
+          },
+          {
+            "campId": 3,
+            "campName": "白虎1部",
+            "attackValue": 70000,
+            "isOwner": 0,
+            "connected": 1
+          }
+        ],
+        "attackValues": [
+          {
+            "playerName": "青龙1部.?????185",
+            "attackValue": 70000,
+            "rank": 1
+          },
+          {
+            "playerName": "白虎1部.閸曞洤锛?787",
+            "attackValue": 70000,
+            "rank": 2
+          }
+        ]
+      }
+    },
+    "C": {
+      "ok": true,
+      "total": 24,
+      "passed": 24,
+      "failed": [],
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-20T19:27:36.159Z",
+      "finishedAt": "2026-12-20T19:28:42.570Z",
+      "summary": "testuser01 camp1 藩王重登：base season2/camp1/pos3(藩王)/allianceId301/serverReady=true；view rows15 无 camp1 行、row3 与 B 一致且 cityStats{kingCity0,mainCity0,city1,pass0}（1202 归属藩国 camp1 计 1 城）、ops[3]=4/ops[1]=undefined、helpers allyCampId3/allyOf1=3/allyOf3=1/selfAllianceId301/same1=same3=true/same2=false/isSelfKing=false/isCommander=true/isKingOrVassal=true、apply 空、members 2人（aid1 camp1 pos3 allianceId301 isSuzerain=false；aid3 camp3 pos1 allianceId301 isSuzerain=true）、候选 aid=[1,3]；147/27 1202 持久：owner1/occupyTime1796702493/allianceId301/defenderAid1/occupantName=name1/defenderHp413630/attackList=[{301,140000}]/defenseNative140000/maxAttackEntry=null/occupyAttackNative=0/percent0/maxAmongAllNative140000/selfAllyAttackNative140000；再派兵 1次×5=10000 → 等待到达后总 150000：owner 仍 1/occupyTime 不变/allianceId301/attackList=[{301,150000}]/defenseNative150000/助手同源；147/26 camp1 80000 isOwner1/camp3 70000 isOwner0；147/23 青龙1部.name1 80000 rank1/白虎1部.name3 70000 rank2；147/22 历史仍 1 条、147/16 日志仍 1 条；147/17 地图分页（删除 cityMap[1202] 后 sendMapInfo(0) 第 1 页重建）1202 owner1/allianceId301/attackList=[{301,150000}]/defenseNative150000/defenderAid1，与 147/27 同源一致。注：C 初始与派兵后 dispatchList 残留为 override 重启业务时间回退的已知测试时间覆盖现象（r112 已记录），非联盟逻辑",
+      "cityPersisted": {
+        "nodeId": 1202,
+        "ownerCampId": 1,
+        "initShield": 130000,
+        "defenderAid": 1,
+        "defenderSid": 1,
+        "defenderHp": 413630,
+        "occupyTime": 1796702493,
+        "occupantName": "?????185",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 301,
+        "dispatchCount": 14,
+        "attackList": [
+          {
+            "allianceId": 301,
+            "attackValue": 140000
+          }
+        ],
+        "defenseNative": 140000,
+        "occupyPercentNative": 0,
+        "selfAllyAttackNative": 140000,
+        "occupyAttackNative": 0,
+        "maxAttackEntry": null,
+        "maxAmongAllNative": 140000,
+        "all3AttackNative": 140000,
+        "all1AttackNative": 0,
+        "allyAttackNative": 140000
+      },
+      "cityAfterReinforce": {
+        "nodeId": 1202,
+        "ownerCampId": 1,
+        "initShield": 130000,
+        "defenderAid": 1,
+        "defenderSid": 1,
+        "defenderHp": 413630,
+        "occupyTime": 1796702493,
+        "occupantName": "?????185",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 301,
+        "dispatchCount": 9,
+        "attackList": [
+          {
+            "allianceId": 301,
+            "attackValue": 150000
+          }
+        ],
+        "defenseNative": 150000,
+        "occupyPercentNative": 0,
+        "selfAllyAttackNative": 150000,
+        "occupyAttackNative": 0,
+        "maxAttackEntry": null,
+        "maxAmongAllNative": 150000,
+        "all3AttackNative": 150000,
+        "all1AttackNative": 0,
+        "allyAttackNative": 150000
+      },
+      "mapInfo1202": {
+        "nodeId": 1202,
+        "ownerCampId": 1,
+        "initShield": 130000,
+        "defenderAid": 1,
+        "defenderSid": 1,
+        "defenderHp": 413630,
+        "occupyTime": 1796702493,
+        "occupantName": "?????185",
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 301,
+        "dispatchCount": 7,
+        "attackList": [
+          {
+            "allianceId": 301,
+            "attackValue": 150000
+          }
+        ],
+        "defenseNative": 150000,
+        "occupyPercentNative": 0,
+        "selfAllyAttackNative": 150000,
+        "occupyAttackNative": 0,
+        "maxAttackEntry": null,
+        "maxAmongAllNative": 150000,
+        "all3AttackNative": 150000,
+        "all1AttackNative": 0,
+        "allyAttackNative": 150000
+      },
+      "final": {
+        "base": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 3,
+          "allianceId": 301,
+          "troops": 420000,
+          "dailyTroops": 80000,
+          "seasonTroops": 380000,
+          "serverReady": true
+        },
+        "rows": 15,
+        "row3": {
+          "overlordCampId": 3,
+          "overlordAllianceCode": 301,
+          "overlordKingName": "閸曞洤锛?787",
+          "vassalCampId": 1,
+          "vassalKingName": "?????185",
+          "vassalCampName": "青龙1部",
+          "cityStats": {
+            "kingCity": 0,
+            "mainCity": 0,
+            "city": 1,
+            "pass": 0
+          }
+        },
+        "apply": {
+          "sent": [],
+          "received": []
+        },
+        "members": [
+          {
+            "aid": 3,
+            "name": "閸曞洤锛?787",
+            "campId": 3,
+            "allianceId": 301,
+            "position": 1,
+            "seasonTroops": 270000,
+            "power": 430000,
+            "isSuzerain": true,
+            "serverName": "白虎1部"
+          },
+          {
+            "aid": 1,
+            "name": "?????185",
+            "campId": 1,
+            "allianceId": 301,
+            "position": 3,
+            "seasonTroops": 370000,
+            "power": 430000,
+            "isSuzerain": false,
+            "serverName": "青龙1部"
+          }
+        ],
+        "city": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "initShield": 130000,
+          "defenderAid": 1,
+          "defenderSid": 1,
+          "defenderHp": 413630,
+          "occupyTime": 1796702493,
+          "occupantName": "?????185",
+          "disconnectTime": 0,
+          "belongAddTime": 0,
+          "allianceId": 301,
+          "dispatchCount": 9,
+          "attackList": [
+            {
+              "allianceId": 301,
+              "attackValue": 150000
+            }
+          ],
+          "defenseNative": 150000,
+          "occupyPercentNative": 0,
+          "selfAllyAttackNative": 150000,
+          "occupyAttackNative": 0,
+          "maxAttackEntry": null,
+          "maxAmongAllNative": 150000,
+          "all3AttackNative": 150000,
+          "all1AttackNative": 0,
+          "allyAttackNative": 150000
+        },
+        "history": [
+          {
+            "occupyTime": 1796702493,
+            "nodeId": 1202,
+            "campName": "青龙1部"
+          }
+        ],
+        "zoneLogs": [
+          {
+            "type": 1,
+            "time": 1796702493,
+            "params": [
+              "青龙1部",
+              "",
+              "雷泽墟",
+              "?????185"
+            ]
+          }
+        ],
+        "stats": [
+          {
+            "campId": 1,
+            "campName": "青龙1部",
+            "attackValue": 80000,
+            "isOwner": 1,
+            "connected": 1
+          },
+          {
+            "campId": 3,
+            "campName": "白虎1部",
+            "attackValue": 70000,
+            "isOwner": 0,
+            "connected": 1
+          }
+        ],
+        "attackValues": [
+          {
+            "playerName": "青龙1部.?????185",
+            "attackValue": 80000,
+            "rank": 1
+          },
+          {
+            "playerName": "白虎1部.閸曞洤锛?787",
+            "attackValue": 70000,
+            "rank": 2
+          }
+        ]
+      }
+    }
+  },
+  "crossPhase": {
+    "allOk": true,
+    "total": 80,
+    "passed": 80
+  },
+  "dbAudit": {
+    "phaseC": {
+      "commitSnapshotId": "ImperiumPublicInfo|38",
+      "tables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "tableCount": "12",
+      "alliances": "2|3|1|301|1796702427",
+      "allianceAppliesCount": "0",
+      "cities": "2:1202:1:1796702493",
+      "defenders": "2|1202|1|1|?????185|3|0|413630|1796702493",
+      "attackers": "2|1202|1|1|?????185|80000\r\n2|1202|3|3|閸曞洤锛?787|70000",
+      "dispatches": "15",
+      "settled": "15",
+      "pending": "0",
+      "history": "1",
+      "zoneLogs": "1",
+      "kingsettles": "1",
+      "id1BeforePhaseC": {
+        "stateLen": 104228,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 430000,
+          "DailyTroops": 70000,
+          "SeasonTroops": 370000,
+          "DailyStamp": 20261208,
+          "dispatchCount": 7
+        }
+      },
+      "id3BeforePhaseC": {
+        "stateLen": 99123,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 3
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 430000,
+          "DailyTroops": 70000,
+          "SeasonTroops": 270000,
+          "DailyStamp": 20261208,
+          "dispatchCount": 7
+        }
+      },
+      "id1AfterPhaseC": {
+        "stateLen": 104416,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 420000,
+          "DailyTroops": 80000,
+          "SeasonTroops": 380000,
+          "DailyStamp": 20261208,
+          "dispatchCount": 8
+        },
+        "openSystemsCount": 57,
+        "markers": {
+          "r113-imperium-allysiege-marker": 1
+        },
+        "itemsCount": 32,
+        "nextItemUid": 4194351
+      }
+    },
+    "restoreBaseline": {
+      "text": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\r\nPublicTables\t0\r\nPublicCommit\t0\r\n\nDroppedPublicTables: imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "mapId": 7003,
+      "instanceId": 50003,
+      "x": 330,
+      "y": 332,
+      "id2to5": [
+        50312,
+        51481,
+        56822,
+        53373
+      ],
+      "markers": "TestMarkers 0 0（r113-imperium-allysiege-marker / ImperiumCamp）",
+      "publicTables": 0,
+      "publicCommit": 0,
+      "configRestored": "bin config.ini restored from backup/Port=18080/sameAsBak=True/sha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 63983,
+      "id1Markers": {},
+      "publicTableCount": "12",
+      "publicCommit": "ImperiumPublicInfo|1",
+      "counts": {
+        "alliances": 0,
+        "allianceApplies": 0,
+        "cities": 0,
+        "defenders": 0,
+        "attackers": 0,
+        "history": 0,
+        "zoneLogs": 0,
+        "kingsettles": 0,
+        "dispatches": 0,
+        "settled": 0,
+        "pending": 0
+      }
+    }
+  },
+  "formalService": {
+    "pid": 27244,
+    "wrapperPid": 15152,
+    "startedAt": "2026-12-21 03:29:39 +08:00",
+    "launch": "WMI Win32_Process.Create ReturnValue=0 wrapper=15152 cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 restored sameAsBak=True sha256=22985C22...）",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 61330
+      }
+    },
+    "statusAll200": true,
+    "siegeStatusOk": true,
+    "statusApiDetail": "imperium-battle-pass status 200(61330B) 含 SiegeKeyOf/「联盟共享攻城值累加已实现」新文案，不含旧待办「联盟共享攻城值累加/路线连接共享」",
+    "mysql3306": "LISTEN MySQL PID 15804（3306）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 114；下次运行 03:31）"
+  },
+  "limitations": [
+    "仅实测 camp1（testuser01，ActorId1）与 camp3（testuser02，ActorId3）两阵营结盟（联盟码 301，宗主 camp3/藩国 camp1）；未构造多对联盟（MaxAlliances=8）/三方势力/未结盟第三方攻击联盟城池的守方值实测（守方=守方联盟累计与攻方排除守方联盟键仅由同联盟不互攻与代码路径覆盖）",
+    "占领阵营选择只实测到「宗主 camp1 与藩国 camp3 同值 70000 时按 campId 升序 camp1 获得归属」及「Phase B 追兵后 camp1=80000 > camp3=70000 时 camp1 继续归属」两种；未构造藩国贡献>宗主贡献由藩国阵营获得归属的样本（TopCampOfAlliance 按本城贡献降序/campId 升序）",
+    "皇城（1001）非决战每日 24 点结算与决战阶段即时占领的联盟聚合判定复用同一 AllianceAttackValues/TopCampOfAlliance 代码路径，但本轮未对皇城重造 200000 initShield 大样本实测（r111 已对单阵营皇城日结做过 25/25/22/22/13/13 验证；联盟聚合皇城路径仅代码核对）",
+    "147/17 地图分页仅在 Phase C 验证第 1 页（1202 index 6）重建后与 147/27 字段一致；未逐页核对全部 113 节点",
+    "测试时间覆盖 override 2026-12-08T12:00:00+ 为每进程启动映射起点；Phase C 重启后业务时间回退使已到达/已结算派兵重新出现在 dispatchList（C 初始 dispatchCount=14→派兵后 9），属 r112 已记录测试时间覆盖现象；C 断言改为 dispatchCount<=初始值，核心归属/攻城值/统计/历史/日志/地图字段全部不受影响",
+    "Phase B 首轮（03:14 连续运行 A→B→C）曾因客户端事件延迟超过原 9s/7s 等待阈值出现批量超时；将等待阈值放宽到 22s、boot 上限 50s 后重跑 A(23/23)/B(33/33)/C(24/24) 全绿；第一次运行前曾因 PowerShell -replace 大小写不敏感把 run-cdp.mjs 注入变量写成小写 __r113_PHASE 导致误入 A 分支（已修正并重跑 A 重建 DB）",
+    "未实现且不伪造：领地路线连接共享与 canAttack 连通性、藩国成员 50% 每日/终占/农田奖励（当前仍按全额）、联盟聊天频道、解除联盟协议（设计本赛季不可解除）、士气加成(defenderBonusPct/attackBonus/生命值对比/战令最低值125%)、归属加成(belongAdd/belongAddTime)、断路保护(cityBreakDelay/disconnectTime)、驻军/护盾、mail=889",
+    "未登录线上 9377、未写线上驱动日志、未触碰用户可见 Edge 9226 与线上只读无头 Edge 9237；未跑其它玩法全量回归"
+  ],
+  "evidenceDir": "analysis/9377/imperium-allysiege-r113-20261221/",
+  "fullVerification": "analysis/9377/imperium-allysiege-r113-verification-20261221.json"
+}

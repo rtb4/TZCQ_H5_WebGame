@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-18",
+  "round": 31,
+  "feature": "T15 岁典夺宝副本30000 BOSS最小闭环 + 外部 watchdog --standalone 根因修复",
+  "environment": {
+    "server": "http://127.0.0.1:18080/",
+    "finalServerPid": 21536,
+    "headlessEdge": "--headless=new --remote-debugging-port=9227 --mute-audio",
+    "testAccount": "testuser01/test123456 (RoleInfo.Id=1)"
+  },
+  "configs": {
+    "source": "D:\\Tianzun\\analysis\\9377\\decoded-config\\tables\\ReliveSysFbBase.json",
+    "table": "ReliveSysFbBase",
+    "fbId": 30000,
+    "windows": ["16:00-16:30", "21:00-21:30"],
+    "fbTimeSeconds": 1800,
+    "testTimeOverrideEnv": "WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE",
+    "bossCount": 8,
+    "bossIds": [273001, 273002, 273003, 273004, 273005, 273008, 273007, 273006],
+    "configuredCoordinates": {
+      "273001": [123, 150],
+      "273002": [56, 84],
+      "273003": [187, 212],
+      "273004": [177, 89]
+    },
+    "localCentralPlazaAnchors": {
+      "273005": [125, 147],
+      "273008": [139, 137],
+      "273007": [111, 137],
+      "273006": [139, 157]
+    }
+  },
+  "openWindowTest": {
+    "override": "16:05",
+    "statusApi": {"isOpen": true, "isOpenRealTime": false, "spawnCount": 8, "rewardCount": 16},
+    "enterMap": "UserFb.ins().sendEnterFb(30000,30000,1) -> GameMap.getCurMapName()=岁典夺宝",
+    "clientBossEntities": "EntityManager 场景内出现 BOSS 实体（handle 1000000000001-1000000000008）；273005 临时置于出生点 (42,204) 且 HP=10000 时被同格自动攻击击杀，故客户端仅收到其余存活的 7 只 BOSS 实体",
+    "runtimeBeforeCleanup": {"activeCount": 8, "boss273005Dead": true, "kills": {"fire-anniversary:kill:20261218:273005": 1}},
+    "killEvidence": {
+      "serverLogLines": [
+        "[17:30:44] 岁典夺宝击杀：角色1 击杀 BOSS 273005，直接发放 7 件物品奖励。",
+        "[17:30:55] 岁典夺宝击杀：角色1 击杀 BOSS 273005，直接发放 7 件物品奖励。"
+      ],
+      "dbPersistenceBeforeRestore": "StateJson Counters 含 fire-anniversary:kill:20261218:273005=2，StateJson 长度 60812→62571；测试后已完整恢复备份（60818 原始测试前备份）",
+      "note": "为实测击杀，仅临时修改 bin local-game-rules.json 攻击值、临时给 273005 增加配置坐标 (42,204) 并降低 HP 到 10000；测试后全部已从备份恢复。"
+    },
+    "leaveCleanup": "发送 1/68 回城包 (50003/7003) 后地图=盟重省(一大陆)，runtime.activeCount=0, monsters=[]",
+    "reenterRebuild": "再次 sendEnterFb(30000,30000,1) 后地图=岁典夺宝，runtime.activeCount=8（8 只 BOSS 全部重建，273005 再次触发击杀计数 1→2）"
+  },
+  "closedWindowTest": {
+    "override": "17:00",
+    "statusApi": {"isOpen": false, "isOpenRealTime": false, "spawnCount": 8},
+    "enterAttempt": "sendEnterFb(30000,30000,1) 后地图仍为 盟重省(一大陆)，DB RoleInfo 位置仍 7003/50003 (330,332)",
+    "runtime": {"activeCount": 0, "kills": {}},
+    "note": "服务端按配置文件 openTime 拒绝进入（非开放时段不创建 BOSS）；客户端未显示可读提示文案，已记录为后续体验优化项。"
+  },
+  "restore": {
+    "configsRestored": ["ReliveSysFbBase.json", "MonstersConfig.json", "bin/Data/local-game-rules.json"],
+    "configVerify": {"273005Pos": null, "273005Hp": 4800000, "attackBase4": 200, "officialSpawn273005": [125, 147]},
+    "roleRestored": {"Id": 1, "Level": 1000, "MapId": 7003, "InstanceId": 50003, "X": 330, "Y": 332, "CreatedAt": 1797504144, "StateJsonLength": 60818, "fireAnniversaryKillMarkerPos": 0}
+  },
+  "watchdogFix": {
+    "rootCause": "旧脚本用 PowerShell & 调用非 --standalone CLI；该模式把会话任务交给 desktop 后台 service 异步执行，杀死/超时 CLI 客户端后后台任务仍继续，且脚本未能区分退出码/无并发锁存活检查，导致 16:56/17:03/17:08 多个自动会话并行互相覆盖文件并空转。",
+    "fix": "改为 System.Diagnostics.Process 启动 run --standalone --auto --format default --model opencode-go/deepseek-v4.1-flash 并异步读取 stdout/stderr、WaitForExit(90min)、超时 taskkill /T /F；锁增加 PID 存活+年龄校验；结束后检查 repair-state.json 是否更新并记录 stateUpdated；prompt 折叠成单行以保证 Windows 命令行引号可靠。",
+    "probe": {
+      "method": "临时计划任务 TianzunAutoRepairWatchdogProbe 运行相同 --standalone .NET Process 路径",
+      "result": "exit=0, stdout=OK, elapsedSec≈4 (2026-12-18 17:38:42)，任务已删除",
+      "dryRunExit": 0
+    }
+  },
+  "finalService": {
+    "pid": 21536,
+    "indexHttp": 200,
+    "reliveStatus": {"realNow": "2026-12-18 17:36:24 +08:00", "isOpenRealTime": false, "spawnCount": 8, "rewardCount": 16},
+    "note": "正式服务以无 override 启动；非开放时段入口拒绝，开放时段自动生效。"
+  }
+}

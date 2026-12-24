@@ -1,0 +1,1379 @@
+{
+  "round": 223,
+  "title": "T15 其余项 — 948 魂兽领域 兽魂装备回收/自动回收（bag15 C3/9 + C3/11 选择器；A 35/35 + B 23/23 + C 18/18 = 76/76；聚合 59/59；logcheck 6/6）",
+  "completedAt": "2026-12-24 06:54 +08:00",
+  "ok": true,
+  "aggregate": {
+    "passed": 59,
+    "total": 59,
+    "phaseAssertions": {
+      "A": "35/35",
+      "B": "23/23",
+      "C": "18/18"
+    },
+    "failures": [],
+    "checks": {
+      "phaseA_client_ok": true,
+      "phaseA_no_js_errors": true,
+      "phaseA_log_only_favicon": true,
+      "phaseB_client_ok": true,
+      "phaseB_no_js_errors": true,
+      "phaseB_log_only_favicon": true,
+      "phaseC_client_ok": true,
+      "phaseC_no_js_errors": true,
+      "phaseC_log_only_favicon": true,
+      "db_phaseA_exists": true,
+      "db_phaseB_exists": true,
+      "db_phaseC_exists": true,
+      "prepare_exists": true,
+      "A_db_id1_dup700000_auto_recycled_equipped_kept": true,
+      "A_db_id1_700001_manual_recycled": true,
+      "A_db_id1_703000_705000_bag15_kept": true,
+      "A_db_id1_710019_1400_bag1": true,
+      "A_db_id1_money_unchanged": true,
+      "A_db_id1_choice_4051_on_4059_off": true,
+      "A_db_id1_marker_r223": true,
+      "A_db_id1_itemcount_37": true,
+      "A_db_id1_open948": true,
+      "A_db_id3_untouched_baseline": true,
+      "A_fixture_items": true,
+      "B_db_id3_dup700000_recycled_equipped_kept": true,
+      "B_db_id3_700001_manual_recycled": true,
+      "B_db_id3_705000_bag15_kept": true,
+      "B_db_id3_710019_1400_bag1": true,
+      "B_db_id3_money_empty": true,
+      "B_db_id3_choice_4051_on": true,
+      "B_db_id3_marker_r223": true,
+      "B_db_id3_itemcount_18": true,
+      "B_db_id3_open948": true,
+      "B_db_id1_untouched_baseline": true,
+      "B_fixture_items": true,
+      "C_db_id3_700000_700001_700002_recycled_equipped_kept": true,
+      "C_db_id3_705000_bag15_kept": true,
+      "C_db_id3_710019_1800_bag1": true,
+      "C_db_id3_money_empty": true,
+      "C_db_id3_choice_4051_persisted_4059_off": true,
+      "C_db_id3_marker_r223": true,
+      "C_db_id3_itemcount_18": true,
+      "C_db_id3_open948": true,
+      "C_db_id1_untouched_baseline": true,
+      "C_fixture_kept_b_state_and_injected": true,
+      "logcheck_ok": true,
+      "post_formal_rows3_ids135": true,
+      "post_formal_id1_baseline": true,
+      "post_formal_id3_baseline": true,
+      "post_formal_id5_baseline": true,
+      "restore_rows_sum": true,
+      "restore_state_same": true,
+      "restore_config_18080": true,
+      "restore_public_tables_zero": true,
+      "restore_rules_same": true,
+      "restore_recycle_state_absent": true,
+      "restore_beastarea_absent": true,
+      "api_root_200": true,
+      "api_all_routes_200": true
+    }
+  },
+  "sourceChanges": [
+    "src/WebGame.Server/Game/Item/RecycleHelper.cs",
+    "src/WebGame.Server/Game/Item/RecycleHandler.cs"
+  ],
+  "build": {
+    "log": "build.log",
+    "exit": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:57.54"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "muted": true,
+      "passed": 35,
+      "total": 35,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "muted": true,
+        "mapID": 7003,
+        "sys948": true,
+        "slot1090": 700000,
+        "slot1090Uid": 0,
+        "bag15": {
+          "700000": 1,
+          "700001": 1,
+          "700002": 0,
+          "703000": 1,
+          "705000": 1
+        },
+        "bag15Count": 4,
+        "bag1_710019": 1000,
+        "money33": 300000,
+        "money1": 60000,
+        "choice4051": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "choice4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "selected15": [],
+        "autoRecycleStatus": 1,
+        "tipsCount": 0
+      },
+      "final": {
+        "muted": true,
+        "mapID": 7003,
+        "sys948": true,
+        "slot1090": 700000,
+        "slot1090Uid": 0,
+        "bag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 0,
+          "703000": 1,
+          "705000": 1
+        },
+        "bag15Count": 2,
+        "bag1_710019": 1400,
+        "money33": 300000,
+        "money1": 60000,
+        "choice4051": {
+          "arr": [
+            1
+          ],
+          "bit1": 1,
+          "bit2": 0,
+          "flag": 1,
+          "isGray": false
+        },
+        "choice4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "selected15": [],
+        "autoRecycleStatus": 1,
+        "tipsCount": 12
+      },
+      "selectAll": {
+        "selAll": "sent",
+        "selAllOk": true,
+        "c4051": {
+          "arr": [
+            1
+          ],
+          "bit1": 1,
+          "bit2": 0,
+          "flag": 1,
+          "isGray": false
+        }
+      },
+      "auto": {
+        "steps": [
+          "cc.setAutoRecycle(true)"
+        ],
+        "ok": true,
+        "snapBag15": {
+          "700000": 0,
+          "700001": 1,
+          "700002": 0,
+          "703000": 1,
+          "705000": 1
+        },
+        "snap710019": 1300
+      },
+      "manual": {
+        "man": {
+          "handle": 4194354,
+          "added": true,
+          "inSelBefore": true,
+          "before": [
+            4194354
+          ],
+          "sendRet": "sent"
+        },
+        "manOk": true,
+        "snapBag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 0,
+          "703000": 1,
+          "705000": 1
+        },
+        "snap710019": 1400
+      },
+      "selectOne": {
+        "selOne": "sent",
+        "selOneOk": true,
+        "c4059": {
+          "arr": [
+            1
+          ],
+          "bit1": 1,
+          "bit2": 0,
+          "flag": 1,
+          "isGray": true
+        }
+      },
+      "unselectOne": {
+        "unselOne": "sent",
+        "unselOk": true,
+        "c4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        }
+      },
+      "neg": [
+        {
+          "name": "param1_bag15",
+          "ok": true
+        },
+        {
+          "name": "bag1_with_bag15_item",
+          "ok": true
+        },
+        {
+          "name": "bag15_with_bag1_item",
+          "ok": true
+        },
+        {
+          "name": "bag15_equipped_uid",
+          "ok": true
+        },
+        {
+          "name": "bag15_no_recycle_705000",
+          "ok": true
+        },
+        {
+          "name": "bag15_unknown_uid",
+          "ok": true
+        },
+        {
+          "name": "bag15_empty_items",
+          "ok": true
+        }
+      ],
+      "tips": [
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の兽魂</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">魂兽之息</font> <font color =\"16657709\"> x 300</font>",
+        "showCenterTips:已完成自动治疗",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の头骨</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">魂兽之息</font><font color =\"16657709\"> x 100</font>",
+        "showCenterTips:回收容器或奖励参数无效，物品已保留。",
+        "showCenterTips:回收物品不存在、数量不足或参数不符。",
+        "showCenterTips:回收物品不存在、数量不足或参数不符。",
+        "showCenterTips:回收物品编号无效或重复，物品已保留。",
+        "showCenterTips:该物品没有已确认的普通回收奖励。",
+        "showCenterTips:回收物品不存在、数量不足或参数不符。",
+        "showCenterTips:单次回收应为1至50件。"
+      ]
+    },
+    "B": {
+      "ok": true,
+      "muted": true,
+      "passed": 23,
+      "total": 23,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "muted": true,
+        "mapID": 7003,
+        "sys948": true,
+        "slot1090": 700000,
+        "slot1090Uid": 0,
+        "bag15": {
+          "700000": 1,
+          "700001": 1,
+          "700002": 0,
+          "703000": 0,
+          "705000": 1
+        },
+        "bag15Count": 3,
+        "bag1_710019": 1000,
+        "money33": 0,
+        "money1": 0,
+        "choice4051": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "choice4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "selected15": [],
+        "autoRecycleStatus": 1,
+        "tipsCount": 0
+      },
+      "final": {
+        "muted": true,
+        "mapID": 7003,
+        "sys948": true,
+        "slot1090": 700000,
+        "slot1090Uid": 0,
+        "bag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 0,
+          "703000": 0,
+          "705000": 1
+        },
+        "bag15Count": 1,
+        "bag1_710019": 1400,
+        "money33": 0,
+        "money1": 0,
+        "choice4051": {
+          "arr": [
+            1
+          ],
+          "bit1": 1,
+          "bit2": 0,
+          "flag": 1,
+          "isGray": false
+        },
+        "choice4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "selected15": [],
+        "autoRecycleStatus": 1,
+        "tipsCount": 14
+      },
+      "auto": {
+        "steps": [
+          "cc.setAutoRecycle(true)"
+        ],
+        "ok": true,
+        "snapBag15": {
+          "700000": 0,
+          "700001": 1,
+          "700002": 0,
+          "703000": 0,
+          "705000": 1
+        },
+        "snap710019": 1300
+      },
+      "manual": {
+        "man": {
+          "handle": 12582936,
+          "added": true,
+          "inSelBefore": true,
+          "before": [
+            12582936
+          ],
+          "sendRet": "sent"
+        },
+        "manOk": true,
+        "snapBag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 0,
+          "703000": 0,
+          "705000": 1
+        },
+        "snap710019": 1400
+      },
+      "neg705": {
+        "add705": false,
+        "inSel705": false,
+        "raw705": "sent",
+        "bag705": 1
+      },
+      "negMisc": {
+        "p705": 1,
+        "b705": 1
+      },
+      "tips": [
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の兽魂</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">魂兽之息</font> <font color =\"16657709\"> x 300</font>",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の头骨</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">魂兽之息</font><font color =\"16657709\"> x 100</font>",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showCenterTips:该物品没有已确认的普通回收奖励。",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showCenterTips:回收容器或奖励参数无效，物品已保留。",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showCenterTips:回收物品不存在、数量不足或参数不符。",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+      ]
+    },
+    "C": {
+      "ok": true,
+      "muted": true,
+      "passed": 18,
+      "total": 18,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "muted": true,
+        "mapID": 7003,
+        "sys948": true,
+        "slot1090": 700000,
+        "slot1090Uid": 0,
+        "bag15": {
+          "700000": 1,
+          "700001": 0,
+          "700002": 1,
+          "703000": 0,
+          "705000": 1
+        },
+        "bag15Count": 3,
+        "bag1_710019": 1400,
+        "money33": 0,
+        "money1": 0,
+        "choice4051": {
+          "arr": [
+            1
+          ],
+          "bit1": 1,
+          "bit2": 0,
+          "flag": 1,
+          "isGray": false
+        },
+        "choice4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "selected15": [],
+        "autoRecycleStatus": 1,
+        "tipsCount": 0
+      },
+      "final": {
+        "muted": true,
+        "mapID": 7003,
+        "sys948": true,
+        "slot1090": 700000,
+        "slot1090Uid": 0,
+        "bag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 0,
+          "703000": 0,
+          "705000": 1
+        },
+        "bag15Count": 1,
+        "bag1_710019": 1800,
+        "money33": 0,
+        "money1": 0,
+        "choice4051": {
+          "arr": [
+            1
+          ],
+          "bit1": 1,
+          "bit2": 0,
+          "flag": 1,
+          "isGray": false
+        },
+        "choice4059": {
+          "arr": [
+            0
+          ],
+          "bit1": 0,
+          "bit2": 0,
+          "flag": 0,
+          "isGray": false
+        },
+        "selected15": [],
+        "autoRecycleStatus": 1,
+        "tipsCount": 12
+      },
+      "auto": {
+        "steps": [
+          "cc.setAutoRecycle(true)"
+        ],
+        "ok": true,
+        "snapBag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 1,
+          "703000": 0,
+          "705000": 1
+        },
+        "snap710019": 1700
+      },
+      "manual": {
+        "man": {
+          "handle": 12582941,
+          "added": true,
+          "inSelBefore": true,
+          "before": [
+            12582941
+          ],
+          "sendRet": "sent"
+        },
+        "manOk": true,
+        "snapBag15": {
+          "700000": 0,
+          "700001": 0,
+          "700002": 0,
+          "703000": 0,
+          "705000": 1
+        },
+        "snap710019": 1800
+      },
+      "neg": [
+        {
+          "name": "param1_bag15",
+          "ok": true
+        },
+        {
+          "name": "bag1_with_bag15_item",
+          "ok": true
+        },
+        {
+          "name": "bag15_empty_items",
+          "ok": true
+        }
+      ],
+      "tips": [
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の兽魂</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">魂兽之息</font><font color =\"16657709\"> x 300</font>",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"5342973\">玄龟御域の胸骨</font> ",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">魂兽之息</font><font color =\"16657709\"> x 100</font>",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showCenterTips:回收容器或奖励参数无效，物品已保留。",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showCenterTips:回收物品不存在、数量不足或参数不符。",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+        "showCenterTips:单次回收应为1至50件。",
+        "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+      ]
+    }
+  },
+  "dbFinal": {
+    "A": {
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "openSystems948": true,
+        "currencies": {
+          "1": 60000,
+          "33": 300000
+        },
+        "slot1090": {
+          "itemId": 700000,
+          "uid": 4194352,
+          "bag": 15,
+          "index": -1
+        },
+        "items": [
+          {
+            "itemId": 700000,
+            "uid": 4194352,
+            "bag": 15,
+            "index": -1,
+            "slot": 1090,
+            "count": 1
+          },
+          {
+            "itemId": 703000,
+            "uid": 4194355,
+            "bag": 15,
+            "index": 3,
+            "slot": -1,
+            "count": 1
+          },
+          {
+            "itemId": 705000,
+            "uid": 4194356,
+            "bag": 15,
+            "index": 4,
+            "slot": -1,
+            "count": 1
+          },
+          {
+            "itemId": 710019,
+            "uid": 4194357,
+            "bag": 1,
+            "index": 201,
+            "slot": -1,
+            "count": 1000
+          },
+          {
+            "itemId": 710019,
+            "uid": 4194358,
+            "bag": 1,
+            "index": 19,
+            "slot": -1,
+            "count": 400
+          }
+        ],
+        "recycleChoices": {
+          "recycle:choice:4051:1": 1
+        },
+        "markers": {
+          "r223-marker": 1
+        },
+        "itemCount": 37,
+        "stateSha256": "20323ABCC97B83DF638BA0A4A5AA69D79A794719F0D76C001B689E4D26975517"
+      },
+      "id3": {
+        "position": "7003/50003/330/327",
+        "level": 141,
+        "openSystems948": false,
+        "currencies": {},
+        "slot1090": null,
+        "items": [],
+        "recycleChoices": {},
+        "markers": {},
+        "itemCount": 14,
+        "stateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+      }
+    },
+    "B": {
+      "id3": {
+        "position": "7003/50003/330/327",
+        "level": 166,
+        "openSystems948": true,
+        "currencies": {},
+        "slot1090": {
+          "itemId": 700000,
+          "uid": 12582934,
+          "bag": 15,
+          "index": -1
+        },
+        "items": [
+          {
+            "itemId": 700000,
+            "uid": 12582934,
+            "bag": 15,
+            "index": -1,
+            "slot": 1090,
+            "count": 1
+          },
+          {
+            "itemId": 705000,
+            "uid": 12582937,
+            "bag": 15,
+            "index": 3,
+            "slot": -1,
+            "count": 1
+          },
+          {
+            "itemId": 710019,
+            "uid": 12582938,
+            "bag": 1,
+            "index": 201,
+            "slot": -1,
+            "count": 1000
+          },
+          {
+            "itemId": 710019,
+            "uid": 12582939,
+            "bag": 1,
+            "index": 2,
+            "slot": -1,
+            "count": 400
+          }
+        ],
+        "recycleChoices": {
+          "recycle:choice:4051:1": 1
+        },
+        "markers": {
+          "r223-marker": 1
+        },
+        "itemCount": 18,
+        "stateSha256": "4A27482DEB6467B41A1D1A68F36874B4139FE49F51A41A2289F0B5CC1C942AB7"
+      },
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "openSystems948": false,
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "slot1090": null,
+        "items": [],
+        "recycleChoices": {},
+        "markers": {},
+        "itemCount": 32,
+        "stateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163"
+      }
+    },
+    "C": {
+      "id3": {
+        "position": "7003/50003/330/327",
+        "level": 187,
+        "openSystems948": true,
+        "currencies": {},
+        "slot1090": {
+          "itemId": 700000,
+          "uid": 12582934,
+          "bag": 15,
+          "index": -1
+        },
+        "items": [
+          {
+            "itemId": 700000,
+            "uid": 12582934,
+            "bag": 15,
+            "index": -1,
+            "slot": 1090,
+            "count": 1
+          },
+          {
+            "itemId": 705000,
+            "uid": 12582937,
+            "bag": 15,
+            "index": 3,
+            "slot": -1,
+            "count": 1
+          },
+          {
+            "itemId": 710019,
+            "uid": 12582938,
+            "bag": 1,
+            "index": 201,
+            "slot": -1,
+            "count": 1000
+          },
+          {
+            "itemId": 710019,
+            "uid": 12582939,
+            "bag": 1,
+            "index": 2,
+            "slot": -1,
+            "count": 800
+          }
+        ],
+        "recycleChoices": {
+          "recycle:choice:4051:1": 1
+        },
+        "markers": {
+          "r223-marker": 1
+        },
+        "itemCount": 18,
+        "stateSha256": "B6DEB648B849481D0BEA22B5C46124031D9FBDEFAEF52054A608C97008A9A304"
+      },
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "openSystems948": false,
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "slot1090": null,
+        "items": [],
+        "recycleChoices": {},
+        "markers": {},
+        "itemCount": 32,
+        "stateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163"
+      }
+    },
+    "postFormal": {
+      "label": "post-formal-final",
+      "checkedAt": "2026-12-23T22:51:28.247Z",
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "createdAt": 1797504144,
+        "level": 1000,
+        "stateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+        "openSystems": [
+          2,
+          18,
+          226,
+          247,
+          274,
+          277,
+          338,
+          424,
+          468,
+          497,
+          557,
+          558,
+          571,
+          588,
+          601,
+          602,
+          630,
+          641,
+          642,
+          643,
+          645,
+          648,
+          650,
+          655,
+          656,
+          657,
+          658,
+          662,
+          677,
+          685,
+          686,
+          696,
+          714,
+          723,
+          731,
+          733,
+          737,
+          742,
+          749,
+          769,
+          854,
+          878,
+          900,
+          905,
+          906,
+          910,
+          946,
+          951,
+          955,
+          958,
+          1039,
+          1054,
+          1091,
+          1092,
+          1099,
+          1143
+        ],
+        "hasOpen948": false,
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "items": [],
+        "slot1090": null,
+        "recycleChoices": {},
+        "markers": {},
+        "beastAreaWarPos": [],
+        "itemCount": 32
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "createdAt": 1797557197,
+        "level": 141,
+        "stateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+        "openSystems": [
+          226,
+          247,
+          274,
+          277,
+          424,
+          468,
+          558,
+          602,
+          642,
+          643,
+          645,
+          650,
+          655,
+          657,
+          677,
+          685,
+          686,
+          696,
+          714,
+          723,
+          733,
+          742,
+          854,
+          878,
+          910,
+          955,
+          958,
+          1054,
+          1091,
+          1092,
+          1099,
+          1143
+        ],
+        "hasOpen948": false,
+        "currencies": {},
+        "items": [],
+        "slot1090": null,
+        "recycleChoices": {},
+        "markers": {},
+        "beastAreaWarPos": [],
+        "itemCount": 14
+      },
+      "id5": {
+        "position": "7003/50003/330/332",
+        "createdAt": 1797558847,
+        "level": 1,
+        "stateSha256": "F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+        "openSystems": [
+          247,
+          274,
+          277,
+          424,
+          468,
+          558,
+          601,
+          642,
+          645,
+          650,
+          655,
+          657,
+          658,
+          677,
+          686,
+          696,
+          714,
+          723,
+          733,
+          742,
+          854,
+          878,
+          910,
+          955,
+          958,
+          1054,
+          1091,
+          1092,
+          1099,
+          1143
+        ],
+        "hasOpen948": false,
+        "currencies": {
+          "1": 42000,
+          "33": 252300
+        },
+        "items": [],
+        "slot1090": null,
+        "recycleChoices": {},
+        "markers": {},
+        "beastAreaWarPos": [],
+        "itemCount": 28
+      },
+      "accounts": "1:testuser01/3:3820568/4:testuser02/6:testuser03"
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "lines": 6,
+    "parsed": [
+      {
+        "actor": 1,
+        "count": 1,
+        "breath": 300
+      },
+      {
+        "actor": 1,
+        "count": 1,
+        "breath": 100
+      },
+      {
+        "actor": 3,
+        "count": 1,
+        "breath": 300
+      },
+      {
+        "actor": 3,
+        "count": 1,
+        "breath": 100
+      },
+      {
+        "actor": 3,
+        "count": 1,
+        "breath": 300
+      },
+      {
+        "actor": 3,
+        "count": 1,
+        "breath": 100
+      }
+    ],
+    "checks": {
+      "r223_total_6": true,
+      "r223_all_single_item": true,
+      "r223_actor1_auto300_manual100": true,
+      "r223_actor3_two300_two100": true,
+      "r223_all_tagged": true
+    },
+    "linesText": [
+      "[06:49:38] 兽魂领域回收：角色1 回收兽魂装备1件 获得魂兽之息x300（r223 C3/9 bag15）",
+      "[06:49:39] 兽魂领域回收：角色1 回收兽魂装备1件 获得魂兽之息x100（r223 C3/9 bag15）",
+      "[06:50:23] 兽魂领域回收：角色3 回收兽魂装备1件 获得魂兽之息x300（r223 C3/9 bag15）",
+      "[06:50:24] 兽魂领域回收：角色3 回收兽魂装备1件 获得魂兽之息x100（r223 C3/9 bag15）",
+      "[06:51:00] 兽魂领域回收：角色3 回收兽魂装备1件 获得魂兽之息x300（r223 C3/9 bag15）",
+      "[06:51:01] 兽魂领域回收：角色3 回收兽魂装备1件 获得魂兽之息x100（r223 C3/9 bag15）"
+    ]
+  },
+  "restoreText": "RowsCnt=3\nIds=1,3,5\nSUM=208010\nIdLens=1:103156/3:51481/5:53373\nAccountKeys=1:testuser01/3:3820568/4:testuser02/6:testuser03\nAccountsSameAsPrepare=true\nId1CreatedAtSameAsPrepare=true\nId3CreatedAtSameAsPrepare=true\nId1Position=7003/50003/330/327\nId3Position=7003/50003/328/335\nId5Position=7003/50003/330/332\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId5Currencies=[{\"Type\":1,\"Amount\":42000},{\"Type\":33,\"Amount\":252300}]\nId1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163\nId3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1\nId5StateSha256=F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38\nId1StateSameAsPrepare=true\nId3StateSameAsPrepare=true\nId1OpenSystemsSameAsPrepare=true\nId3OpenSystemsSameAsPrepare=true\nId1Privileges=[\"5\",\"7\",\"391\"]\nId3Privileges=[\"5\",\"7\",\"391\"]\nId1RecycleChoices={}\nId3RecycleChoices={}\nId1MarkersR223={}\nId3MarkersR223={}\nId1BeastAreaWarPos=[]\nId3BeastAreaWarPos=[]\nId1BeastItems=[]\nId3BeastItems=[]\nId1ItemCount=32\nId3ItemCount=14\nRulesSame=true\nServerCalendarRulesSame=true\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE\nConfigSameAsPrepare=true\nPublicTablesGuild=0\nPublicTablesSilentFirst=0\nPublicCommit=0\nDroppedTables=10\n",
+  "api": {
+    "rootStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "failed": []
+  },
+  "serverStatus": {
+    "pid": 17976,
+    "wrapperPid": 25684,
+    "startedAt": "2026-12-24 06:51:10 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "configPort": "18080",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "baseline": {
+    "rows": 3,
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "ids": [
+      1,
+      3,
+      5
+    ],
+    "roles": {
+      "1": {
+        "row": "1|1|?????185|1000|3|7003|50003|330|327|1797504144",
+        "stateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "openSystems": [
+          2,
+          18,
+          226,
+          247,
+          274,
+          277,
+          338,
+          424,
+          468,
+          497,
+          557,
+          558,
+          571,
+          588,
+          601,
+          602,
+          630,
+          641,
+          642,
+          643,
+          645,
+          648,
+          650,
+          655,
+          656,
+          657,
+          658,
+          662,
+          677,
+          685,
+          686,
+          696,
+          714,
+          723,
+          731,
+          733,
+          737,
+          742,
+          749,
+          769,
+          854,
+          878,
+          900,
+          905,
+          906,
+          910,
+          946,
+          951,
+          955,
+          958,
+          1039,
+          1054,
+          1091,
+          1092,
+          1099,
+          1143
+        ],
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "itemCount": 32,
+        "countersKeys": [
+          "level-system:230:1",
+          "recycle:auto",
+          "level-system:240:1"
+        ]
+      },
+      "3": {
+        "row": "3|4|閸曞洤锛?787|141|1|7003|50003|328|335|1797557197",
+        "stateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "openSystems": [
+          226,
+          247,
+          274,
+          277,
+          424,
+          468,
+          558,
+          602,
+          642,
+          643,
+          645,
+          650,
+          655,
+          657,
+          677,
+          685,
+          686,
+          696,
+          714,
+          723,
+          733,
+          742,
+          854,
+          878,
+          910,
+          955,
+          958,
+          1054,
+          1091,
+          1092,
+          1099,
+          1143
+        ],
+        "currencies": [],
+        "itemCount": 14,
+        "countersKeys": [
+          "level-system:230:1",
+          "recycle:auto"
+        ]
+      },
+      "5": {
+        "row": "5|6|閸曞洤锛?711|1|1|7003|50003|330|332|1797558847",
+        "stateSha256": "F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+        "privileges": [],
+        "openSystems": [
+          247,
+          274,
+          277,
+          424,
+          468,
+          558,
+          601,
+          642,
+          645,
+          650,
+          655,
+          657,
+          658,
+          677,
+          686,
+          696,
+          714,
+          723,
+          733,
+          742,
+          854,
+          878,
+          910,
+          955,
+          958,
+          1054,
+          1091,
+          1092,
+          1099,
+          1143
+        ],
+        "currencies": [
+          {
+            "Type": 33,
+            "Amount": 252300
+          },
+          {
+            "Type": 1,
+            "Amount": 42000
+          }
+        ],
+        "itemCount": 28,
+        "countersKeys": [
+          "level-system:230:1"
+        ]
+      }
+    },
+    "id1CreatedAt": 1797504144,
+    "id3CreatedAt": 1797557197,
+    "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "id1OpenSystems": [
+      2,
+      18,
+      226,
+      247,
+      274,
+      277,
+      338,
+      424,
+      468,
+      497,
+      557,
+      558,
+      571,
+      588,
+      601,
+      602,
+      630,
+      641,
+      642,
+      643,
+      645,
+      648,
+      650,
+      655,
+      656,
+      657,
+      658,
+      662,
+      677,
+      685,
+      686,
+      696,
+      714,
+      723,
+      731,
+      733,
+      737,
+      742,
+      749,
+      769,
+      854,
+      878,
+      900,
+      905,
+      906,
+      910,
+      946,
+      951,
+      955,
+      958,
+      1039,
+      1054,
+      1091,
+      1092,
+      1099,
+      1143
+    ],
+    "id3OpenSystems": [
+      226,
+      247,
+      274,
+      277,
+      424,
+      468,
+      558,
+      602,
+      642,
+      643,
+      645,
+      650,
+      655,
+      657,
+      677,
+      685,
+      686,
+      696,
+      714,
+      723,
+      733,
+      742,
+      854,
+      878,
+      910,
+      955,
+      958,
+      1054,
+      1091,
+      1092,
+      1099,
+      1143
+    ]
+  },
+  "watchdog": "enabled",
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针（线上只读 Edge 9237 与驱动日志未触碰）",
+    "客户端 C3/9 sort=1（BagWin 打开时）未支持 bag15 整理（StorageHelper.RequireContainer 不含 15）；兽魂回收面板打开时客户端 sort=0 已实测",
+    "自动回收开关 beastAreaEquipAutoRecycle 保存在客户端本地 iSetting（无服务端持久化协议）；实测通过 BeastAreaCC.setAutoRecycle(true) 原生入口触发",
+    "客户端自动回收仅选已穿同款重复件（isWearExclusiveEquip + isInSelectedTypes 等保护）；未穿同款手动回收成功，705000（无 recycle 字段）客户端与服务端均拒绝",
+    "奖励 710019 每次发奖新建堆叠实例（1000 基线 + 300/100 新实例；C 阶段 +300/+100 累加为 800 新实例），DB 断言按合计与实例校验",
+    "仅实测玄龟御域 700000/700001/700002/703000 与 705000 无回收样本；4051/4059 类别与 700100.. 其余 45 个兽魂回收类别未逐一实测",
+    "未做真实鼠标点击/截图；使用静音无头 Edge 真实协议（C3/9、C3/11、C3/55 位图、S3/9 回包经客户端 tips/背包状态校验）+ DB/日志校验",
+    "测试夹具临时将 Id1/Id3 CreatedAt 设为 40 天前（类别 cond type3=31）；restore 已还原 CreatedAt/StateSha"
+  ],
+  "attempts": [
+    "attempt1: run-cdp ready 条件误用非全局 iSetting/ClientDataKey -> 修正为 window.sysClasses",
+    "attempt2: steps ready 条件仍含非全局 iSetting/ClientDataKey -> 移除",
+    "attempt3: A35/35+B23/23+C18/18 全绿；聚合因 710019 堆叠实例口径 52/59 -> 修正断言后重跑 aggregate 59/59（源码未改）"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/beast-area-recycle-r223-20261224"
+}

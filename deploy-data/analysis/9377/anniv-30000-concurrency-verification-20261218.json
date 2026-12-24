@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 1,
+  "round": 35,
+  "date": "2026-12-18",
+  "target": "T15 岁典夺宝（30000）多玩家并发重置时序修复（服务端生命周期竞态）",
+  "conclusion": "passed",
+  "summary": "把岁典夺宝 30000 首入/空场重建改为在 SendCombatSceneAsync 的 CombatGate 内一次性完成（清理残场+EnsureMonsters+场次 epoch），最后成员离场在 group.Gate 内设置 ReliveResetPending 并仅在 CombatGate 内二次确认无成员时清理；双账号静音无头并发实测：并发首入 epoch 0→1 仅重建一次并共享 8 只 BOSS（handles ...001-008）；一人离场/重进复用同场；并发离场清场 active=0/pending=true；空场后并发重进 epoch 2 仅重建一次且 handles 全部换新（...009-016）；最后一人离场空场待机。",
+  "changedFiles": [
+    "src/WebGame.Server/Game/Map/MapHandler.cs：SceneState 增加 ReliveSceneInitialized/ReliveResetPending/ReliveSceneEpoch（原子读写）；EnterMapAsync 移除入场前非原子 Prepare 清理；LeaveSceneAsync 在场景门内对最后成员设置 ReliveResetPending 并在门内判定 emptyReliveScene；PrepareReliveSysFbEntryAsync 替换为 PrepareReliveSysFbSceneLocked（CombatGate 内首入/空场清理+build+epoch+1）；CleanupReliveSysFbSceneAsync 在 CombatGate 内二次确认 Members.IsEmpty 才调用 CleanupReliveSysFbSceneLocked；清理统一重置 Removed/Reserved/Hp/RespawnAt/目标字段/Effects/Drops/地基物/playerDrops/ActiveMonsters。",
+    "src/WebGame.Server/Game/Combat/CombatHandler.cs：SendCombatSceneAsync 在 CombatGate 内、EnsureMonsters 前对 30000 调用 PrepareReliveSysFbSceneLocked(role)，保证并发进入只重建一次并共享同一场次。",
+    "src/WebGame.Server/Game/Activity/FireAnniversaryHandler.cs：删除未被调用且无并发保护的旧清理方法 RefreshFireAnniversaryRuntimeAsync/ClearFireAnniversaryRuntimeAsync；GetFireAnniversaryRuntimeView 增加 runtime.scene（initialized/resetPending/epoch/members/memberActorIds/hasMonsterList）诊断字段。"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误（10 个既有警告）",
+  "testServer": {
+    "pid": 15860,
+    "launch": "WEBGAME_AUTOSTART=1 + WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE=16:05（测试用开窗覆盖；测试结束已 CloseMainWindow 停止）",
+    "status": {
+      "overrideTime": "16:05",
+      "isOpen": true,
+      "fbTimeSeconds": 1800,
+      "spawnCount": 8
+    },
+    "accounts": [
+      {
+        "account": "testuser01",
+        "actorId": 1,
+        "port": 9231,
+        "client": "Edge headless --mute-audio，独立新 profile"
+      },
+      {
+        "account": "testuser02",
+        "actorId": 3,
+        "port": 9232,
+        "client": "Edge headless --mute-audio，独立新 profile"
+      }
+    ]
+  },
+  "scenarios": {
+    "initial": {
+      "activeCount": 0,
+      "members": 0,
+      "memberActorIds": [],
+      "initialized": false,
+      "resetPending": false,
+      "epoch": 0,
+      "hasMonsterList": false,
+      "handles": [],
+      "monsterIds": []
+    },
+    "beforeEnter": {
+      "activeCount": 0,
+      "members": 0,
+      "memberActorIds": [],
+      "initialized": false,
+      "resetPending": false,
+      "epoch": 0,
+      "hasMonsterList": false,
+      "handles": [],
+      "monsterIds": []
+    },
+    "concurrentFirstEnter": {
+      "activeCount": 8,
+      "members": 2,
+      "memberActorIds": [
+        1,
+        3
+      ],
+      "initialized": true,
+      "resetPending": false,
+      "epoch": 1,
+      "hasMonsterList": true,
+      "handles": [
+        1000000000001,
+        1000000000002,
+        1000000000003,
+        1000000000004,
+        1000000000005,
+        1000000000006,
+        1000000000007,
+        1000000000008
+      ],
+      "monsterIds": [
+        273001,
+        273002,
+        273003,
+        273004,
+        273005,
+        273006,
+        273007,
+        273008
+      ]
+    },
+    "oneMemberLeft": {
+      "activeCount": 8,
+      "members": 1,
+      "memberActorIds": [
+        1
+      ],
+      "initialized": true,
+      "resetPending": false,
+      "epoch": 1,
+      "hasMonsterList": true,
+      "handles": [
+        1000000000001,
+        1000000000002,
+        1000000000003,
+        1000000000004,
+        1000000000005,
+        1000000000006,
+        1000000000007,
+        1000000000008
+      ],
+      "monsterIds": [
+        273001,
+        273002,
+        273003,
+        273004,
+        273005,
+        273006,
+        273007,
+        273008
+      ]
+    },
+    "reenterWhileOccupied": {
+      "activeCount": 8,
+      "members": 2,
+      "memberActorIds": [
+        1,
+        3
+      ],
+      "initialized": true,
+      "resetPending": false,
+      "epoch": 1,
+      "hasMonsterList": true,
+      "handles": [
+        1000000000001,
+        1000000000002,
+        1000000000003,
+        1000000000004,
+        1000000000005,
+        1000000000006,
+        1000000000007,
+        1000000000008
+      ],
+      "monsterIds": [
+        273001,
+        273002,
+        273003,
+        273004,
+        273005,
+        273006,
+        273007,
+        273008
+      ]
+    },
+    "concurrentLeave": {
+      "activeCount": 0,
+      "members": 0,
+      "memberActorIds": [],
+      "initialized": true,
+      "resetPending": true,
+      "epoch": 1,
+      "hasMonsterList": false,
+      "handles": [],
+      "monsterIds": []
+    },
+    "concurrentReenterEmpty": {
+      "activeCount": 8,
+      "members": 2,
+      "memberActorIds": [
+        1,
+        3
+      ],
+      "initialized": true,
+      "resetPending": false,
+      "epoch": 2,
+      "hasMonsterList": true,
+      "handles": [
+        1000000000009,
+        1000000000010,
+        1000000000011,
+        1000000000012,
+        1000000000013,
+        1000000000014,
+        1000000000015,
+        1000000000016
+      ],
+      "monsterIds": [
+        273001,
+        273002,
+        273003,
+        273004,
+        273005,
+        273006,
+        273007,
+        273008
+      ]
+    },
+    "sequentialLeaveIdle": {
+      "activeCount": 0,
+      "members": 0,
+      "memberActorIds": [],
+      "initialized": true,
+      "resetPending": true,
+      "epoch": 2,
+      "hasMonsterList": false,
+      "handles": [],
+      "monsterIds": []
+    }
+  },
+  "client": {
+    "firstEnterMaps": [
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      },
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      }
+    ],
+    "oneMemberLeft": {
+      "A": {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 29:56（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      },
+      "B": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    },
+    "concurrentLeaveMaps": [
+      {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": "岁典夺宝剩余 29:53（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      },
+      {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    ],
+    "secondEnterMaps": [
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      },
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      }
+    ],
+    "sequentialLeaveMaps": {
+      "A": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      },
+      "B": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    },
+    "exceptions": {
+      "A": {
+        "count": 106,
+        "consoleErrors": 0,
+        "samples": [
+          "TypeError: Cannot read properties of undefined (reading '791')",
+          "TypeError: Cannot convert undefined or null to object",
+          "TypeError: Cannot convert undefined or null to object",
+          "TypeError: Cannot read properties of undefined (reading '1')",
+          "TypeError: Cannot read properties of undefined (reading '1')",
+          "TypeError: Cannot read properties of undefined (reading '777')",
+          "TypeError: Cannot read properties of undefined (reading '1')",
+          "TypeError: Cannot read properties of undefined (reading '2')"
+        ],
+        "consoleSamples": []
+      },
+      "B": {
+        "count": 21,
+        "consoleErrors": 0,
+        "samples": [
+          "TypeError: Cannot read properties of undefined (reading '791')",
+          "TypeError: Cannot convert undefined or null to object",
+          "TypeError: Cannot convert undefined or null to object",
+          "TypeError: Cannot read properties of undefined (reading '777')",
+          "TypeError: Cannot read properties of undefined (reading '2')",
+          "TypeError: Cannot read properties of undefined (reading '777')",
+          "TypeError: Cannot read properties of undefined (reading 'autoUseIndex')",
+          "TypeError: Cannot read properties of undefined (reading '1')"
+        ],
+        "consoleSamples": []
+      }
+    },
+    "finalMaps": {
+      "A": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      },
+      "B": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    }
+  },
+  "assertions": {
+    "concurrentFirstEntrySingleResetSharedScene": true,
+    "nonLastMemberLeaveKeepsScene": true,
+    "reenterWhileOccupiedReusesScene": true,
+    "concurrentLeaveCleansOnceAndQueuesReset": true,
+    "concurrentReenterAfterEmptyResetsOnceWithFreshHandles": true,
+    "sequentialLastLeaveIdleClean": true
+  },
+  "clientChecks": {
+    "muted": true,
+    "firstEnterMaps": [
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      },
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      }
+    ],
+    "oneMemberLeft": {
+      "A": {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 29:56（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      },
+      "B": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    },
+    "concurrentLeaveMaps": [
+      {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": "岁典夺宝剩余 29:53（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      },
+      {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    ],
+    "secondEnterMaps": [
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      },
+      {
+        "fubenID": 30000,
+        "mapID": 30000,
+        "muted": true,
+        "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+        "message": null,
+        "hasUserFb": true
+      }
+    ],
+    "sequentialLeaveMaps": {
+      "A": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      },
+      "B": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    },
+    "finalMaps": {
+      "A": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      },
+      "B": {
+        "fubenID": 50003,
+        "mapID": 7003,
+        "muted": true,
+        "hud": null,
+        "message": null,
+        "hasUserFb": true
+      }
+    },
+    "exceptionsNote": "两台无头 Edge 在登录/加载阶段出现既有客户端 TypeError（A=106、B=21，类型为读取 791/1/777/autoUseIndex 等既有缺表/模块加载错误），consoleErrors=0；测试动作期间未出现服务端异常日志，未阻止地图切换、HUD 显示与并发流程。"
+  },
+  "serverLogNote": "Log\\Log_20261218.txt：20:23:46 岁典夺宝BOSS目录启用 8 只（273001-273008）；20:24-20:28 仅出现关闭无头浏览器导致的 WebSocket 断开日志，无 Exception/怪物场景重复创建/岁典夺宝强制离场记录。",
+  "restore": {
+    "database": "测试前 mysqldump RoleInfo 5 行备份（导出文件经 PowerShell 生成 UTF-16LE，已转 UTF-8 后通过 cmd 重定向导入成功，exit=0）；恢复后校验 5 行关键字段与原备份一致：Id1 Level=1000 MapId=7003 InstanceId=50003 X=330 Y=332 StateLen=60809 EnterMark=0；Id2 1/7003/50003 322,318 StateLen=50312；Id3 Level=141 328,335 StateLen=51481；Id4 1000 343,327 StateLen=56822；Id5 1 330,332 StateLen=53373；LOCATE(relive-sys-fb:enter)=0。",
+    "config": "未修改任何配置（仅服务进程环境变量 override=16:05）；ReliveSysFbBase.json/MonstersConfig.json 等未改动。",
+    "cleanup": "临时 profile/脚本/结果/数据库备份文件已清理；无 t15-r35 残留无头 Edge。"
+  },
+  "finalServer": {
+    "pid": 13772,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start WebGame.Server.exe\"（脱离 shell，无 override）",
+    "indexHttp": 200,
+    "reliveStatus": "realNow 2026-12-18 20:32:15 +08:00, overrideTime=null, isOpen=false, isOpenRealTime=false, fbTimeSeconds=1800, spawnCount=8, rewardCount=16",
+    "fireAnniversary": "open=false, runtime.activeCount=0, runtime.scene={initialized:false,resetPending:false,epoch:0,members:0,hasMonsterList:false}"
+  },
+  "stillTodo": [
+    "T15 岁典夺宝：第三组 273005-273008 客户端配置确实无 boosScenePos（继续沿用本地中央广场锚点并诊断 sourceKind=client-config-local-central-plaza）；原生客户端结算协议/动画对齐（当前为本地 HUD 适配层）；开放窗口强制离场与结算的线上原始协议抓包复核。",
+    "T15 其余：147/* Imperium、80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升。",
+    "T08b：线上剩余任务 260001/210011/270000；T11：S37/1 行会信息完整包与重登同步、加入/行会/审批/退出/技能；T16：全量可点击项抓包对照；T12/T13：剩余细节。"
+  ]
+}

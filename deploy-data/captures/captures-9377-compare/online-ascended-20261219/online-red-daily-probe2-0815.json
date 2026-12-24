@@ -1,0 +1,173 @@
+{
+ "time": "2026-12-22T01:10:24.363Z",
+ "drawEnums": {
+  "reward": null,
+  "open": null
+ },
+ "drawClaim": [
+  {
+   "id": 1,
+   "st": 5,
+   "rp": false
+  },
+  {
+   "id": 2,
+   "st": 5,
+   "rp": false
+  },
+  {
+   "id": 3,
+   "st": 1,
+   "rp": false
+  },
+  {
+   "id": 4,
+   "st": 1,
+   "rp": false
+  },
+  {
+   "id": 5,
+   "st": 1,
+   "rp": false
+  },
+  {
+   "id": 6,
+   "st": 1,
+   "rp": false
+  }
+ ],
+ "drawCfg": "{\"1\":{\"index2\":1,\"count\":10,\"rewardIndex\":1,\"type\":1,\"reward\":[{\"id\":10081,\"type\":1,\"count\":25},{\"id\":270320,\"type\":1,\"count\":1}]},\"2\":{\"index2\":2,\"count\":30,\"rewardIndex\":1,\"type\":1,\"reward\":[{\"id\":10081,\"type\":1,\"count\":30},{\"id\":270327,\"type\":1,\"count\":1}]},\"3\":{\"index2\":3,\"count\":50,\"rewardIndex\":1,\"type\":1,\"reward\":[{\"id\":10081,\"type\":1,\"count\":35},{\"id\":270322,\"type\":1,\"count\":1}]},\"4\":{\"index2\":4,\"count\":100,\"rewardIndex\":1,\"type\":1,\"reward\":[{\"id\":10081,\"type\":1,\"count\":50},{\"id\":270321,\"type\":1,\"count\":1}]},\"5\":{\"index2\":5,\"count\":200,\"rewardIndex\":1,\"type\":1,\"reward\":[{\"id\":10081,\"type\":1,\"count\":60},{\"id\":270323,\"type\":1,\"count\":1}]},\"6\":{\"index2\":6,\"count\":300,\"rewardIndex\":1,\"type\":2,\"reward\":[{\"id\":380271,\"type\":1,\"count\":1},{\"id\":270323,\"type\":1,\"count\":1}]}}",
+ "drawMaxTotal": [
+  "1",
+  "2",
+  "3"
+ ],
+ "drawCheckShow": "function(){var t=d.SpecialAttrType.autoOpenRedPacket;c.iEntity.getSpecialAttrByType(t)>0&&this.canDrawTime>0&&this.sendOpenRedPacket(this.canDrawTime,f.DrawRedPacketType.automatic)}",
+ "day": {
+  "ids": [
+   1,
+   2,
+   3
+  ],
+  "info": {
+   "1": {
+    "id": 1,
+    "getCount": 0
+   },
+   "2": {
+    "id": 2,
+    "getCount": 0
+   },
+   "3": {
+    "id": 3,
+    "getCount": 0
+   }
+  },
+  "round": 298,
+  "idxArr": []
+ },
+ "proto_OSADailyRechargeRender": [
+  "constructor",
+  "childrenCreated",
+  "dataChanged",
+  "onTap",
+  "__class__",
+  "__types__"
+ ],
+ "proto_OSANewDailyRechargeRender": [
+  "constructor",
+  "dataChanged",
+  "onTap",
+  "sendReward",
+  "__class__",
+  "__types__"
+ ],
+ "proto_OSANewDailyRechargeRender1": [
+  "constructor",
+  "createChildren",
+  "dataChanged",
+  "onTapGet",
+  "sendReward",
+  "__class__",
+  "__types__"
+ ],
+ "proto_DayRechargeData": [
+  "constructor",
+  "__class__",
+  "__types__"
+ ],
+ "proto_DayRechargePanel": [
+  "constructor",
+  "skinChanged",
+  "open",
+  "updateTip",
+  "updateView",
+  "updateRecharge",
+  "updateBigList",
+  "updateSmallList",
+  "updatePro",
+  "__class__",
+  "__types__"
+ ],
+ "proto_DayRechargeSmallItem": [
+  "constructor",
+  "childrenCreated",
+  "dataChanged",
+  "onItem",
+  "__class__",
+  "__types__"
+ ],
+ "proto_DayRechargeBigItem": [
+  "constructor",
+  "childrenCreated",
+  "dataChanged",
+  "onGetBtn",
+  "__class__",
+  "__types__"
+ ],
+ "code_OSADailyRechargeRender": {
+  "onTap": "function(){l.iActivity.sendReward(this.data[0].Id,this.data[0].index)}"
+ },
+ "code_OSANewDailyRechargeRender": {
+  "onTap": "function(){this.sendReward().then()}",
+  "sendReward": "function(){return n(this,void 0,Promise,(function(){var t;return s(this,(function(e){switch(e.label){case 0:return t=this.tweenRemove(c.CustomShowDir.left),[4,(0,p.sleep)(t)];case 1:return e.sent(),r.Recharge.ins().getDayReward(this.data.index),[2]}}))}))}"
+ },
+ "code_OSANewDailyRechargeRender1": {
+  "onTapGet": "function(){this.canGet?u.iBag.checkBag(this.data.awardList.length)&&this.sendReward().then():f.GlobalFun.openRechargePanel()}",
+  "sendReward": "function(){return n(this,void 0,Promise,(function(){return s(this,(function(t){return r.Recharge.ins().getDayReward(this.data.index),[2]}))}))}"
+ },
+ "code_DayRechargeData": {},
+ "drc": {
+  "keys": [
+   "getInfo",
+   "sysId"
+  ],
+  "getInfoKeys": [
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ "rechargeUIHits": [
+  {
+   "k": "DayRechargeRedPoint",
+   "m": "constructor",
+   "code": "function e(){var e=t.call(this)||this;return e.associated(e.postTotal,e.rechargeRp,e.taskRp),e.associated(e.rechargeRp,(0,l.getSys)(\"Recharge\").postDayRecharge,(0,l.getSys)(\"DayRechargeCC\").postUpdateInfo),e.associated(e.taskRp,(0,l.getSys)(\"UserTask\").postSingleTaskData),e}"
+  },
+  {
+   "k": "DayRechargeBigItem",
+   "m": "dataChanged",
+   "code": "function(){this.removeObserve(),this.observeRedPoint((0,s.getSys)(\"DayRechargeRedPoint\").rechargeRp,this.getBtn,this.data);var t=(0,s.getSys)(\"DayRechargeCC\").getDayCfg(this.data),e=(0,s.getSys)(\"DayRechargeCC\").getInfo[this.data],i=e?e.getCount:0,o=p.Strings.addColor(i,(0,r.getRG_S)(i>0));this.bgImg.source=t.bg,this.titleImg.source=t.titleImg,this.getLabel.textFlow=(0,c.TF)((0,s.langF)(a.Lang.dayRecharge5,o)),this.getBtn.icon=i>0?\"common_32btn_13\":\"common_32btn_12\",this.getBtn.redPoint.visible="
+  },
+  {
+   "k": "DayRechargeBigItem",
+   "m": "onGetBtn",
+   "code": "function(){var t=(0,s.getSys)(\"DayRechargeCC\").getInfo[this.data];(t?t.getCount:0)>0?(0,s.getSys)(\"DayRechargeCC\").sendGetGift(this.data):(h.iView.closeUIPopup(),h.iView.closeAllFloat(),u.GlobalFun.openRechargePanel())}"
+  },
+  {
+   "k": "DayRechargePanel",
+   "m": "constructor",
+   "code": "function e(){var e=t.call(this)||this;return e.cc=(0,s.getSys)(\"DayRechargeCC\"),e.skinName=\"DayRechargeViewSkin\",e}"
+  }
+ ]
+}

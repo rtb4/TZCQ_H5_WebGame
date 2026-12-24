@@ -1,0 +1,163 @@
+{
+ "round": 60,
+ "date": "2026-12-19",
+ "title": "开服第2~3天活动 1188 沙城礼包（type2/showType18 直购）接入：4档直购 payId 354/1003/310/311、按职业过滤奖励、终身限购1次、S25/7 状态与持久化；静音无头四阶段（day2购买4档+重登、day1不开放拒绝、day3开放、day4关闭）",
+ "selectionReason": "看板与 repair-state.json 当前最高优先级为用户 2026-12-19 11:00 追加的本地全量对齐（含活动全量按开服天数对齐）；第59轮明确遗留本地缺口“1188 沙城礼包（type2，第2~3天）接入与验证”。本轮选择 1188 作为可端到端闭环验证的最小具体子项。",
+ "onlineEvidence": {
+  "accountPolicy": "3820568/3820567 仅只读；本轮未发起新的线上操作，复用第59轮 2026-12-19 只读抓包与固定配置表",
+  "activityConfig": {
+   "1188": {"pageSkin": "OSATarget2Panel18Skin", "openLevel": 602, "Id": 1188, "timeType": 0, "activityType": 2, "desc": "", "startTime": "1-0:0", "tabName": "沙城礼包", "endTime": "3-0:0"},
+   "openSystem602": {"funName": "开服活动", "openlevel": 60, "openday": 1, "id": 602, "openzs": 0, "opencheck": 0, "than": 0}
+  },
+  "activityBtnConfig": {"1188": {"activityHide": 1, "type": 2, "openLevel": 602, "id": 1188, "activityType": 0, "sort": 1, "redPoint": 1, "tableName": "攻沙必买", "showType": 2, "title": "", "classify": 156}},
+  "activityType2Config": {
+   "rows": 4,
+   "row1": {"index": 1, "payId": 354, "rmb": 6, "count": 1, "showType": 18, "showGroup": 2, "rewards": "10922(不服来战)×1 + 元宝(0/33)×880000 + 灵符(0/1)×2000000"},
+   "row2": {"index": 2, "payId": 1003, "rmb": 50, "count": 1, "showType": 18, "showGroup": 2, "rewards": "分职业：101/102/103→10923；201→10932；202→10926；203→10933；301/302/303→10929；100/200/300→10934；另10572剑神密钥×388 + 元宝(33)×3880000"},
+   "row3": {"index": 3, "payId": 310, "rmb": 128, "count": 1, "showType": 18, "showGroup": 2, "rewards": "分职业：101/102/103→10924；201/202/203→10927；301/302/303→10930；100/200/300→10935；另10572×888 + 元宝(33)×5880000"},
+   "row4": {"index": 4, "payId": 311, "rmb": 328, "count": 1, "showType": 18, "showGroup": 2, "rewards": "分职业：101/102/103→10925；201/202/203→10928；301/302/303→10931；100/200/300→10936；另10572×1888 + 元宝(33)×8880000"},
+   "rechargeListConfig": {"354": {"rmb": 6, "yb": 6000}, "1003": {"rmb": 50, "yb": 50000}, "310": {"rmb": 128, "yb": 128000}, "311": {"rmb": 328, "yb": 328000}}
+  },
+  "clientLogic": {
+   "module": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+   "ActivityType2Data.init": "readShort档数；每档 readInt lifetimeBuyData + readInt serverBuyData + readInts(5)=areaBuyData/areabuyReward/bargainData/dailyData/guildBuyData；再 readInt sumRMB/readInt trueByIndex（每档共7个int）",
+   "ActivityType2Data.sendBuy": "有payId时 Recharge.ins().showReCharge(payId, RechargeType.activity, 1000*Id+index)；无payId时走 C25/2 sendReward",
+   "ActivityType2Data.getShowType": "getTypeConfig()[1].showType=18 → OSATarget2Panel18 / OSATarget2ItemRender18，OSATarget2PanelBase.getList 按 btnCfg.showType(2)==row.showGroup(2) 取4档",
+   "OSATarget2ItemRender18.dataChanged": "用 filterAwardByJobAndSex(rewards) 展示当前职业可用奖励；点击按钮 sendGet → data.sendBuy(index)",
+   "filterAwardByJobAndSex": "ChangeJobCC.getRewardJobArr(job,subJob) 返回 [0(None), job(1/2/3), Number(job+'0'+subJob)] 中在 JobConst 的值；reward.job 存在且不在数组内则过滤；reward.sex 存在且不等于角色sex则过滤",
+   "JobConst": "None=0, ZhanShi=1, FaShi=2, DaoShi=3, ZhanShi_unBran=100, bran1..3=101..103, FaShi_unBran=200, 201..203, DaoShi_unBran=300, 301..303",
+   "getLeftTime": "timeType=0：start天=+startTime首段，end天=+endTime首段，o=openDayAddOne-s，n=end-s，剩余至个人日历第 end 天零点"
+  },
+  "day2WindowFromRound59": "线上 day2 (openDayAddOne=2, 2026-12-19) 1188 开放窗口 2026-12-19 00:00 ~ 2026-12-21 00:00（startTime=1797609600,endTime=1797782400）"
+ },
+ "codeChanges": [
+  "src/WebGame.Server/Game/Activity/Type2DirectPurchaseHelper.cs（新增）：ActivityId=1188；IsSupported；Rows/Int/Today/NormalizeDay；ValidateDirect（活动开放、档位存在、payId匹配、count终身限购与dayCount当日限购）；BuyDirect（RewardHelper.Apply 发放 RechargePurchaseHelper.ReadRewards 过滤职业/性别后的奖励；写 Activities.Progress \"1188:{index}:total\"（+daily 如有dayCount））；WriteState（S25/7 type2：short档数 + 每档 lifetime,serverBuy,areaBuy,areabuyReward,bargain,daily,guildBuy 7 int + sumRMB,trueByIndex；校验index连续1..N）。",
+  "src/WebGame.Server/Game/Recharge/RechargePurchaseHelper.cs：Resolve 新增 type==1 && 1188 分支（param=活动号*1000+档位，读取 ActivityType2Config[1188][index].payId 与请求 payId 核对，价格取 RechargeListConfig）；Check 新增 Type2DirectPurchaseHelper.ValidateDirect 分派；Buy 新增 Type2DirectPurchaseHelper.BuyDirect 分派（同一候选内发奖并写购买次数后统一 AddPurchaseReal 计真充）。",
+  "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 增加 1188（按 ActivityConfig timeType0 1-0:0~3-0:0 与 openLevel=602 开放）。",
+  "src/WebGame.Server/Game/Activity/ActivityHandler.cs：SendActivityAsync 新增 Type2DirectPurchaseHelper.IsSupported 分支（activityType=2 + WriteState）；HandleActivityTargetRewardAsync 对 1188 的 C25/2 直接拒绝“请通过礼包购买按钮完成支付。”防止绕过直购。",
+  "src/WebGame.Server/Game/Recharge/RechargePurchaseHandler.cs：购买成功与幂等重传分支条件加入 Type2DirectPurchaseHelper.IsSupported(param/1000)，购买后重发 S25/7。"
+ ],
+ "build": {
+  "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+  "errors": 0,
+  "warnings": 10,
+  "note": "10 个均为既有警告；未修改游戏配置/decoded-config/WebRoot"
+ },
+ "testEnvironment": {
+  "browser": "Microsoft Edge --headless=new --mute-audio --disable-gpu，每阶段独立临时 profile；window.__localAudioMuted=true",
+  "account": "testuser01/test123456（RoleInfo Id=1, ActorId=1, 道士 Job=3, SubJob=0）",
+  "dayInjection": "通过 RoleInfo.CreatedAt 注入个人开服日：day1=1797609600(2026-12-19 00:00 +08)、day2=1797523200(12-18)、day3=1797436800(12-17)、day4=1797350400(12-16)；每阶段前后停启本地测试服务，测后恢复基线",
+  "requestPath": "客户端 Activity.ins().getActData? 由 ActivityType2Data.sendBuy(index) 真实走 Recharge.ins().showReCharge(payId, RechargeType.activity, 1000*1188+index) → C27/110 检查 → 本地内购自动 C3/19 确认"
+ },
+ "phases": {
+  "day2_buy": {
+   "serverPid": 22324,
+   "openDayAddOne": 2,
+   "inActList": true,
+   "startTime": 1797609600,
+   "endTime": 1797782400,
+   "isOpen": true,
+   "showType": 18,
+   "before": {"lifetime": [0, 0, 0, 0, 0], "daily": [0, 0, 0, 0, 0], "guild": [0, 0, 0, 0, 0], "isBuyFinish": false, "bags": {"10922": 0, "10934": 0, "10935": 0, "10936": 0, "10572": 0, "otherJob": 0}},
+   "afterC25Query": "通过 Activity.sendGetInfo(1188) 重拉 S25/7，lifetime 仍全0",
+   "buy1": {"payId": 354, "lifetime": [0, 1, 0, 0, 0], "bags": {"10922": 1, "10934": 0, "10935": 0, "10936": 0, "10572": 0, "otherJob": 0}},
+   "duplicateBuy1": {"result": "服务端拒绝（限购 count=1），lifetime 保持 [0,1,0,0,0]，bags 不变"},
+   "wrongPayId": {"request": "showReCharge(310,1,1188001) 用第3档payId买第1档", "result": "服务端拒绝，lifetime/bags 不变"},
+   "buy2": {"payId": 1003, "lifetime": [0, 1, 1, 0, 0], "bags": {"10922": 1, "10934": 1, "10935": 0, "10936": 0, "10572": 388, "otherJob": 0}, "note": "道士未转职(Job=3,SubJob=0)→filterAwardByJobAndSex 选 job=300 的 10934×1，未发 101..303 其他职业物品"},
+   "buy3": {"payId": 310, "lifetime": [0, 1, 1, 1, 0], "bags": {"10922": 1, "10934": 1, "10935": 1, "10936": 0, "10572": 1276, "otherJob": 0}},
+   "bypassC25": {"request": "Activity.sendReward(1188,4) 即 C25/2", "result": "服务端拒绝“请通过礼包购买按钮完成支付。”，lifetime[4]=0，10936=0"},
+   "buy4": {"payId": 311, "lifetime": [0, 1, 1, 1, 1], "bags": {"10922": 1, "10934": 1, "10935": 1, "10936": 1, "10572": 3164, "otherJob": 0}, "isBuyFinish": true},
+   "rechargeAfter": {"dayRmbCard": 512000, "note": "6+50+128+328=512元，真充累计一致"},
+   "dbAfter": {
+    "Currencies": [{"Type": 1, "Amount": 2060000}, {"Type": 33, "Amount": 19594000}],
+    "currencyDeltaFromBaseline": {"Type1LingFu": 2000000, "Type33YuanBao": 19520000, "note": "1188四档配置奖励合计：灵符2000000、元宝19448000（+10572×3164、10922/10934/10935/10936各1）；元宝另有72000为既有真充联动系统，不属于1188发奖逻辑"},
+    "Items": [{"ItemId": 10572, "Count": 3164, "Uid": 4194353}, {"ItemId": 10922, "Count": 1, "Uid": 4194351}, {"ItemId": 10934, "Count": 1, "Uid": 4194352}, {"ItemId": 10935, "Count": 1, "Uid": 4194354}, {"ItemId": 10936, "Count": 1, "Uid": 4194355}],
+    "otherJobItems": [],
+    "ActivitiesProgress1188": {"1188:1:daily": 0, "1188:2:daily": 0, "1188:3:daily": 0, "1188:4:daily": 0, "1188:day": 20261219, "1188:1:total": 1, "1188:2:total": 1, "1188:3:total": 1, "1188:4:total": 1},
+    "Recharge": {"CardDayStamp": 20261219, "DayCardAmount": 512000, "TotalCardAmount": 514000, "PurchaseSequence": 4, "note": "基线 TotalCardAmount=2000，增量 512000"},
+    "stateLen": 65802
+   },
+   "exceptions": 0,
+   "consoleErrors": ["favicon.ico 404（既有）"]
+  },
+  "day2_relogin": {
+   "server": "停 PID 22324（CloseMainWindow）→ 不恢复 DB，WMI 重启测试服务 PID 16612",
+   "openDayAddOne": 2,
+   "inActList": true,
+   "afterRelogin": {"lifetime": [0, 1, 1, 1, 1], "daily": [0, 0, 0, 0, 0], "isBuyFinish": true, "showType": 18, "open": true, "startTime": 1797609600, "endTime": 1797782400},
+   "afterC25Query": "一致",
+   "afterDuplicateBuy1": "服务端限购拒绝，lifetime/bags 不变",
+   "clientCurrency": {"moneyDict": {"1": 2060000, "33": 19594000}},
+   "clientBagNote": "新 profile 登录后 UserBag.ins().itemCntDict['1'] 仅含 '1000003'（首次登录基线同样仅 '1000003'，见 day1 cnt1Keys），客户端主背包完整同步只显示首件为既有现象；服务端 DB 中 10922/10934/10935/10936/10572 持久存在，客户端货币与 S25/7 状态恢复正确；重登阶段 bags 读取为0属该既有同步现象，不虚报为1188问题。",
+   "exceptions": 0,
+   "consoleErrors": ["favicon.ico 404"]
+  },
+  "day1_closed": {
+   "serverPid": 14624,
+   "openDayAddOne": 1,
+   "inActList": false,
+   "has1188": false,
+   "directBuyAttempt": "showReCharge(354,1,1188001) 被拒绝：dayRmbCard/realRecharge 保持0，背包不变",
+   "c25Bypass": "sendReward(1188,1) 被拒，状态仍无",
+   "cnt1Keys": "1000003",
+   "cnt8Keys": "",
+   "exceptions": 0,
+   "consoleErrors": ["favicon.ico 404"]
+  },
+  "day3_open": {
+   "serverPid": 10772,
+   "openDayAddOne": 3,
+   "inActList": true,
+   "has1188": true,
+   "isOpen": true,
+   "startTime": 1797523200,
+   "endTime": 1797696000,
+   "lifetime": [0, 0, 0, 0, 0],
+   "exceptions": 0,
+   "consoleErrors": ["favicon.ico 404"]
+  },
+  "day4_closed": {
+   "serverPid": 19712,
+   "openDayAddOne": 4,
+   "inActList": false,
+   "has1188": false,
+   "exceptions": 0,
+   "consoleErrors": ["favicon.ico 404"]
+  }
+ },
+ "issuesObservedExisting": [
+  "本地客户端登录后主背包完整同步仅显示首件 1000003（基线新 profile day1 的 UserBag.ins().itemCntDict['1']='1000003'；day2 重登同现象）；服务端 DB/货币/S25/7 均正确。初步判断为既有客户端登录背包解析/渲染中断或本地适配问题，与 1188 改动无关（day1 未开放 1188 亦复现）；留待后续轮次排查（候选：客户端 doBagData/addItem/addEquipItem 或登录背包消息顺序）。"
+ ],
+ "restore": {
+  "baseline": "Source: 第59轮 analysis/9377/dayrecharge-20261219/roleinfo-baseline.sql；本轮流式重新 dump 到临时文件作恢复备份（316089 bytes）；测后 DROP RoleInfo + SOURCE 恢复",
+  "rows": 5,
+  "sumStateJsonLength": 276029,
+  "Id1": {"CreatedAt": 1797504144, "StateJsonLength": 64041},
+  "Id2To5Lengths": [50312, 51481, 56822, 53373],
+  "configChanges": "无（未修改任何游戏配置或临时配置）",
+  "temporaryProfiles": "全部清理；C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\t60 已删除；无本轮无头 Edge 残留",
+  "autoDownloadedResources": "测试中客户端渲染补下载少量官方静态资源（如 h32/0/res/item/10922.png 等）到 captures-9377/objects（配置 AutoDownloadMissing=1 正常行为）",
+  "mysql": "MySQL 3306 LISTEN PID 20796 保留",
+  "formalServer": "WMI Win32_Process.Create（cmd /c set WEBGAME_AUTOSTART=1&& cd ... && start WebGame.Server.exe，无 override）PID 21056，2026-12-19 13:00:22 启动，18080 HTTP 200；13:01:19 status API now=2026-12-19 13:01:19 +08:00 overrideActive=false activeSeasonId=0 isOpen=false；本轮日志无 Exception/异常/Error"
+ },
+ "evidenceFiles": [
+  "analysis/9377/city-gift-1188-verification-20261219.json",
+  "analysis/9377/city-gift-1188-20261219/phaseA-day2.json + .png",
+  "analysis/9377/city-gift-1188-20261219/phaseA-relogin.json + .png",
+  "analysis/9377/city-gift-1188-20261219/phaseB-day1.json + .png",
+  "analysis/9377/city-gift-1188-20261219/phaseC-day3.json + .png",
+  "analysis/9377/city-gift-1188-20261219/phaseD-day4.json + .png",
+  "analysis/9377/city-gift-1188-20261219/probe5.json / bagprobe.json / bagcheck.json",
+  "analysis/9377/city-gift-1188-20261219/phaseA-state-Id1.json / phaseA-db-summary.json / phaseA-db-currencies.txt / phaseA-db-rows.txt / baseline-state-Id1.json",
+  "analysis/9377/city-gift-1188-20261219/restore-final-db.txt / server-log-round60-raw.txt / server-log-round60-tail160.txt",
+  "analysis/9377/city-gift-1188-20261219/steps-1188-day2.js / steps-relogin.js / steps-1188-day1.js / steps-boundary.js / steps-bagprobe.js"
+ ],
+ "notCompleted": [
+  "3284 每日必买购买/领奖流程实测（本地已支持，未在本轮实测）",
+  "MiscConfig.dayRecharge=[91,1] taskType=91 每日充值任务（累计次数1/3/5/10/15/20/25奖励）",
+  "第3天起 32/1321/1602 超倍返利（timeType0 2~6天）",
+  "第4天起 19 登录奖励等后续按天开放内容",
+  "既有客户端主背包登录同步仅显示 1000003 的现象待排查",
+  "原 T15 皇图霸业 147/* 剩余、T15 其余项、T08b、T11、T16、T12/T13 全部保留"
+ ]
+}

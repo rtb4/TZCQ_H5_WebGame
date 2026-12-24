@@ -1,0 +1,478 @@
+{
+  "round": 55,
+  "date": "2026-12-19",
+  "target": "T15 皇图霸业 147/28 s2cImperiumPosSync 国王/总指挥职位公告 + 147/8/9 守将任命/罢免 + S147/1 pos / S147/20 pos+defenderNodeId / S147/17/27 真实守将字段",
+  "status": "completed",
+  "onlineEvidence": {
+    "bundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "route147Up": "14807200 147:{1 baseInfo,2 dispatch,3 applyAlliance,4 acceptAlliance,5 rejectAlliance,7 view,8 assignDefender,9 dismissDefender,10 firstOccupyList,11 getFirstOccupyReward,12 dailyRewardList,13 getDailyReward,14 farmRewardList,15 getFarmReward,16 zoneLogList,17 mapInfo,18 getExpReward,19 troopsRank,20 allianceMemberList,21 seasonTroopsRank,22 occupyHistory,23 cityAttackValues,24 attackOrder,26 cityCampAttackStats,27 cityInfo,30 getTabReward}",
+    "route147Down": "14818750 147:{1 baseInfo,2 dispatch,3 applyList,6 allianceResult,7 allianceView,10 firstOccupyList,12 dailyRewardList,14 farmRewardList,16 zoneLogList,17 mapInfo,18 getExpReward,19 troopsRank,20 allianceMemberList,21 seasonTroopsRank,22 occupyHistory,23 cityAttackValues,24 attackOrder,25 dispatchNotice,26 cityCampAttackStats,27 cityInfo,28 posSync,29 troopsChange,30 getTabReward}",
+    "protocols": {
+      "c2sImperiumAssignDefender": "15431744/15432146 c2sImperiumAssignDefender{required int32 nodeId=1; required double targetAid=2} (tag 8 varint / tag 17 fixed64)",
+      "c2sImperiumDismissDefender": "15432524/15432870 c2sImperiumDismissDefender{required int32 nodeId=1}",
+      "s2cImperiumPosSync": "15453298/15453678 s2cImperiumPosSync{required int32 pos=1; required string name=2}"
+    },
+    "clientLogic": {
+      "ImperialSys": "8355201 postAppointNotice(t){pos=t.pos||0; pos>0 && showAppointNotice(pos,t.name||\"\")}; showAppointNotice 打开 ImperialAppointNoticeWin(pos,name) 显示 ImperiumBaseConfig.appointNoticeStrArr[pos]",
+      "positionEnum": "8374751 ImperialMemberPosition{normal=0,king=1,commander=2,vassalKing=3,viceCommander=4}；成员排序权重 king4>vassalKing3>commander2>viceCommander1>normal0，再按 dispatchTotal 降序",
+      "permission": "isSelfKing=position===1；isCommander=position in {1,2,3,4}；isSelfCommander=position===2；ImperialAppointItem.onAppoint 需 isCommander 且目标不在其他城任守将；ImperialAppointItem2.onDismiss 需 isSelfKing()||isSelfCommander() 且 city.defenderAid>0（初始守将不可罢免）",
+      "appointWindow": "ImperialCityInfoWin.onAppoint 要求 isSelfOccupied(city)=ownerCampId>0&&isSameAllianceCamp(ownerCampId) 且 isCommander；ImperialAppointWin.collectSelfCampDispatches 仅收集 aid>0&&dispatchTotal>0&&同阵营成员；任命后立即 sendCityInfo(nodeId)",
+      "configRule": "ImperiumBaseConfig.allianceHelpStrArr: 宗主国和藩国各自赛季派兵第一名的玩家将成为其国王和藩王；昨日各自派兵第一的玩家将成为总指挥和副指挥；allianceCreateStrArr 第4天开启结盟（未实现）"
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/imperium.proto（新增 ImperiumAssignDefenderRequest(nodeId,targetAid)、ImperiumDismissDefenderRequest(nodeId)、ImperiumPosSync(pos,name)）",
+    "src/WebGame.Server/Game/Imperium/ImperiumAppointHelper.cs（新增：职位枚举/规则 ComputePositions: 各阵营 SeasonTroops>0 最高=国王、除国王外 YesterdayTroops>0 最高=总指挥；147/8/9 严格校验错误码 0..8；BuildAssignRecord；Status 诊断；藩王/副指挥需联盟未实现）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs（新增 Defenders ListSafe<ImperiumDefenderEntry> 与 ImperiumDefenderEntry{Id,SeasonId,NodeId,ActorId,ServerId,Name,Job,Sex,Hp,AppointedAt}）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs（Read/Save/Validate/Copy 守将记录；MaxDefenders=200；唯一 NodeId、唯一 ActorId、旧公共根缺子表按空处理）",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsStateInfo.cs（新增 YesterdayTroops/YesterdayStamp 与 Validate）",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs（Ensure 跨 UTC+8 自然日滚动 DailyTroops→YesterdayTroops；新增只读 YesterdayDispatchTroops）",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs（MapInfo/TryCityInfo/BuildCity 合并当前赛季守将 defenderAid/defenderSid/defenderHp/defenderJob/defenderSex/occupantName；Status.protocol 增加 assignDefender/dismissDefender/posSync，notImplemented 更新）",
+    "src/WebGame.Server/Game/Imperium/ImperiumRankHelper.cs（BuildAllianceMembers 增加 positions/defenders：pos=真实职位、defenderNodeId=真实守将城池；Status 更新）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（注册 C147/8/9 严格 Protobuf；新增 HandleImperiumAssignDefenderAsync/HandleImperiumDismissDefenderAsync（公共门内校验+保存 Defenders+日志+广播 S147/25）；SendImperiumBaseInfoAsync 改 async 计算真实 Pos；新会话首次 C147/1 与派兵致本人职位变化时推 S147/28（ConditionalWeakTable 去重）；派兵前后职位比较 NotifyImperiumPositionChangeAsync；成员列表传入 positions/defenders；地图/单城快照传 defenders）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs（Status 增加 appoint = ImperiumAppointHelper.Status(config)，note 更新）",
+    "src/WebGame.Server/Game/Imperium/Generated/Imperium.cs（构建自动生成）"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告",
+  "testEnvironment": {
+    "edge": "Microsoft Edge --headless=new --mute-audio --disable-gpu（CDP 9340/9341/9342，各阶段独立临时 profile，window.__localAudioMuted=true）",
+    "account": "testuser01/test123456 ActorId=1，Id=1，campId=1 青龙1部；临时离线同阵营角色 Id=17/ActorId=17/Name=Offline17/Hp=5000/camp1",
+    "baseline": "测前 5 行 UTF-8 mysqldump 基线 315190 bytes（Id1 StateLen=64041，SUM=276029）",
+    "injection": "仅注入 Id=1 CreatedAt=1789012800、ExtraLevel=9000、ExtraRebirthLevel=100、Counters[\"mainland:land\"]=15、ImperiumCamp{SeasonId:2,ZoneId:1,CampId:1}、ImperiumTroops{SeasonId:2,Troops:10000,DailyTroops:0,SeasonTroops:0,DailyStamp:20261210,YesterdayTroops:2000,YesterdayStamp:20261209}；新增 Id=17 复制 Id=2 行并清空 Items/NextItemUid=71303169/ImperiumCamp camp1/ImperiumTroops{SeasonTroops:2000,YesterdayTroops:4000,DailyStamp:20261210,YesterdayStamp:20261209}；未改配置/decoded-config/WebRoot",
+    "stages": {
+      "A1": {
+        "service": "测试服务 PID 21120，WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00（赛季2第6天），state API overrideActive=true,isOpen=true,activeSeasonId=2,appoint.implemented=true",
+        "initial": {
+          "position": 2,
+          "isCommander": true,
+          "isSelfKing": false,
+          "posNotices": [
+            {
+              "pos": 2,
+              "name": "?????185",
+              "at": 1797637681763
+            }
+          ],
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          },
+          "membersAfterRefresh": [
+            {
+              "aid": 17,
+              "name": "Offline17",
+              "position": 1,
+              "dispatchTotal": 2000,
+              "title": ""
+            },
+            {
+              "aid": 1,
+              "name": "?????185",
+              "position": 2,
+              "dispatchTotal": 0,
+              "title": ""
+            }
+          ]
+        },
+        "afterDispatch5": {
+          "position": 1,
+          "isSelfKing": true,
+          "troops": 0,
+          "dailyTroops": 10000,
+          "seasonTroops": 10000,
+          "posNotices": [
+            {
+              "pos": 2,
+              "name": "?????185",
+              "at": 1797637681763
+            },
+            {
+              "pos": 1,
+              "name": "?????185",
+              "at": 1797637687050
+            }
+          ],
+          "members": [
+            {
+              "aid": 1,
+              "name": "?????185",
+              "position": 1,
+              "dispatchTotal": 10000,
+              "title": ""
+            },
+            {
+              "aid": 17,
+              "name": "Offline17",
+              "position": 2,
+              "dispatchTotal": 2000,
+              "title": ""
+            }
+          ],
+          "candidates": [
+            {
+              "aid": 1,
+              "position": 1,
+              "dispatchTotal": 10000
+            },
+            {
+              "aid": 17,
+              "position": 2,
+              "dispatchTotal": 2000
+            }
+          ]
+        },
+        "negativeNotOwnedCity1101": {
+          "city1101": {
+            "ownerCampId": 0,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          }
+        },
+        "negativeInvalidTarget3": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          }
+        },
+        "afterAssignDefender": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 17,
+            "defenderSid": 1,
+            "defenderHp": 5000,
+            "defenderJob": 1,
+            "defenderSex": 0,
+            "occupantName": "Offline17"
+          },
+          "members": [
+            {
+              "aid": 1,
+              "name": "?????185",
+              "position": 1,
+              "dispatchTotal": 10000,
+              "title": ""
+            },
+            {
+              "aid": 17,
+              "name": "Offline17",
+              "position": 2,
+              "dispatchTotal": 2000,
+              "title": ""
+            }
+          ]
+        },
+        "negativeExistingDefender": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 17,
+            "defenderSid": 1,
+            "defenderHp": 5000,
+            "defenderJob": 1,
+            "defenderSex": 0,
+            "occupantName": "Offline17"
+          }
+        },
+        "negativeDismissNotOwnedCity1101": {
+          "city1101": {
+            "ownerCampId": 0,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          }
+        },
+        "exceptions": 0,
+        "consoleErrors": 0,
+        "wsFrames": {
+          "received": 826,
+          "sent": 431
+        },
+        "serverLogs": [
+          "07:46:57 皇图霸业职位公告：角色1（?????185）被任命为总指挥（pos=2）。",
+          "07:48:06 皇图霸业派兵：角色1（青龙1部(campId=1)）向城池 1701 派兵 5 次，消耗兵力 10000，剩余 0，今日累计 10000，赛季累计 10000（已写入全服派兵记录）。",
+          "07:48:06 皇图霸业职位公告：角色1（?????185）被任命为国王（pos=1）。",
+          "07:48:09 守将任命被拒绝：角色1 目标城池 1101 候选人 17，errorCode=4（只能在本阵营已占领的城池任命/罢免守将）。",
+          "07:48:11 守将任命被拒绝：角色1 目标城池 1801 候选人 3，errorCode=5（任命目标无效（须为本阵营有赛季派兵累计的真实成员））。",
+          "07:48:12 皇图霸业守将任命：角色1 任命角色17（Offline17）为城池 1801 守将。",
+          "07:48:14 守将任命被拒绝：角色1 目标城池 1801 候选人 1，errorCode=6（目标已是城池守将或该城池已有守将，请先罢免后再任命）。",
+          "07:48:15 守将罢免被拒绝：角色1 目标城池 1101，errorCode=4。"
+        ]
+      },
+      "A2": {
+        "service": "测试服务重启 PID 22200，同 override；新 profile 重登 testuser01",
+        "reloginPersisted": {
+          "position": 1,
+          "isSelfKing": true,
+          "posNotices": [
+            {
+              "pos": 1,
+              "name": "?????185",
+              "at": 1797637823937
+            }
+          ],
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 17,
+            "defenderSid": 1,
+            "defenderHp": 5000,
+            "defenderJob": 1,
+            "defenderSex": 0,
+            "occupantName": "Offline17"
+          },
+          "members": [
+            {
+              "aid": 1,
+              "name": "?????185",
+              "position": 1,
+              "dispatchTotal": 10000,
+              "title": ""
+            },
+            {
+              "aid": 17,
+              "name": "Offline17",
+              "position": 2,
+              "dispatchTotal": 2000,
+              "title": ""
+            }
+          ],
+          "candidates": [
+            {
+              "aid": 1,
+              "position": 1,
+              "dispatchTotal": 10000
+            },
+            {
+              "aid": 17,
+              "position": 2,
+              "dispatchTotal": 2000
+            }
+          ]
+        },
+        "negativeOtherCampBornPoint1802": {
+          "city1802": {
+            "ownerCampId": 2,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          }
+        },
+        "afterDismissDefender": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          },
+          "members": [
+            {
+              "aid": 1,
+              "name": "?????185",
+              "position": 1,
+              "dispatchTotal": 10000,
+              "title": ""
+            },
+            {
+              "aid": 17,
+              "name": "Offline17",
+              "position": 2,
+              "dispatchTotal": 2000,
+              "title": ""
+            }
+          ]
+        },
+        "afterRepeatDismissRejected": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          }
+        },
+        "exceptions": 0,
+        "consoleErrors": 0,
+        "wsFrames": {
+          "received": 817,
+          "sent": 425
+        },
+        "serverLogs": [
+          "07:50:23 皇图霸业职位公告：角色1（?????185）被任命为国王（pos=1）。",
+          "07:50:29 守将任命被拒绝：角色1 目标城池 1802 候选人 17，errorCode=4。",
+          "07:50:30 皇图霸业守将罢免：角色1 罢免城池 1801 守将（Offline17），已恢复初始守将。",
+          "07:50:32 守将罢免被拒绝：角色1 目标城池 1801，errorCode=7（该城池当前没有玩家任命的守将（初始守将不可罢免））。"
+        ]
+      },
+      "B": {
+        "service": "测试服务 PID 7784，无 override（真实时间 2026-12-19 07:51:48 +08:00 赛季外，API overrideActive=false,isOpen=false,activeSeasonId=0）",
+        "initial": {
+          "seasonId": 0,
+          "lastState": 0,
+          "serverReady": false,
+          "campId": 0,
+          "zoneId": 0,
+          "position": 0,
+          "isCommander": false,
+          "isOpen": false,
+          "seasonDay": 0,
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          },
+          "members": [],
+          "posNotices": []
+        },
+        "assignAttemptRejected": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          },
+          "posNotices": []
+        },
+        "dismissAttemptRejected": {
+          "city1801": {
+            "ownerCampId": 1,
+            "defenderAid": 0,
+            "defenderSid": 0,
+            "defenderHp": 0,
+            "defenderJob": 0,
+            "defenderSex": 0,
+            "occupantName": ""
+          }
+        },
+        "exceptions": 0,
+        "consoleErrors": 0,
+        "wsFrames": {
+          "received": 811,
+          "sent": 424
+        },
+        "serverLogs": [
+          "07:52:13 守将任命被拒绝：角色1 目标城池 1801 候选人 17，errorCode=1（皇图霸业尚未开放或当前没有进行中的赛季）。",
+          "07:52:14 守将罢免被拒绝：角色1 目标城池 1801，errorCode=1。"
+        ]
+      }
+    }
+  },
+  "databaseEvidence": {
+    "afterA1": {
+      "at": "2026-12-18T23:49:10.345Z",
+      "commit": "ImperiumPublicInfo\t4\t1",
+      "tables": [
+        "imperiumpublicinfo",
+        "imperiumpublicinfo_defenders",
+        "imperiumpublicinfo_dispatches",
+        "imperiumpublicinfo_pending"
+      ],
+      "defenders": [
+        {
+          "Id": "1",
+          "SeasonId": "2",
+          "NodeId": "1801",
+          "ActorId": "17",
+          "ServerId": "1",
+          "Name": "Offline17",
+          "Job": "1",
+          "Sex": "0",
+          "Hp": "5000",
+          "AppointedAt": "1796875200"
+        }
+      ],
+      "role1": "1\t1\t1\t?????185\t413630\t1\t3\t0\t1000\t7003\t50003\t327\t332\t65860\t1789012800",
+      "role17": "17\t99\t17\tOffline17\t5000\t1\t1\t0\t1\t7003\t50003\t322\t318\t8024\t1797553433"
+    },
+    "afterA2": {
+      "at": "2026-12-18T23:51:15.435Z",
+      "commit": "ImperiumPublicInfo\t5\t1",
+      "defenders": []
+    },
+    "afterB": {
+      "at": "2026-12-18T23:53:01.267Z",
+      "commit": "ImperiumPublicInfo\t5\t1",
+      "defenders": [],
+      "role1": "1\t1\t1\t?????185\t413630\t1\t3\t0\t1000\t7003\t50003\t327\t332\t65856\t1789012800"
+    }
+  },
+  "restore": {
+    "baselineMatch": true,
+    "rowsCount": 5,
+    "sumStateLength": 276029,
+    "residue": {
+      "imperiumCamp": 0,
+      "imperiumTroops": 0,
+      "extraLevel9000": 0,
+      "yesterdayTroops": 0,
+      "offline17": 0
+    },
+    "publicTables": [],
+    "commitRows": 0,
+    "evidence": "analysis/9377/imperium-appoint-raw-restore-check-20261219.json"
+  },
+  "finalServer": {
+    "pid": 18688,
+    "wrapperPid": 13440,
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_IMPERIUM_TIME_OVERRIDE=&& set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，脱离 shell、无 override）ReturnValue=0",
+    "startedAt": "2026-12-19 07:53:37 +08:00",
+    "listeningAt": "2026-12-19 07:53:46 +08:00",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-19 07:54:09 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, appoint.implemented=true, protocol.assignDefender/dismissDefender/posSync, ranks.allianceMemberList.rule 含真实 pos/defenderNodeId",
+    "mysql3306": "LISTEN PID 20796；18080 LISTEN PID 18688",
+    "logCheck": "正式日志自 07:53:46 服务已启动 起仅启动行，无 Exception/Error",
+    "finalDbCheck": "baselineMatch=true（5 行 / SUM(CHAR_LENGTH)=276029 / Id1 StateLen=64041/CreatedAt=1797504144/1000/7003/50003/330/332 / 无 ImperiumCamp·ImperiumTroops·YesterdayTroops·Offline17）；公共表 imperiumpublicinfo(1)/dispatches(0)/pending(0)/defenders(0)，ImperiumPublicInfo commit SnapshotId=1",
+    "statusFile": "analysis/9377/imperium-appoint-status-final-20261219.json",
+    "finalDbCheckFile": "analysis/9377/imperium-appoint-raw-final-db-check-20261219.json"
+  },
+  "cleanup": "临时 t55 脚本/备份/profile 删除；无头 Edge 残留 0；未触碰用户可见 Edge 与 MySQL 3306；未改游戏配置/decoded-config/WebRoot",
+  "limitations": [
+    "只实现未结盟场景：国王(pos=1)=各阵营当前赛季 SeasonTroops>0 最高者；总指挥(pos=2)=除国王外 YesterdayTroops>0 最高者；藩王(pos=3)/副指挥(pos=4) 依赖 147/3..6/9 联盟结盟尚未实现，不产生",
+    "昨日累计由 Ensure 跨 UTC+8 自然日从 DailyTroops 滚动保存；现有旧存档无昨日字段按 0，需跨日后自然产生",
+    "守将只能在本阵营已占领城池（当前 ownerCampId 仅取 ImperiumMapConfig.initialCampId，即 1801..1816 出生点）任命，因玩家攻城结算/归属变化未实现；出生点配置无 masterName，客户端成员 title 为空（defenderNodeId 已由服务端协议下发，客户端成员模型不保留该字段）",
+    "147/8/9 客户端无独立结果下行包，失败仅服务端日志 errorCode；成功后通过广播 S147/25 + 请求者原生 sendCityInfo(S147/27) 刷新城市快照",
+    "未实现：派兵到达后的攻城值/守军结算与城池归属变化、驻军/护盾/攻城倒计时、147/3..6/9 联盟、147/22 占领历史、147/23 个人攻城值榜、147/24 派兵记录、147/26 阵营攻城统计真实数据、147/16 真实日志、147/11/13/15 奖励领取、ImperiumBattlePassBaseConfig.mail=889 补发、126 其余 10 种 type、T15 其余项（80/223..230、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、172）、T08b、T11、T16、T12/T13"
+  ],
+  "evidenceFiles": [
+    "analysis/9377/imperium-appoint-verification-20261219.json",
+    "analysis/9377/imperium-appoint-raw-phase-a1-20261219.json",
+    "analysis/9377/imperium-appoint-raw-phase-a2-20261219.json",
+    "analysis/9377/imperium-appoint-raw-phase-b-20261219.json",
+    "analysis/9377/imperium-appoint-raw-db-after-a1-20261219.json",
+    "analysis/9377/imperium-appoint-raw-db-after-a2-20261219.json",
+    "analysis/9377/imperium-appoint-raw-db-after-b-20261219.json",
+    "analysis/9377/imperium-appoint-raw-restore-check-20261219.json",
+    "analysis/9377/imperium-appoint-raw-final-db-check-20261219.json",
+    "analysis/9377/imperium-appoint-status-final-20261219.json",
+    "analysis/9377/imperium-appoint-status-offseason-20261219.json"
+  ]
+}

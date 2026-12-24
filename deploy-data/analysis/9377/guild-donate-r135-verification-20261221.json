@@ -1,0 +1,1272 @@
+{
+  "schemaVersion": 1,
+  "round": 135,
+  "date": "2026-12-21",
+  "target": "T11 行会扩展后续 — 行会捐献 C37/13（1档元宝88888/日1/贡献10000+资金150；2档流通灵符5000/日5/贡献5000+资金500）+ S37/13/S37/59/S37/31/S37/25/S37/12(2) 回推 + 跨日次数重置 + 技能学习成功路径（技能1 Lv1、技能2 Lv1、技能1 Lv2）+ 练功房1→2成功升级/资金不足/大厅等级上限/非法建筑拒绝 + 重登持久化 + GET /api/guild/status 扩展",
+  "status": "completed",
+  "ok": true,
+  "okNote": "A 42/42、B 31/31、E1 10/10、E2 6/6 共 89/89 全绿；四阶段 muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；构建 0 错误 10 既有警告（00:01:24.36）。",
+  "selection": {
+    "boardFirstItem": "开服第3天活动剩余：373 线上 day4/day5 跨日只读核对仍受当前日期 2026-12-21 23:xx +08 阻塞（线上 day4 抓包 2026-12-21 10:02 仍 act373 exists=false/open=false）；12 必爆神宝 BOSS/2 沙城争霸玩法按看板归入怪物/BOSS/按天活动项，属大玩法未在本轮 60 分钟窗口开启。",
+    "chosen": "T11 行会扩展后续中的明确功能缺口：r132 仅实现 C37/13 未接、技能/建筑仅测拒绝路径；本轮补齐行会捐献并打通技能成功学习与练功房成功升级实测。",
+    "notRepeated": "r132 行会 S37/1 完整包/创建/列表/申请/审批/退出/技能信息/建筑拒绝/status API 核心未重复；r133 Primordial、r134 族89 未重复；未登录线上 9377。"
+  },
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:24.36",
+    "log": "build.log"
+  },
+  "fixtureA": {
+    "rows": 5,
+    "sumLen": 276012,
+    "id1StateLen": 64053,
+    "id3StateLen": 51452,
+    "id1GuildId": 0,
+    "id1Currencies": [
+      {
+        "Type": 1,
+        "Amount": 150000
+      },
+      {
+        "Type": 33,
+        "Amount": 74000
+      },
+      {
+        "Type": 2,
+        "Amount": 120000
+      },
+      {
+        "Type": 5,
+        "Amount": 0
+      }
+    ],
+    "id1Counters": {
+      "r135-guild-donate-marker": 1
+    },
+    "droppedGuildTables": [
+      "guildpublicinfo",
+      "guildpublicinfo_applies",
+      "guildpublicinfo_guilds",
+      "guildpublicinfo_members",
+      "guildpublicinfo_skills"
+    ],
+    "note": "恢复 baseline 后清理 GuildPublicInfo 表/commit；仅 Id1 注入货币 1=150000、2=120000、5=0（33=74000 保持），marker r135-guild-donate-marker=1；创建行会档位2（GuildCreateConfig[2] 大厅等级2/初始资金5000）。"
+  },
+  "totalChecks": 89,
+  "phases": {
+    "A": {
+      "tag": "A",
+      "title": "创建行会(档位2)+捐献1档×1/2档×5+每日上限/非法档位拒绝+技能1成功学习+建筑资金不足拒绝+status API",
+      "override": "2026-12-21T12:00:00+08:00",
+      "serverPid": "25576",
+      "serverStartedAt": "2026-12-21 23:18:37 +08:00",
+      "ok": true,
+      "checks": "42/42",
+      "pass": 42,
+      "fail": 0,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseA-client.png",
+      "evidence": "phaseA-client.json",
+      "serverLog": "phaseA-server-log.txt",
+      "checksList": {
+        "A_initial_no_guild": true,
+        "A_initial_money1_150000": true,
+        "A_initial_money2_120000": true,
+        "A_initial_money5_zero": true,
+        "A_created_ok": true,
+        "A_created_guild_base": true,
+        "A_created_skills_zero": true,
+        "A_created_member_zero_contrib": true,
+        "A_created_donate_state_zero": true,
+        "A_learn_rejected_contribution": true,
+        "A_learn_level_unchanged": true,
+        "A_reject_bad_index_0": true,
+        "A_reject_bad_index_3": true,
+        "A_reject_bad_index_-1": true,
+        "A_bad_index_no_side_effect": true,
+        "A_donate1_ok": true,
+        "A_donate1_money_updated": true,
+        "A_donate1_counts": true,
+        "A_donate1_mycon": true,
+        "A_donate1_member_contrib": true,
+        "A_donate1_daily_limit_rejected": true,
+        "A_donate1_again_no_side_effect": true,
+        "A_donate2x5_ok": true,
+        "A_donate2x5_final_state": true,
+        "A_donate2x5_resources": true,
+        "A_donate2x5_member_contrib": true,
+        "A_donate2_daily_limit_rejected": true,
+        "A_donate2_again_no_side_effect": true,
+        "A_learn_success": true,
+        "A_learn_skill_state": true,
+        "A_learn_cost_money1": true,
+        "A_learn_no_guild_fund_contrib_change": true,
+        "A_build_rejected_money": true,
+        "A_build_unchanged": true,
+        "A_api_200": true,
+        "A_api_protocols": true,
+        "A_api_donate_config": true,
+        "A_api_rules_contract": true,
+        "A_api_notimplemented_updated": true,
+        "A_open_donate_panel_no_error": true,
+        "A_final_state": true,
+        "A_final_resources": true
+      },
+      "data": {
+        "initial": {
+          "guildID": 0,
+          "money": 0,
+          "res": {
+            "m1": 150000,
+            "m2": 120000,
+            "m5": 0,
+            "m33": 194000
+          },
+          "con1": -999,
+          "con2": -999,
+          "donateNum": 0
+        },
+        "created": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 2,
+          "buildings": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "money": 5000,
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ]
+        },
+        "after1": {
+          "money": 5150,
+          "myCon": 10000,
+          "con1": 1,
+          "con2": 0,
+          "donateNum": 1,
+          "res": {
+            "m1": 61112,
+            "m2": 120000,
+            "m5": 10000,
+            "m33": 194000
+          },
+          "member": {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "contribution": 10000,
+            "curContribution": 10000,
+            "sevenContribution": 10000,
+            "downTime": 0,
+            "lv": 1000,
+            "power": 0
+          }
+        },
+        "after2x5": {
+          "money": 7650,
+          "myCon": 35000,
+          "con1": 1,
+          "con2": 5,
+          "donateNum": 6,
+          "res": {
+            "m1": 61112,
+            "m2": 95000,
+            "m5": 35000,
+            "m33": 169000
+          },
+          "member": {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "contribution": 35000,
+            "curContribution": 35000,
+            "sevenContribution": 35000,
+            "downTime": 0,
+            "lv": 1000,
+            "power": 0
+          }
+        },
+        "afterLearn1": {
+          "skills": [
+            {
+              "index": 1,
+              "level": 1
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "res": {
+            "m1": 51112,
+            "m2": 95000,
+            "m5": 35000,
+            "m33": 169000
+          },
+          "money": 7650,
+          "myCon": 35000
+        },
+        "final": {
+          "guildID": 1,
+          "guildLv": 2,
+          "buildings": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "money": 7650,
+          "skills": [
+            {
+              "index": 1,
+              "level": 1
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 35000,
+          "con1": 1,
+          "con2": 5,
+          "donateNum": 6,
+          "res": {
+            "m1": 51112,
+            "m2": 95000,
+            "m5": 35000,
+            "m33": 169000
+          }
+        },
+        "tips": {
+          "learnReject": [
+            "行会贡献不足。"
+          ],
+          "donate1Again": [
+            "今日捐献次数已用完。"
+          ],
+          "donate2Again": [
+            "今日捐献次数已用完。"
+          ],
+          "learnOk": [
+            "<font color =\"16657709\">消耗</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 10000</font>",
+            "升级成功"
+          ],
+          "buildReject": [
+            "行会资金不足。"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 6044,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              11,
+              13,
+              15,
+              16,
+              17,
+              25,
+              27
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              11,
+              12,
+              13,
+              15,
+              16,
+              17,
+              25,
+              27,
+              31,
+              59
+            ]
+          },
+          "donateConfig": [
+            {
+              "index": 1,
+              "type": 0,
+              "dayCount": 1,
+              "donateItem": [
+                {
+                  "type": 0,
+                  "id": 1,
+                  "count": 88888
+                }
+              ],
+              "awardContri": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 10000
+                }
+              ],
+              "awardFund": 150
+            },
+            {
+              "index": 2,
+              "type": 0,
+              "dayCount": 5,
+              "donateItem": [
+                {
+                  "type": 0,
+                  "id": 2,
+                  "count": 5000
+                }
+              ],
+              "awardContri": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 5000
+                }
+              ],
+              "awardFund": 500
+            }
+          ],
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9、禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ],
+          "clientContractKeys": [
+            "dataClass",
+            "postGuildInfo",
+            "postMembers",
+            "postGuildList",
+            "postProcessJoin",
+            "postQuit",
+            "postSkillInfo",
+            "postMyGuildInfo",
+            "postMoney",
+            "postUpdateGuildDonate",
+            "postUpdateDonateInfo",
+            "postGetDonateData",
+            "initLogin"
+          ],
+          "rulesDonate": "C37/13(int index)：GuildDonateConfig[index]（1档 元宝88888 日1次 贡献10000/资金150；2档 流通灵符5000 日5次 贡献5000/资金500）；校验已入会/今日次数 dayCount；先扣角色存档 donateItem 并发放 awardContri 货币5，再公共表同步成员 Contribution/CurContribution/SevenContribution + 行会 awardFund；Counters guild-donate:day/used:index/num（UTC+8 业务日跨日重置次数）；回 S37/13(int guildMoney)，推 S37/59 今日次数、S37/31 累计次数、S37/25 贡献、S37/12(2) 刷新完整包"
+        },
+        "openWin": "ok"
+      }
+    },
+    "B": {
+      "tag": "B",
+      "title": "跨日(12-22)次数重置+捐献2档×5+练功房1→2成功升级+大厅2→3/商店/议事堂/非法建筑拒绝+技能2学习与技能1升2级",
+      "override": "2026-12-22T12:00:00+08:00",
+      "serverPid": "5432",
+      "serverStartedAt": "2026-12-21 23:20:29 +08:00",
+      "ok": true,
+      "checks": "31/31",
+      "pass": 31,
+      "fail": 0,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseB-client.png",
+      "evidence": "phaseB-client.json",
+      "serverLog": "phaseB-server-log.txt",
+      "checksList": {
+        "B_relogin_ok": true,
+        "B_persist_guild_state": true,
+        "B_daily_counts_reset": true,
+        "B_persist_contrib_resources": true,
+        "B_build_rejected_money_before_donate": true,
+        "B_build_unchanged_before_donate": true,
+        "B_donate2x5_ok": true,
+        "B_after5_state": true,
+        "B_after5_resources": true,
+        "B_after5_member_contrib": true,
+        "B_daily_limit_rejected": true,
+        "B_limit_no_side_effect": true,
+        "B_build_up_success": true,
+        "B_build_study_level2": true,
+        "B_build_up_no_other_change": true,
+        "B_build_study3_rejected_hall_limit": true,
+        "B_build_study3_unchanged": true,
+        "B_build_hall_rejected_money": true,
+        "B_build_shop_rejected_money": true,
+        "B_build_comment_rejected_money": true,
+        "B_build_rejects_unchanged": true,
+        "B_reject_bad_building_0": true,
+        "B_reject_bad_building_5": true,
+        "B_reject_bad_building_255": true,
+        "B_learn_skill2_success": true,
+        "B_learn_skill2_state": true,
+        "B_learn_skill1_lv2_success": true,
+        "B_final_skills": true,
+        "B_final_buildings_money": true,
+        "B_final_resources": true,
+        "B_final_contrib": true
+      },
+      "data": {
+        "initial": {
+          "guildID": 1,
+          "guildLv": 2,
+          "buildings": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "money": 7650,
+          "skills": [
+            {
+              "index": 1,
+              "level": 1
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 35000,
+          "con1": 0,
+          "con2": 0,
+          "donateNum": 6,
+          "res": {
+            "m1": 51112,
+            "m2": 95000,
+            "m5": 35000,
+            "m33": 169000
+          }
+        },
+        "after2x5": {
+          "money": 10150,
+          "myCon": 60000,
+          "con1": 0,
+          "con2": 5,
+          "donateNum": 11,
+          "res": {
+            "m1": 51112,
+            "m2": 70000,
+            "m5": 60000,
+            "m33": 144000
+          },
+          "member": {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "contribution": 60000,
+            "curContribution": 60000,
+            "sevenContribution": 60000,
+            "downTime": 0,
+            "lv": 1000,
+            "power": 0
+          }
+        },
+        "afterBuildStudy2": {
+          "guildLv": 2,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "money": 150,
+          "myCon": 60000,
+          "res": {
+            "m1": 51112,
+            "m2": 70000,
+            "m5": 60000,
+            "m33": 144000
+          }
+        },
+        "afterLearn2": {
+          "skills": [
+            {
+              "index": 1,
+              "level": 1
+            },
+            {
+              "index": 2,
+              "level": 1
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "res": {
+            "m1": 41112,
+            "m2": 70000,
+            "m5": 60000,
+            "m33": 144000
+          },
+          "money": 150,
+          "myCon": 60000
+        },
+        "final": {
+          "guildLv": 2,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "money": 150,
+          "skills": [
+            {
+              "index": 1,
+              "level": 2
+            },
+            {
+              "index": 2,
+              "level": 1
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 60000,
+          "con1": 0,
+          "con2": 5,
+          "donateNum": 11,
+          "res": {
+            "m1": 31112,
+            "m2": 70000,
+            "m5": 60000,
+            "m33": 144000
+          }
+        },
+        "tips": {
+          "buildReject": [
+            "行会资金不足。"
+          ],
+          "limit": [
+            "今日捐献次数已用完。"
+          ],
+          "study3Reject": [
+            "其他建筑等级不能超过管理大厅。"
+          ],
+          "hallReject": [
+            "行会资金不足。"
+          ],
+          "buildUp": []
+        }
+      }
+    },
+    "E1": {
+      "tag": "E1",
+      "title": "跨日(12-23)重登持久化+次数重置+1档货币不足拒绝+status API+面板冒烟",
+      "override": "2026-12-23T12:00:00+08:00",
+      "serverPid": "24376",
+      "serverStartedAt": "2026-12-21 23:22:25 +08:00",
+      "ok": true,
+      "checks": "10/10",
+      "pass": 10,
+      "fail": 0,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseE1-client.png",
+      "evidence": "phaseE1-client.json",
+      "serverLog": "phaseE1-server-log.txt",
+      "checksList": {
+        "E1_relogin_ok": true,
+        "E1_persist_guild": true,
+        "E1_persist_skills": true,
+        "E1_persist_contrib_member": true,
+        "E1_persist_donate_state": true,
+        "E1_persist_currencies": true,
+        "E1_donate_insufficient_currency_rejected": true,
+        "E1_donate_insufficient_no_side_effect": true,
+        "E1_api_200": true,
+        "E1_open_donate_panel_no_error": true
+      },
+      "data": {
+        "initial": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 2,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "money": 150,
+          "skills": [
+            {
+              "index": 1,
+              "level": 2
+            },
+            {
+              "index": 2,
+              "level": 1
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 60000,
+          "myTotalCon": 60000,
+          "myOffice": 6,
+          "con1": 0,
+          "con2": 0,
+          "donateNum": 11,
+          "res": {
+            "m1": 31112,
+            "m2": 70000,
+            "m5": 60000,
+            "m33": 144000
+          },
+          "member": {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "contribution": 60000,
+            "curContribution": 60000,
+            "sevenContribution": 60000,
+            "downTime": 0,
+            "lv": 1000,
+            "power": 0
+          }
+        },
+        "final": {
+          "money": 150,
+          "con1": 0,
+          "con2": 0,
+          "donateNum": 11,
+          "res": {
+            "m1": 31112,
+            "m2": 70000,
+            "m5": 60000,
+            "m33": 144000
+          }
+        },
+        "tips": {
+          "poorCurrency": [
+            "货币不足。"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 6044,
+          "donateConfig": [
+            {
+              "index": 1,
+              "type": 0,
+              "dayCount": 1,
+              "donateItem": [
+                {
+                  "type": 0,
+                  "id": 1,
+                  "count": 88888
+                }
+              ],
+              "awardContri": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 10000
+                }
+              ],
+              "awardFund": 150
+            },
+            {
+              "index": 2,
+              "type": 0,
+              "dayCount": 5,
+              "donateItem": [
+                {
+                  "type": 0,
+                  "id": 2,
+                  "count": 5000
+                }
+              ],
+              "awardContri": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 5000
+                }
+              ],
+              "awardFund": 500
+            }
+          ]
+        },
+        "openWin": "ok"
+      }
+    },
+    "E2": {
+      "tag": "E2",
+      "title": "testuser02 未入会时捐献/学习技能/升级建筑均拒绝「您尚未加入行会。」",
+      "override": "2026-12-23T12:00:00+08:00",
+      "serverPid": "17784",
+      "serverStartedAt": "2026-12-21 23:24:10 +08:00",
+      "ok": true,
+      "checks": "6/6",
+      "pass": 6,
+      "fail": 0,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseE2-client.png",
+      "evidence": "phaseE2-client.json",
+      "serverLog": "phaseE2-server-log.txt",
+      "checksList": {
+        "E2_entered_no_members": true,
+        "E2_no_guild": true,
+        "E2_donate_rejected_no_guild": true,
+        "E2_learn_rejected_no_guild": true,
+        "E2_build_rejected_no_guild": true,
+        "E2_final_no_guild": true
+      },
+      "data": {
+        "initial": {
+          "guildID": 0,
+          "guildName": "",
+          "members": 0,
+          "skills": 0,
+          "money": 0
+        },
+        "tips": {
+          "donate": [
+            "您尚未加入行会。",
+            "<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "learn": [
+            "您尚未加入行会。"
+          ],
+          "build": [
+            "您尚未加入行会。"
+          ]
+        },
+        "final": {
+          "guildID": 0,
+          "members": 0,
+          "skills": 0,
+          "money": 0
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "rows": 5,
+      "sumLen": 315167,
+      "id1StateLen": 103208,
+      "id3StateLen": 51452,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 51112
+        },
+        {
+          "Type": 2,
+          "Amount": 95000
+        },
+        {
+          "Type": 5,
+          "Amount": 35000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r135-guild-donate-marker": 1,
+        "guild-donate:used:1": 1,
+        "guild-donate:used:2": 5,
+        "guild-donate:day": 20261221,
+        "guild-donate:num": 6
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|2|1|1|1|7650|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|35000|35000|35000|1000|0",
+      "skillRows": "1|1|1\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "B": {
+      "rows": 5,
+      "sumLen": 315171,
+      "id1StateLen": 103212,
+      "id3StateLen": 51452,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 31112
+        },
+        {
+          "Type": 2,
+          "Amount": 70000
+        },
+        {
+          "Type": 5,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r135-guild-donate-marker": 1,
+        "guild-donate:used:1": 0,
+        "guild-donate:used:2": 5,
+        "guild-donate:day": 20261222,
+        "guild-donate:num": 11
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|2|2|1|1|150|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|60000|60000|60000|1000|0",
+      "skillRows": "1|1|2\r\n1|2|1\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "E1": {
+      "rows": 5,
+      "sumLen": 315171,
+      "id1StateLen": 103212,
+      "id3StateLen": 51452,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 31112
+        },
+        {
+          "Type": 2,
+          "Amount": 70000
+        },
+        {
+          "Type": 5,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r135-guild-donate-marker": 1,
+        "guild-donate:used:1": 0,
+        "guild-donate:used:2": 5,
+        "guild-donate:day": 20261222,
+        "guild-donate:num": 11
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|2|2|1|1|150|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|60000|60000|60000|1000|0",
+      "skillRows": "1|1|2\r\n1|2|1\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "E2": {
+      "rows": 5,
+      "sumLen": 361647,
+      "id1StateLen": 103212,
+      "id3StateLen": 97928,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 31112
+        },
+        {
+          "Type": 2,
+          "Amount": 70000
+        },
+        {
+          "Type": 5,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r135-guild-donate-marker": 1,
+        "guild-donate:used:1": 0,
+        "guild-donate:used:2": 5,
+        "guild-donate:day": 20261222,
+        "guild-donate:num": 11
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|2|2|1|1|150|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|60000|60000|60000|1000|0",
+      "skillRows": "1|1|2\r\n1|2|1\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": null,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {},
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "skillRows": "",
+      "guildCommit": 1
+    }
+  },
+  "clientCurrencyNote": "1460 客户端 iCurrency.get(33) 会把流通灵符(货币2)合并计入灵符显示（A 初始 194000=74000+120000，Day1 末 169000，Day2 末 144000）；DB 审计 Type33 始终 74000 不变，以 DB 为准；脚本对客户端 m33 不硬断言。",
+  "restore": {
+    "RowsCnt": "5",
+    "SUM": "276029",
+    "Id1": "64041",
+    "CreatedAt": "1797504144",
+    "Level": "1000",
+    "Job": "3",
+    "Id2-5": "50312/51481/56822/53373",
+    "Id1Guild": "1|?????????",
+    "Id3Guild": "undefined|",
+    "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id1Counters": "{}",
+    "Id3Counters": "{}",
+    "RulesSame": "true",
+    "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+    "PublicTables": "0",
+    "PublicCommit": "0",
+    "configSameAsBak": true,
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configPort": 18080,
+    "note": "restore 恢复 r132 baseline RoleInfo（Id1 原有 GuildId=1/GuildName 乱码与 r132 记录一致；公共行会表已 drop，正式服务启动重建空图 commit=1，未在正式服务登录 Id1 修改 baseline）。"
+  },
+  "formalServer": {
+    "pid": 19876,
+    "wrapperPid": 19124,
+    "startedAt": "2026-12-21 23:25:59 +08:00 wrapper=19124 return=0",
+    "http200": true,
+    "rootBytes": 978,
+    "statusApisTotal": 18,
+    "statusApisAll200": true,
+    "statusApis": {
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 7460
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "guildStatus": {
+      "status": 200,
+      "bytes": 7460
+    },
+    "guildStatusFields": {
+      "implemented": true,
+      "systemId": 37,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          11,
+          13,
+          15,
+          16,
+          17,
+          25,
+          27
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          11,
+          12,
+          13,
+          15,
+          16,
+          17,
+          25,
+          27,
+          31,
+          59
+        ]
+      },
+      "donateConfig": [
+        {
+          "index": 1,
+          "type": 0,
+          "dayCount": 1,
+          "donateItem": [
+            {
+              "type": 0,
+              "id": 1,
+              "count": 88888
+            }
+          ],
+          "awardContri": [
+            {
+              "type": 0,
+              "id": 5,
+              "count": 10000
+            }
+          ],
+          "awardFund": 150
+        },
+        {
+          "index": 2,
+          "type": 0,
+          "dayCount": 5,
+          "donateItem": [
+            {
+              "type": 0,
+              "id": 2,
+              "count": 5000
+            }
+          ],
+          "awardContri": [
+            {
+              "type": 0,
+              "id": 5,
+              "count": 5000
+            }
+          ],
+          "awardFund": 500
+        }
+      ],
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9、禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+      ],
+      "verification": "analysis/9377/guild-donate-r135-verification-20261221.json"
+    },
+    "mysql3306Pid": 15804,
+    "watchdog": "Running/enabled (PT1M/IgnoreNew)",
+    "postFormalBaseline": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": null,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {},
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "skillRows": "",
+      "guildCommit": 1
+    }
+  },
+  "limitations": [
+    "未真实鼠标坐标点击行会捐献/技能/建筑按钮（原生协议函数 sendCon/sendLearnSkill/sendUpBuilding + openWin(GuildActDonatePanel) 冒烟 + 截图）",
+    "未实现行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶，S37/32 位图仅编码未接入领取协议）；未实现职位变更/禅让/公告/聊天/行会战等扩展",
+    "行会成员 Contribution/CurContribution/SevenContribution 同步累加，未实现每日/七日贡献衰减重置；成员 power/VIP/月卡与离线 downTime 固定值维持 r132 现状",
+    "建筑升级成功仅实测练功房 1→2（创建档位2 大厅等级2、2 日真实捐献累计 10150 资金）；管理大厅 2→3 需 600000、商店/议事堂等成功路径未逐一累积到足额资金（拒绝路径实测）",
+    "跨日通过 WEBGAME_IMPERIUM_TIME_OVERRIDE 重启模拟（12-21/12-22/12-23），未做在线跨零点连续等待；技能学习未实测每日/七日贡献衰减与满级 300 上限",
+    "仅本地 testuser01/testuser02；未登录线上 9377 抓包；未跑其它玩法全量回归；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；无后台/无头 Edge 残留"
+  ],
+  "attempts": {
+    "attempt1": "首轮脚本基于创建档位1（大厅等级1）断言练功房1→2可升级/资金不足提示，实际大厅1时被「其他建筑等级不能超过管理大厅。」拒绝（GuildLevelConfig/Rule 语义：其他建筑升级后不得超过大厅，大厅1时练功房1→2需先升大厅）；另客户端 m33 合并显示口径与断言不符（DB 正确）。attempt1 留档 attempt1/ 不作验收。",
+    "attempt2": "改用创建档位2（大厅等级2/资金5000）重跑：A 41/42、B 24/31、E1 7/10、E2 5/6；失败均为测试断言期望值/字段笔误（A 用 after1.m1 而非 after1.res.m1；B/E1 误把第二日累计贡献期望写 110000/货币2 期望写 20000，实际正确为 60000/70000；E2 断言 iActor.actorID 客户端为 undefined）。服务端/DB/客户端行为均正确，attempt2 留档 attempt2/ 不作验收。",
+    "attempt3": "修正测试断言后完整重跑 A/B/E1/E2 全绿 89/89；本轮验收证据为顶层 phase* 与 dbcheck* 文件。"
+  },
+  "evidenceDir": "analysis/9377/guild-donate-r135-20261221/",
+  "evidenceFile": "analysis/9377/guild-donate-r135-verification-20261221.json"
+}

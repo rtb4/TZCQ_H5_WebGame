@@ -1,0 +1,72 @@
+{
+  "round": 215,
+  "title": "T15/开服玩法 — 740 次元挖矿 S49/9 s2cCrossOreWarDamage 实时伤害推送接入（damageProto{aid,damage} 三段累计 panel power，C49/9/C49/10/C49/13 结算前推送）",
+  "completedAt": "2026-12-24 03:26 +08:00",
+  "evidenceDir": "D:/Tianzun/analysis/9377/dimensionlode-war-damage-r215-20261224",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/DimensionLode/dimension-lode.proto：新增 damageProto{required double aid=1, required double damage=2} 与 s2cCrossOreWarDamage{repeated damageProto damage=1}（对齐主包 clt2srv.damageProto / S49/9）",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs：新增 WarDamageSequence(actorAid,actorPower,targetAid,targetPower,segments=3) 与 WarDamageSummary；Status protocols s2c/implementedS2c 加入 9、pendingS2c 空；新增 rules.realtimeDamage 并更新 rules.plunderBattle/notImplemented[0]/note/onlineBasis/verification r215",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHandler.cs：新增 SendDimensionLodeWarDamageAsync（循环发送 3 条 S49/9 并写 1 条 r215 汇总日志）；PlunderDimensionLodeAsync/RevengeDimensionLodeAsync/HelpFightDimensionLodeAsync 在 S49/13 之前调用（掠夺 actor vs target、复仇 actor vs 掠夺者、帮助战斗 帮助者 vs 掠夺者）；头注 r215"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:57.09",
+    "log": "D:/Tianzun/analysis/9377/dimensionlode-war-damage-r215-20261224/build-final.log"
+  },
+  "test": {
+    "browser": "静音无头 Edge（--headless=new --mute-audio --disable-gpu），CDP 9510，测试服务 Port 9420 临时 config，profile r215-profile-9510 已清理；每阶段 muted=true、exceptions=[]、consoleErrors=[]、pageErrors=[]、logErrors 仅既有 favicon 404",
+    "phaseA": {
+      "passed": 17,
+      "total": 17,
+      "fixture": "baseline 3 行恢复；Id1 城镇 740+矿工lv1；Id3 城镇 33=100000+矿工lv2 double=1 end=now+600；清 dimension-lode 日志/掠夺",
+      "observed": {
+        "damageInfo": { "1": { "aid": 1, "damage": 96862 }, "3": { "aid": 3, "damage": 4124 } },
+        "basePower": { "1": 96862, "3": 4124 },
+        "results": [{ "panel": "loot", "warType": 1, "result": 1, "workerLv": 2, "double": 1 }],
+        "lootTimes": 1,
+        "money": { "m1": 660000, "m33": 134000 },
+        "bag274602": 4,
+        "targetPlunderer": { "aid": 1, "cnt": 1 },
+        "repeatRejectNoSideEffect": true
+      }
+    }
+  },
+  "checkPhases": { "ok": true, "passed": 34, "total": 34, "phaseAssertions": { "A": "17/17" } },
+  "logcheck": {
+    "ok": true,
+    "parsed": { "actorPower": 96862, "targetPower": 4124 },
+    "lines": [
+      "次元挖矿：S49/9实时伤害 攻击者1=96862 目标3=4124 3段累计（r215 S49/9）",
+      "次元挖矿：角色1 掠夺目标3 矿工Lv2 结果=成功 战力1:96862/3:4124 目标双倍=1 今日掠夺次数1 奖励3项 1:274602x4、33:60000、1:600000（r202 C49/9）"
+    ]
+  },
+  "db": {
+    "phaseA": {
+      "id1": { "pos": "7003/50003/330/327", "cur": { "1": 660000, "33": 134000 }, "dim": { "dimension-lode:day": 20261224, "dimension-lode:miner-double": 0, "dimension-lode:miner-end": 1798054436, "dimension-lode:miner-lv": 1, "dimension-lode:plunder": 1 }, "logs": 1, "watch274602": 4, "items": 33 },
+      "id3": { "pos": "7003/50003/330/327", "cur": { "33": 100000 }, "dim": { "dimension-lode:day": 20261224, "dimension-lode:miner-double": 1, "dimension-lode:miner-end": 1798054436, "dimension-lode:miner-lv": 2 }, "logs": 1, "plunderers": { "1": { "cnt": 1 } }, "items": 14 }
+    },
+    "restore": {
+      "rows": 3, "ids": "1,3,5", "sumLen": 208010, "idLens": "1:103156/3:51481/5:53373",
+      "accountsSame": true, "stateSame": true, "openSystemsSame": true,
+      "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "id5StateSha256": "F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+      "configPort": 18080, "configSameAsPrepare": true, "publicTables": 0
+    }
+  },
+  "api": { "apiTotal": 37, "apiOk": 37, "statusOk": true, "implementedS2cIncludes9": true, "pendingS2c": [] },
+  "formalServer": { "pid": 14720, "wrapperPid": 17780, "startedAt": "2026-12-24 03:25:15 +08:00", "port": 18080, "httpStatus": 200, "rootBytes": 978, "listeners": ["18080", "3306"] },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针；未启动或触碰线上驱动与无头 Edge 9237（保持无监听）。",
+    "仅无头实测 C49/9 掠夺成功路径的 S49/9；C49/10 复仇与 C49/13 帮助战斗共用同一 SendDimensionLodeWarDamageAsync 但未逐路径无头实测。",
+    "无真实 1v1 克隆角色实体战斗场景/逐技能伤害；按双方权威 panel power 分三段累计推送（第3段=总战力），随后按原立即结算逻辑发 S49/13。",
+    "C49/17 诅咒仍未注册（主包 DimensionLodeCC.sendCurse 无调用点，拒绝臆造）。",
+    "客户端 postFightDamage 连续覆盖 damageInfo[aid]，轮询仅捕获最终值；服务端实际循环发送 3 条 S49/9，日志写 1 条 r215 汇总。",
+    "测试 fixture 临时改写 Id3 位置与矿工/货币状态；已完整恢复 3 行 baseline（208010）并清理临时 profile/fixture 目录。",
+    "run-all.ps1 初版首行以 // 开头被 PowerShell 当命令执行产生一条非致命错误（S49/9 无法识别），后续阶段正常完成 17/17+34/34；已改为 # 注释并留档。",
+    "未做真实鼠标点击/截图。"
+  ]
+}

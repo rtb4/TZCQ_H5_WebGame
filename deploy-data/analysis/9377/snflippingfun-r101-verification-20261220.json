@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 1,
+  "round": 101,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 开荒宝库·翻翻乐 SNFlippingFun（SmallFunc80 PB228/229/230）协议与玩法接入（C228 状态/结算、C229 翻牌、C230 记录）+ 线上只读空态核对 + 静音无头两阶段实测",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T15 其余项（80/223..230 原始抽奖/翻牌）。80/223..227 已在 round 86..98 完成（Primordial 抽奖），80/228/229/230 对应客户端 KaiHuangBaoKuFanFanLeCC（开荒宝库翻翻乐）；本地服务端原无任何 SN 翻翻乐处理与注册，配置表 SNFlippingFunBaseConfig/SNFlippingFunRewardConfig 未被读取，RoleGameState 无字段。客户端协议/配置/奖励/消耗完整可验证，选为本轮最小可验证子项。",
+  "gapAnalysis": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js 模块554204 KaiHuangBaoKuFanFanLeCC（sysId=PackageID.SmallFunc=80）：initLogin 发 sendInfo(0)=C80/228{status:0} 与 sendRecordInfo()=C80/230{}；sendFlipCard(index)=C80/229{index}；regPb 228/229/230 对应 postPokerInfo{status, points, pointSum, drawCount}/postPokerValue{index, value}/postRecordInfo{records:[{key,value}]}；getTotalPoints/getFlippedCount/isAllFlipped/willNextFlipAlwaysBust 使用 points[0..8] 值1..9、points=15；FlippingFunWin（模块889006）与子类 KaiHuangBaoKuFanFanLeWin（模块615593）：onPokerValueUpdate 在 isAllFlipped()||getTotalPoints()===15 时 500ms 后自动 sendGetRw()→sendInfo(1)；checkHideBtn=cc.drawCount>=hideBtnTimes(4) 隐藏结算按钮；open() 触发 sendRecordInfo()+sendInfo(0)；openWin 皮肤 KaiHuangBaoKuFanFanLeWinSkin；记录项 KaiHuangBaoKuFanFanLeRecordItem 直接显示 fmtBySec(time,F23)+\" \"+str；父类 FlippingFunResultWin 展示 rewards。",
+    "config": "SNFlippingFunBaseConfig：openId=1156/cardCount=9/points=15/recordCount=15/hideBtnTimes=4/costs=[{id:421110,type:1,count:1}]/floatRW=12060/blessingLimit=20/blessingValue1=[5,5]/blessingValue2=[5,5]；SNFlippingFunRewardConfig 10档：1:[15,15] bigReward=1→421109 至尊打包卡；2:[14,14]→421108 传奇打包卡；3:[13,13]→421107 豪华打包卡；4:[12,12]→421106；5:[11,11]→421105；6:[10,10]→421104；7:[9,9]→421103；8:[8,8]→421102；9:[1,7]→421101；10:[16,999]→421101（均为 {id:4211xx,type:1,count:1}）。ItemConfig[421110]=开荒抽奖券（在[开荒宝库]-[开荒翻翻乐]参与翻牌）；HelpInfoConfig[263]：消耗道具开启翻牌；累计数字越靠近15点奖励越好；达到15点自动领取幸运大奖；超过15自动领取安慰奖；MainIconConf[565] sysId=1156 iconRuleCls=KaiHuangBaoKuRule 入口 icon=main_btn_khbk；OpenSystemConfig[1156] funName=少年游好礼/openlevel=1/openday=1/pf=[9822]/openServers=840001-850000,8001-8999（本地 GameplaySystemHelper 对含 pf/openServers 的条目保持关闭，与线上一致）。",
+    "onlineReadonlyProbe": {
+      "file": "online-snflip-probe.json",
+      "method": "只读 CDP 9237 线上 9377 游戏 iframe Runtime.evaluate（未点击、未发协议、未写线上驱动日志）",
+      "at": "2026-12-20T10:46:47.514Z",
+      "openDayAddOne": 3,
+      "sysOpen": {
+        "1092": true,
+        "1156": false
+      },
+      "baseCfgOpenId": 1156,
+      "recordCount": 15,
+      "hideBtnTimes": 4,
+      "rewardCfgKeys": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "flipCC": {
+        "status": 0,
+        "totalPoint": 0,
+        "drawCount": 0,
+        "started": false,
+        "lastFlipIndex": -1,
+        "lastFlipValue": 0,
+        "flipRecord": [],
+        "sysId": 80
+      },
+      "khbkCC": {
+        "openId": 1156,
+        "isOpen": false
+      },
+      "items": {
+        "12060": 0,
+        "421101": 0,
+        "421106": 0,
+        "421109": 0,
+        "421110": 0
+      },
+      "note": "线上 1156 未开放（少年游好礼 pf/openServers）；CC 已收到线上 S228/S230 空响应：status=0/totalPoint=0/drawCount=0/started=false/flipRecord=[]。"
+    },
+    "serverBefore": "src/WebGame.Server 无 SNFlippingFun/KaiHuangBaoKu 任何引用（全仓库 cs/proto/js 检索仅在 FlippingFun 原版 1092/188-190 出现）；PB228/229/230 未注册；RoleGameState 无字段；SNFlippingFunBaseConfig/SNFlippingFunRewardConfig 未读取。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/FlippingFun/flipping-fun.proto：追加 c2sSNFlippingFunInfo{optional status=1} / s2cSNFlippingFunInfo{optional status=1; repeated points=2; required pointSum=3; optional drawCount=4} / c2sSNFlippingFunPoint{required index=1} / s2cSNFlippingFunPoint{required index=1; required value=2} / c2sSNFlippingFunRecord{} / s2cSNFlippingFunRecord{repeated keyValueIntString records=1}；构建时 Grpc.Tools 重新生成 Game/FlippingFun/Generated/FlippingFun.cs（确认含 c2sSNFlippingFunInfo/s2cSNFlippingFunInfo/s2cSNFlippingFunPoint/s2cSNFlippingFunRecord）。",
+    "src/WebGame.Server/Game/FlippingFun/SnFlippingFunStateInfo.cs（新增）：SnFlippingFunRecordInfo{Time,Sum,RewardId,Text} + SnFlippingFunStateInfo{Round,Points[9],Deck[],Settled,RewardId,DrawCount,AwaitingSettlement,Records}；Clone 深复制；Validate 校验牌位/牌序/去重/档位/待结算/记录<=15。",
+    "src/WebGame.Server/Game/FlippingFun/SnFlippingFunHelper.cs（新增）：OpenId=1156；IsOpen=OpenSystems.Contains(1156)；ResetSettled 清已结算局保留 DrawCount/Records；Flip 校验位置1..9、同牌位重复返回原值不耗券、Settled自动Reset、首次翻牌校验配置并 RewardHelper.Consume(costs 421110×1)、Round++、RandomNumberGenerator.Shuffle 生成1..9全排列牌序、按已翻张数取牌、累计>=15置 AwaitingSettlement；TryAutoSettle 在克隆候选试算 Settle，背包不足(\"背包空间不足。\")保留待结算；Settle 按 pointRange 唯一档位 RewardHelper.Apply 发奖、RewardId、Settled=true、DrawCount++、写最近 recordCount=15 条记录（Text=\"{角色名}翻到{sum}点，获得{rmbDesc}！\"，Time=Unix秒）；BuildState(status/9点数组/pointSum/drawCount)；BuildEmpty(status0/pointSum0/drawCount0 不写 points，对应线上空响应)。",
+    "src/WebGame.Server/Game/FlippingFun/SnFlippingFunHandler.cs（新增）：RegisterSnFlippingFunHandlers 注册 80/228/229/230（rejectUnknownFields:true）；C228 status0 未开放直接回空态（不写档不弹错），开放时已结算先 Commit ResetSettled 再回 S228；status1 未开放拒绝，已结算幂等回 S228+S230，未结算 Commit Settle 后回 S228+S230；C229 Commit Flip+TryAutoSettle 后回 S229，若 Settled 追加 S228+S230，若 AwaitingSettlement 发提示“牌局已保存，请腾出背包后领取本局奖励。”；C230 回角色 Records（新记录在前）。",
+    "src/WebGame.Server/Models/RoleGameState.cs：新增 public SnFlippingFunStateInfo SnFlippingFun = new(); Clone 中 SnFlippingFun = SnFlippingFun.Clone()。",
+    "src/WebGame.Server/Mysql/GameRepository.cs：判空追加 state.SnFlippingFun is null；状态校验追加 state.SnFlippingFun.Validate()。",
+    "src/WebGame.Server/Network/PacketHandlerHelper.cs：RegisterFlippingFunHandlers(); 后追加 RegisterSnFlippingFunHandlers();。",
+    "src/WebGame.Server/Game/FlippingFun/FLIPPING-FUN.md：追加第101轮开荒宝库翻翻乐依据/缺口/实现/依赖与限制。未改游戏配置/decoded-config/WebRoot/协议生成类型（生成代码由工程自动重现）。"
+  ],
+  "build": {
+    "first": {
+      "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsedSec": 99.59
+    },
+    "final": {
+      "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsedSec": 105.43,
+      "log": "build.log",
+      "logTail": "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00003\u0000,\u00002\u00000\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000P\u0000a\u0000s\u0000s\u0000w\u0000o\u0000r\u0000d\u0000I\u0000t\u0000e\u0000r\u0000a\u0000t\u0000i\u0000o\u0000n\u0000s\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000\n\u0000\r\u0000\n\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00004\u00003\u0000.\u00008\u00004\u0000\r\u0000\n\u0000"
+    },
+    "note": "第一次构建生成 SN proto 强类型并编译主逻辑；第二次构建仅追加“结算后主动推送 S230 记录”。"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r101/r101-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "fixture": {
+      "label": "snflippingfun-r101-phaseA",
+      "phase": "A",
+      "nowSec": 1797765022,
+      "createdAtBefore": 1797504144,
+      "createdAtAfter": 1797504144,
+      "stateLenAfter": 64233,
+      "openSystemsCount": 55,
+      "has1156": true,
+      "injected": [
+        {
+          "uid": 4194351,
+          "id": 421110,
+          "count": 40,
+          "index": 19
+        }
+      ],
+      "counters": {
+        "r101-snflip-marker": 1
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "boolPassed": 34,
+      "boolTotal": 34,
+      "failedChecks": [],
+      "anomalies": [],
+      "error": null,
+      "exceptionsNote": "run-cdp.mjs 记录 exceptions/consoleErrors；本轮仅既有 favicon 404（详见 phase*-client.json）",
+      "description": "fixture baseline + OpenSystems 注入1156 + bag1 421110×40",
+      "rejects": {
+        "infoStatus2": {
+          "ok": true,
+          "tips": [
+            "showCenterTips:翻翻乐状态请求无效。"
+          ]
+        },
+        "flipIndex0": {
+          "ok": true,
+          "tips": [
+            "showCenterTips:翻牌位置无效。"
+          ]
+        },
+        "flipIndex10": {
+          "ok": true,
+          "tips": [
+            "showCenterTips:翻牌位置无效。"
+          ]
+        },
+        "settleEmpty": {
+          "ok": true,
+          "tips": [
+            "showCenterTips:请先翻开一张牌。"
+          ]
+        }
+      },
+      "manual1": {
+        "settle1Ok": true,
+        "v1": 3,
+        "exp1": 421101,
+        "drawCount": 1,
+        "recLen": 1,
+        "coupon": 39
+      },
+      "autoRounds": [
+        {
+          "sum": 15,
+          "exp": 421109,
+          "positions": 4,
+          "drawCount": 2,
+          "coupon": 38,
+          "ok": true
+        },
+        {
+          "sum": 15,
+          "exp": 421109,
+          "positions": 2,
+          "drawCount": 3,
+          "coupon": 37,
+          "ok": true
+        },
+        {
+          "sum": 15,
+          "exp": 421109,
+          "positions": 3,
+          "drawCount": 4,
+          "coupon": 36,
+          "ok": true
+        },
+        {
+          "sum": 15,
+          "exp": 421109,
+          "positions": 3,
+          "drawCount": 5,
+          "coupon": 35,
+          "ok": true
+        },
+        {
+          "sum": 15,
+          "exp": 421109,
+          "positions": 2,
+          "drawCount": 6,
+          "coupon": 34,
+          "ok": true
+        },
+        {
+          "sum": 15,
+          "exp": 421109,
+          "positions": 2,
+          "drawCount": 7,
+          "coupon": 33,
+          "ok": true
+        },
+        {
+          "sum": 18,
+          "exp": 421101,
+          "positions": 4,
+          "drawCount": 8,
+          "coupon": 32,
+          "ok": true
+        }
+      ],
+      "loop16Passed": 16,
+      "loop16Total": 16,
+      "loopValues": [
+        3,
+        6,
+        5,
+        2,
+        9,
+        9,
+        5,
+        7,
+        7,
+        9,
+        2,
+        5,
+        3,
+        4,
+        6,
+        4
+      ],
+      "loopLast": {
+        "n": 16,
+        "v": 4,
+        "exp": 421101,
+        "okFlip": true,
+        "okCost": true,
+        "okSettle": true,
+        "deltaOk": true,
+        "recOk": true,
+        "recLen": 15,
+        "coupon": 16,
+        "drawCount": 24,
+        "ok": true
+      },
+      "leaveOpen": {
+        "okFlip": true,
+        "v": 6,
+        "expCoupon": 15,
+        "expDraw": 24,
+        "expRec": 15,
+        "coupon": 15,
+        "drawCount": 24,
+        "status": 0
+      },
+      "finalCounters": {
+        "expCoupon": 15,
+        "expDraw": 24,
+        "expRec": 15
+      },
+      "openPanel": {
+        "called": true
+      }
+    },
+    "B": {
+      "ok": true,
+      "boolPassed": 20,
+      "boolTotal": 20,
+      "failedChecks": [],
+      "anomalies": [],
+      "error": null,
+      "exceptionsNote": "run-cdp.mjs 记录 exceptions/consoleErrors；本轮仅既有 favicon 404（详见 phase*-client.json）",
+      "description": "保留 A DB 重启重登（恢复未结算局/计数器/记录），继续自动结算 + 新局手动结算",
+      "restored": {
+        "expCoupon": 15,
+        "expDraw": 24,
+        "expRec": 15,
+        "points": [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "head": {
+          "time": 1797765250,
+          "str": "?????185翻到4点，获得真充抵扣卡！"
+        }
+      },
+      "auto": {
+        "autoPositions": [
+          2,
+          3
+        ],
+        "sumAuto": 18,
+        "expAuto": 421101,
+        "okSettle": true,
+        "drawCount": 25,
+        "recLen": 15,
+        "coupon": 15
+      },
+      "manual": {
+        "v": 2,
+        "exp": 421101,
+        "okFlip": true,
+        "okManualSettle": true,
+        "drawCount": 26,
+        "recLen": 15,
+        "coupon": 14
+      },
+      "openPanel": {
+        "called": true
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "stateLen": 103944,
+      "openSystemsCount": 57,
+      "has1156": true,
+      "markers": {
+        "r101-snflip-marker": 1
+      },
+      "sn": {
+        "Round": 25,
+        "Points": [
+          6,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "PointSum": 6,
+        "Deck": [
+          6,
+          5,
+          7,
+          4,
+          8,
+          9,
+          1,
+          3,
+          2
+        ],
+        "Settled": false,
+        "RewardId": 0,
+        "DrawCount": 24,
+        "AwaitingSettlement": false,
+        "recordCount": 15,
+        "firstRecord": {
+          "Time": 1797765250,
+          "Sum": 4,
+          "RewardId": 9,
+          "Text": "?????185翻到4点，获得真充抵扣卡！"
+        }
+      },
+      "itemCount": 36,
+      "nextItemUid": 4194355,
+      "rewardTotals": {
+        "421101": 15,
+        "421102": 0,
+        "421103": 3,
+        "421104": 0,
+        "421105": 0,
+        "421106": 0,
+        "421107": 0,
+        "421108": 0,
+        "421109": 6,
+        "421110": 15
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "sqlMarkers": {
+        "r101Marker": 1,
+        "snState": 1,
+        "coupon421110": 1,
+        "drawCount": 5
+      }
+    },
+    "phaseB_final": {
+      "stateLen": 103930,
+      "markers": {
+        "r101-snflip-marker": 1
+      },
+      "sn": {
+        "Round": 26,
+        "Points": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "PointSum": 0,
+        "Deck": [],
+        "Settled": false,
+        "RewardId": 0,
+        "DrawCount": 26,
+        "AwaitingSettlement": false,
+        "recordCount": 15,
+        "firstRecord": {
+          "Time": 1797765383,
+          "Sum": 2,
+          "RewardId": 9,
+          "Text": "?????185翻到2点，获得真充抵扣卡！"
+        }
+      },
+      "itemCount": 36,
+      "nextItemUid": 4194355,
+      "rewardTotals": {
+        "421101": 17,
+        "421102": 0,
+        "421103": 3,
+        "421104": 0,
+        "421105": 0,
+        "421106": 0,
+        "421107": 0,
+        "421108": 0,
+        "421109": 6,
+        "421110": 14
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "sqlMarkers": {
+        "r101Marker": 1,
+        "snState": 1,
+        "coupon421110": 1,
+        "drawCount": 5
+      }
+    },
+    "restore_baseline": {
+      "dbcheck": {
+        "stateLen": 63983,
+        "openSystemsCount": 54,
+        "has1156": false,
+        "markers": {},
+        "sn": null,
+        "itemCount": 32,
+        "nextItemUid": 4194351,
+        "rewardTotals": {
+          "421101": 0,
+          "421102": 0,
+          "421103": 0,
+          "421104": 0,
+          "421105": 0,
+          "421106": 0,
+          "421107": 0,
+          "421108": 0,
+          "421109": 0,
+          "421110": 0
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "sqlMarkers": {
+          "r101Marker": 0,
+          "snState": 0,
+          "coupon421110": 0,
+          "drawCount": 5
+        }
+      },
+      "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t5",
+      "note": "restore 后 sqlMarkers.drawCount=5 为 baseline 其他既有状态字段中的 \"DrawCount\": 命中（非本轮标记）；本轮专属标记 r101-snflip-marker / SnFlippingFun / \"ItemId\":421110 均为 0。"
+    }
+  },
+  "cleanup": {
+    "testServerPids": [
+      23820,
+      14120,
+      7688,
+      24496,
+      22348,
+      4340
+    ],
+    "note": "Phase A 共运行4次（PID 23820 首版脚本 rewardsSnap 含券+缺 S230 主动推送→失败重跑；PID 14120 修正后 31/33 仅脚本计数/断言错误；PID 7688 全绿后为同时覆盖 >15 与15 档改为需 seen15&&seenBust 重跑；PID 24496 最终 A 34/34 全绿）；Phase B 首轮 PID 22348 19/20（repeatAfterRelogin 断言误含 lastFlipIndex/Value 元数据变化），修断言后重跑 PID 4340 20/20 全绿；全部 CloseMainWindow 优雅退出；TEMP/opencode/r101 与 r101-profile-9510 已删除；9420/9510 无 LISTENING；r101 无头 Edge 残留 0；用户可见 Edge 9226(PID7536) 与线上只读无头 Edge 9237(PID15224) 未触碰。"
+  },
+  "server": {
+    "pid": 8316,
+    "wrapperPid": 21904,
+    "startedAt": "2026-12-20 19:17:03 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "sameAsBackup": true,
+    "http200": true,
+    "rootBytes": 978,
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 102）"
+  },
+  "limitations": [
+    "未做旧 bin 修复前探测：本轮先构建覆盖了 r100 旧二进制；以修复前源码检索无 SNFlippingFun 注册/读取、以及线上 9377 只读 probe（CC 空状态、config/openId 1156 关闭）作为缺口证据。",
+    "仅实测 testuser01(Id1)；仅覆盖本次随机牌序产生的档位：单张手动结算覆盖 1..9 点数（421101/421102/421103；本次 loop 点数集合=[2,3,4,5,6,7,9]，421102 本次未命中），自动结算覆盖 15 点（421109 大奖）与 16+/18/20 点（421101 安慰奖）；10..14 中档档位 421104..421108 未在随机样本中命中（映射逻辑为同一 pointRange 查表，未逐一实测）。",
+    "drawCount 语义为推断：客户端 checkHideBtn()=drawCount>=hideBtnTimes(4)，本局已翻数客户端可自行 getFlippedCount 推导，跨局累计只能由服务端下发，故实现为“累计成功结算发奖次数”（每成功结算+1）；未在线上实测（线上 1156 未开放、无券、只读限制）。",
+    "SNFlippingFunBaseConfig.blessingLimit/blessingValue1/blessingValue2 客户端未引用、无行为说明，本轮未实现祝福值/保底机制（不臆造）。",
+    "S230 记录保存在角色存档内最近15条真实发奖记录（新在前，key=领奖Unix秒，value=发奖文本），未接入全服公共中奖名单/跨实体 pending 事务；线上 1156 未开放无抓包证据。",
+    "客户端 isSysOpen(1156) 在本地 fixture 注入 OpenSystems 后仍返回 false（客户端自身校验 pf/openServers），玩法真实入口按配置保持关闭（与线上 opened 列表不含1156 一致）；协议通过直接调用原生 CC 方法验证，openWin(KaiHuangBaoKuFanFanLeWin) 冒烟无异常+截图。",
+    "未做真实鼠标坐标点击翻牌按钮/结算按钮/记录滚动；未改游戏配置/decoded-config/WebRoot/协议生成类型；未写线上自动驱动日志、未执行任何线上写操作（仅只读 CDP 9237 evaluate）。",
+    "baseline Id1 Name 为历史乱码，本轮发奖记录文本中角色名原样沿用（DB 审计 Text 中角色名为乱码），未修改角色名。",
+    "其余看板保留：T15 其余项（147/* Imperium 剩余、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升）、T08b 210011 悬赏狼斥候（缺失 HuntTask 三表需补采）、T11 行会 S37/1 等、122 剩余实测、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T16、T12/T13。"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/snflippingfun-r101-20261220",
+  "evidenceFiles": [
+    "build.log",
+    "config.ini.bak",
+    "baseline-roleinfo.sql",
+    "fixture-A.json",
+    "phaseA-client.json/.png",
+    "phaseB-client.json/.png",
+    "phaseA-server-pid.txt",
+    "phaseA-server-started-at.txt",
+    "phaseB-server-pid.txt",
+    "phaseB-server-started-at.txt",
+    "dbcheck-phaseA-final.json",
+    "dbcheck-phaseB-final.json",
+    "dbcheck-restore-baseline.json",
+    "restore-final-db.txt",
+    "online-snflip-probe.cjs",
+    "online-snflip-probe.json",
+    "scripts/*"
+  ],
+  "ok": true
+}

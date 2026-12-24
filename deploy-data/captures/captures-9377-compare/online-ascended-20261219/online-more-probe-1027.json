@@ -1,0 +1,116 @@
+{
+ "time": "2026-12-20T02:27:55.894Z",
+ "hits": [
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "doSend",
+   "code": "function(){this.data?s.iBag.getGoodsCount(this.data.items[0].type,this.data.items[0].id)<=0?this.onEnd():this.sendDonate():this.onEnd()}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "sendDonate",
+   "code": "function(){this.flyTo();var t=0!=this.time&&f.iTimer.getCurrTime()-this.time>this.touchTime?Math.min(this.count2,s.iBag.getGoodsCount(this.data.items[0].type,this.data.items[0].id)):this.count1;n.ActivityType48CC.ins().sendDonate(this.data.id,this.data.idx,t)}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "donate",
+   "code": "function(){var t=this;if(s.iGuild.guildID)if(s.iBag.isFull()){var e={desc:\"背包已满，如不清理背包直接捐献不能获得贺岁币\",callObj:this,okFunc:function(){t.sendDonate()}};(0,r.showComWarn)(e)}else{if((s.iActivity.getActData(this.data.id).donateCount[this.data.idx-1]||0)<this.data.limit||s.iSetting.getValue(g.ClientSet.ActivityType48))this.sendDonate();else{var i=y.GlobalFun.GetItemColorName(this.data.items[0].id),o={desc:\"本日\".concat(i,\"捐献已达上限，继续捐献将不再获得|C:0x1ec83c&T:行会经验|，可继续获得|C:0x1ec83c&T:功勋|，确认继续捐献吗？\"),callObj:this,okFunc:function(){t.sendDonate()},cbxClient:g.ClientSet.ActivityType48,cbState:!1,cbxDesc:\"本次登录不再提醒\"};(0,r.showComWarn)(o),this.onEnd()}}}"
+  },
+  {
+   "k": "ActivityType72Data",
+   "m": "init",
+   "code": "function(t){this.taskInfoMap={},this.allSelfNum=t.readInt();for(var e=t.readInt(),i=0;i<e;i++)this.taskInfoMap[t.readInt()]=t.readInt();(0,s.getSys)(\"ActivityType72CC\").updateInfoType72()}"
+  },
+  {
+   "k": "DonationActPanel",
+   "m": "open",
+   "code": "function(){this.initView(),this.observeRedPoint(this.rpCC.postDonateRP,this.getBtn,this.activityID),this.associated(this.updateCost,c.iBag.postItemCountChange,c.iBag.postItemChange),this.associated(this.updateView,(0,p.getSys)(\"ActivityType72CC\").updateInfoType72,(0,p.getSys)(\"ActivityType22CC\").updateInfoType22),this.addTouchEvent(this.getBtn,this.onGetBtn),this.updateTimeFun(!0),this.updateView(),this.setIconScale()}"
+  },
+  {
+   "k": "DonationActPanel",
+   "m": "onGetBtn",
+   "code": "function(){if(this.firstCfg){var t=this.firstCfg.cost[0],e=t.type,i=t.id,o=c.iBag.getGoodsCount(e,i);0!=o?((0,p.getSys)(\"ActivityType72CC\").sendDonate(this.activityID,o>=this.firstCfg.count?this.firstCfg.count:o),this.playEff(),this.sendServerInfo()):c.iWarn.buyGoods(i)}}"
+  },
+  {
+   "k": "DonationActPanel2",
+   "m": "open",
+   "code": "function(){(0,h.getSys)(\"ActivityType72CC\").setPanel6Result(!0),t.prototype.open.call(this)}"
+  },
+  {
+   "k": "DonationActPanel2",
+   "m": "close",
+   "code": "function(){for(var e=[],i=0;i<arguments.length;i++)e[i]=arguments[i];(0,h.getSys)(\"ActivityType72CC\").setPanel6Result(!1),t.prototype.close.call(this,e)}"
+  },
+  {
+   "k": "DonationActPanel2",
+   "m": "$onClose",
+   "code": "function(){(0,h.getSys)(\"ActivityType72CC\").setPanel6Result(!1),t.prototype.$onClose.call(this)}"
+  },
+  {
+   "k": "DonationActPanel2",
+   "m": "playNextEff",
+   "code": "function(){var t,e=[\"znxlsldh_eff_1\",\"znxlsldh_eff_2\",\"znxlsldh_eff_3\",\"znxlsldh_eff_4\"];if(this.effIndex>=e.length)this.playIconEff();else{var i=e[this.effIndex];this.effIndex++,null===(t=this.mc)||void 0===t||t.destroy(),this.mc=null;var o=\"znxlsldh_eff_4\"==i;if(o){var n=this.firstCfg.cost[0],s=n.type,a=n.id,r=l.iBag.getGoodsCount(s,a);(0,h.getSys)(\"ActivityType72CC\").sendDonate(this.activityID,r>=this.firstCfg.count?this.firstCfg.count:r),this.sendServerInfo()}this.mc=(0,d.playEff)(this.effGrp,i,1,this.playNextEff.bind(this),o)}}"
+  }
+ ],
+ "actErr": "TypeError: Cannot read properties of undefined (reading 'count')",
+ "bagCode": {
+  "getEquipByPos": "function(t,e){void 0===e&&(e=yt.BagType.Bag);for(var i=[],o=0,n=this.getItemByType(q.ItemType.TYPE_0,e);o<n.length;o++){var s=n[o],a=null==s?void 0:s.itemDescConfig;if(a)(a.pos||[]).indexOf(t)>=0&&i.push(s)}return T.Algorithm.sortOn(i,\"itemRank\",k.Sorting.descending),i}",
+  "getBestEquipByPos": "function(t,e){void 0===e&&(e=yt.BagType.Bag);for(var i,o=this.getEquipByPos(t,e),n=(0,p.getSys)(\"EquipTypeAttrSystem\"),s=Y.RoleIdType.role,a=K.Actor.job,r=0;r<o.length;r++){var l=o[r],c=n.getEquipByPos(s,t);this.isBestNewEquip(c.item,l,a)>0&&(i=l)}return i}",
+  "isBestNewEquip": "function(t,e,i){var o,n,s,a,r,l,c,d,h,u,f=(null===(o=null==t?void 0:t.itemConfig)||void 0===o?void 0:o.rankCompare)||0,y=(null===(n=null==e?void 0:e.itemConfig)||void 0===n?void 0:n.rankCompare)||0,g=(null===(s=null==t?void 0:t.itemConfig)||void 0===s?void 0:s.itemRank)||0,v=(null===(a=null==e?void 0:e.itemConfig)||void 0===a?void 0:a.itemRank)||0,m=(null===(r=p.iConf.ItemShowConfig[t.configID])||void 0===r?void 0:r.sort)||0,C=((null===(l=p.iConf.ItemShowConfig[e.configID])||void 0===l?void 0:l.sort)||0)-m;if((null===(c=null==e?void 0:e.itemDescConfig)||void 0===c?void 0:c.equipType)==O.EquipTypeEnum.diqiEquip){var T=null==e?void 0:e.itemDescConfig.pos[0],S=Rt.EquipTypeAttrSystem.ins().getEquipByPos(Y.RoleIdType.role,T);return S.hasEquip()&&S.item==t?g==v&&C>0?1:0:C>0||v>g?1:0}if((null===(d=null==e?void 0:e.itemDescConfig)||void 0===d?void 0:d.equipType)==O.EquipTypeEnum.createDestroyEqu",
+  "getGoodsByHandle": "function(t,e){return this.itemDataDict[t][e]}"
+ },
+ "equipStat": {
+  "count": 0,
+  "sample": []
+ },
+ "eqPos": [
+  {
+   "p": 1,
+   "err": null
+  },
+  {
+   "p": 2,
+   "err": null
+  },
+  {
+   "p": 3,
+   "err": null
+  },
+  {
+   "p": 4,
+   "err": null
+  },
+  {
+   "p": 5,
+   "err": null
+  },
+  {
+   "p": 6,
+   "err": null
+  },
+  {
+   "p": 7,
+   "err": null
+  },
+  {
+   "p": 8,
+   "err": null
+  },
+  {
+   "p": 9,
+   "err": null
+  },
+  {
+   "p": 10,
+   "err": null
+  },
+  {
+   "p": 11,
+   "err": null
+  },
+  {
+   "p": 12,
+   "err": null
+  }
+ ]
+}

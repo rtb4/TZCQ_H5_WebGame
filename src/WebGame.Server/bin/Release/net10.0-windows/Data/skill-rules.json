@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "permanentAttributes": {
+    "status": "implemented-from-current-role-ui",
+    "implementation": "Game/Skill/SkillPermanentAttributeHelper.cs",
+    "source": "SkillLevelConfig/index/level/job/subJob",
+    "activeFields": [
+      "skillDesc",
+      "godDesc"
+    ],
+    "deferredFields": [
+      "evolveDesc",
+      "wareDesc"
+    ],
+    "ordinary": "Apply attr, then replace the same skill attribute with explicit permanent UI values.",
+    "god": "Add godAttr, then replace ordinary permanent UI values with current god UI values.",
+    "percentage": "Basis points, preserved per source for RoleAttrHelper; never combined or multiplied here.",
+    "excluded": [
+      "temporary-skill-cutting",
+      "summon-inherited-cutting",
+      "unearned-evolution",
+      "unearned-awakening"
+    ],
+    "sponsor": "Only tiers 1/2 retain capture-proven cutting gated by sponsorship and learning; later slots use the common UI path."
+  },
+  "catalog": {
+    "tool": "tools/Export-SkillCoverage.ps1",
+    "coverage": "Data/skill-coverage.json",
+    "runtimeAudit": "requires separate handler capability evidence; this export does not start or test the server"
+  }
+}

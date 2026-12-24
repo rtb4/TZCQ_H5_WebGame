@@ -1,0 +1,553 @@
+{
+  "date": "2026-12-18",
+  "round": 33,
+  "feature": "T15 岁典夺宝 ReliveSysFbBase.reward 16 项奖池发放时机（万寿大金龟每日每角色首杀）",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/ReliveSysFbHelper.cs：新增 GrandBossId=273001/IsGrandBoss；ApplyKillReward 改为 bool 且仅 IsGrandBoss 生效，按 relive-sys-fb:{yyyyMMdd}:273001 每日去重（优先直入候选背包，GameplayException 时整份池转系统邮件同键去重）；Status 增加 rewardPool 说明字段",
+    "src/WebGame.Server/Game/Activity/FireAnniversaryHandler.cs：ApplyFireAnniversaryMonsterKill 在 MonstersConfig.award 之后调用 ReliveSysFbHelper.ApplyKillReward；发放时写 Counters fire-anniversary:pool:{day}:273001、进程诊断计数与日志「岁典夺宝奖池」；GetFireAnniversaryRuntimeView 增加 rewardPoolGrants",
+    "src/WebGame.Server/Game/Activity/FireAnniversaryHelper.cs：Rewards 注释说明模板 award 与主 BOSS 奖池的区别"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "result": "0 个错误（10 条既有可空/字段警告）"
+  },
+  "rewardPool": {
+    "source": "ReliveSysFbBase.json/reward",
+    "count": 16,
+    "items": [
+      {
+        "id": 382108,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 382109,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 382077,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 382078,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 382079,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 500012,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 500011,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 500010,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 382373,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 381616,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 380475,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 500009,
+        "type": 1,
+        "count": 10
+      },
+      {
+        "id": 500004,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 500005,
+        "type": 1,
+        "count": 1
+      },
+      {
+        "id": 201000,
+        "type": 1,
+        "count": 50
+      },
+      {
+        "id": 202000,
+        "type": 1,
+        "count": 50
+      }
+    ],
+    "timing": "每日（UTC+8 yyyyMMdd）每角色首次击杀主 BOSS 万寿大金龟（273001）时与 MonstersConfig.award 一并额外发放整份 16 项 ReliveSysFbBase.reward；273002-273008 及同日后续击杀仅发 MonstersConfig.award；背包无法容纳时整份池改投系统邮件且领取/投递键相同去重",
+    "claimKey": "relive-sys-fb:{yyyyMMdd}:273001",
+    "counterKey": "fire-anniversary:pool:{yyyyMMdd}:273001"
+  },
+  "testConfigTemporary": {
+    "ReliveSysFbBase.json": {
+      "bossInfos[0][0].boosScenePos": "[42,204]（临时移到副本出生点与角色同格）"
+    },
+    "MonstersConfig.json": {
+      "273001.attrs type2（最大生命）": "900000000 -> 10（临时）",
+      "273001.attrs type149": "100000 -> 1（临时）"
+    },
+    "bin Data/local-game-rules.json": {
+      "baseAttributes 4..9": "200/250/... -> 10000000（临时）"
+    }
+  },
+  "client": {
+    "launch": "msedge --headless=new --remote-debugging-port=9227 --mute-audio --user-data-dir=.../profile-r33",
+    "audioMuted": true,
+    "exceptionsCount": 20,
+    "exceptionKinds": [
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "TypeError: Cannot read properties of undefined (reading '791')",
+      "TypeError: Cannot convert undefined or null to object",
+      "TypeError: Cannot read properties of undefined (reading '1')",
+      "TypeError: Cannot read properties of undefined (reading '777')",
+      "TypeError: Cannot read properties of undefined (reading '2')",
+      "TypeError: Cannot read properties of undefined (reading 'autoUseIndex')",
+      "TypeError: Cannot read properties of undefined (reading '351')",
+      "TypeError: Cannot read properties of undefined (reading 'accCases')",
+      "TypeError: Cannot read properties of undefined (reading '337')",
+      "TypeError: Cannot read properties of undefined (reading '384')"
+    ],
+    "exceptionNote": "与第31/32轮相同的客户端既有异常（含 2 条 NotAllowedError play() 音频拒绝，无声音输出；checkSysOpen/stronger-adapter 等既有 TypeError，共 20 条）",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "consoleErrorsNote": "1 条既有资源 404，与本轮路径无关",
+    "steps": [
+      "index-loaded",
+      "login-ok",
+      "sendEnterGame",
+      "game-ready",
+      "town-ready",
+      "town-settled",
+      "entered-30000",
+      "entities-ready",
+      "auto-fight-1",
+      "first-kill-273001",
+      "left-30000",
+      "reentered-30000",
+      "entities-ready-2",
+      "auto-fight-2",
+      "second-kill-273001"
+    ]
+  },
+  "results": {
+    "enter": {
+      "entitiesOnEnter": {
+        "total": 9,
+        "monsters": 8,
+        "handles": [
+          "1000000000001",
+          "1000000000002",
+          "1000000000003",
+          "1000000000004",
+          "1000000000005",
+          "1000000000006",
+          "1000000000007",
+          "1000000000008"
+        ]
+      },
+      "autoFight1": {
+        "autoFight": true,
+        "killTarget": null
+      }
+    },
+    "firstKill": {
+      "runtime": {
+        "activeCount": 8,
+        "monsters": [
+          {
+            "handle": 1000000000001,
+            "monsterId": 273001,
+            "x": 42,
+            "y": 204,
+            "hp": 0,
+            "hpMax": 10,
+            "dead": true,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000002,
+            "monsterId": 273002,
+            "x": 56,
+            "y": 84,
+            "hp": 240000000,
+            "hpMax": 240000000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000003,
+            "monsterId": 273003,
+            "x": 187,
+            "y": 212,
+            "hp": 240000000,
+            "hpMax": 240000000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000004,
+            "monsterId": 273004,
+            "x": 177,
+            "y": 89,
+            "hp": 240000000,
+            "hpMax": 240000000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000005,
+            "monsterId": 273005,
+            "x": 125,
+            "y": 147,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000006,
+            "monsterId": 273008,
+            "x": 139,
+            "y": 137,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000007,
+            "monsterId": 273007,
+            "x": 111,
+            "y": 137,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000008,
+            "monsterId": 273006,
+            "x": 139,
+            "y": 157,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          }
+        ],
+        "kills": {
+          "fire-anniversary:kill:20261218:273001": 1
+        },
+        "rewardPoolGrants": {
+          "fire-anniversary:pool:20261218:273001": 1
+        }
+      },
+      "kill273001": 1,
+      "poolGrants273001": 1,
+      "bagBefore": {
+        "201000": 0,
+        "202000": 0,
+        "270323": 0,
+        "271311": 0,
+        "281116": 0,
+        "320235": 0,
+        "380475": 0,
+        "381616": 0,
+        "382077": 0,
+        "382108": 0,
+        "382373": 0,
+        "500004": 0,
+        "500005": 0,
+        "500009": 0,
+        "500010": 0,
+        "500011": 0,
+        "500012": 0
+      },
+      "bagAfterFirstKill": {
+        "201000": 0,
+        "202000": 0,
+        "270323": 1,
+        "271311": 1,
+        "281116": 1,
+        "320235": 1,
+        "380475": 1,
+        "381616": 1,
+        "382077": 2,
+        "382108": 2,
+        "382373": 1,
+        "500004": 1,
+        "500005": 1,
+        "500009": 10,
+        "500010": 201,
+        "500011": 1,
+        "500012": 1
+      },
+      "poolItemsDelta": {
+        "201000": 0,
+        "202000": 0,
+        "380475": 1,
+        "381616": 1,
+        "382373": 1,
+        "500004": 1,
+        "500005": 1,
+        "500009": 10,
+        "500011": 1,
+        "500012": 1
+      },
+      "awardOnlyDelta": {
+        "270323": 1,
+        "271311": 1,
+        "281116": 1,
+        "320235": 1,
+        "500010": 201
+      }
+    },
+    "leaveAndCleanup": {
+      "attempts": [
+        "native-sent",
+        "packet-68-sent"
+      ],
+      "stateAfter": {
+        "mapID": 7003,
+        "fubenID": 50003,
+        "name": "盟重省(一大陆)"
+      },
+      "serverActiveCount": 0,
+      "kill273001": 1,
+      "poolGrants273001": 1,
+      "note": "原生 sendExitFb 未离场；随后发送 1/68 (50003/7003) 成功离场，地图=盟重省(一大陆)，runtime.activeCount=0"
+    },
+    "reenterAndSecondKill": {
+      "entitiesOnReenter": {
+        "total": 9,
+        "monsters": 8,
+        "handles": [
+          "1000000000009",
+          "1000000000010",
+          "1000000000011",
+          "1000000000012",
+          "1000000000013",
+          "1000000000014",
+          "1000000000015",
+          "1000000000016"
+        ]
+      },
+      "autoFight2": {
+        "autoFight": true,
+        "killTarget": null
+      },
+      "runtime": {
+        "activeCount": 8,
+        "monsters": [
+          {
+            "handle": 1000000000009,
+            "monsterId": 273001,
+            "x": 42,
+            "y": 204,
+            "hp": 0,
+            "hpMax": 10,
+            "dead": true,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000010,
+            "monsterId": 273002,
+            "x": 56,
+            "y": 84,
+            "hp": 240000000,
+            "hpMax": 240000000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000011,
+            "monsterId": 273003,
+            "x": 187,
+            "y": 212,
+            "hp": 240000000,
+            "hpMax": 240000000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000012,
+            "monsterId": 273004,
+            "x": 177,
+            "y": 89,
+            "hp": 240000000,
+            "hpMax": 240000000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000013,
+            "monsterId": 273005,
+            "x": 125,
+            "y": 147,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000014,
+            "monsterId": 273008,
+            "x": 139,
+            "y": 137,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000015,
+            "monsterId": 273007,
+            "x": 111,
+            "y": 137,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          },
+          {
+            "handle": 1000000000016,
+            "monsterId": 273006,
+            "x": 139,
+            "y": 157,
+            "hp": 4800000,
+            "hpMax": 4800000,
+            "dead": false,
+            "respawnSeconds": 0,
+            "removed": false
+          }
+        ],
+        "kills": {
+          "fire-anniversary:kill:20261218:273001": 2
+        },
+        "rewardPoolGrants": {
+          "fire-anniversary:pool:20261218:273001": 1
+        }
+      },
+      "kill273001": 2,
+      "poolGrants273001": 1,
+      "bagAfterSecondKill": {
+        "201000": 0,
+        "202000": 0,
+        "270323": 2,
+        "271311": 2,
+        "281116": 0,
+        "320235": 2,
+        "380475": 1,
+        "381616": 1,
+        "382077": 3,
+        "382108": 3,
+        "382373": 1,
+        "500004": 1,
+        "500005": 1,
+        "500009": 10,
+        "500010": 401,
+        "500011": 1,
+        "500012": 1
+      },
+      "secondPoolItemsDelta": {
+        "201000": 0,
+        "202000": 0,
+        "380475": 0,
+        "381616": 0,
+        "382373": 0,
+        "500004": 0,
+        "500005": 0,
+        "500009": 0,
+        "500011": 0,
+        "500012": 0
+      },
+      "secondAwardOnlyDelta": {
+        "270323": 1,
+        "271311": 1,
+        "281116": -1,
+        "320235": 1,
+        "500010": 200
+      },
+      "note": "第二次击杀后 kills 1->2、rewardPoolGrants 仍 1；池独有物品 0 增加；模板 award 独有项（270323/271311/320235 +1，500010 +200）增加；281116 为自动使用类道具（第二次 -1），角色等级 1000->1040，不影响去重结论"
+    },
+    "serverLogLines": [
+      "[18:45:17] 岁典夺宝奖池：角色1 每日首杀万寿大金龟，发放 ReliveSysFbBase.reward 16 项奖励。",
+      "[18:45:17] 岁典夺宝击杀：角色1 击杀 BOSS 273001，直接发放 10 项物品奖励。",
+      "[18:45:30] 岁典夺宝击杀：角色1 击杀 BOSS 273001，直接发放 10 项物品奖励。"
+    ]
+  },
+  "dbPersistenceBeforeRestore": "恢复前 RoleInfo.Id=1：Level=1040, MapId=7003, InstanceId=50003, X=327, Y=332, StateLen=65142；LOCATE(relive-sys-fb:20261218:273001)=56056, LOCATE(relive-sys-fb:enter)=0, LOCATE(fire-anniversary:pool:20261218:273001)=57496, LOCATE(fire-anniversary:kill:20261218:273001)=57454",
+  "restore": {
+    "configFiles": "ReliveSysFbBase.json / MonstersConfig.json / bin Data/local-game-rules.json 全部从备份恢复且 SHA256 与备份一致；校验 fbTime=1800, 273001 coords [123,150], rewardCount=16, 273001 attrs=[4:1, 2:900000000, 149:100000], rules baseAttributes[4]=200",
+    "role": "DELETE RoleInfo + 导入 RoleInfo.backup.sql 恢复全表；Id=1 校验 Level=1000, MapId=7003, InstanceId=50003, X=330, Y=332, CreatedAt=1797504144, StateLen=60809, claimPos=0, enterPos=0, poolPos=0"
+  },
+  "finalOfficialService": {
+    "pid": 7804,
+    "launch": "WMI Win32_Process.Create cmd.exe /c set WEBGAME_AUTOSTART=1&& cd ... && start WebGame.Server.exe",
+    "indexHttp": 200,
+    "reliveStatus": {
+      "overrideTime": null,
+      "realNow": "2026-12-18 18:46:56 +08:00",
+      "isOpen": false,
+      "fbTimeSeconds": 1800,
+      "spawnCount": 8,
+      "rewardCount": 16,
+      "rewardPool": {
+        "monsterId": 273001,
+        "claimPrefix": "relive-sys-fb:{yyyyMMdd}:273001",
+        "rewardCount": 16,
+        "mailFallback": true
+      }
+    },
+    "fireAnniversary": {
+      "open": false,
+      "activeCount": 0
+    }
+  },
+  "stillTodoT15": [
+    "第三组 273005-273008 客户端配置无坐标（继续沿用本地中央广场锚点）",
+    "多玩家并发重置时序",
+    "客户端非开放时段可读提示",
+    "fbTime 倒计时/结算 UI 协议",
+    "147/* Imperium、80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升"
+  ],
+  "rawResultFile": "analysis/9377/anniv-30000-reward-pool-raw-20261218.json"
+}

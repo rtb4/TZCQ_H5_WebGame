@@ -1,0 +1,10 @@
+﻿自动修复后台工作状态（每次 watchdog 触发、心跳、完成时自动刷新）
+更新时间: 2026-12-24 09:57:30
+状态: 已由用户暂停（计划任务 TianzunAutoRepairWatchdog 已禁用；无 watchdog/CLI 进程；watchdog.lock 已清）
+详情: 用户 2026-12-24 09:55 要求先暂停修复，拉取合并 GitHub rtb4/TZCQ_H5_WebGame 性能/延迟更新（不覆盖已修复游戏内容）。完成边界 round 228；round 229（deity-part-r229，天地法身）在 PhaseA 完成、fixture B 已应用、PhaseB 测试服务 3500 启动时中断，不视为完成。已终止 CLI 21464/watchdog 17804、清 lock、优雅关闭测试服务 3500、config.ini 恢复 Port=18080、r229 restore.cjs 恢复账号清理后 baseline（roleinfo 3 行 Id1/Id3/Id5；localaccount 4 行 testuser01/3820568/testuser02/testuser03；StateSha256 同 prepare；无测试公共表残留）。正式服务 PID 1088（09:56:07 启动，18080 HTTP 200、root 978B）；MySQL 3306 保留；线上挂机停止（9237 无监听、无驱动）。
+恢复方法: 按 analysis/9377/repair-state.json（pausedRound229 / watch.pauseInstruction）与 DEPLOY-LOCAL.md 的 2026-12-24 09:57 暂停记录：确认无残留进程 → 核对 round 229 未完成改动 → schtasks /Change /TN "TianzunAutoRepairWatchdog" /ENABLE → repair-state.json 置 pausedByUser=false、resumedByUser=true、watchdog.status=enabled、currentWork.round=229、currentWork.status=pending-next-trigger；重新 prepare 当前 baseline（禁止旧 baseline 回写）；线上仅抓包需要时再登录。
+一键查看: powershell -NoProfile -ExecutionPolicy Bypass -File "D:\Tianzun\tools\show-auto-repair-status.ps1"
+开始/结束日志: D:\Tianzun\analysis\9377\watchdog.log
+最近一轮完整输出: D:\Tianzun\analysis\9377\watchdog-last-run.log
+轮次证据与下一轮目标: D:\Tianzun\analysis\9377\repair-state.json
+任务看板: D:\Tianzun\REPAIR-TARGETS.md

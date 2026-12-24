@@ -129,3 +129,12 @@ msgType=1后为8对基础属性、8对扩展属性、int红装品质，共184字
 `useCount`是每日或永久使用次数，不是源道具消耗数量；无限石不扣物。
 次数在候选中和效果一起保存，登录、传送及连续在线跨日刷新S3/22，普通变更发S3/23。
 同次使用固定业务日，避免午夜读取和写入落在不同日期。
+
+
+## 2026-12-20 第83轮：3/9 回收请求同连接幂等忽略
+
+- `RecycleHandler.RecycleItemsAsync`：成功回收后记录本连接批次签名（`ClientSession.LastRecycleBatch`=bagType/sort/param+排序后的UID位型）。客户端自动回收计时器重复提交同一批已成功回收UID时（这些UID均已不在角色背包），服务端静默忽略，不再向客户端返回“回收物品不存在、数量不足或参数不符。”；未匹配的请求仍按原校验报错。实测见 `analysis/9377/beast-trial-r83-verification-20261220.json`（Phase F2 7条重发出站抓包、Phase F3 修复后手动重放静默与对照错误）。
+
+
+## 2026-12-20 第84轮
+- C3/8（按编号使用 itemId/count/argument）对 autoUse 道具增加同连接成功签名幂等静默：客户端 UserBag.checkAllAutoUse 重发同一批请求时不再回错误提示；不改变首轮成功扣物/发奖与 S3/14 回执。

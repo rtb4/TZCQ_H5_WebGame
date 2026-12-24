@@ -1,0 +1,4531 @@
+{
+  "schemaVersion": 1,
+  "round": 98,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 祖灵问卜 C80/225 召唤令目标池校验修复（150906 只能提升到声明 specialCost 的池4 轩辕氏，拒绝池2/3/5）+ 池2/池3 实抽与切池4 混池实测",
+  "selectionReason": "按看板/state nextRoundTargets 首位“122 图腾魂印完整 Primordial 剩余”：round97 已完成祖灵图腾解封顺序校验，剩余项含“祖灵问卜自动升降档/池2/3实抽”。核查客户端 bundle PrimordialLotteryItem/ItemConfig[150906] 与 PrimordialDrawPoolConfig 发现真实缺口：服务端 C80/225 用首个 specialCost（池4 150906×1）但接受任意更高 target，可把池1 直接提升到池2/3/5（包括无召唤令按钮的池5 女娲氏）。本轮修复该协议校验并实测池2/池3 实抽、池4 切换。自动升降档仍因 HelpInfoConfig[279] 无对应概率配置字段未实现（不臆造）。",
+  "gapAnalysis": {
+    "clientConfig": "ItemConfig[150906] 轩辕々祈魂符 desc：“特殊的问卜之物，可直接向[祖灵-轩辕氏]进行问卜…用途：可在[领域-祖灵图腾-祖灵问卜]中指定[祖灵-轩辕氏]进行问卜”；PrimordialDrawPoolConfig 仅 4 号池（祖灵-轩辕氏）声明 specialCost=[{id:150906,type:1,count:1}]，池1/2/3/5 无 specialCost；客户端 PrimordialLotteryItem（模块 327972）dataChanged/refreshPoolState 对无 getSpecialCost() 的池隐藏 btnGrp，onDrawPool 仅在 poolId<this.data.id 且 getSpecialCost 存在且 isConsumeEnough 时 sendPoolUp(this.data.id)（故唯一合法 target=4）；HelpInfoConfig[279] 第3条“每次问卜均有概率进阶到下一档祖灵，若未能成功进阶则会退回到第一档”在 1460 全部 Primordial 相关表未见概率字段。",
+    "oldGap": "PrimordialDrawHelper.PoolUpCost(config) 遍历 PrimordialDrawPoolConfig 取首个带 specialCost 的池消耗（池4 150906×1），PoolUp 只校验 target 1..5 且 > PoolId，未要求目标池自身声明 specialCost，因此池1 可用同一枚 150906 跳到池2/3/5。",
+    "prefixEvidence": "旧 bin（r97 Release，Phase P fixture day90/1104 开放/poolId=1/150906×5/150905×30，测试服务 PID 25556）：sendPoolUp(3) 成功 poolId 1→3、150906 5→4；再 sendPoolUp(5) 成功 poolId 3→5、150906 4→3；DB poolId=5、无拒绝提示，仅正常“消耗 轩辕々祈魂符 x 1”提示；gapObserved=true。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Primordial/PrimordialDrawHelper.cs：PoolUpCost(GameConfig,int targetPool) 改为读取目标池自身 specialCost 字段，缺失/空抛 GameplayException(\"该祖灵无法使用召唤令提升。\")（在 RewardHelper.Consume 前求值，无消耗/无状态变化）；PoolUp 保留越界/配置缺失“祖灵目标无效。”与 target<=当前“您当前的祖灵已经无比强大，无需使用该召唤令”，再按目标池消耗并写入 PoolId=targetPool。",
+    "src/WebGame.Server/Game/Primordial/PROTOCOL.md：更新“祖灵进阶”口径并追加“第98轮修复（C80/225 召唤令只能提升到声明 specialCost 的祖灵池）”小节（依据/旧缺口/修复/验证）。",
+    "未改游戏配置/decoded-config/WebRoot/协议生成类型。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 107.81,
+    "dotnetElapsed": "00:01:47.37",
+    "log": "build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r98/r98-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "note": "P/A/C/D 从 baseline-roleinfo.sql（r97 同源基线 RowsCnt=5/SUM=276029/Id1 64041/CreatedAt=1797504144）导入后应用 day90 fixture：ExtraLevel=9000/ExtraRebirthLevel=100/land15/货币50M+100M/CreatedAt=now-89*86400，注入 150906×5 + 150905×30；C/D 预置 PrimordialDraw.PoolId=2/3（空记录）；B 保留 A DB 重启新测试服务重登。"
+  },
+  "prefixProbe": {
+    "ok": true,
+    "passed": 9,
+    "total": 9,
+    "failed": [],
+    "checks": {
+      "muted": true,
+      "day90Open1104": true,
+      "cfgSpecialCostOnlyPool4": true,
+      "cfgRewardCounts": true,
+      "initialPool": true,
+      "old_target3_succeeded": true,
+      "old_target5_succeeded": true,
+      "gapObserved": true,
+      "noAnomalies": true
+    },
+    "rejects": {},
+    "anomalies": [],
+    "env": {
+      "muted": true,
+      "openDayAddOne": 90,
+      "isSysOpen1104": true,
+      "isSysOpen602": true,
+      "poolId": 1,
+      "roleName": "",
+      "maxBag": 100,
+      "roleLv": 10000
+    },
+    "serverPid": 25556,
+    "clientJson": "phaseP-client.json",
+    "screenshot": "phaseP-client.png",
+    "exceptions": [],
+    "consoleErrors": []
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 23,
+      "total": 23,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day90Open1104": true,
+        "cfgSpecialCostOnlyPool4": true,
+        "cfgRewardCounts": true,
+        "initialPool": true,
+        "reject_target0": true,
+        "reject_target6": true,
+        "reject_target99": true,
+        "reject_target1": true,
+        "reject_target2": true,
+        "reject_target3": true,
+        "reject_target5": true,
+        "poolUp4": true,
+        "reject_target4_duplicate": true,
+        "reject_target2_after4": true,
+        "reject_target5_after4": true,
+        "openPanel": true,
+        "draw5_pool4": true,
+        "record_pool4": true,
+        "fetchAll_pool4": true,
+        "reject_fetch_empty": true,
+        "finalPool4": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "target0": {
+          "target": 0,
+          "expect": "祖灵目标无效。",
+          "tips": [
+            "showCenterTips:祖灵目标无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target6": {
+          "target": 6,
+          "expect": "祖灵目标无效。",
+          "tips": [
+            "showCenterTips:祖灵目标无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target99": {
+          "target": 99,
+          "expect": "祖灵目标无效。",
+          "tips": [
+            "showCenterTips:祖灵目标无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target1": {
+          "target": 1,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target2": {
+          "target": 2,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target3": {
+          "target": 3,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target5": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target4_duplicate": {
+          "target": 4,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target2_after4": {
+          "target": 2,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target5_after4": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "fetch_empty": {
+          "index": 1,
+          "expect": "当前没有可领取的祖灵问卜奖励。",
+          "tips": [
+            "showCenterTips:当前没有可领取的祖灵问卜奖励。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "isSysOpen602": true,
+        "poolId": 1,
+        "roleName": "",
+        "maxBag": 100,
+        "roleLv": 10000
+      },
+      "serverPid": 27152,
+      "clientJson": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "poolUp4": {
+          "ok": true,
+          "before": {
+            "poolId": 1,
+            "c906": 5,
+            "c905": 30,
+            "rLen": 0,
+            "money": {
+              "c1": 50000000,
+              "c33": 100000000
+            }
+          },
+          "after": {
+            "poolId": 4,
+            "c906": 4,
+            "c905": 30,
+            "rLen": 0,
+            "money": {
+              "c1": 50000000,
+              "c33": 100000000
+            }
+          },
+          "c906Delta": 1,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>"
+          ]
+        },
+        "draw5_pool4": {
+          "list": [
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 2
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 2
+            },
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 2
+            }
+          ],
+          "steps": [
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150903,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150903,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "ok": true
+        },
+        "record_pool4": {
+          "label": "record_pool4",
+          "n": 5,
+          "r1ok": true,
+          "r2ok": true,
+          "r1Len": 5,
+          "r2Len": 5,
+          "r1Shape": true,
+          "r2Shape": true,
+          "r1Names": true,
+          "r2Names": true,
+          "r1Rewards": true,
+          "r2Rewards": true,
+          "actorName": "?????185",
+          "roleName": "",
+          "nameMatchesRole": false,
+          "r1First": {
+            "time": 1797758664,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150903,
+                "count": 1
+              }
+            ]
+          },
+          "r1Last": {
+            "time": 1797758677,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              }
+            ]
+          },
+          "r2Last": {
+            "time": 1797758677,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              }
+            ]
+          },
+          "ok": true
+        },
+        "fetchAll_pool4": {
+          "label": "fetchAll_pool4",
+          "emptyOk": true,
+          "bagOk": true,
+          "delta": {
+            "150903": {
+              "total": 2,
+              "b1": 2,
+              "b8": 0,
+              "b20": 0
+            },
+            "150910": {
+              "total": 6,
+              "b1": 6,
+              "b8": 0,
+              "b20": 0
+            }
+          },
+          "exp": {
+            "150903": 2,
+            "150910": 6
+          },
+          "routingOk": true,
+          "routing": [
+            {
+              "id": 150903,
+              "dT": 2,
+              "exp": 2,
+              "isSoul": false,
+              "ok": true
+            },
+            {
+              "id": 150910,
+              "dT": 6,
+              "exp": 6,
+              "isSoul": false,
+              "ok": true
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[升阶]赤灵髓</font> <font color =\"16657709\"> x 2</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]魂珀·碎片</font> <font color =\"16657709\"> x 6</font>"
+          ],
+          "ok": true
+        },
+        "openPanel": {
+          "called": true
+        }
+      },
+      "db": {
+        "stateLen": 100151,
+        "createdAt": 1790068919,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 5,
+          "serverLogsLen": 5,
+          "personalLogs": [
+            {
+              "time": 1797758664,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758668,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758671,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758674,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797758674,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 2,
+            "b1": 2,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 25,
+            "b1": 25,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 6,
+            "b1": 6,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 0,
+        "itemCount": 36,
+        "nextItemUid": 4194355,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "purpose": "修复后：越界/1/2/3/5 拒绝且无副作用；target4 成功扣 150906×1；重复4/低于4/5拒绝；池4 5次实抽全部合法、记录5条、一键领取入包（150403..408→bag20, 150903/150910→bag1）"
+    },
+    "B": {
+      "ok": true,
+      "passed": 15,
+      "total": 15,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day90Open1104": true,
+        "cfgSpecialCostOnlyPool4": true,
+        "cfgRewardCounts": true,
+        "initialPool": true,
+        "restored": true,
+        "reject_target5_restored": true,
+        "reject_target4_restored": true,
+        "reject_target2_restored": true,
+        "record_restored": true,
+        "draw1_afterRelogin": true,
+        "record_afterDraw6": true,
+        "fetchAll_afterRelogin": true,
+        "finalRestored": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "target5_restored": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target4_restored": {
+          "target": 4,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target2_restored": {
+          "target": 2,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "isSysOpen602": true,
+        "poolId": 4,
+        "roleName": "",
+        "maxBag": 100,
+        "roleLv": 10000
+      },
+      "serverPid": 9996,
+      "clientJson": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "record_restored": {
+          "label": "record_restored",
+          "n": 5,
+          "r1ok": true,
+          "r2ok": true,
+          "r1Len": 5,
+          "r2Len": 5,
+          "r1Shape": true,
+          "r2Shape": true,
+          "r1Names": true,
+          "r2Names": true,
+          "r1Rewards": true,
+          "r2Rewards": true,
+          "actorName": "?????185",
+          "roleName": "",
+          "nameMatchesRole": false,
+          "r1First": {
+            "time": 1797758664,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150903,
+                "count": 1
+              }
+            ]
+          },
+          "r1Last": {
+            "time": 1797758677,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              }
+            ]
+          },
+          "r2Last": {
+            "time": 1797758677,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              }
+            ]
+          },
+          "ok": true
+        },
+        "draw1_pool4_afterRelogin": {
+          "list": [
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 2
+            }
+          ],
+          "steps": [
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "ok": true
+        },
+        "record_afterDraw6": {
+          "label": "record_afterDraw6",
+          "n": 6,
+          "r1ok": true,
+          "r2ok": true,
+          "r1Len": 6,
+          "r2Len": 6,
+          "r1Shape": true,
+          "r2Shape": true,
+          "r1Names": true,
+          "r2Names": true,
+          "r1Rewards": true,
+          "r2Rewards": true,
+          "actorName": "?????185",
+          "roleName": "",
+          "nameMatchesRole": false,
+          "r1First": {
+            "time": 1797758664,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150903,
+                "count": 1
+              }
+            ]
+          },
+          "r1Last": {
+            "time": 1797758836,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              }
+            ]
+          },
+          "r2Last": {
+            "time": 1797758836,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              }
+            ]
+          },
+          "ok": true
+        },
+        "fetchAll_afterRelogin": {
+          "label": "fetchAll_afterRelogin",
+          "emptyOk": true,
+          "bagOk": true,
+          "delta": {
+            "150910": {
+              "total": 2,
+              "b1": 2,
+              "b8": 0,
+              "b20": 0
+            }
+          },
+          "exp": {
+            "150910": 2
+          },
+          "routingOk": true,
+          "routing": [
+            {
+              "id": 150910,
+              "dT": 2,
+              "exp": 2,
+              "isSoul": false,
+              "ok": true
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]魂珀·碎片</font><font color =\"16657709\"> x 2</font>"
+          ],
+          "ok": true
+        }
+      },
+      "db": {
+        "stateLen": 100332,
+        "createdAt": 1790068919,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 6,
+          "serverLogsLen": 6,
+          "personalLogs": [
+            {
+              "time": 1797758664,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758668,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758671,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758674,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758836,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758836,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 2,
+            "b1": 2,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 24,
+            "b1": 24,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 8,
+            "b1": 8,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 0,
+        "itemCount": 36,
+        "nextItemUid": 4194355,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "purpose": "保留 A DB 重登：pool4/150906=4/150905=25/5条记录持久；target5/4/2 拒绝；再抽1次(150903×1)领奖入包，记录6条"
+    },
+    "C": {
+      "ok": true,
+      "passed": 19,
+      "total": 19,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day90Open1104": true,
+        "cfgSpecialCostOnlyPool4": true,
+        "cfgRewardCounts": true,
+        "initialPool": true,
+        "initialPresetPool": true,
+        "draw4_pool2": true,
+        "record_pool2": true,
+        "fetchAll_pool2": true,
+        "reject_target3_fromPool2": true,
+        "reject_target5_fromPool2": true,
+        "reject_target1_fromPool2": true,
+        "poolUp4_fromPool2": true,
+        "reject_target5_after4_fromPool2": true,
+        "draw1_pool4_afterUp2": true,
+        "recordMixed_pool2": true,
+        "fetchAll_pool4_afterUp2": true,
+        "finalPool2": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "target3_fromPool2": {
+          "target": 3,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target5_fromPool2": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target1_fromPool2": {
+          "target": 1,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target5_after4_fromPool2": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "isSysOpen602": true,
+        "poolId": 2,
+        "roleName": "",
+        "maxBag": 100,
+        "roleLv": 10000
+      },
+      "serverPid": 17188,
+      "clientJson": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "draw4_pool2": {
+          "list": [
+            {
+              "type": 1,
+              "id": 150204,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150206,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150205,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150206,
+              "count": 1
+            }
+          ],
+          "steps": [
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150204,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 2,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150206,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 2,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150205,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 2,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150206,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 2,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "ok": true
+        },
+        "record_pool2": {
+          "label": "record_pool2",
+          "n": 4,
+          "r1ok": true,
+          "r2ok": true,
+          "r1Len": 4,
+          "r2Len": 4,
+          "r1Shape": true,
+          "r2Shape": true,
+          "r1Names": true,
+          "r2Names": true,
+          "r1Rewards": true,
+          "r2Rewards": true,
+          "actorName": "?????185",
+          "roleName": "",
+          "nameMatchesRole": false,
+          "r1First": {
+            "time": 1797758959,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150204,
+                "count": 1
+              }
+            ]
+          },
+          "r1Last": {
+            "time": 1797758962,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150206,
+                "count": 1
+              }
+            ]
+          },
+          "r2Last": {
+            "time": 1797758962,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150206,
+                "count": 1
+              }
+            ]
+          },
+          "ok": true
+        },
+        "fetchAll_pool2": {
+          "label": "fetchAll_pool2",
+          "emptyOk": true,
+          "bagOk": true,
+          "delta": {
+            "150204": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            },
+            "150205": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            },
+            "150206": {
+              "total": 2,
+              "b1": 0,
+              "b8": 0,
+              "b20": 2
+            }
+          },
+          "exp": {
+            "150204": 1,
+            "150205": 1,
+            "150206": 2
+          },
+          "routingOk": true,
+          "routing": [
+            {
+              "id": 150204,
+              "dT": 1,
+              "exp": 1,
+              "isSoul": true,
+              "ok": true
+            },
+            {
+              "id": 150206,
+              "dT": 2,
+              "exp": 2,
+              "isSoul": true,
+              "ok": true
+            },
+            {
+              "id": 150205,
+              "dT": 1,
+              "exp": 1,
+              "isSoul": true,
+              "ok": true
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[稀有]辅魂印·识</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[稀有]辅魂印·运</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[稀有]辅魂印·命</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[稀有]辅魂印·运</font> "
+          ],
+          "ok": true
+        },
+        "poolUp4_fromPool2": {
+          "ok": true,
+          "before": {
+            "poolId": 2,
+            "c906": 5,
+            "c905": 26,
+            "rLen": 0,
+            "money": {
+              "c1": 50000000,
+              "c33": 100000000
+            }
+          },
+          "after": {
+            "poolId": 4,
+            "c906": 4,
+            "c905": 26,
+            "rLen": 0,
+            "money": {
+              "c1": 50000000,
+              "c33": 100000000
+            }
+          },
+          "c906Delta": 1
+        },
+        "draw1_pool4_afterUp2": {
+          "list": [
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 2
+            }
+          ],
+          "steps": [
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150910,
+                "count": 2
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "ok": true
+        },
+        "recordMixed_pool2": {
+          "len": 5,
+          "mixedOk": true,
+          "logs": [
+            {
+              "time": 1797758959,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150204,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758960,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758961,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150205,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758962,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758974,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "fetchAll_pool4_afterUp2": {
+          "label": "fetchAll_pool4_afterUp2",
+          "emptyOk": true,
+          "bagOk": true,
+          "delta": {
+            "150910": {
+              "total": 2,
+              "b1": 2,
+              "b8": 0,
+              "b20": 0
+            }
+          },
+          "exp": {
+            "150910": 2
+          },
+          "routingOk": true,
+          "routing": [
+            {
+              "id": 150910,
+              "dT": 2,
+              "exp": 2,
+              "isSoul": false,
+              "ok": true
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]魂珀·碎片</font> <font color =\"16657709\"> x 2</font>"
+          ],
+          "ok": true
+        }
+      },
+      "db": {
+        "stateLen": 100650,
+        "createdAt": 1790069257,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 5,
+          "serverLogsLen": 5,
+          "personalLogs": [
+            {
+              "time": 1797758959,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150204,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758960,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758961,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150205,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758962,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758974,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797758962,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758974,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150205": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150206": {
+            "total": 2,
+            "b1": 0,
+            "b8": 0,
+            "b20": 2
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 25,
+            "b1": 25,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 2,
+            "b1": 2,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 4,
+        "itemCount": 39,
+        "nextItemUid": 4194358,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "purpose": "预置 PoolId=2：4次实抽全为池2奖励并领取；target3/5 拒绝、target1 已强大、target4 成功(150906→4)；切池4 后 1 抽为池4奖励；记录5条(前4池2+后1池4)；DB pool4/5条"
+    },
+    "D": {
+      "ok": true,
+      "passed": 18,
+      "total": 18,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day90Open1104": true,
+        "cfgSpecialCostOnlyPool4": true,
+        "cfgRewardCounts": true,
+        "initialPool": true,
+        "initialPresetPool": true,
+        "draw4_pool3": true,
+        "record_pool3": true,
+        "fetchAll_pool3": true,
+        "reject_target5_fromPool3": true,
+        "reject_target1_fromPool3": true,
+        "poolUp4_fromPool3": true,
+        "reject_target5_after4_fromPool3": true,
+        "draw1_pool4_afterUp3": true,
+        "recordMixed_pool3": true,
+        "fetchAll_pool4_afterUp3": true,
+        "finalPool3": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "target5_fromPool3": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target1_fromPool3": {
+          "target": 1,
+          "expect": "您当前的祖灵已经无比强大，无需使用该召唤令",
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "target5_after4_fromPool3": {
+          "target": 5,
+          "expect": "该祖灵无法使用召唤令提升。",
+          "tips": [
+            "showCenterTips:该祖灵无法使用召唤令提升。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "isSysOpen602": true,
+        "poolId": 3,
+        "roleName": "",
+        "maxBag": 100,
+        "roleLv": 10000
+      },
+      "serverPid": 25636,
+      "clientJson": "phaseD-client.json",
+      "screenshot": "phaseD-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "draw4_pool3": {
+          "list": [
+            {
+              "type": 1,
+              "id": 150306,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150308,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150307,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150308,
+              "count": 1
+            }
+          ],
+          "steps": [
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150306,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 3,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150308,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 3,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150307,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 3,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150308,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 3,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "ok": true
+        },
+        "record_pool3": {
+          "label": "record_pool3",
+          "n": 4,
+          "r1ok": true,
+          "r2ok": true,
+          "r1Len": 4,
+          "r2Len": 4,
+          "r1Shape": true,
+          "r2Shape": true,
+          "r1Names": true,
+          "r2Names": true,
+          "r1Rewards": true,
+          "r2Rewards": true,
+          "actorName": "?????185",
+          "roleName": "",
+          "nameMatchesRole": false,
+          "r1First": {
+            "time": 1797759096,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150306,
+                "count": 1
+              }
+            ]
+          },
+          "r1Last": {
+            "time": 1797759098,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150308,
+                "count": 1
+              }
+            ]
+          },
+          "r2Last": {
+            "time": 1797759098,
+            "actorName": "?????185",
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150308,
+                "count": 1
+              }
+            ]
+          },
+          "ok": true
+        },
+        "fetchAll_pool3": {
+          "label": "fetchAll_pool3",
+          "emptyOk": true,
+          "bagOk": true,
+          "delta": {
+            "150306": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            },
+            "150307": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            },
+            "150308": {
+              "total": 2,
+              "b1": 0,
+              "b8": 0,
+              "b20": 2
+            }
+          },
+          "exp": {
+            "150306": 1,
+            "150307": 1,
+            "150308": 2
+          },
+          "routingOk": true,
+          "routing": [
+            {
+              "id": 150306,
+              "dT": 1,
+              "exp": 1,
+              "isSoul": true,
+              "ok": true
+            },
+            {
+              "id": 150308,
+              "dT": 2,
+              "exp": 2,
+              "isSoul": true,
+              "ok": true
+            },
+            {
+              "id": 150307,
+              "dT": 1,
+              "exp": 1,
+              "isSoul": true,
+              "ok": true
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16741647\">[史诗]辅魂印·运</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16741647\">[史诗]辅魂印·魄</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16741647\">[史诗]辅魂印·魂</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16741647\">[史诗]辅魂印·魄</font> "
+          ],
+          "ok": true
+        },
+        "poolUp4_fromPool3": {
+          "ok": true,
+          "before": {
+            "poolId": 3,
+            "c906": 5,
+            "c905": 26,
+            "rLen": 0,
+            "money": {
+              "c1": 50000000,
+              "c33": 100000000
+            }
+          },
+          "after": {
+            "poolId": 4,
+            "c906": 4,
+            "c905": 26,
+            "rLen": 0,
+            "money": {
+              "c1": 50000000,
+              "c33": 100000000
+            }
+          },
+          "c906Delta": 1
+        },
+        "draw1_pool4_afterUp3": {
+          "list": [
+            {
+              "type": 1,
+              "id": 150407,
+              "count": 1
+            }
+          ],
+          "steps": [
+            {
+              "ok": true,
+              "added": {
+                "type": 1,
+                "id": 150407,
+                "count": 1
+              },
+              "cost": 1,
+              "poolIdAfter": 4,
+              "legal": true,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "ok": true
+        },
+        "recordMixed_pool3": {
+          "len": 5,
+          "mixedOk": true,
+          "logs": [
+            {
+              "time": 1797759096,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150306,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759097,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150307,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759108,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150407,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        "fetchAll_pool4_afterUp3": {
+          "label": "fetchAll_pool4_afterUp3",
+          "emptyOk": true,
+          "bagOk": true,
+          "delta": {
+            "150407": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            }
+          },
+          "exp": {
+            "150407": 1
+          },
+          "routingOk": true,
+          "routing": [
+            {
+              "id": 150407,
+              "dT": 1,
+              "exp": 1,
+              "isSoul": true,
+              "ok": true
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]辅魂印·魂</font> "
+          ],
+          "ok": true
+        }
+      },
+      "db": {
+        "stateLen": 100650,
+        "createdAt": 1790069393,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 5,
+          "serverLogsLen": 5,
+          "personalLogs": [
+            {
+              "time": 1797759096,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150306,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759097,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150307,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759108,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150407,
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759108,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150407,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150307": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150308": {
+            "total": 2,
+            "b1": 0,
+            "b8": 0,
+            "b20": 2
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 25,
+            "b1": 25,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 5,
+        "itemCount": 39,
+        "nextItemUid": 4194358,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "purpose": "预置 PoolId=3：4次实抽全为池3奖励并领取；target5 拒绝、target1 已强大、target4 成功(150906→4)；切池4 后 1 抽为池4奖励；记录5条(前4池3+后1池4)；DB pool4/5条"
+    }
+  },
+  "phaseTotals": {
+    "P": {
+      "passed": 9,
+      "total": 9,
+      "ok": true
+    },
+    "A": {
+      "passed": 23,
+      "total": 23,
+      "ok": true
+    },
+    "B": {
+      "passed": 15,
+      "total": 15,
+      "ok": true
+    },
+    "C": {
+      "passed": 19,
+      "total": 19,
+      "ok": true
+    },
+    "D": {
+      "passed": 18,
+      "total": 18,
+      "ok": true
+    }
+  },
+  "note": "P 为修复前旧 bin 探测（9/9 为探测观察项且 gapObserved=true）；A/B/C/D 为修复后验收，23+15+19+18=75 项全绿；各阶段 exceptions=[]/consoleErrors=[]，仅既有 favicon 404 与既有“该客户端设置尚未接通。”/“已完成自动治疗”登录提示。",
+  "processNotes": [
+    "Phase A 首次执行（PID 27584）同为 23/23，因后续修正 Phase B initialPool 断言口径后重跑 A/B，Phase A 首轮 JSON 被第二轮覆盖未单独留档；",
+    "Phase B 首轮（PID 20980，phaseB-firstrun-client.json/.png、dbcheck-phaseB-firstrun-final.json/.txt）业务检查全过，仅 initialPool 断言仍按新 fixture 期望 150906=5/150905=30 而失败；修正为 B 期望 4/25 后重跑 A→B 全绿；",
+    "run-phase.ps1 在 -KeepDb 时因上一条原生命令 $LASTEXITCODE 非 0 误判 start-test 失败并提前退出（测试服务实际已启动），已改为检查 PID 文件存在；首轮 B 由手工 run-cdp/stop-test/dbcheck 完成。"
+  ],
+  "databaseAudit": {
+    "phases": {
+      "P": {
+        "stateLen": 99025,
+        "createdAt": 1790068317,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 5,
+          "rewardsLen": 0,
+          "personalLogsLen": 0,
+          "serverLogsLen": 0,
+          "personalLogs": [],
+          "serverLogs": []
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 30,
+            "b1": 30,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 3,
+            "b1": 3,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 0,
+        "itemCount": 34,
+        "nextItemUid": 4194353,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 0,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "A": {
+        "stateLen": 100151,
+        "createdAt": 1790068919,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 5,
+          "serverLogsLen": 5,
+          "personalLogs": [
+            {
+              "time": 1797758664,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758668,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758671,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758674,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797758674,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 2,
+            "b1": 2,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 25,
+            "b1": 25,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 6,
+            "b1": 6,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 0,
+        "itemCount": 36,
+        "nextItemUid": 4194355,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "B": {
+        "stateLen": 100332,
+        "createdAt": 1790068919,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 6,
+          "serverLogsLen": 6,
+          "personalLogs": [
+            {
+              "time": 1797758664,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758668,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758671,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758674,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758836,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797758677,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "time": 1797758836,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 2,
+            "b1": 2,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 24,
+            "b1": 24,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 8,
+            "b1": 8,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 0,
+        "itemCount": 36,
+        "nextItemUid": 4194355,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "C": {
+        "stateLen": 100650,
+        "createdAt": 1790069257,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 5,
+          "serverLogsLen": 5,
+          "personalLogs": [
+            {
+              "time": 1797758959,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150204,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758960,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758961,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150205,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758962,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758974,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797758962,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150206,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797758974,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 2
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150205": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150206": {
+            "total": 2,
+            "b1": 0,
+            "b8": 0,
+            "b20": 2
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150307": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150308": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 25,
+            "b1": 25,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 2,
+            "b1": 2,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 4,
+        "itemCount": 39,
+        "nextItemUid": 4194358,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      },
+      "D": {
+        "stateLen": 100650,
+        "createdAt": 1790069393,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "has602": true,
+        "primordialDraw": {
+          "poolId": 4,
+          "rewardsLen": 0,
+          "personalLogsLen": 5,
+          "serverLogsLen": 5,
+          "personalLogs": [
+            {
+              "time": 1797759096,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150306,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759097,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150307,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759108,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150407,
+                  "count": 1
+                }
+              ]
+            }
+          ],
+          "serverLogs": [
+            {
+              "time": 1797759098,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150308,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "time": 1797759108,
+              "actorName": "?????185",
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150407,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        },
+        "markers": {
+          "r98-poolup-marker": 1
+        },
+        "bags": {
+          "150103": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150104": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150105": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150106": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150107": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150108": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150203": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150204": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150205": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150206": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150207": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150208": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150303": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150304": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150305": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150306": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150307": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150308": {
+            "total": 2,
+            "b1": 0,
+            "b8": 0,
+            "b20": 2
+          },
+          "150403": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150404": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150405": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150406": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150407": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          },
+          "150408": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150901": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150902": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150903": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150905": {
+            "total": 25,
+            "b1": 25,
+            "b8": 0,
+            "b20": 0
+          },
+          "150906": {
+            "total": 4,
+            "b1": 4,
+            "b8": 0,
+            "b20": 0
+          },
+          "150910": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          },
+          "150911": {
+            "total": 0,
+            "b1": 0,
+            "b8": 0,
+            "b20": 0
+          }
+        },
+        "bag20Count": 5,
+        "itemCount": 39,
+        "nextItemUid": 4194358,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 50000000
+          },
+          {
+            "Type": 33,
+            "Amount": 100000000
+          }
+        ],
+        "sqlMarkers": {
+          "r98Marker": 1,
+          "pool4": 1,
+          "pool2": 0,
+          "pool3": 0,
+          "item150906": 1
+        }
+      }
+    },
+    "restore": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0",
+    "postRestoreCheck": {
+      "stateLen": 63983,
+      "createdAt": 1797504144,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "has602": true,
+      "primordialDraw": null,
+      "markers": {},
+      "bags": {
+        "150103": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150104": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150105": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150106": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150107": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150108": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150203": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150204": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150205": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150206": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150207": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150208": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150303": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150304": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150305": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150306": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150307": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150308": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150403": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150404": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150405": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150406": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150407": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150408": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150901": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150902": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150903": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150905": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150906": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150910": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        },
+        "150911": {
+          "total": 0,
+          "b1": 0,
+          "b8": 0,
+          "b20": 0
+        }
+      },
+      "bag20Count": 0,
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "sqlMarkers": {
+        "r98Marker": 0,
+        "pool4": 0,
+        "pool2": 0,
+        "pool3": 0,
+        "item150906": 0
+      }
+    },
+    "note": "restore TRUNCATE+baseline: RowsCnt=5, SUM(CHAR_LENGTH(StateJson))=276029, Id1 CHAR_LENGTH=64041/CreatedAt=1797504144/Level=1000/Job=3, Id2-5=50312/51481/56822/53373; SQL TestMarkers(r98-poolup-marker/\"PoolId\":4/\"PoolId\":2/150906)=0 0 0 0；dbcheck 的 stateLen 为 JSON 重新序列化后字节数（Ascii 转义差异），基线 63983。"
+  },
+  "cleanup": {
+    "testServerPids": [
+      25556,
+      27584,
+      20980,
+      27152,
+      9996,
+      17188,
+      25636
+    ],
+    "note": "全部 CloseMainWindow 优雅退出；TEMP/opencode/r98 与 r98-profile-9510 已删除；9420/9510 无 LISTENING；r98 无头 Edge 残留 0；未触碰用户可见 Edge 与线上只读 Edge/线上账号。"
+  },
+  "server": {
+    "pid": 23196,
+    "wrapperPid": 13344,
+    "startedAt": "2026-12-20 17:32:29 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\" (no override; bin config Port=18080 restored from backup)",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "sameAsBackup": true,
+    "http200": true,
+    "statusApi": {
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 47745,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog State=Running（每 1 分钟、IgnoreNew；下一轮 round 99）"
+  },
+  "limitations": [
+    "仅实测 testuser01(Id1)；未重新验证 240..255 其余成长类型/38件魂印逐件穿戴/241满级/130..132其余档位等 round97 遗留（保留 nextRoundTargets）。",
+    "自动升降档（HelpInfoConfig[279] 第3条“每次问卜有概率进阶到下一档祖灵”）因 1460 Primordial 表未找到概率配置字段仍未实现；本轮后池5 女娲氏不能通过 C80/225 到达（客户端 UI 本就无按钮），仅能由后续自动进阶机制或迁移/测试 fixture 进入，已在 PROTOCOL.md 如实记录。",
+    "客户端仅在协议函数层驱动 sendPoolUp/sendDraw/sendFetchReward/sendRecordInfo + openWin(PrimordialLotteryPanel) 无异常 + 截图，未用真实鼠标坐标点击 PrimordialLotteryItem 召唤按钮（该按钮仅池4 显示）。",
+    "记录断言按 ActorName 一致/非空与奖励合法，未断言 ActorName===client role.name（角色属性未暴露，client roleName 为空；baseline Id1 名称为历史乱码 ?????185 保持原样）。",
+    "抽取为随机权重：每池实际抽样 4~6 次验证全部来自正确池且数量匹配（池2 150203..208×1；池3 150303..308×1；池4 150903×1/150910×2/150403..408×1），未做全量奖励覆盖。",
+    "未登录线上 9377 账号做祖灵问卜对照（线上今日只读快照非目标状态；本轮依据本地 1460 客户端 bundle 与配置消费逻辑），未写线上自动驱动日志；未触发 type8/373 等其他看板项。",
+    "登录既有“该客户端设置尚未接通。”/“已完成自动治疗”提示未处理；keepDb 首轮脚本断言误判过程已留档。",
+    "其余看板保留：122 其余（245..255 其余成长类型全量实测、38件魂印逐件穿戴、241强化满级拒绝、130..132其余档位与5图腾全槽位、自动升降档）、开服第3天活动剩余（373线上day4待跨日、12必爆神宝BOSS/2沙城争霸玩法）、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13。"
+  ],
+  "evidenceFiles": [
+    "build.log",
+    "config.ini.bak",
+    "baseline-roleinfo.sql",
+    "fixture-P.json",
+    "fixture-A.json",
+    "fixture-C.json",
+    "fixture-D.json",
+    "phaseP-client.json/.png",
+    "phaseA-client.json/.png",
+    "phaseB-client.json/.png",
+    "phaseB-firstrun-client.json/.png",
+    "phaseC-client.json/.png",
+    "phaseD-client.json/.png",
+    "phase*-server-pid.txt",
+    "phase*-server-started-at.txt",
+    "dbcheck-phase*-final.json/.txt",
+    "dbcheck-phaseB-firstrun-final.json/.txt",
+    "dbcheck-restore-baseline.json/.txt",
+    "restore-final-db.txt",
+    "server-pid.txt",
+    "server-started-at.txt",
+    "status-api-final.json",
+    "scripts/*"
+  ],
+  "ok": true
+}

@@ -1,0 +1,1568 @@
+{
+  "round": 74,
+  "topic": "合成与锻造系统 — ComposeTabConfig[21]“帝器炼制”94-101 共 1240 条接入 + 极道帝器系统986开放（S0/105 lfMinHdOpenDayMap[986]、fightServerMinDay、useServerDay/day 阶梯）",
+  "configBasis": {
+    "composeTabConfig21": {
+      "id": 21,
+      "name": "帝器炼制",
+      "helpId": 194,
+      "compSkin": "DiqiCompoundSkin",
+      "compTypes": [
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101
+      ]
+    },
+    "composeConfig": {
+      "94": "sysId986/type1/isJob0/role[0,1]/unlockCond 等级1+个人日8/紫品帝器 20 tabs",
+      "95": "橙品帝器",
+      "96": "红品帝器",
+      "97": "金品帝器",
+      "98": "幻彩帝器",
+      "99": "绚彩帝器",
+      "100": "极道帝晶/帝晶 2 tabs",
+      "101": "万物源气 1 tab"
+    },
+    "rowCounts": {
+      "94": 200,
+      "95": 200,
+      "96": 200,
+      "97": 200,
+      "98": 200,
+      "99": 200,
+      "100": 38,
+      "101": 2,
+      "total": 1240
+    },
+    "openSystem986": {
+      "funName": "极道帝器",
+      "openlevel": 1,
+      "openday": 50,
+      "fightServerMinDay": 50,
+      "openzs": 0,
+      "opencheck": 0,
+      "hdDays": "fixed dates 2026-03-06/03-11/03-18 (已过)"
+    },
+    "itemCheck": "全部 giveItem 与 costItem/costItem2 type=1 物品在本地 ItemConfig 存在；94-99 产物与装备候选均在 EquipConfig；100/101 为普通可堆叠物品；缺失 0"
+  },
+  "clientBasis": "固定主包 captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js：isMeetGoodShow 对 useServerDay(l) 用 Setting.getLfMinHdOpenDay(l)>=day（否则 openDayAddOne>=day）；OpenSystem.checkFightServerMinDay(t,id)=!t||Setting.getOpenSysLfMinHdOpenDay(id)>=t；Setting.regNetMsg(105, postLfMinHdOpenDay) 读 int 数量+每对 int 写 lfMinHdOpenDayMap；CompoundCC.getCanCompoundNum/getHaveSelectMat/getMatCostArr 对 costItem2 每槽候选取背包实有并发送 selectCosts[{slot,item}]；CompoundCC.sendCompoundData 发 C3/20、sendServerData 发 C3/26。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：Types 新增 94,95,96,97,98,99,100,101 及注释；RequireRecipe 增加 useServerDay 配方按 GameplayCalendarHelper.LfMinHdOpenDay(role,useServerDay) 判断 day（94-100 为986；101 无 day/useServerDay）。",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs：required 新增 986（极道帝器）；MeetsConditions 将 fightServerMinDay 从无条件拒绝字段移除并按 GameplayCalendarHelper.OpenSystemLfMinHdOpenDay(role,systemId)>=fightServerMinDay 判定（仅986下发映射）。",
+    "src/WebGame.Server/Game/Role/GameplayCalendarHelper.cs：新增 LfMinHdOpenDaySystems=[986]、LfMinHdOpenDay（客户端 getLfMinHdOpenDay 语义，本地回退个人开服日）、OpenSystemLfMinHdOpenDay（客户端 getOpenSysLfMinHdOpenDay 语义，未下发映射返回0）。",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs：InitializeGameAsync 在 S0/23 后发送 S0/105（LfMinHdOpenDayState：int数量+986/个人开服日）；新增 LfMinHdOpenDayState。",
+    "src/WebGame.Server/Game/Role/RoleTimerHandler.cs：RefreshActivityCalendarAsync 跨日 S0/23 后同步重发 S0/105。",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md：新增第74轮帝器炼制章节与剩余族清单。"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exit": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:44.80",
+    "log": "build.log"
+  },
+  "testEnvironment": "测试服务 bin/Release/net10.0-windows/WebGame.Server.exe + 临时 bin config.ini Port=9407（config.ini.bak 备份，测后恢复 Port=18080）；WMI 启动测试 PID A=24456/B=17128(首次16280/重跑13436)/C=11968/D=19508（均 CloseMainWindow 停止）；Edge --headless=new --mute-audio --disable-gpu 独立 profile r74-profile-9435/9436/9437/9438；testuser01/test123456 Id=1 ActorId=1 1000级道士 Job=3；动态 CreatedAt 个人日 A=49/B=316/C=64/D 保留C；元宝60000、灵符 A/B=2,500,000 C/D=2,000,000。",
+  "firstRunNotes": [
+    "Phase B 首次（PID 16280）业务 B1..B17/querySame 全 true，但测试脚本 cfgCheck 误设“95-99 所有行前两槽恰好2候选”导致 cfg1240=false（实际每族 40 行为 2 候选、160 行为 8 候选）；留档 phaseB-firstrun-cfg-assert-client.json/.png 不作验收。",
+    "Phase B 第二次（PID 13436）修正槽候选断言后，脚本对 94 的 costItem 误设“仅 31000xx×10+灵符20000”导致 160 行（每 tab index3..10 为帝晶3100032..3100051×10+灵符10000）误判；留档 phaseB-secondrun-cfg-assert-client.json/.png 不作验收。",
+    "Phase B 第三次（PID 17128）修正 94 两类材料与 95-99 2/8 候选断言后，cfgCheck 全通过（1240 条、bad=0、itemBad=0、spotBad=[]）且 B1..B17/querySame 全 true，作为验收结果。",
+    "fixture.cjs 首次运行因 execFileSync stdio[0]=ignore 忽略 input 导致 baseline 未导入，修复 stdio 后重跑全部阶段正常。"
+  ],
+  "phases": {
+    "phaseA": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys986Closed": true,
+        "lfMin49": true,
+        "tab21": true,
+        "compose94": true,
+        "compose101": true,
+        "initialState": true,
+        "A1": true,
+        "A2": true,
+        "A3": true,
+        "A4": true,
+        "A5": true,
+        "noSideEffect": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 49,
+        "sysOpen986": false,
+        "lfMin986": 49,
+        "lfDay986": 49
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9407/favicon.ico"
+      ],
+      "screenshot": "analysis\\9377\\compound-diqi94-101-20261219\\phaseA-client.png",
+      "cases": {
+        "A1_94_1_1_closed": {
+          "rejected": true,
+          "elapsedMs": 1903
+        },
+        "A2_94_20_1_closed": {
+          "rejected": true,
+          "elapsedMs": 1908
+        },
+        "A3_95_1_1_closed": {
+          "rejected": true,
+          "elapsedMs": 1950
+        },
+        "A4_100_2_19_closed": {
+          "rejected": true,
+          "elapsedMs": 2035
+        },
+        "A5_101_1_1_closed": {
+          "rejected": true,
+          "elapsedMs": 1947
+        }
+      }
+    },
+    "phaseB": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys986Open": true,
+        "lfMin316": true,
+        "tab21": true,
+        "compose94": true,
+        "compose101": true,
+        "cfg1240": true,
+        "initialState": true,
+        "B1": true,
+        "B2": true,
+        "B3": true,
+        "B4": true,
+        "B5": true,
+        "B6": true,
+        "B7": true,
+        "B8": true,
+        "B9": true,
+        "B10": true,
+        "B11": true,
+        "B12_reject": true,
+        "B13_reject": true,
+        "B14_reject": true,
+        "B15_reject": true,
+        "B16_reject": true,
+        "B17_reject": true,
+        "querySame": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 316,
+        "sysOpen986": true,
+        "lfMin986": 316,
+        "lfDay986": 316
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9407/favicon.ico"
+      ],
+      "screenshot": "analysis\\9377\\compound-diqi94-101-20261219\\phaseB-client.png",
+      "cfgCheck": {
+        "ok": true,
+        "total": 1240,
+        "rowCounts": {
+          "94": 200,
+          "95": 200,
+          "96": 200,
+          "97": 200,
+          "98": 200,
+          "99": 200,
+          "100": 38,
+          "101": 2
+        },
+        "slotDist": {
+          "95:2,2": 40,
+          "95:8,8": 160,
+          "96:2,2": 40,
+          "96:8,8": 160,
+          "97:2,2": 40,
+          "97:8,8": 160,
+          "98:2,2": 40,
+          "98:8,8": 160,
+          "99:2,2": 40,
+          "99:8,8": 160
+        },
+        "badCount": 0,
+        "itemBadCount": 0,
+        "spotBad": [],
+        "fields94": {
+          "tab": 200,
+          "index": 200,
+          "giveItem": 200,
+          "costItem": 200,
+          "useServerDay": 200,
+          "day": 200,
+          "comType": 200,
+          "thirdTab": 200,
+          "ypShow": 200,
+          "isRed": 200
+        },
+        "fields95": {
+          "tab": 200,
+          "index": 200,
+          "giveItem": 200,
+          "chooseCostItemTxt": 200,
+          "useServerDay": 200,
+          "helpId": 200,
+          "day": 200,
+          "comType": 200,
+          "isRed": 200,
+          "thirdTab": 200,
+          "ypShow": 200,
+          "costItem2": 200
+        },
+        "fields100": {
+          "tab": 38,
+          "index": 38,
+          "costItem": 38,
+          "useServerDay": 38,
+          "day": 38,
+          "comType": 38,
+          "thirdTab": 38,
+          "isCompoundSelecte": 38,
+          "countShow": 38,
+          "giveItem": 38
+        },
+        "fields101": {
+          "tab": 2,
+          "thirdTab": 2,
+          "index": 2,
+          "comType": 2,
+          "costItem": 2,
+          "isRed": 2,
+          "giveItem": 2
+        },
+        "tab21": {
+          "id": 21,
+          "name": "帝器炼制",
+          "compSkin": "DiqiCompoundSkin",
+          "compTypes": [
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101
+          ]
+        },
+        "compose94": {
+          "isJob": 0,
+          "type": 1,
+          "id": 94,
+          "rpShow": 0,
+          "sysId": 986,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "20阶",
+            "19阶",
+            "18阶",
+            "17阶",
+            "16阶",
+            "15阶",
+            "14阶",
+            "13阶",
+            "12阶",
+            "11阶",
+            "10阶",
+            "9阶",
+            "8阶",
+            "7阶",
+            "6阶",
+            "5阶",
+            "4阶",
+            "3阶",
+            "2阶",
+            "1阶"
+          ],
+          "unlockCond": [
+            {
+              "value": 1,
+              "type": 1
+            },
+            {
+              "value": 8,
+              "type": 2
+            }
+          ],
+          "redType": 1,
+          "firstTab": "紫品帝器"
+        },
+        "compose101": {
+          "isJob": 0,
+          "type": 1,
+          "id": 101,
+          "rpShow": 0,
+          "sysId": 986,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "万物源气"
+          ],
+          "unlockCond": [
+            {
+              "value": 1,
+              "type": 1
+            },
+            {
+              "value": 8,
+              "type": 2
+            }
+          ],
+          "firstTab": "源气合成"
+        }
+      },
+      "cases": {
+        "B1_94_20_1_day1": {
+          "waitOk": true,
+          "elapsedMs": 1292,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B2_94_1_1_day316": {
+          "waitOk": true,
+          "elapsedMs": 1241,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B3_95_1_1_orange": {
+          "waitOk": true,
+          "elapsedMs": 1433,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B4_96_1_1_red": {
+          "waitOk": true,
+          "elapsedMs": 1283,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B5_97_1_1_gold": {
+          "waitOk": true,
+          "elapsedMs": 1334,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B6_98_1_1_phantom": {
+          "waitOk": true,
+          "elapsedMs": 1105,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B7_99_1_1_gorgeous": {
+          "waitOk": true,
+          "elapsedMs": 1320,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B8_100_1_1_crystal19": {
+          "waitOk": true,
+          "elapsedMs": 1202,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B9_100_2_19_crystal1": {
+          "waitOk": true,
+          "elapsedMs": 1145,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B10_101_1_1_source": {
+          "waitOk": true,
+          "elapsedMs": 1268,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B11_101_1_2_source": {
+          "waitOk": true,
+          "elapsedMs": 1207,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "B12_95_missing_slot2": {
+          "rejected": true,
+          "elapsedMs": 2001
+        },
+        "B13_95_duplicate_slot1": {
+          "rejected": true,
+          "elapsedMs": 1993
+        },
+        "B14_95_bad_index3": {
+          "rejected": true,
+          "elapsedMs": 1988
+        },
+        "B15_95_bad_slot4": {
+          "rejected": true,
+          "elapsedMs": 2187
+        },
+        "B16_99_1_1_exhausted": {
+          "rejected": true,
+          "elapsedMs": 1999
+        },
+        "B17_101_1_1_exhausted": {
+          "rejected": true,
+          "elapsedMs": 2023
+        }
+      }
+    },
+    "phaseC": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys986Open": true,
+        "lfMin64": true,
+        "initialState": true,
+        "C1": true,
+        "C2": true,
+        "C3_reject": true,
+        "C4_reject": true,
+        "C5_reject": true,
+        "C6": true,
+        "C7": true,
+        "finalShape": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 64,
+        "sysOpen986": true,
+        "lfMin986": 64,
+        "lfDay986": 64
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9407/favicon.ico"
+      ],
+      "screenshot": "analysis\\9377\\compound-diqi94-101-20261219\\phaseC-client.png",
+      "cases": {
+        "C1_94_20_1_day1": {
+          "waitOk": true,
+          "elapsedMs": 1781,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "C2_94_19_1_day64": {
+          "waitOk": true,
+          "elapsedMs": 1329,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "C3_94_18_1_day78_reject": {
+          "rejected": true,
+          "elapsedMs": 1994
+        },
+        "C4_94_1_1_day316_reject": {
+          "rejected": true,
+          "elapsedMs": 2009
+        },
+        "C5_100_1_1_day302_reject": {
+          "rejected": true,
+          "elapsedMs": 1995
+        },
+        "C6_100_2_19_day1": {
+          "waitOk": true,
+          "elapsedMs": 1315,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        },
+        "C7_101_1_1_noday": {
+          "waitOk": true,
+          "elapsedMs": 1449,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "moneyOk": true,
+            "failOk": true
+          }
+        }
+      }
+    },
+    "phaseD": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys986Open": true,
+        "lfMin64": true,
+        "processPersisted": true,
+        "bagPersisted": true,
+        "moneyPersisted": true,
+        "failCleared": true,
+        "querySame": true,
+        "D1_reject": true,
+        "D2_reject": true,
+        "D3_reject": true,
+        "finalExact": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 64,
+        "sysOpen986": true,
+        "lfMin986": 64,
+        "lfDay986": 64
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9407/favicon.ico"
+      ],
+      "screenshot": "analysis\\9377\\compound-diqi94-101-20261219\\phaseD-client.png",
+      "cases": {
+        "D1_94_1_1_day316_reject": {
+          "rejected": true,
+          "elapsedMs": 1923
+        },
+        "D2_100_1_1_day302_reject": {
+          "rejected": true,
+          "elapsedMs": 1901
+        },
+        "D3_101_1_1_exhausted": {
+          "rejected": true,
+          "elapsedMs": 1902
+        }
+      }
+    }
+  },
+  "fixtures": {
+    "A": {
+      "personalDayTarget": 49,
+      "createdAtAfter": 1793529190,
+      "injectedCount": 19,
+      "nextItemUid": 4194370,
+      "lingfu": 2500000,
+      "stateLenAfter": 66991
+    },
+    "B": {
+      "personalDayTarget": 316,
+      "createdAtAfter": 1770460671,
+      "injectedCount": 19,
+      "nextItemUid": 4194370,
+      "lingfu": 2500000,
+      "stateLenAfter": 66991
+    },
+    "C": {
+      "personalDayTarget": 64,
+      "createdAtAfter": 1792233558,
+      "injectedCount": 6,
+      "nextItemUid": 4194357,
+      "lingfu": 2000000,
+      "stateLenAfter": 64937
+    }
+  },
+  "db": {
+    "phaseA": {
+      "row": {
+        "stateLen": 99859,
+        "createdAt": 1793529190,
+        "level": 1000,
+        "job": 3
+      },
+      "extraLevel": 0,
+      "has986": false,
+      "openSystemsCount": 66,
+      "diqiCounters": [],
+      "allCompoundCounters": [],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 2500000
+        }
+      ],
+      "itemCount": 51,
+      "nextItemUid": 4194370,
+      "watchedNonEmpty": {
+        "3019001": [
+          {
+            "count": 1,
+            "uid": 4194358,
+            "index": 26,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          },
+          {
+            "count": 1,
+            "uid": 4194359,
+            "index": 27,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019002": [
+          {
+            "count": 1,
+            "uid": 4194360,
+            "index": 28,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          },
+          {
+            "count": 1,
+            "uid": 4194361,
+            "index": 29,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019101": [
+          {
+            "count": 1,
+            "uid": 4194362,
+            "index": 30,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019102": [
+          {
+            "count": 1,
+            "uid": 4194363,
+            "index": 31,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019201": [
+          {
+            "count": 1,
+            "uid": 4194364,
+            "index": 32,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          },
+          {
+            "count": 1,
+            "uid": 4194365,
+            "index": 33,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          },
+          {
+            "count": 1,
+            "uid": 4194366,
+            "index": 34,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019202": [
+          {
+            "count": 1,
+            "uid": 4194367,
+            "index": 35,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019301": [
+          {
+            "count": 1,
+            "uid": 4194368,
+            "index": 36,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019401": [
+          {
+            "count": 1,
+            "uid": 4194369,
+            "index": 37,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100006": [
+          {
+            "count": 20,
+            "uid": 4194356,
+            "index": 24,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100008": [
+          {
+            "count": 5,
+            "uid": 4194354,
+            "index": 22,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100009": [
+          {
+            "count": 5,
+            "uid": 4194355,
+            "index": 23,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100010": [
+          {
+            "count": 20,
+            "uid": 4194357,
+            "index": 25,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100012": [
+          {
+            "count": 10,
+            "uid": 4194351,
+            "index": 19,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100031": [
+          {
+            "count": 11,
+            "uid": 4194352,
+            "index": 20,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100033": [
+          {
+            "count": 1,
+            "uid": 4194353,
+            "index": 21,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ]
+      }
+    },
+    "phaseB": {
+      "row": {
+        "stateLen": 100208,
+        "createdAt": 1770460671,
+        "level": 1000,
+        "job": 3
+      },
+      "extraLevel": 0,
+      "has986": true,
+      "openSystemsCount": 72,
+      "diqiCounters": [
+        [
+          "compound:100:1:1:attempts",
+          1
+        ],
+        [
+          "compound:100:1:1:count",
+          1
+        ],
+        [
+          "compound:100:2:19:attempts",
+          1
+        ],
+        [
+          "compound:100:2:19:count",
+          1
+        ],
+        [
+          "compound:101:1:1:attempts",
+          1
+        ],
+        [
+          "compound:101:1:1:count",
+          1
+        ],
+        [
+          "compound:101:1:2:attempts",
+          1
+        ],
+        [
+          "compound:101:1:2:count",
+          1
+        ],
+        [
+          "compound:94:1:1:attempts",
+          1
+        ],
+        [
+          "compound:94:1:1:count",
+          1
+        ],
+        [
+          "compound:94:20:1:attempts",
+          1
+        ],
+        [
+          "compound:94:20:1:count",
+          1
+        ],
+        [
+          "compound:95:1:1:attempts",
+          1
+        ],
+        [
+          "compound:95:1:1:count",
+          1
+        ],
+        [
+          "compound:96:1:1:attempts",
+          1
+        ],
+        [
+          "compound:96:1:1:count",
+          1
+        ],
+        [
+          "compound:97:1:1:attempts",
+          1
+        ],
+        [
+          "compound:97:1:1:count",
+          1
+        ],
+        [
+          "compound:98:1:1:attempts",
+          1
+        ],
+        [
+          "compound:98:1:1:count",
+          1
+        ],
+        [
+          "compound:99:1:1:attempts",
+          1
+        ],
+        [
+          "compound:99:1:1:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:100:1:1:attempts",
+          1
+        ],
+        [
+          "compound:100:1:1:count",
+          1
+        ],
+        [
+          "compound:100:2:19:attempts",
+          1
+        ],
+        [
+          "compound:100:2:19:count",
+          1
+        ],
+        [
+          "compound:101:1:1:attempts",
+          1
+        ],
+        [
+          "compound:101:1:1:count",
+          1
+        ],
+        [
+          "compound:101:1:2:attempts",
+          1
+        ],
+        [
+          "compound:101:1:2:count",
+          1
+        ],
+        [
+          "compound:94:1:1:attempts",
+          1
+        ],
+        [
+          "compound:94:1:1:count",
+          1
+        ],
+        [
+          "compound:94:20:1:attempts",
+          1
+        ],
+        [
+          "compound:94:20:1:count",
+          1
+        ],
+        [
+          "compound:95:1:1:attempts",
+          1
+        ],
+        [
+          "compound:95:1:1:count",
+          1
+        ],
+        [
+          "compound:96:1:1:attempts",
+          1
+        ],
+        [
+          "compound:96:1:1:count",
+          1
+        ],
+        [
+          "compound:97:1:1:attempts",
+          1
+        ],
+        [
+          "compound:97:1:1:count",
+          1
+        ],
+        [
+          "compound:98:1:1:attempts",
+          1
+        ],
+        [
+          "compound:98:1:1:count",
+          1
+        ],
+        [
+          "compound:99:1:1:attempts",
+          1
+        ],
+        [
+          "compound:99:1:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 580000
+        }
+      ],
+      "itemCount": 45,
+      "nextItemUid": 4194381,
+      "watchedNonEmpty": {
+        "3000001": [
+          {
+            "count": 1,
+            "uid": 4194370,
+            "index": 19,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3019001": [
+          {
+            "count": 1,
+            "uid": 4194359,
+            "index": 27,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          },
+          {
+            "count": 1,
+            "uid": 4194371,
+            "index": 38,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3019002": [
+          {
+            "count": 1,
+            "uid": 4194361,
+            "index": 29,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019101": [
+          {
+            "count": 1,
+            "uid": 4194362,
+            "index": 30,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019201": [
+          {
+            "count": 1,
+            "uid": 4194366,
+            "index": 34,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019301": [
+          {
+            "count": 1,
+            "uid": 4194368,
+            "index": 36,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019401": [
+          {
+            "count": 1,
+            "uid": 4194369,
+            "index": 37,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3019501": [
+          {
+            "count": 1,
+            "uid": 4194376,
+            "index": 24,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100006": [
+          {
+            "count": 1,
+            "uid": 4194379,
+            "index": 22,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100007": [
+          {
+            "count": 1,
+            "uid": 4194380,
+            "index": 23,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100030": [
+          {
+            "count": 1,
+            "uid": 4194377,
+            "index": 20,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100032": [
+          {
+            "count": 1,
+            "uid": 4194378,
+            "index": 21,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ]
+      }
+    },
+    "phaseC": {
+      "row": {
+        "stateLen": 98262,
+        "createdAt": 1792233558,
+        "level": 1000,
+        "job": 3
+      },
+      "extraLevel": 0,
+      "has986": true,
+      "openSystemsCount": 69,
+      "diqiCounters": [
+        [
+          "compound:100:2:19:attempts",
+          1
+        ],
+        [
+          "compound:100:2:19:count",
+          1
+        ],
+        [
+          "compound:101:1:1:attempts",
+          1
+        ],
+        [
+          "compound:101:1:1:count",
+          1
+        ],
+        [
+          "compound:94:19:1:attempts",
+          1
+        ],
+        [
+          "compound:94:19:1:count",
+          1
+        ],
+        [
+          "compound:94:20:1:attempts",
+          1
+        ],
+        [
+          "compound:94:20:1:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:100:2:19:attempts",
+          1
+        ],
+        [
+          "compound:100:2:19:count",
+          1
+        ],
+        [
+          "compound:101:1:1:attempts",
+          1
+        ],
+        [
+          "compound:101:1:1:count",
+          1
+        ],
+        [
+          "compound:94:19:1:attempts",
+          1
+        ],
+        [
+          "compound:94:19:1:count",
+          1
+        ],
+        [
+          "compound:94:20:1:attempts",
+          1
+        ],
+        [
+          "compound:94:20:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 960000
+        }
+      ],
+      "itemCount": 38,
+      "nextItemUid": 4194361,
+      "watchedNonEmpty": {
+        "3000001": [
+          {
+            "count": 1,
+            "uid": 4194357,
+            "index": 19,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3001001": [
+          {
+            "count": 1,
+            "uid": 4194358,
+            "index": 20,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100006": [
+          {
+            "count": 1,
+            "uid": 4194360,
+            "index": 24,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100014": [
+          {
+            "count": 10,
+            "uid": 4194353,
+            "index": 21,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100031": [
+          {
+            "count": 10,
+            "uid": 4194354,
+            "index": 22,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100032": [
+          {
+            "count": 1,
+            "uid": 4194359,
+            "index": 23,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ]
+      }
+    },
+    "phaseD": {
+      "row": {
+        "stateLen": 98262,
+        "createdAt": 1792233558,
+        "level": 1000,
+        "job": 3
+      },
+      "extraLevel": 0,
+      "has986": true,
+      "openSystemsCount": 69,
+      "diqiCounters": [
+        [
+          "compound:100:2:19:attempts",
+          1
+        ],
+        [
+          "compound:100:2:19:count",
+          1
+        ],
+        [
+          "compound:101:1:1:attempts",
+          1
+        ],
+        [
+          "compound:101:1:1:count",
+          1
+        ],
+        [
+          "compound:94:19:1:attempts",
+          1
+        ],
+        [
+          "compound:94:19:1:count",
+          1
+        ],
+        [
+          "compound:94:20:1:attempts",
+          1
+        ],
+        [
+          "compound:94:20:1:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:100:2:19:attempts",
+          1
+        ],
+        [
+          "compound:100:2:19:count",
+          1
+        ],
+        [
+          "compound:101:1:1:attempts",
+          1
+        ],
+        [
+          "compound:101:1:1:count",
+          1
+        ],
+        [
+          "compound:94:19:1:attempts",
+          1
+        ],
+        [
+          "compound:94:19:1:count",
+          1
+        ],
+        [
+          "compound:94:20:1:attempts",
+          1
+        ],
+        [
+          "compound:94:20:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 960000
+        }
+      ],
+      "itemCount": 38,
+      "nextItemUid": 4194361,
+      "watchedNonEmpty": {
+        "3000001": [
+          {
+            "count": 1,
+            "uid": 4194357,
+            "index": 19,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3001001": [
+          {
+            "count": 1,
+            "uid": 4194358,
+            "index": 20,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100006": [
+          {
+            "count": 1,
+            "uid": 4194360,
+            "index": 24,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ],
+        "3100014": [
+          {
+            "count": 10,
+            "uid": 4194353,
+            "index": 21,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100031": [
+          {
+            "count": 10,
+            "uid": 4194354,
+            "index": 22,
+            "bagType": 1,
+            "bind": false,
+            "slot": -1
+          }
+        ],
+        "3100032": [
+          {
+            "count": 1,
+            "uid": 4194359,
+            "index": 23,
+            "bagType": 1,
+            "bind": true,
+            "slot": -1
+          }
+        ]
+      }
+    },
+    "post-restore-baseline": {
+      "row": {
+        "stateLen": 64041,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "extraLevel": 0,
+      "has986": false,
+      "openSystemsCount": 54,
+      "diqiCounters": [],
+      "allCompoundCounters": [],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "watchedNonEmpty": {}
+    }
+  },
+  "restore": {
+    "file": "restore-final-db.txt",
+    "output": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0"
+  },
+  "serverFinal": {
+    "pid": "19512",
+    "http200": true,
+    "statusApi": {
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "body": "{\"systemId\":147,\"taskSystem\":9,\"messages\":{\"status\":86,\"claimRequest\":87,\"baseInfoRequest\":1,\"baseInfoResponse\":1},\"clientContract\":{\"statusMessage\":\"s2cImperiumBattlePassInfo(round,level,exp,advanced",
+        "length": 35307
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "body": "{\"implemented\":true,\"valid\":true,\"systemId\":738,\"privilegeId\":256,\"openDayRule\":\"OpenSystemConfig[738] 按个人开服日评估（不在 server-calendar-rules.systemIds）\",\"openSystem\":{\"id\":738,\"funName\":\"智能辅助系统\",\"openleve",
+        "length": 1992
+      },
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "body": "{\"implemented\":true,\"valid\":true,\"systemId\":772,\"openDay\":29,\"rechargeType\":30,\"message\":\"27/100\",\"roundCount\":2,\"rounds\":[{\"round\":1,\"showAttrType\":235,\"payId\":202,\"rmb\":98,\"rewardCount\":6},{\"round\":",
+        "length": 1135
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "body": "{\"implemented\":true,\"taskGroup\":91,\"taskIndex\":1,\"taskType\":341,\"eventKind\":\"recharge-count-total\",\"miscConfig\":{\"dayRecharge\":[91,1],\"valid\":true},\"config\":{\"total\":236,\"executable\":236,\"blocked\":0,\"",
+        "length": 732
+      }
+    },
+    "mysql3306": "PID 20796",
+    "port9407Listening": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running (PT1M/IgnoreNew)"
+  },
+  "evidenceDir": "analysis/9377/compound-diqi94-101-20261219/",
+  "limitations": [
+    "94-101 共 1240 条配置全量核对；实际提交代表配方 12 条成功（94/20/1、94/1/1、94/19/1、95/1/1、96/1/1、97/1/1、98/1/1、99/1/1、100/1/1、100/2/19、101/1/1、101/1/2）+ 8 条拒绝/耗尽（95 缺槽/重复槽/候选越界/槽越界、99 耗尽、101 耗尽、94 day78/day316、100 day302）；其余同构配方仅配置核对未逐条提交。",
+    "95-99 仅实测 2 候选槽结构（各 tab 前两行 index1/2 的 2 件装备候选）；8 候选槽结构（各 tab index3..10，配置核对 slotDist 8,8=160 行/族）未单独提交；99/20/10 配置核对通过但未实测。",
+    "未做 DiqiCompoundSkin 原生面板人工点击/截图与弹窗（isCompoundSelecte/countShow、helpId 242、chooseCostItemTxt 均按配置/主包证据处理）。",
+    "S0/105 仅登录下发实测（Phase A/B/C/D 客户端 getOpenSysLfMinHdOpenDay/getLfMinHdOpenDay 与 isSysOpen(986) 一致）；跨日 RefreshActivityCalendarAsync 重发路径未通过跨零点时钟实测。",
+    "986 的 hdDays 固定开区日期与 rangeSid 未在测试中逐分支覆盖（本地 selfServerID 未命中时走 openDayAddOne>=50 分支）；OpenSystemConfig[1033] 五域争霸未纳入。",
+    "测试服务停止/正式服务启动后，正式 DB OpenSystems 为基线（个人日3、986 关闭），符合未达50天不开放。"
+  ]
+}

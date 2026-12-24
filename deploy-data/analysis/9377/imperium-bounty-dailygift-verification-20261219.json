@@ -1,0 +1,257 @@
+{
+  "round": 44,
+  "date": "2026-12-19",
+  "title": "T15 皇图霸业 126 悬赏任务族第二轮：type=474 购买8元每日礼包接入真实每日必买购买事件 + 每日必买轮换活动支持扩展（静音无头两阶段实测）",
+  "prioritySource": "repair-state.json currentWork.nextPriority / nextRoundTargets（T15 皇图霸业 126 其余 type、150913 useType=96、mail=889、147/*）",
+  "onlineEvidence": {
+    "mainBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "configRoot": "analysis/9377/decoded-config/tables",
+    "taskType474": {
+      "config": "SystemTypeTaskConfig/126/1/26 与 /55",
+      "ids": [26, 55],
+      "type": 474,
+      "desc": "购买8元每日礼包",
+      "reset": 1,
+      "target": 1,
+      "paramCount": 78,
+      "paramRule": "每项 = 活动ID×1000+档位，档位仅 0 与 1；活动ID 共 39 个（173,176..181,204,376..378,510,839,840,1713,2400,2404,2574,2575,3284..3302,3367）",
+      "openDays": "id26/55 均 imperiumOpenDay=[1,10] 与 [11,12] 对应任务26/55所在分组（26 在 day1..10，55 在 day11..12；实际 55 属 id30..62 段）"
+    },
+    "type65Activity": {
+      "table": "ActivityType65Config / ActivityConfig",
+      "meaning": "每日必买（tabName=每日必买，activityType=65，openLevel=602 系统本地已开）",
+      "tiers": "每个活动 4 档；第1档 payId=15/rmb=8（8元每日礼包），allPayId=310/rmb=128（合集，含8元档）；档位2/3/4 payId=1002/1003/309（30/50/68元）",
+      "existingSupportedBefore": [173, 176, 177, 178, 179, 180, 181, 204, 376, 377, 378, 839, 840],
+      "newlyVerifiedSameStructure": [510, 1713, 2400, 2404, 2574, 2575, 3284, 3289, 3290, 3291, 3292, 3293, 3294, 3295, 3296, 3297, 3298, 3299, 3300, 3301, 3302],
+      "notIncludedBlocker": "3285..3288 含 condRewards/condAllPayRewards 条件奖励（DailyGiftPurchaseHelper 固定结构校验不支持，保持拒绝）；3367 无 ActivityType65Config 与 ActivityConfig 配置（保持缺失拒绝）",
+      "clientCall": "RechargeType.activity=1；OSATarget65Panel2 与单档按钮调用 Recharge.showReCharge(payId, 1, 1000*activityId+index)；本地 recharge-adapter 检查通过后自动发 3/19 购买（直接到账并计真充）"
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/DailyGiftPurchaseHelper.cs：Ids 由 13 个扩展至 34 个（新增 510/1713/2400/2404/2574/2575/3284/3289..3302；排除含条件奖励的 3285..3288 与无配置的 3367）；Buy 成功后在 activity-purchase 事件之后追加 GameplayEventHelper.OnEvent(role, config, new GameplayEvent(\"imperium-daily-gift\", product.Param, 1, role.MapId))，按真实购买参数（活动ID×1000+档位）触发",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 同步加入上述 21 个每日必买轮换活动编号（活动开放仍走 ActivityHelper.IsOpen 的 ActivityConfig 个人日历窗口 + openLevel=602 真实条件，不强制开放）",
+    "src/WebGame.Server/Game/ImperiumBounty/ImperiumBountyHelper.cs：新增 DailyGiftPurchaseType=474、DailyGiftEventKind=imperium-daily-gift、DailyGiftTarget=1、TryDailyGiftParams（校验 param 为 活动ID×1000+档位且仅允许 0/1，去重升序）；Classify 对 474 设置 Daily=true/EventKind/EventIds=buyParams（reset!=1 或 target!=1 或 param 非法时阻塞）；Status 增加 dailyGift 诊断（paramCount=78、activityIds 39、supportedActivityIds 34、unsupportedActivityIds=[3285,3286,3287,3288,3367]、missingConfigActivityIds=[3367]）并更新 note",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status note 更新为 306 与 474 已接入（taskGroupImplemented 仍为 false，不虚报 126 全量）"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "errors": 0,
+    "warnings": 10,
+    "dll": "src/WebGame.Server/bin/Release/net10.0-windows/WebGame.Server.dll (3654656 bytes, LastWriteTime 2026-12-19 01:23:23)",
+    "configModified": false,
+    "decodedConfigModified": false,
+    "webRootModified": false,
+    "protoModified": false
+  },
+  "testEnvironment": {
+    "browser": "Edge headless --headless=new --mute-audio --disable-gpu --remote-debugging-port=9241(A)/9242(B)，每阶段独立临时 profile",
+    "cdp": "Node 26 内置 WebSocket 直连 CDP；Page.addScriptToEvaluateOnNewDocument 注入 WebSocket 帧 hook（整帧解析：偏移12 sys/偏移13 msg/偏移14 body，头 ee cc 00 00）",
+    "login": "testuser01 / test123456；/api/login 写入 sessionStorage webgame.login 后 /game，等 iConf.$initFinish=true 与 RoleMgr 就绪后 RoleMgr.ins().sendEnterGame(1)，主动 ImperialSys.ins().sendBaseInfo() 与 UserTask.ins().sendTaskData(126)",
+    "muted": "__localAudioMuted=true（两阶段实测均为 true）",
+    "roleInfoBackup": "C:/Users/Administrator/AppData/Local/Temp/opencode/t15-r44/backup-roleinfo.sql（测前 mysqldump 5 行；测后 TRUNCATE+导入恢复并校验一致）",
+    "testInjection": "仅 RoleInfo.Id=1：CreatedAt=当前UTC+8日期零点-100天+12:00（PersonalOpenDay=101；客户端 openDayAddOne=101），使 OpenSystemConfig[1104] 的 openday=90 条件通过并令 ActivityConfig 中 2404/3302（startTime 74-0:0/endTime 999-0:0）等每日必买活动真实开放；StateJson ExtraLevel=9000（DisplayLevel=10000）、ExtraRebirthLevel=100（zsLevel=100）、Counters[\"mainland:land\"]=15（实体属性165=15）；未注入任何物品/特权",
+    "serverLaunch": "测试服务均以独立 ProcessStartInfo 设置 WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE（A 2026-12-10T12:00:00+08:00，B 2026-12-16T12:00:00+08:00）启动，结束后对 PID CloseMainWindow 优雅停止",
+    "playerState": "进入后位于 50003/7003，(testuser01 角色 ActorId=1)"
+  },
+  "phaseA": {
+    "label": "赛季2第6天（override 2026-12-10T12:00:00+08:00），任务26（474，openDays [1,10]）；验证档位2不计数、8元单档成交计数、领奖与幂等",
+    "testServerPid": 7488,
+    "apiStatusFile": "analysis/9377/imperium-bounty-dailygift-status-day6-20261210.json",
+    "initial": {
+      "clientIso": "2026-12-10T04:00:06.591Z",
+      "seasonDay": 6,
+      "imperialIsOpen": true,
+      "imperialSeasonId": 2,
+      "isSysOpen1104": true,
+      "isSysOpen147": true,
+      "openDayAddOne": 101,
+      "taskIds126": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 18, 19, 26, 27, 28, 29],
+      "task26": { "type": 126, "index": 1, "id": 26, "value": 0, "canReceive": false, "isReceived": false, "hasRedPoint": false },
+      "items": { "i150901": 0, "i150905": 0, "i150909": 0, "i150910": 0, "i150913": 0, "i150914": 0, "i150916": 0, "i150917": 0 },
+      "battlePass": { "round": 2, "level": 1, "exp": 0, "isBuyAdvanced": false }
+    },
+    "step1_buyTier2": {
+      "call": "Recharge.ins().showReCharge(1002, 1, 2404002)（活动2404第2档30元档）",
+      "frameS27_110": "08 ea 07 10 01 18 a2 dd 92 01 20 01（payId=1002,type=1,param=2404002,canBuy=1）",
+      "after": "task26 value=0,canReceive=false,isReceived=false,hasRedPoint=false（2档不计数）"
+    },
+    "step2_buy8Yuan": {
+      "call": "Recharge.ins().showReCharge(15, 1, 2404001)（活动2404第1档8元档 payId=15/rmb=8）",
+      "frameS27_110": "08 0f 10 01 18 a1 dd 92 01 20 01（payId=15,type=1,param=2404001,canBuy=1）",
+      "after": "task26 value=1,canReceive=true,isReceived=false,hasRedPoint=true；S9/33 实时推送含 task 26 state=1"
+    },
+    "step3_claim26": {
+      "call": "UserTask.ins().sendTaskReward(126, 1, 26)",
+      "after": "task26 value=1,canReceive=false,isReceived=true,hasRedPoint=false；背包 i150909=300,i150913=5000,i150914=0（150914 自动使用）；ImperiumBattlePass round=2,level=1,exp=500,isBuyAdvanced=false；S9/33 推送 task 26 state=2，S9/86 推送 round=2/level=1/exp=500/advanced=0；notices=[]"
+    },
+    "step4_repeatClaim": {
+      "after": "task26/isReceived=true,canReceive=false；物品仍 150909=300,150913=5000,150914=0；战令仍 level=1,exp=500（幂等，无重复发奖）"
+    },
+    "frames": {
+      "S9/31": 3,
+      "S9/33": 7,
+      "S27/110": 2,
+      "S9/86": 1,
+      "S9/31_detail": "t=12113 len=106 body 7e000000 00000000 04000000 + 4 条 (index=1,id=26..29,value=0,state=0)（任务55不在当天分配集）",
+      "note": "S9/33 第1组3条（t=15745）为 27/28/29 进度更新（购买2档30元后今天真充=30000→27 达标 state=1）；第2组3条（t=17765）为 task26 达标（value=1,state=1）及 28/29 进度刷新为 38000；最后1条（t=20011）为 task26 领取后 state=2"
+    },
+    "dbAfterEdgeClose": {
+      "stateLen": 65444,
+      "nextItemUid": 4194362,
+      "tasks126": {
+        "26": { "Progress": 1, "State": 2, "DayStamp": 20261219 },
+        "27": { "Progress": 30000, "State": 1, "DayStamp": 20261219 },
+        "28": { "Progress": 38000, "State": 0, "DayStamp": 20261219 },
+        "29": { "Progress": 38000, "State": 0, "DayStamp": 20261219 },
+        "55": { "Progress": 0, "State": 0, "DayStamp": 20261219 }
+      },
+      "claims126": ["task:SystemTypeTaskConfig/126/1/26"],
+      "activities2404": {
+        "2404:1:daily": 1, "2404:2:daily": 1, "2404:3:daily": 0, "2404:4:daily": 0,
+        "2404:all": 0, "2404:day": 20261219, "2404:1:total": 1, "2404:2:total": 1
+      },
+      "itemsTracked": [
+        { "Uid": 4194359, "ItemId": 150913, "Count": 5000, "Index": 27, "BagType": 1, "Bind": true },
+        { "Uid": 4194360, "ItemId": 150909, "Count": 300, "Index": 28, "BagType": 1, "Bind": true }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261219, "DayCardAmount": 38000, "DayGoldShoppingAmount": 38000,
+        "GoldShoppingDayStamp": 20261219, "TotalCardAmount": 40000, "PurchaseSequence": 2,
+        "LastPurchaseKey": "a2bced63b4c04bdb9ab626e582206628"
+      },
+      "imperiumBattlePass": { "SeasonId": 2, "Round": 2, "Level": 1, "Experience": 500, "Advanced": 0, "FreeClaimed": [], "AdvancedClaimed": [] },
+      "privileges": "未变化（5/7/391）",
+      "countersImperium": {}
+    },
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrors": 1,
+    "logErrorsNote": "仅 favicon.ico 404"
+  },
+  "phaseB": {
+    "label": "赛季2第12天（override 2026-12-16T12:00:00+08:00），任务55（474，id30..62 段）；验证128元合集成交计数、与306今日真充联动、领奖与幂等、不可见任务26被拒",
+    "testServerPid": 15936,
+    "apiStatusFile": "analysis/9377/imperium-bounty-dailygift-status-day12-20261216.json",
+    "initial": {
+      "clientIso": "2026-12-16T04:00:06.172Z",
+      "seasonDay": 12,
+      "imperialIsOpen": true,
+      "imperialSeasonId": 2,
+      "isSysOpen1104": true,
+      "isSysOpen147": true,
+      "openDayAddOne": 101,
+      "taskIds126": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 45, 46, 55, 56, 57, 58, 59, 60, 61, 62],
+      "task26": null,
+      "task55": { "type": 126, "index": 1, "id": 55, "value": 0, "canReceive": false, "isReceived": false, "hasRedPoint": false },
+      "items": { "i150901": 0, "i150905": 0, "i150909": 0, "i150910": 0, "i150913": 0, "i150914": 0, "i150916": 0, "i150917": 0 },
+      "battlePass": { "round": 2, "level": 1, "exp": 0, "isBuyAdvanced": false }
+    },
+    "step1_buyCollection": {
+      "call": "Recharge.ins().showReCharge(310, 1, 2404000)（活动2404合集档 payId=310/rmb=128，allPayId=310，含8元档；未购任意档时剩余4档总价156元≥128元）",
+      "frameS27_110": "08 b6 02 10 01 18 a0 dd 92 01 20 01（payId=310,type=1,param=2404000,canBuy=1）",
+      "after": "task55 value=1,canReceive=true,isReceived=false,hasRedPoint=true；task56 value=30000,canReceive=true（128元真充同时联动 306 今日累计真实充值任务）；S9/33 一次性推送 8 条 id55..62（55 state=1，56/57/58 达标 state=1，59..62 state=0）；notices=[]"
+    },
+    "step2_claim55": {
+      "call": "UserTask.ins().sendTaskReward(126, 1, 55)",
+      "after": "task55 value=1,canReceive=false,isReceived=true；背包 i150909=300,i150913=10000,i150914=0（自动使用）；战令 round=2,level=1,exp=500；S9/33 推送 task55 state=2、S9/86 推送 exp=500；notices=[]"
+    },
+    "step3_repeatClaim55": {
+      "after": "task55/isReceived=true；物品仍 150909=300,150913=10000；战令 level=1,exp=500（幂等）"
+    },
+    "step4_hiddenTask26": {
+      "call": "UserTask.ins().sendTaskReward(126, 1, 26)（day12 下任务26不在 visible/assigned 集，客户端 task26=null）",
+      "after": "task26=null；物品 150909=300,150913=10000 与战令 exp=500 均不变；notices=[]"
+    },
+    "frames": {
+      "S9/31": 3,
+      "S9/33": 9,
+      "S27/110": 1,
+      "S9/86": 1,
+      "S9/31_detail": "t=10106 len=186 body 7e000000 00000000 08000000 + 8 条 (index=1,id=55..62,value=0,state=0)；重发 C9/31 返回相同",
+      "note": "S9/33 t=15575 8条（id55..62 购买后状态）+ t=17023 1条（id55 state=2 领取后）；S9/86 t=17495 body 08 02 10 01 18 f4 03 20 00（round=2,level=1,exp=500,advanced=0）"
+    },
+    "dbAfterEdgeClose": {
+      "stateLen": 67283,
+      "nextItemUid": 4194374,
+      "tasks126": {
+        "26": { "Progress": 0, "State": 0, "DayStamp": 20261219 },
+        "27": { "Progress": 0, "State": 0, "DayStamp": 20261219 },
+        "28": { "Progress": 0, "State": 0, "DayStamp": 20261219 },
+        "29": { "Progress": 0, "State": 0, "DayStamp": 20261219 },
+        "55": { "Progress": 1, "State": 2, "DayStamp": 20261219 },
+        "56": { "Progress": 30000, "State": 1, "DayStamp": 20261219 },
+        "57": { "Progress": 60000, "State": 1, "DayStamp": 20261219 },
+        "58": { "Progress": 128000, "State": 1, "DayStamp": 20261219 },
+        "59": { "Progress": 128000, "State": 0, "DayStamp": 20261219 }
+      },
+      "claims126": ["task:SystemTypeTaskConfig/126/1/55"],
+      "activities2404": {
+        "2404:1:daily": 1, "2404:2:daily": 1, "2404:3:daily": 1, "2404:4:daily": 1,
+        "2404:all": 1, "2404:day": 20261219,
+        "2404:1:total": 1, "2404:2:total": 1, "2404:3:total": 1, "2404:4:total": 1
+      },
+      "itemsTracked": [
+        { "Uid": 4194371, "ItemId": 150913, "Count": 10000, "Index": 39, "BagType": 1, "Bind": true },
+        { "Uid": 4194372, "ItemId": 150909, "Count": 300, "Index": 40, "BagType": 1, "Bind": true }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261219, "DayCardAmount": 128000, "DayGoldShoppingAmount": 128000,
+        "GoldShoppingDayStamp": 20261219, "TotalCardAmount": 130000, "PurchaseSequence": 1,
+        "LastPurchaseKey": "25662384f407449d8a60606019c633ef"
+      },
+      "imperiumBattlePass": { "SeasonId": 2, "Round": 2, "Level": 1, "Experience": 500, "Advanced": 0, "FreeClaimed": [], "AdvancedClaimed": [] },
+      "privileges": "未变化（5/7/391）"
+    },
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrors": 1,
+    "logErrorsNote": "仅 favicon.ico 404"
+  },
+  "verificationSummary": {
+    "type474ExecutableTasks": [26, 55],
+    "triggerRulesVerified": [
+      "活动2404档位2（30元，param=2404002）购买成功但不计入任务26（value 保持0/state0）",
+      "活动2404档位1（8元档，param=2404001）购买成功 → 任务26 value 1/canReceive/state1（S9/33实时推送）",
+      "活动2404合集（128元，param=2404000）购买成功 → 任务55 value 1/canReceive/state1，同时四档活动状态 daily=1 与 all=1，今日真充128000联动306任务56/57/58 state=1",
+      "任务26/55领取奖励分别为 150913×5000（id26）/150913×10000（id55）、150909×300、150914×500自动使用后战令 Lv1 exp=500（S9/86 exp=500），重复领取幂等",
+      "day12 下任务26不可见不下发，客户端 task26=null；服务端拒绝领取且物品/战令不变"
+    ],
+    "activitySupport": {
+      "IdsTotal": 34,
+      "newlyAdded": [510, 1713, 2400, 2404, 2574, 2575, 3284, 3289, 3290, 3291, 3292, 3293, 3294, 3295, 3296, 3297, 3298, 3299, 3300, 3301, 3302],
+      "stillUnsupported": [3285, 3286, 3287, 3288, 3367]
+    }
+  },
+  "restoreAndCleanup": {
+    "restoreMethod": "两阶段测试服务均对 PID 7488/15936 CloseMainWindow 优雅停止；每阶段先后执行 TRUNCATE TABLE RoleInfo + 导入测前 5 行 mysqldump 备份，校验与基线一致",
+    "baselineCheck": "Id1 Level=1000,MapId=7003,InstanceId=50003,X=330,Y=332,CreatedAt=1797504144,StateLen=60809,NextItemUid=4194351,ExtraLevel=0,ExtraRebirthLevel=0,Recharge.DayCardAmount=2000,TotalCardAmount=2000,Items=32,Privileges={5,7,391},LOCATE(150913/150916/SystemTypeTaskConfig/126/imperium-battle-pass:privilege)=0；Id2-5 与基线一致",
+    "configFilesModified": false,
+    "tempDir": "C:/Users/Administrator/AppData/Local/Temp/opencode/t15-r44（测试脚本/profile/备份，取证后清理）",
+    "residualHeadlessEdge": 0
+  },
+  "finalServer": {
+    "launch": "WMI Invoke-CimMethod Win32_Process.Create 脱离 shell 无 override：cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start \"\" WebGame.Server.exe\"；ReturnValue=0",
+    "pid": 15240,
+    "http": 200,
+    "statusApiFile": "analysis/9377/imperium-bounty-dailygift-status-final-20261219.json",
+    "statusSummary": "now=2026-12-19 01:33:11 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, taskGroupImplemented=false, taskGroupPartial=true, bountyTasks={seasonDay:0, configTotal:62, executableTaskIds:[26,27,28,29,55,56,57,58,59,60,61,62], types[474]={count:2, ids:[26,55], executable:true, blocker:null}, dailyGift={type:474, paramCount:78, supportedActivityIds:34 个, unsupportedActivityIds:[3285,3286,3287,3288,3367], missingConfigActivityIds:[3367]}}",
+    "mysql3306": "LISTEN PID 20796",
+    "logCheck": "正式服务日志 Log_20261219.txt 尾部 01:33:02 启动、01:33:09 监听 127.0.0.1:18080，无 Exception/Error（测试阶段停止时仅有正常保存关闭日志）"
+  },
+  "remainingTodo": {
+    "T15_bounty126": "其余 12 种 type（228/462/361/396/439/473/389/10/362/302/464/330/381，共 50 条含 reset=2 24 条）真实玩法事件与 reset=2 重置周期、150913 useType=96 兵力使用分支、ImperiumBattlePassBaseConfig.mail=889 补发邮件、147/* 其余系统（联盟/兵力/攻城/地图/排行/奖励/日志）",
+    "T15_other": "80/223..230 原始抽奖/翻牌、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、172 火龙之心 366 页签完整成长",
+    "T08b": "260001/210011/270000",
+    "T11": "S37/1 行会信息完整包与重登同步、加入行会/成员/审批/退出/技能",
+    "T16": "全量可点击项自动点击抓包与本地对比",
+    "T12_T13": "庆典直购充值适配、今日活动玩法入口等剩余细节"
+  },
+  "evidenceFiles": [
+    "analysis/9377/imperium-bounty-dailygift-verification-20261219.json",
+    "analysis/9377/imperium-bounty-dailygift-raw-phase-a-20261219.json",
+    "analysis/9377/imperium-bounty-dailygift-raw-phase-b-20261219.json",
+    "analysis/9377/imperium-bounty-dailygift-status-day6-20261210.json",
+    "analysis/9377/imperium-bounty-dailygift-status-day12-20261216.json",
+    "analysis/9377/imperium-bounty-dailygift-status-final-20261219.json"
+  ]
+}

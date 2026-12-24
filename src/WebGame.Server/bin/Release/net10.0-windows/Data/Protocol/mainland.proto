@@ -1,0 +1,148 @@
+syntax = "proto2";
+package clt2srv;
+option csharp_namespace = "WebGame.Server.Protocol";
+
+// Fixed main bundle clt2srv.c2sLandPreheatInfo; PreheatCC 80/183.
+message c2sLandPreheatInfo {
+  optional int32 id = 1;
+  optional int32 count = 2;
+}
+message s2cLandPreheatInfo {
+  optional int32 open = 1;
+  optional int32 id = 2;
+  optional int32 count = 3;
+  repeated int32 idInfo = 4;
+  required string name = 5;
+  required int32 enterCount = 6;
+  repeated int32 idReward = 7;
+}
+message mainlandContributionRecord {
+  required int32 key = 1;
+  required string value = 2;
+  required int32 param = 3;
+}
+message s2cLandPreheatRecord {
+  repeated mainlandContributionRecord record = 1;
+}
+
+// FiveSupremeSys 54/1..4.
+message fiveSupremeProto {
+  optional int32 index = 1;
+  optional int32 level = 2;
+  optional int32 maxLv = 3;
+}
+message c2sFiveSupremeInfo {}
+message c2sFiveSupremeFullLevel {}
+message c2sFiveSupremeUpLevel { optional int32 index = 1; }
+message c2sFiveSupremeReceive { optional int32 index = 1; }
+message s2cFiveSupremeInfo {
+  optional int32 count = 1;
+  optional int32 state = 2;
+  repeated fiveSupremeProto list = 3;
+}
+message s2cFiveSupremeUpLevel {
+  optional int32 index = 1;
+  optional int32 level = 2;
+  optional int32 maxLv = 3;
+  optional int32 count = 4;
+}
+message s2cFiveSupremeReceive { optional int32 state = 1; }
+
+// DoomSphereSys 80/158..159.
+message c2sDevourExpUnlock {}
+message c2sDevourExpLevel {}
+message s2cDevourExpInfo {
+  required int32 id = 1;
+  required int32 level = 2;
+  required int32 exp = 3;
+  repeated int32 activeIds = 4;
+}
+message mainlandRewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+message s2cDevourExpDrop {
+  required int32 x = 1;
+  required int32 y = 2;
+  repeated mainlandRewardProto expRewards = 3;
+}
+message s2cDevourLevelItemResult { required int32 type = 1; }
+
+// SprintInvestCC 80/185..187, 192, 202.
+message landInvestTaskProto {
+  optional int32 idx = 1;
+  optional int32 val = 2;
+  optional int32 rewardSt = 3;
+}
+message landInvestGiftProto {
+  optional int32 id = 1;
+  optional int32 isBought = 2;
+  repeated landInvestTaskProto tasks = 3;
+}
+message c2sLandInvestGift { required int32 id = 1; }
+message c2sLandInvestReward {
+  required int32 id = 1;
+  required int32 idx = 2;
+}
+message s2cLandInvestGift { optional landInvestGiftProto gift = 1; }
+message s2cLandInvestTask {
+  optional int32 id = 1;
+  optional landInvestTaskProto task = 2;
+}
+message c2sLandInvestGiftIsUnlocked { required int32 id = 1; }
+message s2cLandInvestGiftIsUnlocked {
+  required int32 id = 1;
+  required int32 isUnlocked = 2;
+}
+message c2sLandInvestGiftFixInfo {}
+message s2cLandInvestGiftFixInfo { optional int32 rewardMark = 1; }
+
+// ThunderCalamityCC 62/1..5, fixed main bundle native required fields.
+message c2sHeavenTriInfo {}
+message c2sHeavenTriStart {}
+message c2sHeavenTriReset {}
+message s2cHeavenTriInfo {
+  required int32 lv = 1;
+  required int32 cnt = 2;
+  required int32 resetTimes = 3;
+  required int32 succTimes = 4;
+}
+message s2cHeavenTriResult {
+  required int32 result = 1;
+  required int32 lv = 2;
+}
+message s2cHeavenTriFbInfo {
+  required int32 cnt = 1;
+  required int32 skillId = 2;
+}
+
+// EquipEngravingCC 4/114..116; nested names differ locally, wire matches the pinned bundle.
+message mainlandAwardItemProto {
+  optional double uid = 1;
+  optional int32 type = 2;
+  optional int32 id = 3;
+  optional int32 count = 4;
+}
+message mainlandAttrProto {
+  required int32 type = 1;
+  required double value = 2;
+}
+message equipEngravingSlotProto {
+  required int32 perfectIndex = 1;
+  required int32 attrIndex = 2;
+  repeated mainlandAttrProto attrs = 3;
+  required int32 skillIndex = 4;
+}
+message equipEngravingProto {
+  required int32 pos = 1;
+  required equipEngravingSlotProto engraving = 2;
+  required equipEngravingSlotProto randEngraving = 3;
+}
+message c2sEquipEngraving {
+  required int32 pos = 1;
+  repeated mainlandAwardItemProto supplement = 2;
+}
+message c2sEquipEngravingReplace { required int32 pos = 1; }
+message cEquipEngravingCancel {}
+message s2cEquipEngravingInfo { repeated equipEngravingProto engravingInfo = 1; }

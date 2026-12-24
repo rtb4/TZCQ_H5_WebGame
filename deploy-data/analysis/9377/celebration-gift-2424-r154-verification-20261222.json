@@ -1,0 +1,3121 @@
+{
+  "schemaVersion": 1,
+  "round": 154,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 10:58 +08:00",
+  "endedAt": "2026-12-22 11:25 +08:00",
+  "target": "开服第5天/庆典活动线上缺失项 — 庆典礼包 2424（type2/showType3 OSADailyType3Skin3，15档：档1..3 灵符33×98000/198000/298000 + 档4..15 payId 1013/316 直购，cond type3/type28/type21）接入与静音无头 A/B 两阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 24/24、Phase B 15/15 共 39/39 全绿；muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404；A 对齐线上 day5 只读（dayRmbCard=7000+dayRmbItem=2570000 → sumRMB=7000；15档初始全0；档1/2/3 灵符购买得 202000/201000×88、300030×100、20444×1 与元宝 +2M/+3M/+3M；档4 payId1013×98元 得 20444×30/10572×196/270329×1；档12 三次直购每次 40010×1/270329×1/10572×588/202000×128/201000×128；档14 payId316×328元 得 20444×50/300014×2000/10572×688/10081×1088/270374×1；sumRMB 727000；cond 档5(land)/6(dayRange)/10(openDay40)/13(openDay8)/15(openDay15) 均拒「尚未满足庆典礼包该档位的购买条件。」；C25/2 直购档拒「该档位需通过充值直购购买。」；日限购档4/12/14 达上限拒绝；B 跨日重登 dailyData 清零 lifetime 保留、sumRMB=0，land=15 后档5 cond 满足直购成功（300032×900/270330×1/10572×98/元宝+500000，sumRMB=196000），档6/7/13/15 仍拒条件，跨日重买档1/档4 成功后再达日限购拒绝；DB A-final 元宝8,060,000+灵符1,406,000/DayCardAmount=727000、B-final 元宝10,560,000+灵符1,308,000/DayCardAmount=196000；restore baseline 一致；正式服务 PID 24820（wrapper 21424）18080 HTTP 200 root 978B、26/26 status API 200；无残留。",
+  "selectionReason": "轮初按看板/repair-state nextPriority 第 1 项继续开服第 5 天线上缺失庆典活动（r153 已完成 41 钜惠工资、r152 已完成 26 庆典充值，勿重复）。2424 庆典礼包结构在本地 ActivityConfig/ActivityBtnConfig/ActivityType2Config[2424] 与客户端 ActivityType2Data/OSATarget2Panel3 均有完整 15 档配置与消费逻辑，且 Type2DailyPurchaseHelper 已适配 83/84/20001/82/1314；本轮补齐 SupportedIds/变化重推/只读诊断并完整实测灵符档与直购档、cond 三类条件、日限购与跨日重置。",
+  "onlineBasis": {
+    "at": "2026-12-22 10:26–10:28 +08:00 只读 CDP（在线无头 Edge 9237，线上账号 3820568 只读 Runtime.evaluate，无点击/无写入/无充值，未改动线上驱动）",
+    "evidenceFiles": [
+      "analysis/9377/celebration-gift-r153-20261222/online-act41-2424-probe-20261222.json"
+    ],
+    "server": {
+      "openDayAddOne": 5,
+      "serverOpenDay": 4,
+      "serverOpenTime": 1797550754,
+      "serverTime": 1797906498689
+    },
+    "online2424": "exists=true/open=true/startTime=1797868800/endTime=1797955200（每日窗）；dailyData/lifetimeBuyData[3]=3；sumRMB=7000；trueByIndex=0；canReward=true；condHide=false；isShow=true；isOpen=true",
+    "localConfig": "ActivityConfig[2424]={tabName:庆典礼包,activityType:2,timeType:3,startTime:2-0:0,endTime:1-1,openLevel:602,pageSkin:OSADailyType3Skin3}；ActivityBtnConfig[2424]={type:2,classify:22,sort:11,activityHide:1,showType:2,tableName:庆典礼包,title:act2show3_bg4_jpg,tapImg:titileImg_bimai}；ActivityType2Config[2424] 15档：档1..3 cost 灵符33×98000/198000/298000（cond type3=3；dayCount 5/5/30；档3 rpOpenDayRange[1,14]）；档4 payId1013 dayCount1 cond type3=3；档5 payId1013 dayCount10 cond type28[3,11]+type21 limit165>=15；档6 payId1013 [12,16]+>=15；档7..9 payId1013 dayRange[17,19]/[20,20]/[21,39]；档10/11 payId1013 type3=40/50；档12 payId1013 dayRange[3,7] dayCount3；档13 payId1013 type3=8 dayCount3；档14 payId316 dayRange[3,14] dayCount1；档15 payId316 type3=15 dayCount1",
+    "clientContract": "主包 ActivityType2Data（模块174846）：init 读 short count + 每档 int lifetime+int serverBuy+5×int(areaBuy,areabuyReward,bargainData,dailyData,guildBuyData)+int sumRMB+int trueByIndex；getGiftShow/checkRp 使用 MapEnterCondData.checkCond 校验每档 cond（type3 开服日/type28 dayRange/type21 属性限制）；sendBuy(index) 无 payId 档走 isConsumeEnoughAsync(cost)→iActivity.sendReward(id,index)→C25/2{int id, short index, short 0, short 1}；带 payId 档走 Recharge.showReCharge(payId,1,1000*id+index)→C27/110+C3/19→RechargePurchaseHelper→Type2DailyPurchaseHelper.ValidateDirect/BuyDirect。S25/2 回执 bool(1)+int(id)+short(index)+5×int，随后重推 S25/7 type2 全量状态；OSATarget2Panel3/OSATargetItemRender3 按 OSADailyType3Skin3 渲染"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 加入 2424（庆典礼包，15档；注释记录对齐线上 day5 开放）；Times 经既有 Type2DailyPurchaseHelper.IsSupported 分支按个人第3天起每日 UTC+8 00:00~次日00:00 窗口解析（2-0:0~1-1）。",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs：SendActivityChangesAsync 增加 2424 分支——当日真充 RechargeHelper.DayRealAmount 变化或 Activities.Progress 中 2424: 前缀键变化时重推 S25/7 type2 全量状态；C25/2 灵符档购买/直购档拒绝复用既有 Type2DailyPurchaseHelper 分支。",
+    "src/WebGame.Server/Game/Activity/Type2DailyPurchaseHelper.cs：本轮前段（10:57 被中断的 round 154 初稿）已落地 2424 适配：CelebrationGiftId=2424 加入 Ids/Name、ValidateCelebrationConfig、RequireCelebrationCondition（GameplayConditionHelper.Satisfied 校验 cond）、Times 每日窗、PurchaseC25/ValidateDirect/BuyDirect 条件与限购、WriteState 输出 sumRMB=RechargeHelper.DayRealAmount（对齐线上 day5 7000）。本会话补全 StatusCelebration 只读诊断（15档 payId/rmb/cost/cond/rewards、窗口、客户端契约、onlineDay5、rules、notImplemented、verification round154）。",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：注册 GET /api/celebration-gift/status 只读诊断接口。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。测试通过 scripts/fixture.cjs 临时修改 RoleInfo(Id=1) StateJson 的 Recharge、Progress 2424: 键、灵符33 与 mainland:land，测试后 restore.cjs 恢复 baseline 并校验。"
+  ],
+  "config": {
+    "temporaryFixtureOnlyDuringTest": {
+      "phaseA": "RoleInfo Id=1：Recharge CardDayStamp=20261222、DayCardAmount=7000、TotalCardAmount=5000000、ItemDayStamp=20261222、DayItemAmount=2570000、TotalItemAmount=8117000（对齐线上 day5 dayRmbCard=7000/dayRmbItem=2570000 → sumRMB=7000；TotalCardAmount 取足够大避免购买后 Validate 失败）；删除 Progress 2424:*；货币33 设为 2,000,000；mainland:land=1；Counters r154-celebration2424-marker=1。",
+      "phaseB": "保留 A 存档；Activities.Progress 2424:day 改为昨日 20261221（保留 A 的 2424:*:total/daily 键，重登 NormalizeDay 清零 daily）；Recharge CardDayStamp=20261222、DayCardAmount=0、TotalCardAmount 保持 A 后值 5720000、ItemDayStamp=20261222、DayItemAmount=0、TotalItemAmount=8117000；mainland:land=15（使档5 type21 条件满足）；marker 保持 1。",
+      "portConfig": "临时 bin config.ini Port=9420（测试后从 config-backup/config.ini 恢复 Port=18080，SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）。"
+    }
+  },
+  "build": {
+    "at": "2026-12-22 11:00 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:02:12.66",
+    "log": "build.log"
+  },
+  "buildTail": [],
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 24,
+      "total": 24,
+      "failures": [],
+      "anomalies": [],
+      "checks": {
+        "env-muted": true,
+        "env-protocols": true,
+        "cfg-2424": true,
+        "init-base": true,
+        "init-window-daily": true,
+        "api-200": true,
+        "A-recharge-7000": true,
+        "A-initial-15tiers": true,
+        "A-initial-money": true,
+        "A-badIdxRejected": true,
+        "A-c25DirectRejected": true,
+        "A-condRejected": true,
+        "A-tier1-ok": true,
+        "A-tier2-ok": true,
+        "A-tier3-ok": true,
+        "A-tier4C25AgainRejected": true,
+        "A-tier4-direct-ok": true,
+        "A-tier4LimitRejected": true,
+        "A-tier12-3times-ok": true,
+        "A-tier12LimitRejected": true,
+        "A-tier14-direct-ok": true,
+        "A-tier14LimitRejected": true,
+        "A-directMismatchRejected": true,
+        "A-final-state": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\celebration-gift-2424-r154-20261222\\phaseA-client.png",
+      "env": {
+        "muted": true,
+        "serverTime": 1797909380414,
+        "openDayAddOne": 6,
+        "expectedDay": 20261222,
+        "expectedStart": 1797868800,
+        "expectedEnd": 1797955200,
+        "hasSendReward": true,
+        "hasShowRecharge": true,
+        "hasActData2424": true,
+        "isSysOpen602": true,
+        "recharge": {
+          "dayRmb": 0,
+          "dayRmbCard": 7000,
+          "dayRmbItem": 2570000
+        },
+        "money1": 60000,
+        "money33": 2000000,
+        "mainlandLand": 1
+      },
+      "cfg": {
+        "ac2424": {
+          "tabName": "庆典礼包",
+          "activityType": 2,
+          "timeType": 3,
+          "startTime": "2-0:0",
+          "endTime": "1-1",
+          "openLevel": 602,
+          "pageSkin": "OSADailyType3Skin3"
+        },
+        "btn2424": {
+          "type": 2,
+          "classify": 22,
+          "sort": 11,
+          "activityHide": 1,
+          "showType": 2,
+          "tableName": "庆典礼包",
+          "title": "act2show3_bg4_jpg"
+        },
+        "tiers": {
+          "count": 15,
+          "payIds": [
+            0,
+            0,
+            0,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            316,
+            316
+          ],
+          "costs": [
+            "0:33x98000",
+            "0:33x198000",
+            "0:33x298000",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "dayCounts": [
+            5,
+            5,
+            30,
+            1,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            3,
+            3,
+            1,
+            1
+          ],
+          "rewardSig": [
+            "1:202000x88,1:201000x88,0:1x1000000,0:1x1000000",
+            "1:300030x100,0:1x1000000,0:1x1000000,0:1x1000000",
+            "1:20444x1,0:1x1000000,0:1x1000000,0:1x1000000",
+            "1:20444x30,1:10572x98,1:10572x98,1:270329x1",
+            "1:300032x900,1:270330x1,1:10572x98,0:1x500000",
+            "1:43007x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43008x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43009x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43006x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43010x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:3100072x1,1:13403x10,1:10572x98,0:1x5000000",
+            "1:40010x1,1:270329x1,1:10572x588,1:202000x128,1:201000x128",
+            "1:43011x1,1:270329x1,1:10572x588,1:202000x128,1:201000x128",
+            "1:20444x50,1:300014x2000,1:10572x688,1:10081x1088,1:270374x1",
+            "1:10084x1500,1:300014x2000,1:10572x688,1:10081x1088,1:270374x1"
+          ]
+        }
+      },
+      "apiSummary": {
+        "implemented": true,
+        "activityId": 2424,
+        "activityType": 2,
+        "name": "庆典礼包",
+        "activityCount": 699,
+        "tierCount": 15,
+        "tiers": [
+          {
+            "index": 1,
+            "giftName": "斗盾礼包",
+            "payId": 0,
+            "rmb": 0,
+            "dayCount": 5,
+            "hasCost": true,
+            "cost": {
+              "type": 0,
+              "id": 33,
+              "count": 98000
+            },
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 202000,
+                "count": 88
+              },
+              {
+                "type": 1,
+                "id": 201000,
+                "count": 88
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "giftName": "神器礼包",
+            "payId": 0,
+            "rmb": 0,
+            "dayCount": 5,
+            "hasCost": true,
+            "cost": {
+              "type": 0,
+              "id": 33,
+              "count": 198000
+            },
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 300030,
+                "count": 100
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "giftName": "金锤礼包",
+            "payId": 0,
+            "rmb": 0,
+            "dayCount": 30,
+            "hasCost": true,
+            "cost": {
+              "type": 0,
+              "id": 33,
+              "count": 298000
+            },
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 20444,
+                "count": 1
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "giftName": "金锤豪礼",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 1,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 20444,
+                "count": 30
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 1,
+                "id": 270329,
+                "count": 1
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    3,
+                    11
+                  ],
+                  "type": 28
+                },
+                {
+                  "limit": [
+                    {
+                      "id": 165,
+                      "type": ">=",
+                      "readConf": 1,
+                      "value": 15
+                    }
+                  ],
+                  "type": 21
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 300032,
+                "count": 900
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    12,
+                    16
+                  ],
+                  "type": 28
+                },
+                {
+                  "limit": [
+                    {
+                      "id": 165,
+                      "type": ">=",
+                      "readConf": 1,
+                      "value": 15
+                    }
+                  ],
+                  "type": 21
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43007,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    17,
+                    19
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43008,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 8,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    20,
+                    20
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43009,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    21,
+                    39
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43006,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 40,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43010,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "giftName": "帝器觉醒礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 50,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 3100072,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 13403,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 5000000
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "giftName": "神装锻造礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 3,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    3,
+                    7
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 40010,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270329,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 588
+              },
+              {
+                "type": 1,
+                "id": 202000,
+                "count": 128
+              },
+              {
+                "type": 1,
+                "id": 201000,
+                "count": 128
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "giftName": "神装锻造礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 3,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 8,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43011,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270329,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 588
+              },
+              {
+                "type": 1,
+                "id": 202000,
+                "count": 128
+              },
+              {
+                "type": 1,
+                "id": 201000,
+                "count": 128
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "giftName": "仙玉金锤豪礼",
+            "payId": 316,
+            "rmb": 328,
+            "dayCount": 1,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    3,
+                    14
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 20444,
+                "count": 50
+              },
+              {
+                "type": 1,
+                "id": 300014,
+                "count": 2000
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 688
+              },
+              {
+                "type": 1,
+                "id": 10081,
+                "count": 1088
+              },
+              {
+                "type": 1,
+                "id": 270374,
+                "count": 1
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "giftName": "法象成长豪礼",
+            "payId": 316,
+            "rmb": 328,
+            "dayCount": 1,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 15,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 10084,
+                "count": 1500
+              },
+              {
+                "type": 1,
+                "id": 300014,
+                "count": 2000
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 688
+              },
+              {
+                "type": 1,
+                "id": 10081,
+                "count": 1088
+              },
+              {
+                "type": 1,
+                "id": 270374,
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "activity": {
+          "tabName": "庆典礼包",
+          "timeType": 3,
+          "startTime": "2-0:0",
+          "endTime": "1-1",
+          "openLevel": 602,
+          "pageSkin": "OSADailyType3Skin3"
+        },
+        "button": {
+          "type": 2,
+          "classify": 22,
+          "sort": 11,
+          "activityHide": 1,
+          "showType": 2,
+          "tableName": "庆典礼包",
+          "title": "act2show3_bg4_jpg"
+        },
+        "timeWindow": {
+          "timeType": 3,
+          "startTime": "2-0:0",
+          "endTime": "1-1",
+          "rule": "个人开服第3天（建角日零点+2天）起每日 UTC+8 00:00~次日00:00 窗口；对齐线上 day5 act2424 startTime=1797868800/endTime=1797955200 与 26/41 每日窗同型"
+        },
+        "rulesKeys": 5,
+        "onlineDay5": {
+          "at": "2026-12-22 10:26–10:28 +08:00 只读 CDP 9237（Runtime.evaluate，未点击/未写入/未充值）",
+          "evidence": "analysis/9377/celebration-gift-r153-20261222/online-act41-2424-probe-20261222.json",
+          "openDayAddOne": 5,
+          "serverOpenDay": 4,
+          "window": {
+            "startTime": 1797868800,
+            "endTime": 1797955200
+          },
+          "dailyData": [
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "lifetimeBuyData": [
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sumRMB": 7000,
+          "trueByIndex": 0,
+          "canReward": true,
+          "note": "线上 day5 act2424 open=true，窗口当天00:00~次日00:00；档3（灵符33×298000 金锤礼包）已购3次（dailyData/lifetimeBuyData[3]=3），sumRMB=7000 对齐当日真充 7000（dayRmb0+dayRmbCard7000）"
+        },
+        "notImplemented": [
+          "档4..15 直购仅通过本地内购确认流程实测（不产生真实支付）；线上 9377 未做任何购买/充值写操作",
+          "原生 OSATarget2Panel3/OSATargetItemRender3 真实鼠标点击未自动化（使用原生协议 C25/2、Recharge.showReCharge、S25/7 状态/DB 验证）",
+          "ActivityType2Config 其余大量未接入档位/活动不在本轮范围"
+        ]
+      },
+      "panelSmoke": {
+        "called": true
+      },
+      "dataSummary": {
+        "init": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasBtnConf": true,
+          "hasActConf": true,
+          "cls2424": true,
+          "id": 2424,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "sumRMB": 7000,
+          "trueByIndex": 0,
+          "life": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "daily": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "final": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasBtnConf": true,
+          "hasActConf": true,
+          "cls2424": true,
+          "id": 2424,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "sumRMB": 727000,
+          "trueByIndex": 0,
+          "life": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0
+          ],
+          "daily": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0
+          ]
+        }
+      },
+      "steps": {
+        "panelSmoke": {
+          "called": true
+        },
+        "A-c25-idx0": {
+          "label": "A-c25-idx0",
+          "expect": "庆典礼包档位不存在",
+          "tips": [
+            "庆典礼包档位不存在。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-c25-idx16": {
+          "label": "A-c25-idx16",
+          "expect": "庆典礼包档位不存在",
+          "tips": [
+            "庆典礼包档位不存在。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-c25-tier4-direct-reject": {
+          "label": "A-c25-tier4-direct-reject",
+          "expect": "该档位需通过充值直购购买",
+          "tips": [
+            "该档位需通过充值直购购买。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-cond-tier5-land": {
+          "label": "A-cond-tier5-land",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-cond-tier6-dayrange": {
+          "label": "A-cond-tier6-dayrange",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-cond-tier10-openDay40": {
+          "label": "A-cond-tier10-openDay40",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-cond-tier13-openDay8": {
+          "label": "A-cond-tier13-openDay8",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-cond-tier15-openDay15": {
+          "label": "A-cond-tier15-openDay15",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-buy-tier1": {
+          "label": "A-buy-tier1",
+          "ok": true,
+          "idx": 1,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBAfter": 7000,
+          "bagDelta": {
+            "201000": 88,
+            "202000": 88
+          },
+          "m1Delta": 2000000,
+          "m33Delta": -98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 88</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 88</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 2000000</font>",
+            "<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 98000</font>"
+          ]
+        },
+        "A-buy-tier2": {
+          "label": "A-buy-tier2",
+          "ok": true,
+          "idx": 2,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBAfter": 7000,
+          "bagDelta": {
+            "300030": 100
+          },
+          "m1Delta": 3000000,
+          "m33Delta": -198000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">盘古精魄</font> <font color =\"16741647\"> x 100</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 3000000</font>",
+            "<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 198000</font>"
+          ]
+        },
+        "A-buy-tier3": {
+          "label": "A-buy-tier3",
+          "ok": true,
+          "idx": 3,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBAfter": 7000,
+          "bagDelta": {
+            "20444": 1
+          },
+          "m1Delta": 3000000,
+          "m33Delta": -298000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">幸运金锤</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 3000000</font>",
+            "<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 298000</font>"
+          ]
+        },
+        "A-c25-tier4-direct-again": {
+          "label": "A-c25-tier4-direct-again",
+          "expect": "该档位需通过充值直购购买",
+          "tips": [
+            "该档位需通过充值直购购买。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-buy-tier4-direct": {
+          "label": "A-buy-tier4-direct",
+          "ok": true,
+          "idx": 4,
+          "payId": 1013,
+          "param": 2424004,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBBefore": 7000,
+          "sumRMBAfter": 105000,
+          "bagDelta": {
+            "10572": 196,
+            "20444": 30,
+            "270329": 1
+          },
+          "m1Delta": 0,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 7000,
+          "dayRmbCardAfter": 105000,
+          "dayRmbCardDelta": 98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">幸运金锤</font><font color =\"16741647\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font> <font color =\"16741647\"> x 196</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font> "
+          ]
+        },
+        "A-tier4-daily-limit": {
+          "label": "A-tier4-daily-limit",
+          "expect": "庆典礼包该档位今日购买次数已达上限",
+          "tips": [
+            "庆典礼包该档位今日购买次数已达上限。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-buy-tier12-1": {
+          "label": "A-buy-tier12-1",
+          "ok": true,
+          "idx": 12,
+          "payId": 1013,
+          "param": 2424012,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBBefore": 105000,
+          "sumRMBAfter": 203000,
+          "bagDelta": {
+            "10572": 588,
+            "40010": 1,
+            "201000": 128,
+            "202000": 128,
+            "270329": 1
+          },
+          "m1Delta": 0,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 105000,
+          "dayRmbCardAfter": 203000,
+          "dayRmbCardDelta": 98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 588</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">神装锻造宝箱·壹</font> "
+          ]
+        },
+        "A-buy-tier12-2": {
+          "label": "A-buy-tier12-2",
+          "ok": true,
+          "idx": 12,
+          "payId": 1013,
+          "param": 2424012,
+          "lifeBefore": 1,
+          "lifeAfter": 2,
+          "dailyBefore": 1,
+          "dailyAfter": 2,
+          "sumRMBBefore": 203000,
+          "sumRMBAfter": 301000,
+          "bagDelta": {
+            "10572": 588,
+            "40010": 1,
+            "201000": 128,
+            "202000": 128,
+            "270329": 1
+          },
+          "m1Delta": 0,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 203000,
+          "dayRmbCardAfter": 301000,
+          "dayRmbCardDelta": 98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 588</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">神装锻造宝箱·壹</font><font color =\"16657709\"> x 1</font>"
+          ]
+        },
+        "A-buy-tier12-3": {
+          "label": "A-buy-tier12-3",
+          "ok": true,
+          "idx": 12,
+          "payId": 1013,
+          "param": 2424012,
+          "lifeBefore": 2,
+          "lifeAfter": 3,
+          "dailyBefore": 2,
+          "dailyAfter": 3,
+          "sumRMBBefore": 301000,
+          "sumRMBAfter": 399000,
+          "bagDelta": {
+            "10572": 588,
+            "40010": 1,
+            "201000": 128,
+            "202000": 128,
+            "270329": 1
+          },
+          "m1Delta": 0,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 301000,
+          "dayRmbCardAfter": 399000,
+          "dayRmbCardDelta": 98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 588</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">神装锻造宝箱·壹</font><font color =\"16657709\"> x 1</font>"
+          ]
+        },
+        "tier12Seq": [
+          {
+            "label": "A-buy-tier12-1",
+            "ok": true,
+            "idx": 12,
+            "payId": 1013,
+            "param": 2424012,
+            "lifeBefore": 0,
+            "lifeAfter": 1,
+            "dailyBefore": 0,
+            "dailyAfter": 1,
+            "sumRMBBefore": 105000,
+            "sumRMBAfter": 203000,
+            "bagDelta": {
+              "10572": 588,
+              "40010": 1,
+              "201000": 128,
+              "202000": 128,
+              "270329": 1
+            },
+            "m1Delta": 0,
+            "m33Delta": 0,
+            "dayRmbCardBefore": 105000,
+            "dayRmbCardAfter": 203000,
+            "dayRmbCardDelta": 98000,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 588</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">神装锻造宝箱·壹</font> "
+            ]
+          },
+          {
+            "label": "A-buy-tier12-2",
+            "ok": true,
+            "idx": 12,
+            "payId": 1013,
+            "param": 2424012,
+            "lifeBefore": 1,
+            "lifeAfter": 2,
+            "dailyBefore": 1,
+            "dailyAfter": 2,
+            "sumRMBBefore": 203000,
+            "sumRMBAfter": 301000,
+            "bagDelta": {
+              "10572": 588,
+              "40010": 1,
+              "201000": 128,
+              "202000": 128,
+              "270329": 1
+            },
+            "m1Delta": 0,
+            "m33Delta": 0,
+            "dayRmbCardBefore": 203000,
+            "dayRmbCardAfter": 301000,
+            "dayRmbCardDelta": 98000,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 588</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">神装锻造宝箱·壹</font><font color =\"16657709\"> x 1</font>"
+            ]
+          },
+          {
+            "label": "A-buy-tier12-3",
+            "ok": true,
+            "idx": 12,
+            "payId": 1013,
+            "param": 2424012,
+            "lifeBefore": 2,
+            "lifeAfter": 3,
+            "dailyBefore": 2,
+            "dailyAfter": 3,
+            "sumRMBBefore": 301000,
+            "sumRMBAfter": 399000,
+            "bagDelta": {
+              "10572": 588,
+              "40010": 1,
+              "201000": 128,
+              "202000": 128,
+              "270329": 1
+            },
+            "m1Delta": 0,
+            "m33Delta": 0,
+            "dayRmbCardBefore": 301000,
+            "dayRmbCardAfter": 399000,
+            "dayRmbCardDelta": 98000,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 588</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">神装锻造宝箱·壹</font><font color =\"16657709\"> x 1</font>"
+            ]
+          }
+        ],
+        "A-tier12-daily-limit": {
+          "label": "A-tier12-daily-limit",
+          "expect": "庆典礼包该档位今日购买次数已达上限",
+          "tips": [
+            "庆典礼包该档位今日购买次数已达上限。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-buy-tier14-direct": {
+          "label": "A-buy-tier14-direct",
+          "ok": true,
+          "idx": 14,
+          "payId": 316,
+          "param": 2424014,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBBefore": 399000,
+          "sumRMBAfter": 727000,
+          "bagDelta": {
+            "10081": 1088,
+            "10572": 688,
+            "20444": 50,
+            "270374": 1,
+            "300014": 2000
+          },
+          "m1Delta": 0,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 399000,
+          "dayRmbCardAfter": 727000,
+          "dayRmbCardDelta": 328000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">幸运金锤</font><font color =\"16741647\"> x 50</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 688</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16384229\">仙玉</font> <font color =\"16384229\"> x 2000</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font> <font color =\"16657709\"> x 1088</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">3280元充值卡</font> "
+          ]
+        },
+        "A-tier14-daily-limit": {
+          "label": "A-tier14-daily-limit",
+          "expect": "庆典礼包该档位今日购买次数已达上限",
+          "tips": [
+            "庆典礼包该档位今日购买次数已达上限。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-direct-mismatch-tier1": {
+          "label": "A-direct-mismatch-tier1",
+          "expect": "活动直购档位与支付档不匹配",
+          "tips": [
+            "活动直购档位与支付档不匹配。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "desc": "Phase A（testuser01，Port=9420 测试服务，fixture A 对齐线上 day5：dayRmbCard=7000 + dayRmbItem=2570000 → sumRMB=7000；land=1；灵符33=2,000,000；Progress 2424:* 清空）：2424 inList/openAct/cls2424/isOpen=true，窗口 1797868800~1797955200（当天00:00~次日00:00），15 档 lifetime/daily 全 0、sumRMB=7000、trueByIndex=0；C25/2 档0/档16 拒「庆典礼包档位不存在。」；C25/2 档4 直购档拒「该档位需通过充值直购购买。」；cond 档5(type21 land<15)/档6(dayRange[12,16])/档10(type3>40)/档13(type3>8)/档15(type3>15) 均拒「尚未满足庆典礼包该档位的购买条件。」；灵符档1/2/3 依次成功（灵符 -98,000/-198,000/-298,000；元宝 +2,000,000/+3,000,000/+3,000,000；bagDelta 202000/201000×88、300030×100、20444×1；daily=1、sumRMB 保持 7000）；直购档4(payId1013,98元) 成功（bagDelta 20444×30/10572×196/270329×1；dayRmbCard +98,000，sumRMB 105,000；daily=1），重复拒「庆典礼包该档位今日购买次数已达上限。」；直购档12(payId1013) 三次成功（每次 bagDelta 40010×1/270329×1/10572×588/202000×128/201000×128；dayRmbCard 分别 +98,000；sumRMB 203,000/301,000/399,000；daily=1/2/3），第4次拒日限购；直购档14(payId316,328元) 成功（bagDelta 20444×50/300014×2000/10572×688/10081×1088/270374×1；dayRmbCard +328,000，sumRMB 727,000），重复拒日限购；档1 传 payId1013 误配拒「活动直购档位与支付档不匹配。」；final lifetime/daily=[1,1,1,1,0,0,0,0,0,0,0,3,0,1,0]、sumRMB=727,000、元宝 8,060,000、灵符 1,406,000。DB A-final：rows=5/sumLen=317308/id1StateLen=105320/元宝8,060,000+灵符1,406,000/Recharge 20261222/727000/5720000/2570000/8117000/Progress 2424:day=20261222、1..3 total=1,daily=1、4 total=1,daily=1、12 total=3,daily=3、14 total=1,daily=1、5..11/13/15 daily=0/itemsCount=40/marker=1。"
+    },
+    "B": {
+      "ok": true,
+      "passed": 15,
+      "total": 15,
+      "failures": [],
+      "anomalies": [],
+      "checks": {
+        "env-muted": true,
+        "env-protocols": true,
+        "cfg-2424": true,
+        "init-base": true,
+        "init-window-daily": true,
+        "api-200": true,
+        "B-recharge-0": true,
+        "B-crossday-daily-reset": true,
+        "B-initial-money": true,
+        "B-tier1-ok": true,
+        "B-tier4-direct-ok": true,
+        "B-tier4LimitRejected": true,
+        "B-tier5-direct-ok": true,
+        "B-condRejected": true,
+        "B-final-state": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\celebration-gift-2424-r154-20261222\\phaseB-client.png",
+      "env": {
+        "muted": true,
+        "serverTime": 1797909512545,
+        "openDayAddOne": 6,
+        "expectedDay": 20261222,
+        "expectedStart": 1797868800,
+        "expectedEnd": 1797955200,
+        "hasSendReward": true,
+        "hasShowRecharge": true,
+        "hasActData2424": true,
+        "isSysOpen602": true,
+        "recharge": {
+          "dayRmb": 0,
+          "dayRmbCard": 0,
+          "dayRmbItem": 0
+        },
+        "money1": 8060000,
+        "money33": 1406000,
+        "mainlandLand": 15
+      },
+      "cfg": {
+        "ac2424": {
+          "tabName": "庆典礼包",
+          "activityType": 2,
+          "timeType": 3,
+          "startTime": "2-0:0",
+          "endTime": "1-1",
+          "openLevel": 602,
+          "pageSkin": "OSADailyType3Skin3"
+        },
+        "btn2424": {
+          "type": 2,
+          "classify": 22,
+          "sort": 11,
+          "activityHide": 1,
+          "showType": 2,
+          "tableName": "庆典礼包",
+          "title": "act2show3_bg4_jpg"
+        },
+        "tiers": {
+          "count": 15,
+          "payIds": [
+            0,
+            0,
+            0,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            1013,
+            316,
+            316
+          ],
+          "costs": [
+            "0:33x98000",
+            "0:33x198000",
+            "0:33x298000",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          "dayCounts": [
+            5,
+            5,
+            30,
+            1,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            10,
+            3,
+            3,
+            1,
+            1
+          ],
+          "rewardSig": [
+            "1:202000x88,1:201000x88,0:1x1000000,0:1x1000000",
+            "1:300030x100,0:1x1000000,0:1x1000000,0:1x1000000",
+            "1:20444x1,0:1x1000000,0:1x1000000,0:1x1000000",
+            "1:20444x30,1:10572x98,1:10572x98,1:270329x1",
+            "1:300032x900,1:270330x1,1:10572x98,0:1x500000",
+            "1:43007x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43008x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43009x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43006x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:43010x1,1:270330x1,1:10572x98,0:1x500000",
+            "1:3100072x1,1:13403x10,1:10572x98,0:1x5000000",
+            "1:40010x1,1:270329x1,1:10572x588,1:202000x128,1:201000x128",
+            "1:43011x1,1:270329x1,1:10572x588,1:202000x128,1:201000x128",
+            "1:20444x50,1:300014x2000,1:10572x688,1:10081x1088,1:270374x1",
+            "1:10084x1500,1:300014x2000,1:10572x688,1:10081x1088,1:270374x1"
+          ]
+        }
+      },
+      "apiSummary": {
+        "implemented": true,
+        "activityId": 2424,
+        "activityType": 2,
+        "name": "庆典礼包",
+        "activityCount": 699,
+        "tierCount": 15,
+        "tiers": [
+          {
+            "index": 1,
+            "giftName": "斗盾礼包",
+            "payId": 0,
+            "rmb": 0,
+            "dayCount": 5,
+            "hasCost": true,
+            "cost": {
+              "type": 0,
+              "id": 33,
+              "count": 98000
+            },
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 202000,
+                "count": 88
+              },
+              {
+                "type": 1,
+                "id": 201000,
+                "count": 88
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "giftName": "神器礼包",
+            "payId": 0,
+            "rmb": 0,
+            "dayCount": 5,
+            "hasCost": true,
+            "cost": {
+              "type": 0,
+              "id": 33,
+              "count": 198000
+            },
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 300030,
+                "count": 100
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              }
+            ]
+          },
+          {
+            "index": 3,
+            "giftName": "金锤礼包",
+            "payId": 0,
+            "rmb": 0,
+            "dayCount": 30,
+            "hasCost": true,
+            "cost": {
+              "type": 0,
+              "id": 33,
+              "count": 298000
+            },
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 20444,
+                "count": 1
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 1000000
+              }
+            ]
+          },
+          {
+            "index": 4,
+            "giftName": "金锤豪礼",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 1,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 3,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 20444,
+                "count": 30
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 1,
+                "id": 270329,
+                "count": 1
+              }
+            ]
+          },
+          {
+            "index": 5,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    3,
+                    11
+                  ],
+                  "type": 28
+                },
+                {
+                  "limit": [
+                    {
+                      "id": 165,
+                      "type": ">=",
+                      "readConf": 1,
+                      "value": 15
+                    }
+                  ],
+                  "type": 21
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 300032,
+                "count": 900
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 6,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    12,
+                    16
+                  ],
+                  "type": 28
+                },
+                {
+                  "limit": [
+                    {
+                      "id": 165,
+                      "type": ">=",
+                      "readConf": 1,
+                      "value": 15
+                    }
+                  ],
+                  "type": 21
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43007,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 7,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    17,
+                    19
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43008,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 8,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    20,
+                    20
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43009,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 9,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    21,
+                    39
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43006,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 10,
+            "giftName": "飞速成长礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 40,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43010,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270330,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 500000
+              }
+            ]
+          },
+          {
+            "index": 11,
+            "giftName": "帝器觉醒礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 10,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 50,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 3100072,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 13403,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 98
+              },
+              {
+                "type": 0,
+                "id": 1,
+                "count": 5000000
+              }
+            ]
+          },
+          {
+            "index": 12,
+            "giftName": "神装锻造礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 3,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    3,
+                    7
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 40010,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270329,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 588
+              },
+              {
+                "type": 1,
+                "id": 202000,
+                "count": 128
+              },
+              {
+                "type": 1,
+                "id": 201000,
+                "count": 128
+              }
+            ]
+          },
+          {
+            "index": 13,
+            "giftName": "神装锻造礼包",
+            "payId": 1013,
+            "rmb": 98,
+            "dayCount": 3,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 8,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 43011,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270329,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 588
+              },
+              {
+                "type": 1,
+                "id": 202000,
+                "count": 128
+              },
+              {
+                "type": 1,
+                "id": 201000,
+                "count": 128
+              }
+            ]
+          },
+          {
+            "index": 14,
+            "giftName": "仙玉金锤豪礼",
+            "payId": 316,
+            "rmb": 328,
+            "dayCount": 1,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "dayRange": [
+                    3,
+                    14
+                  ],
+                  "type": 28
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 20444,
+                "count": 50
+              },
+              {
+                "type": 1,
+                "id": 300014,
+                "count": 2000
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 688
+              },
+              {
+                "type": 1,
+                "id": 10081,
+                "count": 1088
+              },
+              {
+                "type": 1,
+                "id": 270374,
+                "count": 1
+              }
+            ]
+          },
+          {
+            "index": 15,
+            "giftName": "法象成长豪礼",
+            "payId": 316,
+            "rmb": 328,
+            "dayCount": 1,
+            "hasCost": false,
+            "cost": null,
+            "cond": [
+              [
+                {
+                  "value": 15,
+                  "type": 3
+                }
+              ]
+            ],
+            "rewards": [
+              {
+                "type": 1,
+                "id": 10084,
+                "count": 1500
+              },
+              {
+                "type": 1,
+                "id": 300014,
+                "count": 2000
+              },
+              {
+                "type": 1,
+                "id": 10572,
+                "count": 688
+              },
+              {
+                "type": 1,
+                "id": 10081,
+                "count": 1088
+              },
+              {
+                "type": 1,
+                "id": 270374,
+                "count": 1
+              }
+            ]
+          }
+        ],
+        "activity": {
+          "tabName": "庆典礼包",
+          "timeType": 3,
+          "startTime": "2-0:0",
+          "endTime": "1-1",
+          "openLevel": 602,
+          "pageSkin": "OSADailyType3Skin3"
+        },
+        "button": {
+          "type": 2,
+          "classify": 22,
+          "sort": 11,
+          "activityHide": 1,
+          "showType": 2,
+          "tableName": "庆典礼包",
+          "title": "act2show3_bg4_jpg"
+        },
+        "timeWindow": {
+          "timeType": 3,
+          "startTime": "2-0:0",
+          "endTime": "1-1",
+          "rule": "个人开服第3天（建角日零点+2天）起每日 UTC+8 00:00~次日00:00 窗口；对齐线上 day5 act2424 startTime=1797868800/endTime=1797955200 与 26/41 每日窗同型"
+        },
+        "rulesKeys": 5,
+        "onlineDay5": {
+          "at": "2026-12-22 10:26–10:28 +08:00 只读 CDP 9237（Runtime.evaluate，未点击/未写入/未充值）",
+          "evidence": "analysis/9377/celebration-gift-r153-20261222/online-act41-2424-probe-20261222.json",
+          "openDayAddOne": 5,
+          "serverOpenDay": 4,
+          "window": {
+            "startTime": 1797868800,
+            "endTime": 1797955200
+          },
+          "dailyData": [
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "lifetimeBuyData": [
+            0,
+            0,
+            3,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "sumRMB": 7000,
+          "trueByIndex": 0,
+          "canReward": true,
+          "note": "线上 day5 act2424 open=true，窗口当天00:00~次日00:00；档3（灵符33×298000 金锤礼包）已购3次（dailyData/lifetimeBuyData[3]=3），sumRMB=7000 对齐当日真充 7000（dayRmb0+dayRmbCard7000）"
+        },
+        "notImplemented": [
+          "档4..15 直购仅通过本地内购确认流程实测（不产生真实支付）；线上 9377 未做任何购买/充值写操作",
+          "原生 OSATarget2Panel3/OSATargetItemRender3 真实鼠标点击未自动化（使用原生协议 C25/2、Recharge.showReCharge、S25/7 状态/DB 验证）",
+          "ActivityType2Config 其余大量未接入档位/活动不在本轮范围"
+        ]
+      },
+      "panelSmoke": {
+        "called": true
+      },
+      "dataSummary": {
+        "init": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasBtnConf": true,
+          "hasActConf": true,
+          "cls2424": true,
+          "id": 2424,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "sumRMB": 0,
+          "trueByIndex": 0,
+          "life": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0
+          ],
+          "daily": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "final": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasBtnConf": true,
+          "hasActConf": true,
+          "cls2424": true,
+          "id": 2424,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "sumRMB": 196000,
+          "trueByIndex": 0,
+          "life": [
+            2,
+            1,
+            1,
+            2,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            3,
+            0,
+            1,
+            0
+          ],
+          "daily": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "steps": {
+        "panelSmoke": {
+          "called": true
+        },
+        "B-rebuy-tier1": {
+          "label": "B-rebuy-tier1",
+          "ok": true,
+          "idx": 1,
+          "lifeBefore": 1,
+          "lifeAfter": 2,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBAfter": 0,
+          "bagDelta": {
+            "201000": 88,
+            "202000": 88
+          },
+          "m1Delta": 2000000,
+          "m33Delta": -98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 88</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 88</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 2000000</font>",
+            "<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 98000</font>"
+          ]
+        },
+        "B-rebuy-tier4-direct": {
+          "label": "B-rebuy-tier4-direct",
+          "ok": true,
+          "idx": 4,
+          "payId": 1013,
+          "param": 2424004,
+          "lifeBefore": 1,
+          "lifeAfter": 2,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBBefore": 0,
+          "sumRMBAfter": 98000,
+          "bagDelta": {
+            "10572": 196,
+            "20444": 30,
+            "270329": 1
+          },
+          "m1Delta": 0,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 0,
+          "dayRmbCardAfter": 98000,
+          "dayRmbCardDelta": 98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">幸运金锤</font><font color =\"16741647\"> x 30</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 196</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">500元充值卡</font><font color =\"16657709\"> x 1</font>"
+          ]
+        },
+        "B-tier4-daily-limit": {
+          "label": "B-tier4-daily-limit",
+          "expect": "庆典礼包该档位今日购买次数已达上限",
+          "tips": [
+            "庆典礼包该档位今日购买次数已达上限。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "B-tier5-cond-ok-direct": {
+          "label": "B-tier5-cond-ok-direct",
+          "ok": true,
+          "idx": 5,
+          "payId": 1013,
+          "param": 2424005,
+          "lifeBefore": 0,
+          "lifeAfter": 1,
+          "dailyBefore": 0,
+          "dailyAfter": 1,
+          "sumRMBBefore": 98000,
+          "sumRMBAfter": 196000,
+          "bagDelta": {
+            "10572": 98,
+            "270330": 1,
+            "300032": 900
+          },
+          "m1Delta": 500000,
+          "m33Delta": 0,
+          "dayRmbCardBefore": 98000,
+          "dayRmbCardAfter": 196000,
+          "dayRmbCardDelta": 98000,
+          "tips": [
+            "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font><font color =\"16741647\"> x 98</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">封神々圣之本源</font> <font color =\"16657709\"> x 900</font>",
+            "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1000元充值卡</font> ",
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 500000</font>"
+          ]
+        },
+        "B-cond-tier6-land15-still-dayrange": {
+          "label": "B-cond-tier6-land15-still-dayrange",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "B-cond-tier7-dayrange": {
+          "label": "B-cond-tier7-dayrange",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "B-cond-tier13-openDay8": {
+          "label": "B-cond-tier13-openDay8",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "B-cond-tier15-openDay15": {
+          "label": "B-cond-tier15-openDay15",
+          "expect": "尚未满足庆典礼包该档位的购买条件",
+          "tips": [
+            "尚未满足庆典礼包该档位的购买条件。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "desc": "Phase B（保留 A 存档；fixture B：2424:day=20261221 昨日、当日真充 0、mainland:land=15）：重登后 2424 open=true/同每日窗口，15 档 dailyData 全 0（跨日清零）、lifetime 保留 [1,1,1,1,0,0,0,0,0,0,0,3,0,1,0]、sumRMB=0、trueByIndex=0；跨日重买灵符档1 成功（lifetime 1→2、daily=1、灵符 -98,000、元宝 +2,000,000、202000/201000×88）；跨日重买直购档4(payId1013) 成功（lifetime 1→2、daily=1、bagDelta 20444×30/10572×196/270329×1、dayRmbCard +98,000、sumRMB 98,000），再次拒日限购；档5 cond 满足（land=15+dayRange[3,11]）直购(payId1013,98元)成功（lifetime 0→1、daily=1、bagDelta 300032×900/270330×1/10572×98、元宝 +500,000、dayRmbCard +98,000、sumRMB 196,000）；档6(dayRange[12,16] 仍不满足)/档7(dayRange[17,19])/档13(type3>=8)/档15(type3>=15) 均拒条件；final lifetime=[2,1,1,2,1,0,0,0,0,0,0,3,0,1,0]、daily=[1,0,0,1,1,0,0,0,0,0,0,0,0,0,0]、sumRMB=196,000、元宝 10,560,000、灵符 1,308,000。DB B-final：rows=5/sumLen=317883/id1StateLen=105895/元宝10,560,000+灵符1,308,000/Recharge 20261222/196000/5916000/0/8117000/Progress 2424:1 total=2,daily=1、2/3 total=1,daily=0、4 total=2,daily=1、5 total=1,daily=1、12 total=3,daily=0、14 total=1,daily=0/mainland:land=15/itemsCount=42/marker=1。"
+    }
+  },
+  "db": {
+    "preA": {
+      "label": "pre-A",
+      "rows": 5,
+      "sumLen": 276027,
+      "id1StateLen": 64039,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 2000000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 7000,
+        "TotalCardAmount": 5000000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 2570000,
+        "TotalItemAmount": 8117000
+      },
+      "progress2424": {},
+      "trackedItems": {
+        "i201000": 5,
+        "i202000": 5,
+        "i20444": 0,
+        "i10572": 0,
+        "i10081": 0,
+        "i300014": 0,
+        "i300032": 0,
+        "i40010": 0,
+        "i300030": 0,
+        "i270329": 0,
+        "i270330": 0,
+        "i270374": 0,
+        "i43007": 0,
+        "i43008": 0,
+        "i43009": 0,
+        "i43006": 0,
+        "i43010": 0,
+        "i43011": 0,
+        "i3100072": 0,
+        "i13403": 0,
+        "i10084": 0
+      },
+      "mainlandLand": 1,
+      "itemsCount": 32,
+      "marker": 1
+    },
+    "preB": {
+      "label": "pre-B",
+      "rows": 5,
+      "sumLen": 317240,
+      "id1StateLen": 105252,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 8060000
+        },
+        {
+          "Type": 33,
+          "Amount": 1406000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 0,
+        "TotalCardAmount": 5720000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 0,
+        "TotalItemAmount": 8117000
+      },
+      "progress2424": {
+        "2424:1:daily": 1,
+        "2424:1:total": 1,
+        "2424:10:daily": 0,
+        "2424:11:daily": 0,
+        "2424:12:daily": 3,
+        "2424:12:total": 3,
+        "2424:13:daily": 0,
+        "2424:14:daily": 1,
+        "2424:14:total": 1,
+        "2424:15:daily": 0,
+        "2424:2:daily": 1,
+        "2424:2:total": 1,
+        "2424:3:daily": 1,
+        "2424:3:total": 1,
+        "2424:4:daily": 1,
+        "2424:4:total": 1,
+        "2424:5:daily": 0,
+        "2424:6:daily": 0,
+        "2424:7:daily": 0,
+        "2424:8:daily": 0,
+        "2424:9:daily": 0,
+        "2424:day": 20261221
+      },
+      "trackedItems": {
+        "i201000": 477,
+        "i202000": 477,
+        "i20444": 81,
+        "i10572": 2648,
+        "i10081": 1088,
+        "i300014": 2000,
+        "i300032": 0,
+        "i40010": 3,
+        "i300030": 100,
+        "i270329": 4,
+        "i270330": 0,
+        "i270374": 1,
+        "i43007": 0,
+        "i43008": 0,
+        "i43009": 0,
+        "i43006": 0,
+        "i43010": 0,
+        "i43011": 0,
+        "i3100072": 0,
+        "i13403": 0,
+        "i10084": 0
+      },
+      "mainlandLand": 15,
+      "itemsCount": 40,
+      "marker": 1
+    },
+    "aFinal": {
+      "label": "A-final",
+      "rows": 5,
+      "sumLen": 317308,
+      "id1StateLen": 105320,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 8060000
+        },
+        {
+          "Type": 33,
+          "Amount": 1406000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 727000,
+        "TotalCardAmount": 5720000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 2570000,
+        "TotalItemAmount": 8117000
+      },
+      "progress2424": {
+        "2424:1:daily": 1,
+        "2424:1:total": 1,
+        "2424:10:daily": 0,
+        "2424:11:daily": 0,
+        "2424:12:daily": 3,
+        "2424:12:total": 3,
+        "2424:13:daily": 0,
+        "2424:14:daily": 1,
+        "2424:14:total": 1,
+        "2424:15:daily": 0,
+        "2424:2:daily": 1,
+        "2424:2:total": 1,
+        "2424:3:daily": 1,
+        "2424:3:total": 1,
+        "2424:4:daily": 1,
+        "2424:4:total": 1,
+        "2424:5:daily": 0,
+        "2424:6:daily": 0,
+        "2424:7:daily": 0,
+        "2424:8:daily": 0,
+        "2424:9:daily": 0,
+        "2424:day": 20261222
+      },
+      "trackedItems": {
+        "i201000": 477,
+        "i202000": 477,
+        "i20444": 81,
+        "i10572": 2648,
+        "i10081": 1088,
+        "i300014": 2000,
+        "i300032": 0,
+        "i40010": 3,
+        "i300030": 100,
+        "i270329": 4,
+        "i270330": 0,
+        "i270374": 1,
+        "i43007": 0,
+        "i43008": 0,
+        "i43009": 0,
+        "i43006": 0,
+        "i43010": 0,
+        "i43011": 0,
+        "i3100072": 0,
+        "i13403": 0,
+        "i10084": 0
+      },
+      "mainlandLand": 1,
+      "itemsCount": 40,
+      "marker": 1
+    },
+    "bFinal": {
+      "label": "B-final",
+      "rows": 5,
+      "sumLen": 317883,
+      "id1StateLen": 105895,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 10560000
+        },
+        {
+          "Type": 33,
+          "Amount": 1308000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 196000,
+        "TotalCardAmount": 5916000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 0,
+        "TotalItemAmount": 8117000
+      },
+      "progress2424": {
+        "2424:1:daily": 1,
+        "2424:1:total": 2,
+        "2424:10:daily": 0,
+        "2424:11:daily": 0,
+        "2424:12:daily": 0,
+        "2424:12:total": 3,
+        "2424:13:daily": 0,
+        "2424:14:daily": 0,
+        "2424:14:total": 1,
+        "2424:15:daily": 0,
+        "2424:2:daily": 0,
+        "2424:2:total": 1,
+        "2424:3:daily": 0,
+        "2424:3:total": 1,
+        "2424:4:daily": 1,
+        "2424:4:total": 2,
+        "2424:5:daily": 1,
+        "2424:5:total": 1,
+        "2424:6:daily": 0,
+        "2424:7:daily": 0,
+        "2424:8:daily": 0,
+        "2424:9:daily": 0,
+        "2424:day": 20261222
+      },
+      "trackedItems": {
+        "i201000": 565,
+        "i202000": 565,
+        "i20444": 111,
+        "i10572": 2942,
+        "i10081": 1088,
+        "i300014": 2000,
+        "i300032": 900,
+        "i40010": 3,
+        "i300030": 100,
+        "i270329": 5,
+        "i270330": 1,
+        "i270374": 1,
+        "i43007": 0,
+        "i43008": 0,
+        "i43009": 0,
+        "i43006": 0,
+        "i43010": 0,
+        "i43011": 0,
+        "i3100072": 0,
+        "i13403": 0,
+        "i10084": 0
+      },
+      "mainlandLand": 15,
+      "itemsCount": 42,
+      "marker": 1
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261218,
+        "DayCardAmount": 2000,
+        "TotalCardAmount": 2000,
+        "ItemDayStamp": 0,
+        "DayItemAmount": 0,
+        "TotalItemAmount": 0
+      },
+      "progress2424": {},
+      "trackedItems": {
+        "i201000": 5,
+        "i202000": 5,
+        "i20444": 0,
+        "i10572": 0,
+        "i10081": 0,
+        "i300014": 0,
+        "i300032": 0,
+        "i40010": 0,
+        "i300030": 0,
+        "i270329": 0,
+        "i270330": 0,
+        "i270374": 0,
+        "i43007": 0,
+        "i43008": 0,
+        "i43009": 0,
+        "i43006": 0,
+        "i43010": 0,
+        "i43011": 0,
+        "i3100072": 0,
+        "i13403": 0,
+        "i10084": 0
+      },
+      "mainlandLand": 1,
+      "itemsCount": 32,
+      "marker": 0
+    },
+    "restore": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nMap=7003/50003/330/332\nId2-5=50312/51481/56822/53373\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId1Recharge={\"ItemDayStamp\":0,\"DayItemAmount\":0,\"TotalItemAmount\":0,\"CardDayStamp\":20261218,\"DayCardAmount\":2000,\"DayGoldShoppingAmount\":0,\"GoldShoppingDayStamp\":0,\"TotalCardAmount\":2000,\"RealClaimDay\":0,\"RealBackfillPaidAmount\":0,\"NormalFirstPurchases\":[],\"GoldFirstPurchases\":[],\"PurchaseSequence\":0,\"LastPurchaseKey\":\"\",\"NormalLimitGifts\":{},\"AddUpBought\":{},\"AddUpClaimed\":{},\"TenfoldRechargeIds\":[],\"TokenFirstPurchases\":[]}\nId1Progress2424={}\nId1MainlandLand=1\nId1Marker=0\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "statusApi": {
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "pid": 24820,
+    "wrapper": 21424,
+    "apis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4173,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 22516,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      },
+      "celebration-gift": {
+        "bytes": 10524,
+        "status": 200
+      }
+    }
+  },
+  "server": {
+    "pid": 24820,
+    "wrapperPid": 21424,
+    "startedAt": "2026-12-22 11:19:07 +08:00 wrapper=21424 return=0",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApiPassed": 26,
+    "statusApiTotal": 26,
+    "celebrationGiftStatusBytes": 10524,
+    "mysql3306": "LISTEN mysqld PID 15804",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/enabled（PT1M，IgnoreNew+lock）；下一轮由 watchdog 自动衔接",
+    "residual": "本轮无头 Edge 残留 0；端口 9420/9510/9511 无监听；TEMP/opencode/r154 已清理；用户可见 Edge 9226 与线上只读 Edge 9237/驱动 v5.4 未触碰。"
+  },
+  "limitations": [
+    "① 线上仅只读 Runtime.evaluate（9237，2026-12-22 10:26–10:28），未做线上任何写操作/点击/充值；未抓取线上 2424 的 C25/2、C27/110、C3/19、S25/2、S25/7 真实回包；2424 配置与客户端消费逻辑依据本地 1460 decoded-config 及同版本主包 ActivityType2Data/OSATarget2Panel3。",
+    "② 线上只读为 day5（个人第5天）且 only 档3 已购3次、sumRMB=7000；本地 testuser01 个人第6天，Phase A 以「dayRmbCard=7000+dayRmbItem=2570000」fixture 对齐 sumRMB=7000 与 15档窗口，未逐一重放线上已购档3=3 的初始状态（线上已购态由 Phase A 购买后 δ 与 Phase B 跨日保留 lifetime 覆盖）。",
+    "③ cond：Phase A 以 mainland:land=1 实测档5 被 type21 拒绝，Phase B 以 fixture mainland:land=15 实测档5 通过；档6/7/8/9/10/11/13/15 仅测拒绝，未在满足个人日/开服日条件后逐一实测其购买（同构代码路径，档12/14 已实测直购成功）。",
+    "④ 直购档 4/5/12/14 通过本地 C27/110+C3/19 内购确认模拟，不产生真实支付；累计 Rmb 与 dayRmbCard 增量已按 rmb×1000 断言。",
+    "⑤ 跨日以 fixture 写 2424:day=昨日 + 当日真充 0 并重启测试服务/重登模拟，未真实等待零点；未测 0 点并发、多账号并发与真实充值回调对 sumRMB 的实时推送（2424 重推分支已实现，由购买后重推与重登两次覆盖）。",
+    "⑥ 原生 OSATarget2Panel3/OSATargetItemRender3 真实鼠标点击未自动化（openWin 冒烟 + 原生协议 C25/2 与 Recharge.showReCharge + 状态/提示/DB 验证）；仅测 testuser01；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归。",
+    "⑦ 账号 33 灵符初始 2,000,000 与 (B) mainland:land=15 为本轮测试 fixture，已由 restore.cjs 恢复 baseline 并校验；根因：r153 收尾将 currentWork.round 误写成 153（约定=已完成轮次+1=154），与 lastRound.round=153 completed 相同导致 watchdog 10:46/10:52/10:58 重复触发 round 153（10:46/10:52 graceTerminated，10:52 会话 10:57 遗留 2424 初稿）；round 154 会话 10:58 启动后置 currentRound=154、lastRound=round154 in-progress、currentWork.round=155 解除宽限并完成，收尾按约定 currentRound=lastRound.round=154、currentWork.round=155；无并行会话修改。"
+  ],
+  "nextRoundPriority": "1) T15 其余项（80/223..230 2025 固定日期线上已过期、9/86..87 已支持、战令/战魂/Imperium 已完成部分勿重复；147 Imperium 已完成勿重复）→ 2) T11 行会扩展剩余（行会任务 C37/19/20/21、S37/32 累计捐献奖励无客户端入口、管理记录 type6/9/10/12-16、行会战/商店/图腾/红包/跨服/PK；勿重复 r145–r150 已完成项）→ 3) T08b 剩余（210011 悬赏列表已对齐但 HuntTask 三表缺失保持阻塞）→ 4) T16 全量点击抓包对照 → 5) T12/T13 剩余细节 → 6) 霸主神装257剩余 → 7) 127/12 剩余细节 → 8) 特权其余 → 9) 怪物/BOSS按天活动 → 10) 皇图128/126。本轮已完成勿重复：r154 2424 庆典礼包（type2/showType3 15档灵符/直购，A 24/24+B 15/15 共 39/39）。",
+  "evidenceDir": "analysis/9377/celebration-gift-2424-r154-20261222/",
+  "evidenceFiles": [
+    "analysis/9377/celebration-gift-2424-r154-verification-20261222.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/phaseA-client.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/phaseB-client.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/phaseA-client.png",
+    "analysis/9377/celebration-gift-2424-r154-20261222/phaseB-client.png",
+    "analysis/9377/celebration-gift-2424-r154-20261222/dbcheck-A-final.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/dbcheck-B-final.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/dbcheck-post-formal-start.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/restore-final-db.txt",
+    "analysis/9377/celebration-gift-2424-r154-20261222/status-api-final.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/status-api-celebration-gift-body.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/build.log",
+    "analysis/9377/celebration-gift-2424-r154-20261222/verification.json",
+    "analysis/9377/celebration-gift-2424-r154-20261222/attempts/attempt1/"
+  ]
+}

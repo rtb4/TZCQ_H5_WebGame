@@ -1,0 +1,1923 @@
+{
+  "schemaVersion": 1,
+  "round": 105,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 战魂剩余③（战魂战斗）：EnProp.warSoul(219)/warSoulState(220) 跟随实体与战斗特效、S80/220 s2cWarSoulMonster 飘字广播、S80/221 s2cWarSoulSkillState 技能冷却、战魂主动技能 1106101..1106106 自动释放（30s 冷却、真实 SkillsConfig/EffectsConfig 效果）、lastTime 窗口内附加伤害 1106201..1106206（333ms 冷却）、warSpirit 战意点累积持久化、到期清理",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T15 其余项—战魂剩余③执行：战魂前置（r102）、核心协议 217/218/219/222（r103）、战魂殿 32637/113006 与 CollectionCC 采集闭环（r104）均已完成；本轮补齐客户端 WarSoulFurnaceCC 已消费但服务端缺失的 PB220/PB221 与 EnProp 219/220 战斗表现、技能自动释放/冷却/附加伤害/战意点。",
+  "gapAnalysis": {
+    "clientBundle": "WarSoulFurnaceCC（模块956777，sysId=80）regPb 217/218/220/221/222；postWarSoulMonster(t){playerHdl,soulId} 找到 playerHdl 对应实体的 EntityType.WarSoul(109) 子实体并调用 showSkillFloat→UserSkill.postShowJobSkillWord(entity, WarSoulFurnaceConfig[soulId].skillFloatImg)；postWarSoulSkillState(t){soulId,state,remainMs} 将 soulMap[soulId].skillCountDown = state==1 ? remainMs : 0 并触发 postSkillStateChange，isSkillActivating(t)=skillCountDown>GameServer.serverTimeS，WarSoulPointCom.getRemainSec=skillCountDown-serverTime/1000；onSkillResult(t) 检查 attacker.getProp(EnProp.warSoul=219) 对应配置 skillId 含 t.skillData.skillId 时战魂子实体 playAttackOnce；EnProp.warSoul=219 变化触发 createClientEntity(EntityType.WarSoul)（WarSoulEntityData 外观 configId=WarSoulFurnaceConfig[warSoul].monster，跟随主人）；EnProp.warSoulState=220 变化触发 onSoulBattleStateChange→playBattleEff(sceneBattleEff1/2) 或 stopBattleEff；EntityData.getProp(EnProp.configId=0) 为模板号，血量/属性走 getAtt(0)/getAtt(2)。",
+    "config": "WarSoulFurnaceConfig 1..6：maxWarSpirit=3/3/5/5/7/7、lastTime=10/10/12/12/15/15、monster=3001001..3001006、skillId=[1106101,1106201]..[1106106,1106206]；SkillsConfig 1106101..1106106 calcType=0、passive{s2:1,s1:220,cond:13,rate:10000,subCond:26}、selfEff/tarEff 指向 EffectsConfig（1106101 80% 攻魔道+自身1106201暴伤+500/10s；1106102 50% 范围；1106103 160%+流血1106203 60%/s 3s；1106104 自身护盾1106104 10%最大生命/12s+周围1106204；1106105 每3秒120%持续15s+1106205/1106405/1106505 60%概率冰冻1s；1106106 每秒180%持续3.1s+1106206 减速30% 3s）；SkillsConfig 1106201..1106206 calcType=1、noPublicCD=1、args.a=0.05/0.05/0.08/0.08/0.12/0.12、args.attr=165、passive 存在；SkillsDescConfig cd：1106101..1106106=30000ms，1106201..1106206=333ms；WarSoulFurnaceBaseConfig.sysOpenId=1095。",
+    "serverBefore": "r104 源码中 WarSoulStateInfo 无 BattleSoulId/BattleEndUnixMs/AssistEndUnixMs，GameplayHandler.Appearance 未下发 219/220，S80/220 与 S80/221 仅 proto 预留未发送，无战魂主动技能/附加伤害/冷却/战意点/到期清理逻辑，RoleTimerHandler 无战魂时钟清理，SkillDamageHandler/CombatAttackHandler 无战魂触发钩子。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/WarSoul/WarSoulCombatHelper.cs（新增）：ActiveSkillBase=1106100/AssistSkillBase=1106200/AssistCooldownMilliseconds=333；IsWarSoulSkill；ActiveSkillId/AssistSkillId；VisualSoulId(EnProp.warSoul=219 仅系统1095开放且curSoulId 1..6)；VisualBattleState(EnProp.warSoulState=220 仅 BattleSoulId 1..6 且 BattleEndUnixMs>0)；LastTimeSeconds/MaxWarSpirit/SkillCooldownMilliseconds 读取真实配置；IsSoulReady 校验满槽。",
+    "src/WebGame.Server/Game/WarSoul/WarSoulCombatHandler.cs（新增）：TryTriggerWarSoulCombatAsync（真实主角色命中存活怪物时先结算 lastTime 窗口内附加伤害 110620x：333ms 运行时冷却、CalculateSkillHit calcType=1、广播 2/1 SkillResult 并 SettleMonsterDamageAsync；再按 30s 冷却自动释放主动技能 110610x：广播 2/1 SkillResult（战魂实体 playAttackOnce）与 S80/220 s2cWarSoulMonster{playerHdl,soulId}，ApplyMemoryProgressAsync 提交 SkillCountDown/BattleSoulId/BattleEndUnixMs/AssistEndUnixMs 与按已投入技能孔位累积 WarSpirit 饱和到 maxWarSpirit，NotifyCommittedGameplayAsync 触发 0/42 广播 warSoulState=1，发送 S80/221 s2cWarSoulSkillState{soulId,state=1,remainMs=now+30} 与 PB217 全量，最后按真实 selfEff/tarEff 调用 ApplySkillEffectAsync 应用 EffectsConfig 效果）；AdvanceWarSoulCombatAsync（100ms 时钟清理到期战斗窗口并触发 0/42 warSoulState=0）。",
+    "src/WebGame.Server/Game/WarSoul/WarSoulStateInfo.cs：WarSoulStateInfo 新增 BattleSoulId/BattleEndUnixMs/AssistEndUnixMs，Clone 与 Validate 同步。",
+    "src/WebGame.Server/Game/Role/GameplayHandler.cs：Appearance 新增 (219, WarSoulCombatHelper.VisualSoulId(role)) 与 (220, WarSoulCombatHelper.VisualBattleState(role))。",
+    "src/WebGame.Server/Game/Skill/SkillDamageHandler.cs：ResolveAtomicSkillAsync 在怪物分支本次 SettleMonsterDamageAsync 之前（目标存活时）调用 TryTriggerWarSoulCombatAsync，避免高攻普攻直接击杀小怪导致战魂技能失去目标。",
+    "src/WebGame.Server/Game/Combat/CombatAttackHandler.cs：旧单目标 AttackMonsterOwnedAsync 循环同样在 SettleMonsterDamageAsync 前调用 TryTriggerWarSoulCombatAsync，并使用最新角色快照结算。",
+    "src/WebGame.Server/Game/Role/RoleTimerHandler.cs：AdvanceRoleTimerAsync 在 RefreshRoleBuffsAsync 后调用 AdvanceWarSoulCombatAsync。",
+    "src/WebGame.Server/Game/WarSoul/WARSOUL.md：追加第105轮记录。未改游戏配置/decoded-config/WebRoot/协议生成类型。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:24.84",
+    "note": "首次构建（触发位置调整前）0 错误 10 既有警告 00:01:48.21；最终代码构建 0 错误 10 既有警告 00:01:24.84",
+    "log": "analysis/9377/warsoul-r105-20261220/build.log",
+    "logTail": [
+      "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00004\u0000,\u00002\u00001\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000C\u0000r\u0000e\u0000a\u0000t\u0000e\u0000d\u0000A\u0000t\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000",
+      "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00002\u00009\u0000,\u00002\u00000\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000I\u0000d\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000",
+      "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00003\u0000,\u00002\u00000\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000P\u0000a\u0000s\u0000s\u0000w\u0000o\u0000r\u0000d\u0000I\u0000t\u0000e\u0000r\u0000a\u0000t\u0000i\u0000o\u0000n\u0000s\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000",
+      "\u0000\r\u0000",
+      "\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00002\u00004\u0000.\u00008\u00004\u0000\r\u0000",
+      "\u0000"
+    ]
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1; fixture Job=1 战士 SubJob=3 影武者, Skills 10 项, Claims/Tasks task:SystemTypeTaskConfig/124/1/1 State=2, counter r105-warsoul-combat-marker)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r105/r105-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "combatMap": "400001 尸王殿（公共地图，启用怪物刷新 14 只 100001/101001，HP 191000）",
+    "fixture": {
+      "label": "warsoul-collect-r105-phaseA",
+      "phase": "A",
+      "nowSec": 1797775301,
+      "createdAtBefore": 1797504144,
+      "createdAtAfter": 1797504144,
+      "jobAfter": 1,
+      "subJobAfter": 3,
+      "stateLenAfter": 64511,
+      "openSystemsCount": 54,
+      "has1095Before": false,
+      "claim124": true,
+      "task124": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/124/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "counters": {
+        "r105-warsoul-combat-marker": 1
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "summary": {
+        "total": 38,
+        "passed": 38,
+        "failed": []
+      },
+      "checks": {
+        "cfgBase": true,
+        "cfgActive": true,
+        "cfgAssist": true,
+        "cfgEffects": true,
+        "muted": true,
+        "warriorFixture": true,
+        "sys1095Open": true,
+        "initialNoSoul": true,
+        "canOpenPanel": true,
+        "startInMainCity": true,
+        "slotAndWake": true,
+        "wakeProp219": true,
+        "wakeSpawnedEntity": true,
+        "entered400001": true,
+        "firstActiveSkillResult": true,
+        "firstMonsterBroadcast": true,
+        "firstSkillStatePush": true,
+        "firstProp220On": true,
+        "firstWarSpirit": true,
+        "firstInfoPush": true,
+        "firstDamage": true,
+        "firstStillAliveAndChild": true,
+        "secondAssistOnly": true,
+        "secondNoMonsterBroadcast": true,
+        "secondNoWarSpiritIncrease": true,
+        "secondCooldownKept": true,
+        "secondDamage": true,
+        "secondProp220StillOn": true,
+        "expire220Off": true,
+        "expireStillCooldown": true,
+        "expireChildKept": true,
+        "postExpireNoWarSoulSkill": true,
+        "soul1Wake": true,
+        "soul1Active": true,
+        "soul1BroadcastAndState": true,
+        "soul1CooldownAndSpirit": true,
+        "soul1InfoPush": true,
+        "soul1AssistOnly": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "steps": {
+        "initial": {
+          "curSoulId": 0,
+          "collectMark": 0,
+          "publicSkillCd": 0,
+          "soul1": {
+            "id": 1,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "soul2": {
+            "id": 2,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "soul3": {
+            "id": 3,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "soul6": {
+            "id": 6,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "prop219": 0,
+          "prop220": 0,
+          "roleHp": 413628,
+          "roleMp": 30100,
+          "wsChildren": [],
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797775338,
+            "nowS": 1797775341
+          },
+          "tipsTail": [
+            "showCenterTips:该客户端设置尚未接通。"
+          ]
+        },
+        "woken": {
+          "curSoulId": 2,
+          "collectMark": 0,
+          "publicSkillCd": 0,
+          "soul1": {
+            "id": 1,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "soul2": {
+            "id": 2,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81150000
+            },
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 3
+          },
+          "soul3": {
+            "id": 3,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "soul6": {
+            "id": 6,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "prop219": 2,
+          "prop220": 0,
+          "roleHp": 413628,
+          "roleMp": 30100,
+          "wsChildren": [
+            {
+              "handle": 19663,
+              "masterHandle": 3,
+              "configId": 3001002,
+              "x": 15864,
+              "y": 10667.999491915905
+            }
+          ],
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797775341,
+            "nowS": 1797775343
+          },
+          "tipsTail": [
+            "showCenterTips:该客户端设置尚未接通。"
+          ]
+        },
+        "entered": {
+          "entered": true,
+          "hasMon": true,
+          "autoTriggered": false,
+          "autoSkills": [],
+          "map": {
+            "fubenId": 400001,
+            "mapId": 400001,
+            "serverTimeS": 1797775346,
+            "nowS": 1797775348
+          },
+          "role": {
+            "handle": 3,
+            "posX": 91,
+            "posY": 61
+          },
+          "monsters": [
+            {
+              "handle": 1000000000186,
+              "configId": 100001,
+              "posX": 90,
+              "posY": 60,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000187,
+              "configId": 100001,
+              "posX": 89,
+              "posY": 63,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000209,
+              "configId": 101001,
+              "posX": 95,
+              "posY": 64,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000208,
+              "configId": 101001,
+              "posX": 95,
+              "posY": 59,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000168,
+              "configId": 100001,
+              "posX": 87,
+              "posY": 60,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000167,
+              "configId": 101001,
+              "posX": 87,
+              "posY": 58,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000169,
+              "configId": 100001,
+              "posX": 86,
+              "posY": 65,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000207,
+              "configId": 101001,
+              "posX": 95,
+              "posY": 55,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000185,
+              "configId": 101001,
+              "posX": 89,
+              "posY": 55,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000166,
+              "configId": 100001,
+              "posX": 86,
+              "posY": 55,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000150,
+              "configId": 101001,
+              "posX": 84,
+              "posY": 54,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000225,
+              "configId": 100001,
+              "posX": 100,
+              "posY": 54,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000188,
+              "configId": 100001,
+              "posX": 91,
+              "posY": 70,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000151,
+              "configId": 100001,
+              "posX": 81,
+              "posY": 57,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000210,
+              "configId": 100001,
+              "posX": 98,
+              "posY": 72,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000226,
+              "configId": 101001,
+              "posX": 103,
+              "posY": 70,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000206,
+              "configId": 101001,
+              "posX": 98,
+              "posY": 49,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000227,
+              "configId": 100001,
+              "posX": 104,
+              "posY": 74,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000153,
+              "configId": 101001,
+              "posX": 78,
+              "posY": 70,
+              "hp": 191000,
+              "hpMax": 191000
+            },
+            {
+              "handle": 1000000000170,
+              "configId": 101001,
+              "posX": 84,
+              "posY": 75,
+              "hp": 191000,
+              "hpMax": 191000
+            }
+          ],
+          "enterHpSnap": {
+            "handle": 1000000000186,
+            "hp": 191000,
+            "hpMax": 191000
+          }
+        },
+        "firstTrigger": {
+          "source": "manual",
+          "attacked": true,
+          "gotActive": true,
+          "moved": {
+            "ok": true,
+            "dist": 1,
+            "attempts": 0
+          }
+        },
+        "firstActive": {
+          "after": {
+            "curSoulId": 2,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 2,
+            "prop220": 1,
+            "roleHp": 413627,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001002,
+                "x": 4441.999969259016,
+                "y": 1995.9999827850493
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775348,
+              "nowS": 1797775351
+            },
+            "tipsTail": [
+              "showCenterTips:该客户端设置尚未接通。",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】疾风·戒</font> "
+            ]
+          },
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 2,
+              "attackerWarSoulState": 0,
+              "at": 1797775349266
+            },
+            {
+              "skillId": 1106102,
+              "attackerHdl": 3,
+              "attackerWarSoul": 2,
+              "attackerWarSoulState": 1,
+              "at": 1797775349514
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000168,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 1797775350396
+            }
+          ],
+          "newMonsterCount": 1,
+          "newFloat": [
+            {
+              "img": 1106102,
+              "targetHdl": 19663,
+              "at": 1797775349515
+            }
+          ],
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "serverNowS": 1797775351,
+          "cdRemain": 27,
+          "monster": {
+            "handle": 1000000000186,
+            "configId": 100001,
+            "posX": 90,
+            "posY": 60,
+            "hp": 0,
+            "hpMax": 191000
+          },
+          "enterHpSnap": {
+            "handle": 1000000000186,
+            "hp": 191000,
+            "hpMax": 191000
+          },
+          "hpSumAtEnter": 70670000,
+          "hpSumAfterFirst": 70424255,
+          "monCountAtEnter": 370,
+          "monCountAfter": 369
+        },
+        "secondAttack": {
+          "attacked": true,
+          "gotAssist": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 2,
+              "attackerWarSoulState": 1,
+              "at": 1797775353069
+            },
+            {
+              "skillId": 1106202,
+              "attackerHdl": 3,
+              "attackerWarSoul": 2,
+              "attackerWarSoulState": 1,
+              "at": 1797775353323
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000168,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 1797775353665
+            }
+          ],
+          "newMonsterCount": 0,
+          "newFloat": [],
+          "monsterBefore": 191000,
+          "monsterAfter": {
+            "handle": 1000000000167,
+            "configId": 101001,
+            "posX": 90,
+            "posY": 60,
+            "hp": 0,
+            "hpMax": 191000
+          },
+          "before": {
+            "curSoulId": 2,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 2,
+            "prop220": 1,
+            "roleHp": 413626,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001002,
+                "x": 4441.999999999649,
+                "y": 1995.999999999803
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775350,
+              "nowS": 1797775352
+            },
+            "tipsTail": [
+              "showCenterTips:该客户端设置尚未接通。",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】疾风·戒</font> "
+            ]
+          },
+          "after": {
+            "curSoulId": 2,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 2,
+            "prop220": 1,
+            "roleHp": 413625,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001002,
+                "x": 4442,
+                "y": 1996
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775351,
+              "nowS": 1797775353
+            },
+            "tipsTail": [
+              "showCenterTips:该客户端设置尚未接通。",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】疾风·戒</font> "
+            ]
+          }
+        },
+        "expire": {
+          "expireOk": true,
+          "after": {
+            "curSoulId": 2,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 2,
+            "prop220": 0,
+            "roleHp": 4733426,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001002,
+                "x": 4442,
+                "y": 1996
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775357,
+              "nowS": 1797775359
+            },
+            "tipsTail": [
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">100万经验卷轴</font> ",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【寒霜】仙王·斩</font> ",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"14868436\">100万经验卷轴</font> ",
+              "showTips:<font color =\"#e2dfd4\">经验值增加1000000</font>"
+            ]
+          },
+          "serverNowS": 1797775359,
+          "cdRemain": 19
+        },
+        "postExpireAttack": {
+          "attacked": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 2,
+              "attackerWarSoulState": 0,
+              "at": 1797775361735
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000168,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 1797775362370
+            }
+          ],
+          "monster": {
+            "handle": 1000000000166,
+            "configId": 100001,
+            "posX": 90,
+            "posY": 60,
+            "hp": 0,
+            "hpMax": 191000
+          }
+        },
+        "wokenSoul1": {
+          "full1": true,
+          "woke1": true,
+          "state": {
+            "curSoulId": 1,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81050000,
+                "3": 81150000
+              },
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 1,
+            "prop220": 0,
+            "roleHp": 4733422,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001001,
+                "x": 4441.998267357743,
+                "y": 1995.9990297203365
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775363,
+              "nowS": 1797775365
+            },
+            "tipsTail": [
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【寒霜】仙王·斩</font> ",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"14868436\">100万经验卷轴</font> ",
+              "showTips:<font color =\"#e2dfd4\">经验值增加1000000</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】神佑·盔</font> "
+            ]
+          }
+        },
+        "soul1Attack": {
+          "attacked": true,
+          "got1106101": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 1,
+              "attackerWarSoulState": 0,
+              "at": 1797775366490
+            },
+            {
+              "skillId": 1106101,
+              "attackerHdl": 3,
+              "attackerWarSoul": 1,
+              "attackerWarSoulState": 1,
+              "at": 1797775366651
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000168,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 1797775367135
+            }
+          ],
+          "newMonsterCount": 1,
+          "newFloat": [
+            {
+              "img": 1106101,
+              "targetHdl": 19663,
+              "at": 1797775366651
+            }
+          ],
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "after": {
+            "curSoulId": 1,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 1797775396,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81050000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 1,
+            "prop220": 1,
+            "roleHp": 4733421,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001001,
+                "x": 4392.000005188706,
+                "y": 1964.000035106841
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775365,
+              "nowS": 1797775367
+            },
+            "tipsTail": [
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【寒霜】仙王·斩</font> ",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"14868436\">100万经验卷轴</font> ",
+              "showTips:<font color =\"#e2dfd4\">经验值增加1000000</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】神佑·盔</font> "
+            ]
+          },
+          "serverNowS": 1797775367,
+          "cdRemain": 29,
+          "childHdl": 19663
+        },
+        "soul1SecondAttack": {
+          "attacked": true,
+          "got1106201": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 1,
+              "attackerWarSoulState": 1,
+              "at": 1797775369246
+            },
+            {
+              "skillId": 1106201,
+              "attackerHdl": 3,
+              "attackerWarSoul": 1,
+              "attackerWarSoulState": 1,
+              "at": 1797775369585
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000168,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 1797775369883
+            }
+          ],
+          "newMonsterCount": 0,
+          "newFloat": [],
+          "after": {
+            "curSoulId": 1,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 1797775396,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81050000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 1,
+            "prop220": 1,
+            "roleHp": 4733419,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 19663,
+                "masterHandle": 3,
+                "configId": 3001001,
+                "x": 4342.004844363562,
+                "y": 1936.0027128435947
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775368,
+              "nowS": 1797775370
+            },
+            "tipsTail": [
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"14868436\">100万经验卷轴</font> ",
+              "showTips:<font color =\"#e2dfd4\">经验值增加1000000</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】神佑·盔</font> ",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">【破军】神佑·盔</font> "
+            ]
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "summary": {
+        "total": 19,
+        "passed": 19,
+        "failed": []
+      },
+      "checks": {
+        "cfgBase": true,
+        "cfgActive": true,
+        "cfgAssist": true,
+        "cfgEffects": true,
+        "muted": true,
+        "warriorFixture": true,
+        "sys1095Open": true,
+        "reloginCurSoul1": true,
+        "reloginSoul1Persist": true,
+        "reloginSoul2Persist": true,
+        "reloginChild": true,
+        "reloginLoginPush": true,
+        "reloginExpire220Off": true,
+        "reloginEnterMap": true,
+        "reloginRecast1106101": true,
+        "reloginRecastCooldownReset": true,
+        "reloginWarSpiritIncrement": true,
+        "reloginProp220On": true,
+        "reloginDamage": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "steps": {
+        "initial": {
+          "curSoulId": 1,
+          "collectMark": 0,
+          "publicSkillCd": 0,
+          "soul1": {
+            "id": 1,
+            "skillCountDown": 1797775396,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81050000,
+              "3": 81150000
+            },
+            "spiritCount": 3,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 3
+          },
+          "soul2": {
+            "id": 2,
+            "skillCountDown": 1797775378,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81150000
+            },
+            "spiritCount": 3,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 3
+          },
+          "soul3": {
+            "id": 3,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "soul6": {
+            "id": 6,
+            "skillCountDown": 0,
+            "warSpirit": {},
+            "slotSkills": {},
+            "spiritCount": 0,
+            "activating": false,
+            "slotsFull": false,
+            "validCount": 0
+          },
+          "prop219": 1,
+          "prop220": 0,
+          "roleHp": 4733417,
+          "roleMp": 30100,
+          "wsChildren": [
+            {
+              "handle": 9698,
+              "masterHandle": 3,
+              "configId": 3001001,
+              "x": 4392,
+              "y": 1963.9999999999998
+            }
+          ],
+          "map": {
+            "fubenId": 400001,
+            "mapId": 400001,
+            "serverTimeS": 1797775425,
+            "nowS": 1797775428
+          },
+          "tipsTail": [
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:角色尚未满足使用或穿戴条件。"
+          ]
+        },
+        "initialDiag": {
+          "nowS": 1797775428,
+          "cd1Remain": -32,
+          "cd2Remain": -50,
+          "battleProp220": 0,
+          "info": 0,
+          "all": 0
+        },
+        "expire": {
+          "expireB": true,
+          "after": {
+            "curSoulId": 1,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 1797775396,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81050000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": false,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": false,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 1,
+            "prop220": 0,
+            "roleHp": 4733417,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 9698,
+                "masterHandle": 3,
+                "configId": 3001001,
+                "x": 4392,
+                "y": 1964
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775425,
+              "nowS": 1797775428
+            },
+            "tipsTail": [
+              "showCenterTips:该客户端设置尚未接通。",
+              "showCenterTips:角色尚未满足使用或穿戴条件。"
+            ]
+          }
+        },
+        "enterAndApproach": {
+          "entered": true,
+          "hasMon": true,
+          "moved": {
+            "ok": true,
+            "dist": 1,
+            "attempts": 0
+          },
+          "autoSkills": [],
+          "map": {
+            "fubenId": 400001,
+            "mapId": 400001,
+            "serverTimeS": 1797775427,
+            "nowS": 1797775430
+          },
+          "role": {
+            "posX": 91,
+            "posY": 60
+          },
+          "monster": {
+            "handle": 1000000000167,
+            "configId": 101001,
+            "posX": 90,
+            "posY": 59,
+            "hp": 191000,
+            "hpMax": 191000
+          }
+        },
+        "recast": {
+          "attacked": true,
+          "got1106101": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 1,
+              "attackerWarSoulState": 0,
+              "at": 1797775430963
+            },
+            {
+              "skillId": 1106101,
+              "attackerHdl": 3,
+              "attackerWarSoul": 1,
+              "attackerWarSoulState": 1,
+              "at": 1797775431181
+            }
+          ],
+          "newMonsterCount": 1,
+          "newFloat": [
+            {
+              "img": 1106101,
+              "targetHdl": 9698,
+              "at": 1797775431186
+            }
+          ],
+          "stateEventDelta": 1,
+          "before": {
+            "curSoulId": 1,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 1797775396,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81050000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": false,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": false,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 1,
+            "prop220": 0,
+            "roleHp": 4733417,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 9698,
+                "masterHandle": 3,
+                "configId": 3001001,
+                "x": 4392,
+                "y": 1964
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775427,
+              "nowS": 1797775430
+            },
+            "tipsTail": [
+              "showCenterTips:该客户端设置尚未接通。",
+              "showCenterTips:角色尚未满足使用或穿戴条件。"
+            ]
+          },
+          "after": {
+            "curSoulId": 1,
+            "collectMark": 0,
+            "publicSkillCd": 0,
+            "soul1": {
+              "id": 1,
+              "skillCountDown": 1797775460,
+              "warSpirit": {
+                "1": 2,
+                "2": 2,
+                "3": 2
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81050000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": true,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul2": {
+              "id": 2,
+              "skillCountDown": 1797775378,
+              "warSpirit": {
+                "1": 1,
+                "2": 1,
+                "3": 1
+              },
+              "slotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "spiritCount": 3,
+              "activating": false,
+              "slotsFull": true,
+              "validCount": 3
+            },
+            "soul3": {
+              "id": 3,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "soul6": {
+              "id": 6,
+              "skillCountDown": 0,
+              "warSpirit": {},
+              "slotSkills": {},
+              "spiritCount": 0,
+              "activating": false,
+              "slotsFull": false,
+              "validCount": 0
+            },
+            "prop219": 1,
+            "prop220": 1,
+            "roleHp": 4733417,
+            "roleMp": 30100,
+            "wsChildren": [
+              {
+                "handle": 9698,
+                "masterHandle": 3,
+                "configId": 3001001,
+                "x": 4441.994172109351,
+                "y": 1964
+              }
+            ],
+            "map": {
+              "fubenId": 400001,
+              "mapId": 400001,
+              "serverTimeS": 1797775429,
+              "nowS": 1797775432
+            },
+            "tipsTail": [
+              "showCenterTips:该客户端设置尚未接通。",
+              "showCenterTips:角色尚未满足使用或穿戴条件。"
+            ]
+          },
+          "serverNowS": 1797775432,
+          "cdRemain": 28,
+          "monsterBefore": 191000,
+          "monsterAfter": {
+            "handle": 1000000000167,
+            "configId": 101001,
+            "posX": 90,
+            "posY": 59,
+            "hp": 0,
+            "hpMax": 191000
+          },
+          "cdBeforeWait": 1797775396,
+          "nowBeforeWait": 1797775430
+        }
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "job": 1,
+      "level": 1001,
+      "mapId": 400001,
+      "instanceId": 400001,
+      "x": 91,
+      "y": 60,
+      "stateLen": 105064,
+      "createdAt": 1797504144,
+      "subJob": 3,
+      "openSystemsCount": 58,
+      "has1095": true,
+      "markers": {
+        "r105-warsoul-combat-marker": 1
+      },
+      "hasWarSoul": true,
+      "warSoul": {
+        "CurSoulId": 1,
+        "PublicSkillCd": 0,
+        "Souls": {
+          "1": {
+            "SlotSkills": {
+              "1": 81010000,
+              "2": 81050000,
+              "3": 81150000
+            },
+            "WarSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "SkillCountDown": 1797775396
+          },
+          "2": {
+            "SlotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81150000
+            },
+            "WarSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "SkillCountDown": 1797775378
+          }
+        },
+        "CollectMark": 0,
+        "BattleSoulId": 1,
+        "BattleEndUnixMs": 1797775376293,
+        "AssistEndUnixMs": 50362004
+      },
+      "warSoulSummary": {
+        "curSoulId": 1,
+        "publicSkillCd": 0,
+        "collectMark": 0,
+        "battleSoulId": 1,
+        "battleEndUnixMs": 1797775376293,
+        "assistEndUnixMs": 50362004,
+        "souls": {
+          "1": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81050000,
+              "3": 81150000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "skillCountDown": 1797775396
+          },
+          "2": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81150000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "skillCountDown": 1797775378
+          }
+        }
+      }
+    },
+    "phaseB_final": {
+      "job": 1,
+      "level": 1001,
+      "mapId": 400001,
+      "instanceId": 400001,
+      "x": 91,
+      "y": 60,
+      "stateLen": 105366,
+      "createdAt": 1797504144,
+      "subJob": 3,
+      "openSystemsCount": 58,
+      "has1095": true,
+      "markers": {
+        "r105-warsoul-combat-marker": 1
+      },
+      "hasWarSoul": true,
+      "warSoul": {
+        "CurSoulId": 1,
+        "PublicSkillCd": 0,
+        "Souls": {
+          "1": {
+            "SlotSkills": {
+              "1": 81010000,
+              "2": 81050000,
+              "3": 81150000
+            },
+            "WarSpirit": {
+              "1": 2,
+              "2": 2,
+              "3": 2
+            },
+            "SkillCountDown": 1797775460
+          },
+          "2": {
+            "SlotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81150000
+            },
+            "WarSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "SkillCountDown": 1797775378
+          }
+        },
+        "CollectMark": 0,
+        "BattleSoulId": 1,
+        "BattleEndUnixMs": 1797775440758,
+        "AssistEndUnixMs": 0
+      },
+      "warSoulSummary": {
+        "curSoulId": 1,
+        "publicSkillCd": 0,
+        "collectMark": 0,
+        "battleSoulId": 1,
+        "battleEndUnixMs": 1797775440758,
+        "assistEndUnixMs": 0,
+        "souls": {
+          "1": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81050000,
+              "3": 81150000
+            },
+            "warSpirit": {
+              "1": 2,
+              "2": 2,
+              "3": 2
+            },
+            "skillCountDown": 1797775460
+          },
+          "2": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81150000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1
+            },
+            "skillCountDown": 1797775378
+          }
+        }
+      }
+    },
+    "restore_baseline": {
+      "rows": 5,
+      "stateLen": 63983,
+      "job": 3,
+      "mapId": 7003,
+      "instanceId": 50003,
+      "has1095": false,
+      "hasWarSoul": false,
+      "markers": {},
+      "sqlMarkers": {
+        "r105Marker": 0,
+        "warSoul": 0,
+        "battleSoulId": 0,
+        "warSpirit": 0
+      }
+    },
+    "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\t0\t0\r\n"
+  },
+  "processIterations": [
+    "首次 Phase A（PID 13404）失败：测试脚本使用未全局暴露的 EntityType（应使用数值 Monster=3/WarSoul=109），导致找不到怪物与战魂子实体；服务端日志/DB 证实未触发攻击。",
+    "第二次 Phase A（PID 19816）30/39：EntityType 修正后进入 400001 立即被客户端自动战斗 AI 抢先攻击并触发 soul2 战魂技能（冷却/战意已开始），脚本等待手动 1106102 超时 10s 后窗口过期；且 post 装饰器观察者参数为方法返回值（postWarSoulMonster 返回 undefined），无法从观察者读取 {playerHdl,soulId}。",
+    "服务端调整：战魂触发从本次伤害结算后移到 SettleMonsterDamageAsync 之前（目标存活时），修复高攻普攻秒杀 191000 血小怪导致战魂技能永不触发的问题；重新构建 0 错误 10 警告 1:24.84。",
+    "测试脚本调整：进入 400001 前后调用 AiMgr.setAutoFindEnemy(false)+AiMgr.reset()+role.stopMove() 关闭自动战斗；改用 UserSkill.postShowJobSkillWord 返回值 floatParam.img（1106102/1106101）验证 S80/220 飘字 soulId，wcc.postWarSoulMonster 观察者仅计数；进入后自适应识别是否自动触发；血量改用 getAtt(0)/getAtt(2)（EnProp.configId=0 为模板号）。",
+    "Phase A 复跑（PID 2124、24388）38/38 全绿，firstTrigger.source=manual；Phase B 首次（PID 14396）18/19 仅 reloginLoginPush 因观察者安装晚于登录推送而误判，改为验证客户端无需查询即恢复 soulMap（curSoulId=1/soul1+soul2 孔位与冷却）后，Phase B 复跑（PID 21188）19/19 全绿。"
+  ],
+  "cleanup": {
+    "testServerPids": [
+      13404,
+      19816,
+      2124,
+      14396,
+      24388,
+      21188
+    ],
+    "testServersClosed": "全部 CloseMainWindow 优雅退出（stop-test.ps1 closed=True）",
+    "configRestored": "restored from backup; Port=18080; sameAsBak=True; sha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "tempCleaned": true,
+    "listening9420_9510": 0,
+    "r105HeadlessEdgeResidual": 0,
+    "untouched": "用户可见 Edge 9226 与线上只读无头 Edge 9237 未触碰；未登录线上/未写线上驱动日志；未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  },
+  "server": {
+    "pid": 23504,
+    "wrapperPid": 25552,
+    "startedAt": "2026-12-20 22:04:54 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "http200": true,
+    "rootBytes": 978,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"",
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 106）"
+  },
+  "limitations": [
+    "仅实测 testuser01 夹具（Job=1/SubJob=3 影武者）的 soul2（1106102 玄月裂空 + 1106202 附加 + 范围/伤害/冷却/战意/到期）与 soul1（1106101 破军贯阵 + 1106201 附加 + 自身效果 1106201 暴伤 Buff 应用路径）；soul3..soul6 的主动/附加技能效果（1106103 流血、1106104 护盾/嘲讽、1106105 周期冰龙+60%冰冻、1106106 灼烧+减速）仅完成配置核对与真实 EffectsConfig 复用接入，未逐一实测。",
+    "S80/220 的 playerHdl/soulId 验证通过客户端 postShowJobSkillWord 返回值 floatParam.img（soul2→1106102、soul1→1106101）与目标战魂子实体 handle 断言；post 装饰器观察者本身只收到被装饰方法返回值（undefined），未直接读取解码参数。",
+    "Phase B 登录时 Phase A 结束留下的 lastTime=10s 战斗窗口已自然过期（battleProp220 初始即 0），未实测“重登时仍在战斗窗口内 220=1 并在剩余时间后到期”的分支；冷却值持久恢复与到期后再次释放已验证（Phase B initialDiag cd1Remain=-32，soul1 冷却已于登录前到期，直接再次释放成功）。",
+    "战魂技能触发仅接入主角色主动技能/普攻命中（ResolveAtomicSkillAsync 与旧 AttackMonsterOwnedAsync）；飞剑/宝宝/分身/持续伤害命中不触发战魂；战魂技能触发先于本次伤害结算（本地规则，避免高攻秒杀小怪导致不触发），可能改变本次攻击的击杀事件归属。",
+    "1106104 护盾/嘲讽、1106105/1106106 周期效果与减速/冰冻等由通用效果引擎按 EffectsConfig 应用，服务端未为“嘲讽”实现额外怪物 AI 强制目标逻辑；1106105 同组 1106205/1106405/1106505 按通用同组规则只保留一个。",
+    "S80/221 仅在主动释放时发送 state=1/remainMs=结束 Unix 秒；未在冷却到期时主动发送 state=0（客户端 isSkillActivating/getRemainSec 按时间自动到期，Phase A/B 实测到期后冷却不再拦截并再次释放成功）；PB217 中 warSpirit 仅在主动释放后推送全量。",
+    "未真实鼠标点击战魂面板/技能按钮（使用客户端原生 C80/219/218 与 UserSkill.sendUseSkill 普攻 + openWin 未做）；未做 S82 采集怪动态刷新/S85 主动中断；未登录线上 9377/未写线上驱动日志；其余看板保留。"
+  ],
+  "evidenceDir": "analysis/9377/warsoul-r105-20261220/",
+  "evidenceFile": "analysis/9377/warsoul-r105-verification-20261220.json",
+  "ok": true
+}

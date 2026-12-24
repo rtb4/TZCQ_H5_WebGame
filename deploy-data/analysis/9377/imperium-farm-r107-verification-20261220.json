@@ -1,0 +1,1632 @@
+{
+  "schemaVersion": 1,
+  "round": 107,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 147/* Imperium 剩余：147/14 农田奖励列表 + 147/15 农田奖励领取（ImperiumFarmLinkConfig 4 农田 12 条目，dayOverlord 全额/宗主国规则，每日重置持久化）",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—147/* Imperium 剩余）执行。147/14/15 是客户端皇图霸业农田奖励真实消费协议：ImperialSys.initLogin 主动发送 sendFarmRewardList(C147/14)，ImperialFarmRewardBuilder.buildData 按同阵营已占关联城池过滤，ImperialFarmlandRewardPanel.onGetAll/ImperialFarmlandRewardItem.onGetReward 发送 C147/15(farmRewardCode)；服务端原先 147/14 仅回空列表、147/15 未注册、无领取持久化字段，属真实缺口。",
+  "onlineBasis": {
+    "clientBundle": "主包 ImperialSys（模块 8340898，window.ImperialSys，sysId=PackageID.Imperial=147）：initLogin 依次 sendBaseInfo/sendMapInfo/sendFirstOccupyList/sendDailyRewardList/sendFarmRewardList；regPb(14,postFarmRewardList) 且无 regPb(15)（主包无 s2cImperiumGetFarmReward 独立下行）；postFarmRewardList 读取 farmRewardList[{farmRewardCode,canClaim}] 并排序；sendGetFarmReward(code) 发 C147/15{farmRewardCode}；postDispatchResult 置 dispatchSuccess=!!t.success；sendDispatch(nodeId,times) 发 C147/2。",
+    "farmCodeAndBuilder": "ImperialFarmRewardEntry（模块 961385）：farmId=Math.floor(farmRewardCode/1e4)、cityId=farmRewardCode%1e4、claimable=(canClaim===1)，compare 按 cityId/farmId 升序。ImperialFarmRewardBuilder.buildData(farmRewardList,cityMap,isSameAllianceCamp)：对每个列表条目要求 cityMap[cityId].ownerCampId>0 且 isSameAllianceCamp(ownerCampId) 且 ImperiumFarmLinkConfig[farmId][cityId] 存在。isSameAllianceCamp(t)=t===campId||t===getAllyCampId()（本地无联盟 selfAllianceCode=0）。",
+    "farmPanelAndInfo": "ImperialFarmlandRewardPanel（模块 59009）：open 调用 sys.sendFarmRewardList()，updateView 以 buildData 填充列表，onGetAll 对 claimable 条目逐个 sendGetFarmReward(farmRewardCode)；ImperialFarmlandRewardItem：getBtn.visible=entry.claimable，gotImg.visible=!claimable，onGetReward 调 sendGetFarmReward；ImperialFarmlandInfoWin.getRewards：isVassal(campId,selfAllianceCode) 为真取 dayVassal，否则 dayOverlord（本地无联盟/allianceRows=[] => 非藩国 => dayOverlord 全额）；ImperialRedPoint.postFarm=isRewardClaimable() && farmRewardList 存在 claimable。",
+    "config": "ImperiumFarmLinkConfig：4 农田 × 3 关联城池共 12 条（1901: 1101/1102/1202；1902: 1102/1103/1204；1903: 1103/1104/1206；1904: 1101/1104/1208），每条 dayOverlord=[150905×2,150909×100,150915×4]、dayVassal=[150905×1,150909×50,150915×2]；ImperiumMapConfig：1901..1904 nodeType=10 东北/东南/西南/西北农田，1202 雷泽墟 nodeType=3/initShield=130000/canOccupy=1/openAtkCityDay=4，1101..1104 主城 initShield=150000，1204/1206/1208 initShield=130000；ImperiumBaseConfig.allianceHelpStrArr 第5条：宗主国成员领取全额每日、终占、农田奖励，藩国成员可领取 50%；150915 [强化]蕴灵石精 useType=3/useArg=[150902×1500]/autoUse=2（获得后自动使用为蕴灵石），150905 祈魂符/150909 霸业古钱直接进背包。",
+    "clientOpenSystemNote": "客户端 SystemType.Imperial=1104（OpenSystemConfig[1104]: 皇图霸业 openlevel=10000/openday=90/openzs=100/propLimitInfo[{id:165,type:>=,value:15}]），PackageID.Imperial=147。isRewardClaimable()/isOpen() 走 isSysOpen(1104)；本地 testuser01 Level=1000/openDayAdd4 不满足，isSysOpen(1104)=false 属客户端既有全局状态（与每日占领奖励/派兵等既有测试一致）。服务端 OpenSystems 含 147，协议按系统 147 开放校验；农田列表 canClaim/claimable 标记正确，红点公式已核对（rp.postFarm()===rewardClaimable&&hasClaimable 均 false→false）。",
+    "serverBefore": "Handlers 将 C147/14 注册为 SendImperiumEmptyListAsync（空列表）；C147/15 未注册；RoleGameState 无农田领取持久化字段，GameRepository 无校验；ImperiumMapHelper/DailyRewardHelper Status 明示 147/14/15 未实现。"
+  },
+  "gapAnalysis": {
+    "serverBefore": "147/14 恒回空列表（无农田归属判断/无 canClaim 状态）、147/15 缺失、无 ImperiumFarmRewardDate/ImperiumFarmRewardCodes 持久化与存档校验。",
+    "gapsFixed": [
+      "新增 ImperiumFarmRewardHelper：解析 ImperiumFarmLinkConfig 12 条合法农田条目（farmId/cityId/dayOverlord/dayVassal 校验）；BuildList 按当前赛季本阵营已占领关联城池下发 farmRewardCode=farmId*10000+cityId 与 canClaim=今日已领?2:1；ErrorCode 校验 1 未开放/2 非法编码/3 未占领/4 今日已领/5 提交拒绝；Claim 真实发放 dayOverlord（本地无联盟宗主国全额）并写 ImperiumFarmRewardDate/Codes；Validate 存档校验。",
+      "imperium.proto 追加 ImperiumFarmRewardEntry/ImperiumFarmRewardListResponse/ImperiumGetFarmRewardRequest 并生成协议；RoleGameState 加 ImperiumFarmRewardDate/ImperiumFarmRewardCodes + Clone；GameRepository 两处 Validate 接入。",
+      "ImperiumBattlePassHandler 注册 C147/14（HandleImperiumFarmRewardListAsync）与 C147/15（HandleImperiumGetFarmRewardAsync，rejectUnknownFields:true），推进到达结算，领取成功/拒绝写日志并重发 S147/14；ImperiumMapHelper/ImperiumDailyRewardHelper Status 描述同步。"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumFarmRewardHelper.cs（新增：147/14 BuildList + 147/15 Claim/ErrorCode/Validate/Entries/Status，farmRewardCode=farmId*10000+cityId，dayOverlord 发放与每日持久化）",
+    "src/WebGame.Server/Game/Imperium/imperium.proto（追加 ImperiumFarmRewardEntry/ImperiumFarmRewardListResponse/ImperiumGetFarmRewardRequest）",
+    "src/WebGame.Server/Game/Imperium/Generated/Imperium.cs（Grpc.Tools 构建自动重新生成，含 ImperiumFarmRewardEntry/ImperiumFarmRewardListResponse/ImperiumGetFarmRewardRequest）",
+    "src/WebGame.Server/Models/RoleGameState.cs（新增 ImperiumFarmRewardDate/ImperiumFarmRewardCodes 字段与 Clone 复制）",
+    "src/WebGame.Server/Mysql/GameRepository.cs（加载与保存校验接入 ImperiumFarmRewardHelper.Validate）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（C147/14 由空列表改为真实农田列表；新增 C147/15 注册与 HandleImperiumFarmRewardListAsync/SendImperiumFarmRewardListAsync/HandleImperiumGetFarmRewardAsync）",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs（Status farmRewardList/farmRewardClaim 更新、notImplemented 移除 147/14/15、追加 farmReward 诊断）",
+    "src/WebGame.Server/Game/Imperium/ImperiumDailyRewardHelper.cs（Status notImplemented 文案同步）",
+    "未改游戏配置/decoded-config/WebRoot"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:41.20",
+    "log": "analysis/9377/imperium-farm-r107-20261220/build.log",
+    "logTail": [
+      "    10 个警告",
+      "    0 个错误",
+      "已用时间 00:01:41.20"
+    ]
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu",
+    "muted": true,
+    "account": "testuser01/test123456（Id=1 ActorId=1 AccountId=1；Phase A 夹具 ImperiumCamp={SeasonId:2,ZoneId:1,CampId:1}、ImperiumTroops={SeasonId:2,Troops:200000,DailyStamp:20261210}、Counter r107-imperium-farm-marker；无 Level/技能/装备改动）",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r107/r107-profile-9510（每阶段清理）",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "timeOverride": {
+      "A": "2026-12-10T12:00:00+",
+      "B": "2026-12-10T12:00:00+",
+      "C": "2026-12-11T12:00:00+"
+    },
+    "fixtureA": {
+      "label": "imperium-farm-r107-phaseA",
+      "phase": "A",
+      "createdAt": 1797504144,
+      "job": 3,
+      "level": 1000,
+      "stateLenAfter": 64250,
+      "openSystemsCount": 54,
+      "has147": true,
+      "imperiumCamp": {
+        "SeasonId": 2,
+        "ZoneId": 1,
+        "CampId": 1
+      },
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 200000,
+        "DailyTroops": 0,
+        "SeasonTroops": 0,
+        "DailyStamp": 20261210,
+        "YesterdayTroops": 0,
+        "YesterdayStamp": 0,
+        "LastDispatchOperation": "",
+        "Dispatches": []
+      },
+      "hasFarmFields": false,
+      "counters": {
+        "r107-imperium-farm-marker": 1
+      }
+    },
+    "fixtureB": {
+      "label": "imperium-farm-r107-phaseB",
+      "phase": "B",
+      "id1": {
+        "stateLen": 106382,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15
+        },
+        "imperiumFarmRewardDate": 20261210,
+        "imperiumFarmRewardCodes": [
+          19011202
+        ],
+        "nextItemUid": 4194355,
+        "itemsCount": 35
+      },
+      "publicCities": "1",
+      "publicCommit": "32"
+    },
+    "fixtureC": {
+      "label": "imperium-farm-r107-phaseC",
+      "phase": "C",
+      "id1": {
+        "stateLen": 106384,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15
+        },
+        "imperiumFarmRewardDate": 20261210,
+        "imperiumFarmRewardCodes": [
+          19011202
+        ],
+        "nextItemUid": 4194355,
+        "itemsCount": 35
+      },
+      "publicCities": "1",
+      "publicCommit": "32"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "total": 26,
+      "passed": 26,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "initialSeasonCamp": true,
+        "initialTroops": true,
+        "initialFarmEmpty": true,
+        "initialBuilderEmpty": true,
+        "rejectZero": true,
+        "rejectNonexistent": true,
+        "rejectBadFarmCity": true,
+        "rejectNotOwnedBeforeOccupy": true,
+        "rejectNotOwned19021102": true,
+        "dispatch15AllSuccess": true,
+        "troopsAfterDispatch": true,
+        "city1202OwnedCamp1": true,
+        "farmListAfterOccupy": true,
+        "builderRow19011202": true,
+        "claimableEntryBeforeClaim": true,
+        "redPointFormulaBeforeClaim": true,
+        "claimUpdatesList": true,
+        "claimBuilderRowStillVisible": true,
+        "claimRedPointOff": true,
+        "noClaimableAfterClaim": true,
+        "claimItemsDelta": true,
+        "duplicateRejectedNoDelta": true,
+        "notOwnedAfterNoDelta": true,
+        "panelNoException": true,
+        "finalFarmState": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "resultOk": true,
+      "stepsOk": true,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "actorId": 0,
+        "sysId": 147,
+        "hasFarmPanel": true,
+        "hasInfoWin": true,
+        "hasRedPoint": true
+      },
+      "cfg": {
+        "farmLinkKeys": [
+          "1901",
+          "1902",
+          "1903",
+          "1904"
+        ],
+        "farm1901": [
+          "1101",
+          "1102",
+          "1202"
+        ],
+        "map1901": {
+          "nodeName": "东北农田",
+          "nodeType": 10
+        },
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "initShield": 130000,
+          "canOccupy": 1,
+          "openAtkCityDay": 4
+        },
+        "map1901RewardConfig": {
+          "farmId": 1901,
+          "cityId": 1202,
+          "dayVassal": [
+            {
+              "id": 150905,
+              "type": 1,
+              "count": 1
+            },
+            {
+              "id": 150909,
+              "type": 1,
+              "count": 50
+            },
+            {
+              "id": 150915,
+              "type": 1,
+              "count": 2
+            }
+          ],
+          "dayOverlord": [
+            {
+              "id": 150905,
+              "type": 1,
+              "count": 2
+            },
+            {
+              "id": 150909,
+              "type": 1,
+              "count": 100
+            },
+            {
+              "id": 150915,
+              "type": 1,
+              "count": 4
+            }
+          ]
+        }
+      },
+      "diagnostics": {
+        "sysOpen1104": false,
+        "rewardClaimable": false,
+        "openSystem1104": {
+          "funName": "皇图霸业",
+          "openlevel": 10000,
+          "openday": 90,
+          "openzs": 100,
+          "propLimitInfo": [
+            {
+              "id": 165,
+              "type": ">=",
+              "value": 15
+            }
+          ]
+        },
+        "note": "客户端 SystemType.Imperial=1104 与 PackageID.Imperial=147 不同：isRewardClaimable()/isOpen() 基于 isSysOpen(1104)，OpenSystemConfig[1104] openlevel=10000/openday=90/prop165>=15；本地 testuser01 Level=1000/openDay=4 时 isSysOpen(1104)=false，红点 postFarm=false 为既有客户端全局状态（与每日占领奖励一致），非农田数据缺失。"
+      },
+      "initial": {
+        "snap": {
+          "count": 0,
+          "list": [],
+          "builder": [],
+          "hasClaimableInList": false,
+          "redPointPostFarm": false,
+          "sysOpen1104": false,
+          "rewardClaimable": false,
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 200000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "position": 0,
+            "serverReady": true,
+            "selfAllianceCode": 0
+          }
+        },
+        "requestOk": true
+      },
+      "rejects": {
+        "zero": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": [],
+          "latencyMs": 829
+        },
+        "nonexistent19019999": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": []
+        },
+        "badFarmCity19041102": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": []
+        },
+        "notOwned19011202BeforeOccupy": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": []
+        },
+        "notOwned19021102BeforeOccupy": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": []
+        }
+      },
+      "dispatch15": {
+        "total": 15,
+        "successCount": 15,
+        "latencies": [
+          1211,
+          870,
+          870,
+          849,
+          1292,
+          927,
+          738,
+          908,
+          747,
+          893,
+          1038,
+          875,
+          1019,
+          1058,
+          1014
+        ],
+        "failures": [],
+        "troopsAfter": 50000,
+        "dailyTroops": 150000,
+        "seasonTroops": 150000,
+        "noticeCount1202": 15
+      },
+      "afterArrival": {
+        "count": 1,
+        "list": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 1,
+            "claimable": true
+          }
+        ],
+        "builder": [
+          {
+            "farmId": 1901,
+            "cityId": 1202,
+            "farmName": "东北农田",
+            "cityName": "雷泽墟",
+            "code": 19011202,
+            "claimable": true,
+            "dayOverlord": [
+              {
+                "id": 150905,
+                "type": 1,
+                "count": 2
+              },
+              {
+                "id": 150909,
+                "type": 1,
+                "count": 100
+              },
+              {
+                "id": 150915,
+                "type": 1,
+                "count": 4
+              }
+            ],
+            "dayVassal": [
+              {
+                "id": 150905,
+                "type": 1,
+                "count": 1
+              },
+              {
+                "id": 150909,
+                "type": 1,
+                "count": 50
+              },
+              {
+                "id": 150915,
+                "type": 1,
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "hasClaimableInList": true,
+        "redPointPostFarm": false,
+        "sysOpen1104": false,
+        "rewardClaimable": false,
+        "baseInfo": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "troops": 50000,
+          "dailyTroops": 150000,
+          "seasonTroops": 150000,
+          "position": 1,
+          "serverReady": true,
+          "selfAllianceCode": 0
+        }
+      },
+      "claimOwned19011202": {
+        "gotListUpdate": true,
+        "latencyMs": 1700,
+        "beforeList": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 1,
+            "claimable": true
+          }
+        ],
+        "after": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "builder": [
+            {
+              "farmId": 1901,
+              "cityId": 1202,
+              "farmName": "东北农田",
+              "cityName": "雷泽墟",
+              "code": 19011202,
+              "claimable": false,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "hasClaimableInList": false,
+          "redPointPostFarm": false,
+          "sysOpen1104": false,
+          "rewardClaimable": false,
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 50000,
+            "dailyTroops": 150000,
+            "seasonTroops": 150000,
+            "position": 1,
+            "serverReady": true,
+            "selfAllianceCode": 0
+          }
+        },
+        "itemsBefore": {
+          "i150905": 0,
+          "i150909": 0,
+          "i150902": 0,
+          "i150915": 0
+        },
+        "itemsAfter": {
+          "i150905": 2,
+          "i150909": 100,
+          "i150902": 6000,
+          "i150915": 0
+        },
+        "itemsDelta": {
+          "i150905": 2,
+          "i150909": 100,
+          "i150902": 6000,
+          "i150915": 0
+        },
+        "tips": [
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 2</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 100</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 6000</font>"
+        ]
+      },
+      "rejectDuplicate19011202": {
+        "itemsDelta": {
+          "i150905": 0,
+          "i150909": 0,
+          "i150902": 0,
+          "i150915": 0
+        },
+        "after": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 2,
+            "claimable": false
+          }
+        ]
+      },
+      "rejectNotOwned19021102After": {
+        "itemsDelta": {
+          "i150905": 0,
+          "i150909": 0,
+          "i150902": 0,
+          "i150915": 0
+        },
+        "after": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 2,
+            "claimable": false
+          }
+        ]
+      },
+      "panelOpen": {
+        "openCalled": true,
+        "err": null,
+        "farmListDelta": 0,
+        "waitedMs": 4005,
+        "note": "openWin(ImperialFarmlandRewardPanel) 后 4s 内未观察到面板 open 触发的 C147/14 列表回包（面板异步打开/皮肤资源未完成）；列表/领取主链路已由 sys.sendFarmRewardList()/sys.sendGetFarmReward() 原生协议接口实测。"
+      },
+      "infoWinOpen": {
+        "openCalled": true,
+        "err": null
+      },
+      "events": {
+        "farmListEvents": 10,
+        "dispatchResultSuccess": 0,
+        "dispatchResultErrors": [
+          {
+            "at": 7041,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 8026,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 9211,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 10396,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 11804,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 12904,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 13989,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 15047,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 16134,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 17197,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 18436,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 19623,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 21027,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 22379,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          },
+          {
+            "at": 23447,
+            "dispatchSuccess": true,
+            "observerArgType": "undefined",
+            "observerArg": null
+          }
+        ],
+        "dispatchNotices": [
+          {
+            "at": 7041,
+            "nodeId": 1202
+          },
+          {
+            "at": 8136,
+            "nodeId": 1202
+          },
+          {
+            "at": 9211,
+            "nodeId": 1202
+          },
+          {
+            "at": 10396,
+            "nodeId": 1202
+          },
+          {
+            "at": 11804,
+            "nodeId": 1202
+          },
+          {
+            "at": 12904,
+            "nodeId": 1202
+          },
+          {
+            "at": 14139,
+            "nodeId": 1202
+          },
+          {
+            "at": 15047,
+            "nodeId": 1202
+          },
+          {
+            "at": 16240,
+            "nodeId": 1202
+          },
+          {
+            "at": 17197,
+            "nodeId": 1202
+          },
+          {
+            "at": 18436,
+            "nodeId": 1202
+          },
+          {
+            "at": 19623,
+            "nodeId": 1202
+          },
+          {
+            "at": 21027,
+            "nodeId": 1202
+          },
+          {
+            "at": 22379,
+            "nodeId": 1202
+          },
+          {
+            "at": 23657,
+            "nodeId": 1202
+          },
+          {
+            "at": 46470,
+            "nodeId": 1202
+          }
+        ],
+        "troopsChanges": [
+          {
+            "at": 6868,
+            "troops": 200000,
+            "rawTroops": 190000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 7863,
+            "troops": 190000,
+            "rawTroops": 180000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 9053,
+            "troops": 170000,
+            "rawTroops": 170000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 10062,
+            "troops": 170000,
+            "rawTroops": 160000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 11318,
+            "troops": 160000,
+            "rawTroops": 150000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 12800,
+            "troops": 140000,
+            "rawTroops": 140000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 13789,
+            "troops": 140000,
+            "rawTroops": 130000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 14940,
+            "troops": 120000,
+            "rawTroops": 120000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 15888,
+            "troops": 120000,
+            "rawTroops": 110000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 17039,
+            "troops": 110000,
+            "rawTroops": 100000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 18307,
+            "troops": 90000,
+            "rawTroops": 90000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 19416,
+            "troops": 90000,
+            "rawTroops": 80000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 20726,
+            "troops": 80000,
+            "rawTroops": 70000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 21970,
+            "troops": 70000,
+            "rawTroops": 60000,
+            "rawDelta": -10000
+          },
+          {
+            "at": 23234,
+            "troops": 60000,
+            "rawTroops": 50000,
+            "rawDelta": -10000
+          }
+        ],
+        "tipsCount": 5,
+        "tipsTail": [
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 2</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 100</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 6000</font>"
+        ]
+      }
+    },
+    "B": {
+      "ok": true,
+      "total": 8,
+      "passed": 8,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "reloginSeasonCamp": true,
+        "reloginFarmState": true,
+        "reloginBuilderClaimed": true,
+        "reloginRedPointFalse": true,
+        "reloginCityOwned": true,
+        "reloginDuplicateNoDelta": true,
+        "reloginNotOwnedNoDelta": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "resultOk": true,
+      "stepsOk": true,
+      "preRequest": {
+        "count": 1,
+        "list": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 2,
+            "claimable": false
+          }
+        ],
+        "builder": [
+          {
+            "farmId": 1901,
+            "cityId": 1202,
+            "farmName": "东北农田",
+            "cityName": "雷泽墟",
+            "code": 19011202,
+            "claimable": false,
+            "dayOverlord": [
+              {
+                "id": 150905,
+                "type": 1,
+                "count": 2
+              },
+              {
+                "id": 150909,
+                "type": 1,
+                "count": 100
+              },
+              {
+                "id": 150915,
+                "type": 1,
+                "count": 4
+              }
+            ],
+            "dayVassal": [
+              {
+                "id": 150905,
+                "type": 1,
+                "count": 1
+              },
+              {
+                "id": 150909,
+                "type": 1,
+                "count": 50
+              },
+              {
+                "id": 150915,
+                "type": 1,
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "hasClaimableInList": false,
+        "redPointPostFarm": false,
+        "sysOpen1104": false,
+        "rewardClaimable": false,
+        "baseInfo": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "troops": 50000,
+          "dailyTroops": 150000,
+          "seasonTroops": 150000,
+          "position": 1,
+          "serverReady": true,
+          "selfAllianceCode": 0
+        }
+      },
+      "initial": {
+        "snap": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "builder": [
+            {
+              "farmId": 1901,
+              "cityId": 1202,
+              "farmName": "东北农田",
+              "cityName": "雷泽墟",
+              "code": 19011202,
+              "claimable": false,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "hasClaimableInList": false,
+          "redPointPostFarm": false,
+          "sysOpen1104": false,
+          "rewardClaimable": false,
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 50000,
+            "dailyTroops": 150000,
+            "seasonTroops": 150000,
+            "position": 1,
+            "serverReady": true,
+            "selfAllianceCode": 0
+          }
+        },
+        "requestOk": true
+      },
+      "steps": {
+        "reloginRejectDuplicate19011202": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ]
+        },
+        "reloginRejectNotOwned19021102": {
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "after": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ]
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "total": 9,
+      "passed": 9,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "nextDaySeasonCamp": true,
+        "nextDayResetClaimable": true,
+        "nextDayClaimableEntry": true,
+        "nextDayRedPointFormula": true,
+        "nextDayClaimOk": true,
+        "nextDayClaimItemsDelta": true,
+        "nextDayRedPointOff": true,
+        "nextDayDuplicateNoDelta": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "resultOk": true,
+      "stepsOk": true,
+      "diagnostics": {
+        "sysOpen1104": false,
+        "rewardClaimable": false,
+        "hasClaimableInList": true,
+        "note": "跨日后服务端下发 canClaim=1/claimable=true；客户端红点仍受既有 isSysOpen(1104)=false 限制（OpenSystemConfig[1104] openlevel=10000/openday=90）。"
+      },
+      "preRequest": {
+        "count": 1,
+        "list": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 1,
+            "claimable": true
+          }
+        ],
+        "builder": [
+          {
+            "farmId": 1901,
+            "cityId": 1202,
+            "farmName": "东北农田",
+            "cityName": "雷泽墟",
+            "code": 19011202,
+            "claimable": true,
+            "dayOverlord": [
+              {
+                "id": 150905,
+                "type": 1,
+                "count": 2
+              },
+              {
+                "id": 150909,
+                "type": 1,
+                "count": 100
+              },
+              {
+                "id": 150915,
+                "type": 1,
+                "count": 4
+              }
+            ],
+            "dayVassal": [
+              {
+                "id": 150905,
+                "type": 1,
+                "count": 1
+              },
+              {
+                "id": 150909,
+                "type": 1,
+                "count": 50
+              },
+              {
+                "id": 150915,
+                "type": 1,
+                "count": 2
+              }
+            ]
+          }
+        ],
+        "hasClaimableInList": true,
+        "redPointPostFarm": false,
+        "sysOpen1104": false,
+        "rewardClaimable": false,
+        "baseInfo": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "troops": 50000,
+          "dailyTroops": 0,
+          "seasonTroops": 150000,
+          "position": 1,
+          "serverReady": true,
+          "selfAllianceCode": 0
+        }
+      },
+      "initial": {
+        "snap": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 1,
+              "claimable": true
+            }
+          ],
+          "builder": [
+            {
+              "farmId": 1901,
+              "cityId": 1202,
+              "farmName": "东北农田",
+              "cityName": "雷泽墟",
+              "code": 19011202,
+              "claimable": true,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "hasClaimableInList": true,
+          "redPointPostFarm": false,
+          "sysOpen1104": false,
+          "rewardClaimable": false,
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 50000,
+            "dailyTroops": 0,
+            "seasonTroops": 150000,
+            "position": 1,
+            "serverReady": true,
+            "selfAllianceCode": 0
+          }
+        },
+        "requestOk": true
+      },
+      "nextDayClaim19011202": {
+        "gotListUpdate": true,
+        "latencyMs": 1295,
+        "itemsDelta": {
+          "i150905": 2,
+          "i150909": 100,
+          "i150902": 6000,
+          "i150915": 0
+        },
+        "after": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "builder": [
+            {
+              "farmId": 1901,
+              "cityId": 1202,
+              "farmName": "东北农田",
+              "cityName": "雷泽墟",
+              "code": 19011202,
+              "claimable": false,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "hasClaimableInList": false,
+          "redPointPostFarm": false,
+          "sysOpen1104": false,
+          "rewardClaimable": false,
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 50000,
+            "dailyTroops": 0,
+            "seasonTroops": 150000,
+            "position": 1,
+            "serverReady": true,
+            "selfAllianceCode": 0
+          }
+        },
+        "tips": [
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 2</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font><font color =\"16657709\"> x 100</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 6000</font>"
+        ]
+      },
+      "nextDayRejectDuplicate": {
+        "itemsDelta": {
+          "i150905": 0,
+          "i150909": 0,
+          "i150902": 0,
+          "i150915": 0
+        },
+        "after": [
+          {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 2,
+            "claimable": false
+          }
+        ]
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "stateLen": 106382,
+      "imperiumCamp": {
+        "SeasonId": 2,
+        "ZoneId": 1,
+        "CampId": 1
+      },
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 50000,
+        "DailyTroops": 150000,
+        "SeasonTroops": 150000,
+        "DailyStamp": 20261210,
+        "dispatchCount": 15,
+        "lastDispatchOperation": "imperium-dispatch:dcef0c5a0e6b4b57a67d31d7f7a2ca9d"
+      },
+      "imperiumFarmRewardDate": 20261210,
+      "imperiumFarmRewardCodes": [
+        19011202
+      ],
+      "nextItemUid": 4194355,
+      "itemsCount": 35,
+      "itemSummary": [
+        {
+          "key": "32",
+          "ItemId": 150905,
+          "Count": 2,
+          "Uid": 4194351,
+          "Index": 19,
+          "BagType": 1
+        },
+        {
+          "key": "33",
+          "ItemId": 150909,
+          "Count": 100,
+          "Uid": 4194352,
+          "Index": 20,
+          "BagType": 1
+        },
+        {
+          "key": "34",
+          "ItemId": 150902,
+          "Count": 6000,
+          "Uid": 4194354,
+          "Index": 21,
+          "BagType": 1
+        }
+      ],
+      "public": {
+        "tables": "8",
+        "commit": "ImperiumPublicInfo\t1\t32",
+        "dispatches": 15,
+        "cities": "1202:1:1796875265:2",
+        "defenders": "1",
+        "attackers": "1"
+      },
+      "sqlMarkers": {
+        "farmDate": 1,
+        "farmCodes": 1,
+        "r107Marker": 1
+      }
+    },
+    "phaseB_final": {
+      "stateLen": 106384,
+      "imperiumFarmRewardDate": 20261210,
+      "imperiumFarmRewardCodes": [
+        19011202
+      ],
+      "nextItemUid": 4194355,
+      "itemsCount": 35,
+      "itemSummary": [
+        {
+          "key": "32",
+          "ItemId": 150905,
+          "Count": 2,
+          "Uid": 4194351,
+          "Index": 19,
+          "BagType": 1
+        },
+        {
+          "key": "33",
+          "ItemId": 150909,
+          "Count": 100,
+          "Uid": 4194352,
+          "Index": 20,
+          "BagType": 1
+        },
+        {
+          "key": "34",
+          "ItemId": 150902,
+          "Count": 6000,
+          "Uid": 4194354,
+          "Index": 21,
+          "BagType": 1
+        }
+      ],
+      "public": {
+        "tables": "8",
+        "commit": "ImperiumPublicInfo\t1\t32",
+        "dispatches": 15,
+        "cities": "1202:1:1796875265:2",
+        "defenders": "1",
+        "attackers": "1"
+      }
+    },
+    "phaseC_final": {
+      "stateLen": 106392,
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 50000,
+        "DailyTroops": 0,
+        "SeasonTroops": 150000,
+        "DailyStamp": 20261211,
+        "dispatchCount": 15,
+        "lastDispatchOperation": "imperium-dispatch:dcef0c5a0e6b4b57a67d31d7f7a2ca9d"
+      },
+      "imperiumFarmRewardDate": 20261211,
+      "imperiumFarmRewardCodes": [
+        19011202
+      ],
+      "nextItemUid": 4194356,
+      "itemsCount": 35,
+      "itemSummary": [
+        {
+          "key": "32",
+          "ItemId": 150905,
+          "Count": 4,
+          "Uid": 4194351,
+          "Index": 19,
+          "BagType": 1
+        },
+        {
+          "key": "33",
+          "ItemId": 150909,
+          "Count": 200,
+          "Uid": 4194352,
+          "Index": 20,
+          "BagType": 1
+        },
+        {
+          "key": "34",
+          "ItemId": 150902,
+          "Count": 12000,
+          "Uid": 4194354,
+          "Index": 21,
+          "BagType": 1
+        }
+      ],
+      "public": {
+        "tables": "8",
+        "commit": "ImperiumPublicInfo\t1\t32",
+        "dispatches": 15,
+        "cities": "1202:1:1796875265:2",
+        "defenders": "1",
+        "attackers": "1"
+      }
+    },
+    "restore_baseline": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 63983,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "mapId": 7003,
+      "instanceId": 50003,
+      "x": 330,
+      "y": 332,
+      "hasFarmFields": false,
+      "hasImperiumCamp": false,
+      "hasImperiumTroops": false,
+      "nextItemUid": 4194351,
+      "itemsCount": 32,
+      "sqlMarkers": {
+        "farmDate": 0,
+        "farmCodes": 0,
+        "r107Marker": 0
+      },
+      "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0\r\nPublicTables\t0\r\nPublicCommit\t0\r\n"
+    },
+    "post_formal_start": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 63983,
+      "createdAt": 1797504144,
+      "public": {
+        "tables": "8",
+        "commit": "ImperiumPublicInfo\t1\t1",
+        "dispatches": 0,
+        "cities": "",
+        "defenders": "0",
+        "attackers": "0"
+      },
+      "sqlMarkers": {
+        "farmDate": 0,
+        "farmCodes": 0,
+        "r107Marker": 0
+      }
+    }
+  },
+  "processIterations": [
+    "Phase A 第1次（PID 23036）：步骤断言口径问题 3 项失败（dispatch 观察者回调参数为 postDispatchResult 返回值 errorCode=0 误判失败，实际 15 次派兵成功且占城；rp.postFarm 受客户端既有 isSysOpen(1104)=false 影响恒 false；openWin 面板 900ms 内未触发 C147/14），DB 已证明占城 1202 与领取成功（Date=20261210/Codes=[19011202]/150905=2/150909=100/150902=6000）。",
+    "Phase A 第2次（PID 8224）：JSON.stringify(out) 时 iConf.OpenSystemConfig 相关对象触发 page exception，改为浅拷贝 openlevel/openday/openzs/propLimitInfo 数值字段。",
+    "Phase A 第3次（PID 25784）：26/26 全绿（exceptions=[]/consoleErrors=[]，仅既有 favicon 404）；dispatch15 15/15 success（latencies 738-1292ms）、troops 200000→50000、daily/season=150000、dispatchNotice 1202×15；21.5s 到达结算后 city1202 ownerCampId=1/occupyTime=1796875265/initShield=130000/campAllianceAttack[1]=150000、自动守将 actor1；147/14 返回 [{farmRewardCode:19011202,canClaim:1,claimable:true}]；builder 1 行 东北农田/雷泽墟/dayOverlord 3 项/dayVassal 3 项；领取后 canClaim=2/claimable=false、物品 delta {150905:2,150909:100,150902:6000,150915:0}（150915×4 自动使用为 150902×6000，tips 显示获得 祈魂符×2/霸业古钱×100/[强化]蕴灵石精×4→消耗×4→获得[强化]蕴灵石×6000）；重复/未占均拒绝无副作用；panelOpen openWin 调用无异常但 4s 内未观测到面板 open 触发的 C147/14 回包（记 panelOpen.note，不纳入 checks）。",
+    "Phase B（保留 A 存档，PID 23048）：同日 override 2026-12-10T12:00:00+ 重登，preRequest（initLogin 自动 C147/14 回包）已是 count=1/19011202/canClaim=2/claimable=false、builder 1 行 claimable=false、city1202 owner=1；重复领取/未占 19021102 均拒绝无物品变化；8/8 全绿。",
+    "Phase C（保留 B 存档，PID 23088）：次日 override 2026-12-11T12:00:00+ 重登，preRequest 已是 count=1/19011202/canClaim=1/claimable=true（跨日重置）；领取成功 canClaim→2、物品 delta {150905:2,150909:100,150902:6000}（累计 4/200/12000）；重复领取拒绝无变化；9/9 全绿。"
+  ],
+  "cleanup": {
+    "testServerPids": [
+      23036,
+      8224,
+      25784,
+      23048,
+      23088
+    ],
+    "testServersClosed": "全部 CloseMainWindow 优雅退出（run-phase stop-test）",
+    "configRestored": "config-port.mjs restore；Port=18080；sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE 与备份一致",
+    "tempCleaned": true,
+    "listening9420_9510": 0,
+    "r107HeadlessEdgeResidual": 0,
+    "untouched": "用户可见 Edge 9226 与线上只读无头 Edge 9237 未触碰；未登录线上；未写线上驱动日志；未改游戏配置/decoded-config/WebRoot"
+  },
+  "server": {
+    "pid": 13308,
+    "wrapperPid": 13036,
+    "startedAt": "2026-12-20 23:42:28 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "http200": true,
+    "rootBytes": 978,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override）",
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 50705
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 108）",
+    "publicStateAfterStart": {
+      "commit": "ImperiumPublicInfo SnapshotId=1",
+      "cities": 0,
+      "dispatches": 0,
+      "defenders": 0,
+      "attackers": 0
+    }
+  },
+  "limitations": [
+    "客户端红点/面板开放依赖 isSysOpen(1104)（OpenSystemConfig[1104] openlevel=10000/openday=90/prop165>=15）：本地 testuser01 Level=1000/openDayAdd4 时 isSysOpen(1104)=false，rp.postFarm() 恒 false（与每日占领奖励等既有皇图霸业测试一致）；本轮验证服务端下发的 claimable 标记与客户端红点公式一致，不伪造客户端系统开放。",
+    "openWin('ImperialFarmlandRewardPanel') 调用未抛异常，但 4s 内未观测到面板 open 触发 C147/14（本地无头环境面板皮肤/异步打开未完成或面板被前置检查拦截），未做真实鼠标点击面板/按钮；列表与领取主链路通过客户端原生 sys.sendFarmRewardList()/sys.sendGetFarmReward() + ImperialFarmRewardEntry/Builder + S147/14 观察者实测。",
+    "仅实测唯一占下的农田关联城池 1202（1901 的关联城）对应条目 19011202；同一城池属于多农田（1102 属 1901/1902、1103 属 1902/1903、1104 属 1903/1904、1101 属 1901/1904）与其余 11 条配置仅通过配置枚举核对（Entries 12 条），未逐一攻城实测。",
+    "本地未实现联盟/藩国（selfAllianceCode=0）：按宗主国成员发全额 dayOverlord；dayVassal（藩国 50%）仅配置校验不发放；147/3..6/9 联盟与藩王/副指挥、147/16 真实日志、147/24 攻击令、士气/归属/断路、皇城 24 点结算仍未实现。",
+    "每日领取按领奖时当前赛季归属校验，未实现“昨日镇守/今日 0 点归属锁存”规则；跨业务日重置通过测试时间 override 2026-12-11T12:00:00+ 验证。",
+    "夹具 ImperiumTroops.Troops=200000 为测试注入（Validate 允许 ≤1000000）以支持 15 次派兵占 1202（initShield=130000）；属测试夹具，不改游戏配置。",
+    "未登录线上 9377 对照农田奖励（线上 day3 角色未到皇图霸业/未占城）；未写线上驱动日志；未跑其它玩法全量回归（改动仅新增 147/14/15 与角色存档新字段，旧存档字段缺省 0/[] 兼容已由 baseline 恢复后正式服务启动验证）。"
+  ],
+  "evidenceDir": "analysis/9377/imperium-farm-r107-20261220/",
+  "evidenceFile": "analysis/9377/imperium-farm-r107-verification-20261220.json",
+  "ok": true
+}

@@ -1,0 +1,1810 @@
+{
+  "schemaVersion": 1,
+  "round": 97,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 祖灵图腾解封顺序与对应图腾成长前置校验修复（PrimordialTotemHelper.RequireAccess）；同时完成开服第3天活动剩余本地静音无头实测（type8 跨日 nowDay=3/4 与第7天窗口关闭；373 先买 2 号付费档后买合集混合购买、第7天仍开放、第11天窗口关闭）",
+  "selectionReason": "看板/state nextRoundTargets 首位“开服第3天活动剩余本地实测”实现已存在，本轮在本地静音无头实测覆盖（type8 第5/6/7天与 373 混合购买/第7/11天）且全部通过（相 B 24/24、C 20/20、D 16/16、E 10/10）；其中 373 线上 day4 红点/dayBuy 仍受线上 9377 今日 openDayAddOne=3 只读阻塞（待线上跨日）。按实质交付要求同时完成第2位“122 图腾魂印完整 Primordial 剩余”中的真实缺口修复：服务端 RequireAccess 未校验客户端 PrimordialTabPanel 的顺序解封（只允许第一个未解封图腾解封）与仅对已解封图腾开放强化/升阶/血祭成长页签的前置。",
+  "firstPriorityStatus": {
+    "topPriority": "开服第3天活动剩余本地实测（type8 跨日 nowDay=3/4 与第7天窗口关闭；373 第11天窗口关闭与先买部分付费档后买合集混合购买）",
+    "blocker": "373 线上 day4 红点/dayBuy 抓包核对仍受线上 9377 只读快照 openDayAddOne=3（2026-12-20）阻塞，不可篡改线上时间，待线上跨日。",
+    "localDelivered": "已在本地静音无头 Phase B/C/D/E 实测并记录：type8 四活动（32/1321/1602/1604）个人第5天 nowDay=3、第6天 nowDay=4、day4 未开放/开放拒领口径、第7天关闭不下发且 C25/2、C25/39、Recharge 购买均拒“该投资活动尚未开放或已经结束。”；373 第5天先买单档2（12元/发21222等）再买合集319（188元/发3/4/5档+免费大奖、不重复发2档）成功且状态5档全1/isAllPay=true；第7天仍开放；第11天关闭不下发且领奖/合集/单档购买均拒“特权专场尚未开放。”。"
+  },
+  "gapAnalysis": {
+    "clientConfig": "HelpInfoConfig[278]“5位祖灵…部分图腾需要先解封上一个图腾后，方可依次解封”；客户端 PrimordialTabPanel（bundle 中 `e.PrimordialTabPanel`）getUnlockableTotemIndex（第一个未激活图腾）、isUnlockableTotem（仅第一个未解封图腾可解封）、canSelectTotem(t)=isTotemActivated(t) || index===getUnlockableTotemIndex()（只能选择已解封图腾或下一个待解封图腾）；getActivateData/isTotemActivated 用于成长页签。PrimordialConfig[1..5].levelType 固定映射 240/1..5 → [241,242,243]/[244,245,246]/[247,248,249]/[250,251,252]/[253,254,255]。",
+    "oldGap": "PrimordialTotemHelper.RequireAccess 原仅校验成长类型 240..255、costType=1、分支存在、1104 开放（240/1 免 1104），未校验顺序解封与对应图腾已解封。",
+    "prefixEvidence": "旧 bin（r96 构建）+ Phase P fixture（day90/1104 开放/仅登录自动解封 240/1）：C127/2 240/3（跳过未解封 240/2）成功，dbcheck totem240=[1,0,1,0,0]、150901 50→47、灵符 100,000,000→99,000,000；穿 150501→150201 成功后 C127/2 244/1 成功，level-system:244:1=1、150902 50000→49000、元宝 50,000,000→49,000,000，getAtt(280)+37500；gapObserved=true。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Equip/PrimordialTotemHelper.cs：RequireAccess 在 1104 校验后新增 (a) type=240/id>1 要求 level-system:240:{id-1} 已解封否则抛“请先按顺序解封前一个祖灵图腾。”；(b) 241..255 通过新增 TotemIdOfType(config, type)（读取 PrimordialConfig[totemId].levelType 固定映射）反查对应图腾并要求 level-system:240:{totemId} 已解封否则抛“请先解封对应的祖灵图腾。”；240/1 登录自动解封免 1104 行为保持不变",
+    "src/WebGame.Server/Game/Equip/PROTOCOL.md：追加“祖灵图腾解封顺序与成长前置（2026-12-20 第97轮）”小节（依据/旧缺口/修复/验证）",
+    "未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 100.43,
+    "dotnetElapsed": "00:01:39.68",
+    "log": "build.log",
+    "logTail": [
+      "10 个警告",
+      "0 个错误",
+      "已用时间 00:01:39.68"
+    ]
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r97/r97-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "note": "each phase starts from baseline-roleinfo.sql (RowsCnt=5/SUM=276029/Id1 64041/CreatedAt=1797504144/Level=1000/Job=3)；P/A use day90+ExtraLevel9000+ExtraRebirth100+land15 fixture (OpenSystems refresh→107/1104 open)；B/C/D/E use CreatedAt anchored to UTC+8 personal day 5/6/7/11 (same anchoring as round 91 fixtures)；B/C/D/E inject/fixture 灵符 Type33=20,000,000；C pre-injects Activities.Progress 1602:buy:1=1/1604:buy:1=1；no external console errors except existing favicon 404."
+  },
+  "prefixProbe": {
+    "phase": "P",
+    "ok": true,
+    "checks": {
+      "muted": true,
+      "old_skipOrderUnlock240_3_Succeeded": true,
+      "old_enhance244_WithoutTotem2Unlock_Succeeded": true,
+      "gapObserved": true,
+      "noAnomalies": true
+    },
+    "passed": 5,
+    "total": 5,
+    "steps": {
+      "initial": {
+        "lv240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "money": {
+          "c1": 50000000,
+          "c33": 100000000
+        },
+        "bag901": 50,
+        "bag902": 50000
+      },
+      "skipUnlock3": {
+        "unlocked": true,
+        "lv240_3": 1,
+        "lv240_2": 0,
+        "d901": 3,
+        "d33": 1000000
+      },
+      "wear150201": {
+        "worn": true,
+        "uid": 4194358,
+        "slot": {
+          "exists": true,
+          "itemId": 150501,
+          "hasEquip": true
+        }
+      },
+      "crossTotem244": {
+        "worn": true,
+        "enhanced": true,
+        "lv240_2": 0,
+        "lv244_1": 1,
+        "d902": 1000,
+        "dAttrs": {
+          "2": 20000,
+          "10": 211,
+          "179": 0,
+          "180": 0,
+          "280": 37500
+        }
+      }
+    },
+    "db": {
+      "stateLen": 101003,
+      "createdAt": 1790066392,
+      "openSystemsCount": 107,
+      "has1104": true,
+      "totem240": [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "totemGrowth": {
+        "level-system:244:1": 1
+      },
+      "markers": {
+        "r97-totem-marker": 1
+      },
+      "actProgress": {},
+      "actClaimed": [],
+      "equippedSoul": [
+        {
+          "id": 150501,
+          "slot": 150201,
+          "bag": 20
+        }
+      ],
+      "itemCount": 46,
+      "nextItemUid": 4194365,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 49000000
+        },
+        {
+          "Type": 33,
+          "Amount": 99000000
+        }
+      ],
+      "sqlMarkers": {
+        "totemMarker": 1,
+        "actMarker": 0,
+        "lv240_2": 0,
+        "lv244_1": 1,
+        "buy1602_1": 0
+      }
+    },
+    "clientJson": "phaseP-client.json",
+    "screenshot": "phaseP-client.png",
+    "serverPid": 26660,
+    "note": "first P attempt (phaseP-firstrun-client.json) ran too early after login and had no effect; second run with wait for bag/1104 + 4s settle reproduced the gap (gapObserved=true)."
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 21,
+      "total": 21,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day90": true,
+        "autoUnlockedFirst": true,
+        "reject_240_3_skipOrder": true,
+        "reject_240_5_skipOrder": true,
+        "reject_244_1_totem2Locked": true,
+        "reject_253_1_totem5Locked": true,
+        "reject_242_1_totem1OkNoEquip": true,
+        "unlock240_2": true,
+        "reject_240_4_skipOrder_after2": true,
+        "reject_244_1_totem2OkNoEquip": true,
+        "wore150201": true,
+        "enhance244_1": true,
+        "unlock240_3": true,
+        "reject_240_5_skipOrder_after3": true,
+        "reject_249_1_totem3OkNoEquip": true,
+        "reject_241_1_totem1OkNoEquip": true,
+        "reject_240_2_duplicate": true,
+        "final240": true,
+        "final244": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "240_3_skipOrder": {
+          "expect": "请先按顺序解封前一个祖灵图腾。",
+          "tips": [
+            "showCenterTips:请先按顺序解封前一个祖灵图腾。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "240_5_skipOrder": {
+          "expect": "请先按顺序解封前一个祖灵图腾。",
+          "tips": [
+            "showCenterTips:请先按顺序解封前一个祖灵图腾。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "244_1_totem2Locked": {
+          "expect": "请先解封对应的祖灵图腾。",
+          "tips": [
+            "showCenterTips:请先解封对应的祖灵图腾。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "253_1_totem5Locked": {
+          "expect": "请先解封对应的祖灵图腾。",
+          "tips": [
+            "showCenterTips:请先解封对应的祖灵图腾。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "242_1_totem1OkNoEquip": {
+          "expect": "请先穿戴该成长对应部位的装备。",
+          "tips": [
+            "showCenterTips:请先穿戴该成长对应部位的装备。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "240_4_skipOrder_after2": {
+          "expect": "请先按顺序解封前一个祖灵图腾。",
+          "tips": [
+            "showCenterTips:请先按顺序解封前一个祖灵图腾。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "244_1_totem2OkNoEquip": {
+          "expect": "请先穿戴该成长对应部位的装备。",
+          "tips": [
+            "showCenterTips:请先穿戴该成长对应部位的装备。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "240_5_skipOrder_after3": {
+          "expect": "请先按顺序解封前一个祖灵图腾。",
+          "tips": [
+            "showCenterTips:请先按顺序解封前一个祖灵图腾。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "249_1_totem3OkNoEquip": {
+          "expect": "请先穿戴该成长对应部位的装备。",
+          "tips": [
+            "showCenterTips:请先穿戴该成长对应部位的装备。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "241_1_totem1OkNoEquip": {
+          "expect": "请先穿戴该成长对应部位的装备。",
+          "tips": [
+            "showCenterTips:请先穿戴该成长对应部位的装备。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "240_2_duplicate": {
+          "expect": "该成长已达当前配置上限。",
+          "tips": [
+            "showCenterTips:该成长已达当前配置上限。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "isSysOpen602": true,
+        "roleLv": 10000
+      },
+      "serverPid": 15024,
+      "clientJson": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "unlock240_2": {
+          "unlocked": true,
+          "lv240_2": 1,
+          "d901": 2,
+          "d33": 1000000
+        },
+        "unlock240_3": {
+          "unlocked": true,
+          "lv240_3": 1,
+          "d901": 3,
+          "d33": 1000000
+        },
+        "wear150201": {
+          "worn": true,
+          "uid": 4194358,
+          "slot": {
+            "exists": true,
+            "itemId": 150501,
+            "hasEquip": true
+          }
+        },
+        "enhance244_1": {
+          "enhanced": true,
+          "lv244_1": 1,
+          "exp902": 1000,
+          "actual902": 1000,
+          "exp33": 0,
+          "actual33": 0,
+          "expAttrs": {
+            "2": 6250,
+            "10": 50,
+            "179": 250,
+            "280": 37500
+          },
+          "actualAttrs": {
+            "2": 20000,
+            "10": 211,
+            "179": 0,
+            "180": 0,
+            "280": 37500
+          }
+        }
+      },
+      "db": {
+        "stateLen": 101031,
+        "createdAt": 1790066820,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "totem240": [
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "totemGrowth": {
+          "level-system:244:1": 1
+        },
+        "markers": {
+          "r97-totem-marker": 1
+        },
+        "actProgress": {},
+        "actClaimed": [],
+        "equippedSoul": [
+          {
+            "id": 150501,
+            "slot": 150201,
+            "bag": 20
+          }
+        ],
+        "itemCount": 46,
+        "nextItemUid": 4194365,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 49000000
+          },
+          {
+            "Type": 33,
+            "Amount": 98000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 1,
+          "actMarker": 0,
+          "lv240_2": 1,
+          "lv244_1": 1,
+          "buy1602_1": 0
+        }
+      },
+      "purpose": "修复后图腾顺序解封/对应图腾已解封校验 + 顺序解封2/3 + 244/1 强化成本与属性 280+37500"
+    },
+    "B": {
+      "ok": true,
+      "passed": 24,
+      "total": 24,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day": true,
+        "sys602": true,
+        "type8_open_nowDay3": true,
+        "type65_open_day5": true,
+        "buy1602": true,
+        "buy1604": true,
+        "reject_1602_day4_notOpen_nowDay3": true,
+        "claim1602_day1": true,
+        "claim1602_day2": true,
+        "claim1602_day3": true,
+        "claim1602_final": true,
+        "reject_1602_day4_after3": true,
+        "claim1604_day3": true,
+        "reject_1604_day4_after3": true,
+        "373_buy2": true,
+        "373_bundle_mixed": true,
+        "373_bundle_no_row2_duplicate": true,
+        "reject_373_bundle_duplicate": true,
+        "reject_373_row2_duplicate": true,
+        "373_claim_afterBundle_idempotent": true,
+        "panel65": true,
+        "totalRmbCard626": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "1602_day4_notOpen_nowDay3": {
+          "expect": "该投资奖励尚未开放。",
+          "tips": [
+            "showCenterTips:该投资奖励尚未开放。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "1602_day4_after3": {
+          "expect": "该投资奖励尚未开放。",
+          "tips": [
+            "showCenterTips:该投资奖励尚未开放。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "1604_day4_after3": {
+          "expect": "该投资奖励尚未开放。",
+          "tips": [
+            "showCenterTips:该投资奖励尚未开放。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "373_bundle_duplicate": {
+          "expect": "特权专场礼包已经领取。",
+          "tips": [
+            "showCenterTips:特权专场礼包已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "373_row2_duplicate": {
+          "expect": "该永久礼包已经购买。",
+          "tips": [
+            "showCenterTips:该永久礼包已经购买。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "isSysOpen602": true,
+        "isSysOpen1104": false,
+        "dayRmbCard0": 0,
+        "bagIds": [
+          10081,
+          10572,
+          20444,
+          21222,
+          21223,
+          21224,
+          21225,
+          40011,
+          270326,
+          270360,
+          270362,
+          270371,
+          270376,
+          274601,
+          300014,
+          300017,
+          320802,
+          360000,
+          381109
+        ]
+      },
+      "serverPid": 1788,
+      "clientJson": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "buy1602": {
+          "ok": true,
+          "payId": 17,
+          "bagDelta": {},
+          "rmbDelta": 98000,
+          "tips": [],
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 3,
+              "isGet": 0
+            }
+          }
+        },
+        "buy1604": {
+          "ok": true,
+          "payId": 311,
+          "bagDelta": {},
+          "rmbDelta": 328000,
+          "tips": [],
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 3,
+              "isGet": 0
+            }
+          }
+        },
+        "claim1602_day1": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "20444": 15,
+            "270326": 10
+          },
+          "expected": {
+            "20444": 15,
+            "270326": 10
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 3,
+              "isGet": 1
+            }
+          }
+        },
+        "claim1602_day2": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "20444": 15,
+            "270326": 5
+          },
+          "expected": {
+            "20444": 15,
+            "270326": 5
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 3,
+              "isGet": 3
+            }
+          }
+        },
+        "claim1602_day3": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "20444": 15,
+            "270326": 5
+          },
+          "expected": {
+            "20444": 15,
+            "270326": 5
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": false,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 3,
+              "isGet": 7
+            }
+          }
+        },
+        "claim1604_day3": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "320802": 1,
+            "360000": 300
+          },
+          "expected": {
+            "320802": 1,
+            "360000": 300
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 3,
+              "isGet": 4
+            }
+          }
+        },
+        "373_buy2": {
+          "got": true,
+          "expected": {
+            "10081": 40,
+            "21222": 1,
+            "270371": 1,
+            "274601": 1
+          },
+          "actual": {
+            "10081": 40,
+            "21222": 1,
+            "270371": 1,
+            "274601": 1
+          },
+          "match": true,
+          "rmbDelta": 12000,
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst65": true,
+            "isOpen": true,
+            "openAct": true,
+            "openDay": 2,
+            "dataMap": {
+              "1": {
+                "giftId": 1,
+                "dayBuy": 0,
+                "totalBuy": 0
+              },
+              "2": {
+                "giftId": 2,
+                "dayBuy": 1,
+                "totalBuy": 1
+              },
+              "3": {
+                "giftId": 3,
+                "dayBuy": 0,
+                "totalBuy": 0
+              },
+              "4": {
+                "giftId": 4,
+                "dayBuy": 0,
+                "totalBuy": 0
+              },
+              "5": {
+                "giftId": 5,
+                "dayBuy": 0,
+                "totalBuy": 0
+              }
+            },
+            "isAllPay": false,
+            "canReward": false
+          },
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">挖矿送灵符</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">120元充值卡</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font> <font color =\"16657709\"> x 40</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">随机宝石</font> "
+          ]
+        },
+        "373_bundle_mixed": {
+          "got": true,
+          "expected": {
+            "10081": 590,
+            "10572": 98,
+            "21223": 1,
+            "21224": 1,
+            "21225": 1,
+            "270360": 1,
+            "270362": 1,
+            "270376": 1,
+            "274601": 12,
+            "300014": 500,
+            "300017": 1,
+            "381109": 1
+          },
+          "actual": {
+            "10081": 590,
+            "10572": 98,
+            "21223": 1,
+            "21224": 1,
+            "21225": 1,
+            "270360": 1,
+            "270362": 1,
+            "270376": 1,
+            "274601": 12,
+            "300014": 500,
+            "300017": 1,
+            "381109": 1
+          },
+          "match": true,
+          "rmbDelta": 188000,
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst65": true,
+            "isOpen": true,
+            "openAct": false,
+            "openDay": 2,
+            "dataMap": {
+              "1": {
+                "giftId": 1,
+                "dayBuy": 1,
+                "totalBuy": 1
+              },
+              "2": {
+                "giftId": 2,
+                "dayBuy": 1,
+                "totalBuy": 1
+              },
+              "3": {
+                "giftId": 3,
+                "dayBuy": 1,
+                "totalBuy": 1
+              },
+              "4": {
+                "giftId": 4,
+                "dayBuy": 1,
+                "totalBuy": 1
+              },
+              "5": {
+                "giftId": 5,
+                "dayBuy": 1,
+                "totalBuy": 1
+              }
+            },
+            "isAllPay": true,
+            "canReward": false
+          },
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 590</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">随机宝石</font><font color =\"16657709\"> x 12</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">挖矿送宝石</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">300元充值卡</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">挖矿送仙玉</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">680元充值卡</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">挖矿次数增加</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">980元充值卡</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[时装]冥剑暗黑</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16384229\">仙玉</font> <font color =\"16384229\"> x 500</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">神兽内丹</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16741647\">剑神密钥</font> <font color =\"16741647\"> x 98</font>"
+          ]
+        },
+        "373_claim_afterBundle_idempotent": {
+          "unchanged": true,
+          "tips": []
+        }
+      },
+      "db": {
+        "stateLen": 100984,
+        "createdAt": 1797382800,
+        "openSystemsCount": 56,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-B": 1
+        },
+        "actProgress": {
+          "1602:buy:1": 1,
+          "1604:buy:1": 1,
+          "373:2:daily": 1,
+          "373:2:total": 1,
+          "373:1:daily": 1,
+          "373:1:total": 1,
+          "373:3:daily": 1,
+          "373:3:total": 1,
+          "373:4:daily": 1,
+          "373:4:total": 1,
+          "373:5:daily": 1,
+          "373:5:total": 1,
+          "373:all": 1
+        },
+        "actClaimed": [
+          "1602:1:1",
+          "1602:1:2",
+          "1602:1:3",
+          "1604:1:3"
+        ],
+        "equippedSoul": [],
+        "itemCount": 50,
+        "nextItemUid": 4194369,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 40000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 1
+        }
+      },
+      "purpose": "type8 第5天 nowDay=3（1602/1604 购买+day1..3领奖物品精确匹配，day4 未开放拒绝）；373 先买单档2后买合集混合购买不重复发2档；dayRmbCard 合计626000"
+    },
+    "C": {
+      "ok": true,
+      "passed": 20,
+      "total": 20,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day": true,
+        "sys602": true,
+        "type8_open_nowDay4": true,
+        "prebought": true,
+        "claim1602_day1": true,
+        "claim1602_day2": true,
+        "claim1602_day3": true,
+        "claim1602_day4": true,
+        "claim1602_all4": true,
+        "reject_1602_day4_duplicate": true,
+        "reject_1602_day5_invalid": true,
+        "reject_1602_index2_invalid": true,
+        "claim1604_day4": true,
+        "claim1604_day1": true,
+        "claim1604_day2": true,
+        "claim1604_day3": true,
+        "claim1604_all4": true,
+        "type65_open_day6": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "1602_day4_duplicate": {
+          "expect": "该投资奖励已经领取。",
+          "tips": [
+            "showCenterTips:该投资奖励已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "1602_day5_invalid": {
+          "expect": "投资活动奖励天档无效。",
+          "tips": [
+            "showCenterTips:投资活动奖励天档无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "1602_index2_invalid": {
+          "expect": "投资活动档位无效。",
+          "tips": [
+            "showCenterTips:投资活动档位无效。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 6,
+        "isSysOpen602": true,
+        "isSysOpen1104": false,
+        "dayRmbCard0": 0,
+        "bagIds": [
+          10081,
+          10572,
+          20444,
+          21222,
+          21223,
+          21224,
+          21225,
+          40011,
+          270326,
+          270360,
+          270362,
+          270371,
+          270376,
+          274601,
+          300014,
+          300017,
+          320802,
+          360000,
+          381109
+        ]
+      },
+      "serverPid": 13404,
+      "clientJson": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "claim1602_day1": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "20444": 15,
+            "270326": 10
+          },
+          "expected": {
+            "20444": 15,
+            "270326": 10
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 1
+            }
+          }
+        },
+        "claim1602_day2": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "20444": 15,
+            "270326": 5
+          },
+          "expected": {
+            "20444": 15,
+            "270326": 5
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 3
+            }
+          }
+        },
+        "claim1602_day3": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "20444": 15,
+            "270326": 5
+          },
+          "expected": {
+            "20444": 15,
+            "270326": 5
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 7
+            }
+          }
+        },
+        "claim1602_day4": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "10081": 450,
+            "20444": 15,
+            "360000": 60
+          },
+          "expected": {
+            "10081": 450,
+            "20444": 15,
+            "360000": 60
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": false,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 15
+            }
+          }
+        },
+        "claim1604_day4": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "300014": 600,
+            "320802": 2,
+            "360000": 300
+          },
+          "expected": {
+            "300014": 600,
+            "320802": 2,
+            "360000": 300
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 8
+            }
+          }
+        },
+        "claim1604_day1": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "40011": 1,
+            "300014": 1200,
+            "360000": 300
+          },
+          "expected": {
+            "40011": 1,
+            "300014": 1200,
+            "360000": 300
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 9
+            }
+          }
+        },
+        "claim1604_day2": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "300014": 600,
+            "320802": 1,
+            "360000": 300
+          },
+          "expected": {
+            "300014": 600,
+            "320802": 1,
+            "360000": 300
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": true,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 11
+            }
+          }
+        },
+        "claim1604_day3": {
+          "ok": true,
+          "match": true,
+          "actual": {
+            "320802": 1,
+            "360000": 300
+          },
+          "expected": {
+            "320802": 1,
+            "360000": 300
+          },
+          "state": {
+            "has": true,
+            "cls": "e",
+            "isInst8": true,
+            "isOpen": true,
+            "openAct": true,
+            "canReward": false,
+            "single": {
+              "index": 1,
+              "isBuy": 1,
+              "nowDay": 4,
+              "isGet": 15
+            }
+          }
+        }
+      },
+      "db": {
+        "stateLen": 98987,
+        "createdAt": 1797296400,
+        "openSystemsCount": 56,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-C": 1
+        },
+        "actProgress": {
+          "1602:buy:1": 1,
+          "1604:buy:1": 1
+        },
+        "actClaimed": [
+          "1602:1:1",
+          "1602:1:2",
+          "1602:1:3",
+          "1602:1:4",
+          "1604:1:4",
+          "1604:1:1",
+          "1604:1:2",
+          "1604:1:3"
+        ],
+        "equippedSoul": [],
+        "itemCount": 39,
+        "nextItemUid": 4194358,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 40000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 1
+        }
+      },
+      "purpose": "type8 第6天 nowDay=4（1602/1604 day1..4 全部领取 isGet=15/canReward=false；重复领/天档5/档位2 拒绝）"
+    },
+    "D": {
+      "ok": true,
+      "passed": 16,
+      "total": 16,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day": true,
+        "sys602": true,
+        "type8_closed_32": true,
+        "type8_closed_1321": true,
+        "type8_closed_1602": true,
+        "type8_closed_1604": true,
+        "type8_still_absent_32": true,
+        "type8_still_absent_1321": true,
+        "type8_still_absent_1602": true,
+        "type8_still_absent_1604": true,
+        "reject_1602_claim_closed_day7": true,
+        "reject_1604_buy_closed_day7": true,
+        "c25_39_closed_nochange": true,
+        "373_open_day7": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "1602_claim_closed_day7": {
+          "expect": "该投资活动尚未开放或已经结束。",
+          "tips": [
+            "showCenterTips:该投资活动尚未开放或已经结束。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "1604_buy_closed_day7": {
+          "expect": "该投资活动尚未开放或已经结束。",
+          "tips": [
+            "showCenterTips:该投资活动尚未开放或已经结束。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 7,
+        "isSysOpen602": true,
+        "isSysOpen1104": false,
+        "dayRmbCard0": 0,
+        "bagIds": [
+          10081,
+          10572,
+          20444,
+          21222,
+          21223,
+          21224,
+          21225,
+          40011,
+          270326,
+          270360,
+          270362,
+          270371,
+          270376,
+          274601,
+          300014,
+          300017,
+          320802,
+          360000,
+          381109
+        ]
+      },
+      "serverPid": 26300,
+      "clientJson": "phaseD-client.json",
+      "screenshot": "phaseD-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "closed_32": {
+          "has": false
+        },
+        "closed_1321": {
+          "has": false
+        },
+        "closed_1602": {
+          "has": false
+        },
+        "closed_1604": {
+          "has": false
+        },
+        "c25_39_closed": {
+          "tips": [
+            "showCenterTips:该投资活动尚未开放或已经结束。"
+          ],
+          "unchanged": true
+        }
+      },
+      "db": {
+        "stateLen": 97681,
+        "createdAt": 1797210000,
+        "openSystemsCount": 58,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-D": 1
+        },
+        "actProgress": {},
+        "actClaimed": [],
+        "equippedSoul": [],
+        "itemCount": 32,
+        "nextItemUid": 4194351,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 20000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 0
+        }
+      },
+      "purpose": "type8 第7天窗口关闭（四活动均不下发，sendGetInfo 后仍 absent；C25/2 领奖、C25/39 购买、Recharge 购买均拒且无副作用）；373 第7天仍开放"
+    },
+    "E": {
+      "ok": true,
+      "passed": 10,
+      "total": 10,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "day": true,
+        "sys602": true,
+        "373_closed_day11": true,
+        "373_still_absent_day11": true,
+        "reject_373_claim_closed_day11": true,
+        "reject_373_bundle_closed_day11": true,
+        "reject_373_row2_closed_day11": true,
+        "type8_closed_day11": true,
+        "noAnomalies": true
+      },
+      "rejects": {
+        "373_claim_closed_day11": {
+          "expect": "特权专场尚未开放。",
+          "tips": [
+            "showCenterTips:特权专场尚未开放。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "373_bundle_closed_day11": {
+          "expect": "特权专场尚未开放。",
+          "tips": [
+            "showCenterTips:特权专场尚未开放。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "373_row2_closed_day11": {
+          "expect": "特权专场尚未开放。",
+          "tips": [
+            "showCenterTips:特权专场尚未开放。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 11,
+        "isSysOpen602": true,
+        "isSysOpen1104": false,
+        "dayRmbCard0": 0,
+        "bagIds": [
+          10081,
+          10572,
+          20444,
+          21222,
+          21223,
+          21224,
+          21225,
+          40011,
+          270326,
+          270360,
+          270362,
+          270371,
+          270376,
+          274601,
+          300014,
+          300017,
+          320802,
+          360000,
+          381109
+        ]
+      },
+      "serverPid": 22268,
+      "clientJson": "phaseE-client.json",
+      "screenshot": "phaseE-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "selectedSteps": {
+        "closed373": {
+          "has": false
+        }
+      },
+      "db": {
+        "stateLen": 97691,
+        "createdAt": 1796864400,
+        "openSystemsCount": 60,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-E": 1
+        },
+        "actProgress": {},
+        "actClaimed": [],
+        "equippedSoul": [],
+        "itemCount": 32,
+        "nextItemUid": 4194351,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 20000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 0
+        }
+      },
+      "purpose": "373 个人第11天窗口关闭（不下发/absent；C25/2 领奖、Recharge 合集购买、单档2购买均拒“特权专场尚未开放。”且无副作用）"
+    }
+  },
+  "phaseTotals": {
+    "P": {
+      "passed": 5,
+      "total": 5
+    },
+    "A": {
+      "passed": 21,
+      "total": 21
+    },
+    "B": {
+      "passed": 24,
+      "total": 24
+    },
+    "C": {
+      "passed": 20,
+      "total": 20
+    },
+    "D": {
+      "passed": 16,
+      "total": 16
+    },
+    "E": {
+      "passed": 10,
+      "total": 10
+    },
+    "note": "P is the old-code gap probe (5/5 checks are gap observations); A+ B+C+D+E = 21+24+20+16+10 = 91/91 green."
+  },
+  "databaseAudit": {
+    "phases": {
+      "A": {
+        "stateLen": 101031,
+        "createdAt": 1790066820,
+        "openSystemsCount": 107,
+        "has1104": true,
+        "totem240": [
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "totemGrowth": {
+          "level-system:244:1": 1
+        },
+        "markers": {
+          "r97-totem-marker": 1
+        },
+        "actProgress": {},
+        "actClaimed": [],
+        "equippedSoul": [
+          {
+            "id": 150501,
+            "slot": 150201,
+            "bag": 20
+          }
+        ],
+        "itemCount": 46,
+        "nextItemUid": 4194365,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 49000000
+          },
+          {
+            "Type": 33,
+            "Amount": 98000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 1,
+          "actMarker": 0,
+          "lv240_2": 1,
+          "lv244_1": 1,
+          "buy1602_1": 0
+        }
+      },
+      "B": {
+        "stateLen": 100984,
+        "createdAt": 1797382800,
+        "openSystemsCount": 56,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-B": 1
+        },
+        "actProgress": {
+          "1602:buy:1": 1,
+          "1604:buy:1": 1,
+          "373:2:daily": 1,
+          "373:2:total": 1,
+          "373:1:daily": 1,
+          "373:1:total": 1,
+          "373:3:daily": 1,
+          "373:3:total": 1,
+          "373:4:daily": 1,
+          "373:4:total": 1,
+          "373:5:daily": 1,
+          "373:5:total": 1,
+          "373:all": 1
+        },
+        "actClaimed": [
+          "1602:1:1",
+          "1602:1:2",
+          "1602:1:3",
+          "1604:1:3"
+        ],
+        "equippedSoul": [],
+        "itemCount": 50,
+        "nextItemUid": 4194369,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 40000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 1
+        }
+      },
+      "C": {
+        "stateLen": 98987,
+        "createdAt": 1797296400,
+        "openSystemsCount": 56,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-C": 1
+        },
+        "actProgress": {
+          "1602:buy:1": 1,
+          "1604:buy:1": 1
+        },
+        "actClaimed": [
+          "1602:1:1",
+          "1602:1:2",
+          "1602:1:3",
+          "1602:1:4",
+          "1604:1:4",
+          "1604:1:1",
+          "1604:1:2",
+          "1604:1:3"
+        ],
+        "equippedSoul": [],
+        "itemCount": 39,
+        "nextItemUid": 4194358,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 40000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 1
+        }
+      },
+      "D": {
+        "stateLen": 97681,
+        "createdAt": 1797210000,
+        "openSystemsCount": 58,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-D": 1
+        },
+        "actProgress": {},
+        "actClaimed": [],
+        "equippedSoul": [],
+        "itemCount": 32,
+        "nextItemUid": 4194351,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 20000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 0
+        }
+      },
+      "E": {
+        "stateLen": 97691,
+        "createdAt": 1796864400,
+        "openSystemsCount": 60,
+        "has1104": false,
+        "totem240": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "totemGrowth": {},
+        "markers": {
+          "r97-act-marker-E": 1
+        },
+        "actProgress": {},
+        "actClaimed": [],
+        "equippedSoul": [],
+        "itemCount": 32,
+        "nextItemUid": 4194351,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 20000000
+          }
+        ],
+        "sqlMarkers": {
+          "totemMarker": 0,
+          "actMarker": 1,
+          "lv240_2": 0,
+          "lv244_1": 0,
+          "buy1602_1": 0
+        }
+      }
+    },
+    "restore": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0",
+    "note": "restore Truncate+baseline: RowsCnt=5, SUM(StateJson)=276029, Id1 StateLen=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373；TestMarkers(r97-totem-marker/r97-act-marker/ItemId150901/level-system:244:1/1602:buy:1)=0 0 0 0 0."
+  },
+  "server": {
+    "pid": 7960,
+    "startedAt": "2026-12-20 16:58:44 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\" (no override; bin config Port=18080)",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "http200": true,
+    "statusApi": {
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 47745,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog 就绪（每 1 分钟、IgnoreNew，下一轮 round 98）"
+  },
+  "cleanup": {
+    "testServerPids": [
+      14644,
+      26660,
+      12840,
+      15024,
+      1788,
+      13404,
+      26300,
+      22268
+    ],
+    "tempProfileRemoved": "TEMP/opencode/r97 已删除（含 r97-profile-9510）",
+    "listeners9420_9510": "无 LISTENING",
+    "headlessEdgeResidual": 0,
+    "tempScriptsRemoved": true
+  },
+  "limitations": [
+    "122 图腾修复只实测了 240/2、240/3 顺序解封与 244/1 强化；未逐一实测 240/4、240/5 解封成功与 247/250/253 对应成长升级（同一 TotemIdOfType 逻辑，4/5 仅测未解封拒绝路径）。",
+    "未重登验证图腾顺序/成长修复后的持久化（本轮 Phase A 为单次登录，未另建重登 Phase；DB 审计确认 level-system:240:2/3 与 level-system:244:1 已保存）。",
+    "244/1 强化属性断言只使用 raw key 280 +37500（与 r85 口径一致）；getAtt(2)/(10) 分别 +20000/+211 为含角色百分比缩放的面板值，179/180 getAtt 为 0；未断言完整属性面板。",
+    "type8 领奖断言只核对 type=1 物品增量；配置中 type=0 货币奖励（灵符）随领取进入货币（Phase B/C 结束后 Type33 由 20,000,000 增至 40,000,000 包含两轮领奖货币奖励），未逐档逐币种断言。",
+    "373 只在个人第5天实测混合购买、第7天实测仍开放、第11天实测关闭；未实测第10天（最后一天）边界、未实测第11天前购买后退款/补领路径、未实测先买2档以外组合（如先买2+3档后合集：pending 4+5=166<188 应拒，未测）。",
+    "未做真实鼠标坐标点击面板/按钮（沿用客户端原生协议函数 sendReward/showReCharge/sendChangeEquip/sendLevelUp 驱动 + openWin(OSATarget65Panel2,373) 无异常 + 截图）。",
+    "373 线上 9377 第4天红点/dayBuy 抓包核对待线上跨日（本轮线上今日 openDayAddOne=3 只读阻塞，未登录线上账号、未写线上驱动日志）。",
+    "登录既有“该客户端设置尚未接通。”/“已完成自动治疗”提示未处理；baseline RoleInfo.Name 历史乱码保持原样。",
+    "其余看板保留：122 其余（245..255 其余成长类型全量实测、38件魂印逐件穿戴、241 强化满级拒绝、130..132 其余档位与5图腾全槽位、祖灵问卜自动升降档（HelpInfoConfig[279] 无概率配置字段）/池2/3实抽）、族89 可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新/BOSS刷新位置时间/按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13。"
+  ],
+  "evidenceFiles": [
+    "build.log",
+    "config.ini.bak",
+    "baseline-roleinfo.sql",
+    "fixture-P.json",
+    "fixture-A.json",
+    "fixture-B.json",
+    "fixture-C.json",
+    "fixture-D.json",
+    "fixture-E.json",
+    "phaseP-client.json/.png",
+    "phaseA-client.json/.png",
+    "phaseB-client.json/.png",
+    "phaseC-client.json/.png",
+    "phaseD-client.json/.png",
+    "phaseE-client.json/.png",
+    "phaseP-firstrun-*",
+    "phaseA-firstrun-*",
+    "dbcheck-phase*-final.json/.txt",
+    "restore-final-db.txt",
+    "server-pid.txt",
+    "server-started-at.txt",
+    "status-api-final.json",
+    "scripts/*"
+  ],
+  "ok": true
+}

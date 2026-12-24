@@ -1,0 +1,192 @@
+{
+    "date":  "2026-12-18",
+    "round":  34,
+    "feature":  "T15 岁典夺宝（副本30000）客户端非开放时段可读提示 + fbTime 倒计时/结算 UI",
+    "environment":  {
+                        "server":  "http://127.0.0.1:18080/",
+                        "headlessEdge":  "--headless=new --mute-audio --remote-debugging-port=9227（每次模式独立新 profile：edge-profile-closed/fbtime/windowclose，window.__localAudioMuted=true）",
+                        "testAccount":  "testuser01/test123456 (RoleInfo.Id=1, ActorId=1)",
+                        "testTimeOverrideEnv":  "WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE（测试专用：17:00 固定非开放；16:05:00+、16:29:35+ 动态推进）",
+                        "finalServerPid":  23256
+                    },
+    "codeChanges":  [
+                        "src/WebGame.Server/WebRoot/local-events-adapter.js：sendEnterFb 对 30000/30000 改为先请求只读 /api/relive-sys-fb/status；isOpen=false 时 showLocalMessage(\"岁典夺宝仅在 {window} 开放，当前不在开放时段。\") 且不发送进入协议；状态接口失败时回退原发送路径。",
+                        "src/WebGame.Server/WebRoot/local-events-adapter.js：进入 30000 后显示 #local-relive-hud，按 fbTimeSeconds 显示“岁典夺宝剩余 mm:ss（开放时段 16:00-16:30、21:00-21:30）”并每 500ms 刷新；副本内每 2 秒复核 isOpen。",
+                        "src/WebGame.Server/WebRoot/local-events-adapter.js：fbTime 到期/离开副本时幂等显示结算提示（到期：“岁典夺宝副本时间已到，已返回盟重省。”；关窗：“岁典夺宝开放时段已结束，已返回盟重省。”），离开 30000 时移除 HUD；服务端强离早于客户端轮询时在离场后异步复核一次 isOpen 再提示；同一场只提示一次。"
+                    ],
+    "build":  {
+                  "command":  "node --check src/WebGame.Server/WebRoot/local-events-adapter.js; dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+                  "result":  "JS 语法通过；Release 构建 0 个警告、0 个错误；最终 bin\\Release\\net10.0-windows\\WebRoot\\local-events-adapter.js len=26962，SHA256=19259B2F4BB9048B29FE87B66F3F6A941E18C9F202F23A852B8570B1519BE6A0，包含非开放提示、HUD 与离场复核逻辑"
+              },
+    "tests":  {
+                  "closedWindow":  {
+                                       "override":  "17:00（固定非开放时段）",
+                                       "before":  "50003/7003 盟重省",
+                                       "enterCall":  "UserFb.ins().sendEnterFb(30000,30000,1)",
+                                       "after1200ms":  {
+                                                           "hasMap":  true,
+                                                           "fubenID":  50003,
+                                                           "mapID":  7003,
+                                                           "name":  null,
+                                                           "muted":  true,
+                                                           "hud":  null,
+                                                           "message":  "岁典夺宝仅在 16:00-16:30、21:00-21:30 开放，当前不在开放时段。",
+                                                           "hasUserFb":  true
+                                                       },
+                                       "after2200ms":  {
+                                                           "hasMap":  true,
+                                                           "fubenID":  50003,
+                                                           "mapID":  7003,
+                                                           "name":  null,
+                                                           "muted":  true,
+                                                           "hud":  null,
+                                                           "message":  "岁典夺宝仅在 16:00-16:30、21:00-21:30 开放，当前不在开放时段。",
+                                                           "hasUserFb":  true
+                                                       },
+                                       "stayedInTown":  true,
+                                       "hudAbsent":  true,
+                                       "serverRuntimeActiveCount":  0,
+                                       "client":  {
+                                                      "muted":  true,
+                                                      "exceptionsCount":  20,
+                                                      "consoleErrors":  [
+                                                                            "Failed to load resource: the server responded with a status of 404 (Not Found)"
+                                                                        ]
+                                                  }
+                                   },
+                  "fbTimeExpired":  {
+                                        "temporaryConfig":  "ReliveSysFbBase.json fbTime 1800→12（测试后已从备份恢复）",
+                                        "override":  "16:05:00+",
+                                        "entered":  {
+                                                        "hasMap":  true,
+                                                        "fubenID":  30000,
+                                                        "mapID":  30000,
+                                                        "name":  null,
+                                                        "muted":  true,
+                                                        "hud":  "岁典夺宝剩余 00:12（开放时段 16:00-16:30、21:00-21:30）",
+                                                        "message":  null,
+                                                        "hasUserFb":  true
+                                                    },
+                                        "hudSamples":  [
+                                                           "岁典夺宝剩余 00:12（开放时段 16:00-16:30、21:00-21:30）",
+                                                           "岁典夺宝剩余 00:11（开放时段 16:00-16:30、21:00-21:30）"
+                                                       ],
+                                        "timelineKeySamples":  [
+                                                                   "t=630ms 30000/30000 hud=岁典夺宝剩余 00:12（开放时段 16:00-16:30、21:00-21:30）",
+                                                                   "t=2254ms hud=00:11",
+                                                                   "t=11570ms hud=00:01",
+                                                                   "t=12570ms 地图回 50003/7003",
+                                                                   "t=14137ms hud=null message=岁典夺宝副本时间已到，已返回盟重省。"
+                                                               ],
+                                        "messages":  [
+                                                         "岁典夺宝副本时间已到，已返回盟重省。"
+                                                     ],
+                                        "afterLeave":  {
+                                                           "hasMap":  true,
+                                                           "fubenID":  50003,
+                                                           "mapID":  7003,
+                                                           "name":  "盟重省(一大陆)",
+                                                           "muted":  true,
+                                                           "hud":  null,
+                                                           "message":  "岁典夺宝副本时间已到，已返回盟重省。",
+                                                           "hasUserFb":  true
+                                                       },
+                                        "serverLog":  "[20:04:19] 岁典夺宝强制离场：角色1 已返回盟重省（副本时限 12 秒已到）。",
+                                        "serverRuntimeActiveCount":  0,
+                                        "client":  {
+                                                       "muted":  true,
+                                                       "exceptionsCount":  22,
+                                                       "consoleErrors":  [
+                                                                             "Failed to load resource: the server responded with a status of 404 (Not Found)"
+                                                                         ]
+                                                   }
+                                    },
+                  "windowClosed":  {
+                                       "config":  "ReliveSysFbBase.json 已恢复 fbTime=1800（SHA256 与备份一致）",
+                                       "override":  "16:29:35+",
+                                       "entered":  {
+                                                       "hasMap":  true,
+                                                       "fubenID":  30000,
+                                                       "mapID":  30000,
+                                                       "name":  null,
+                                                       "muted":  true,
+                                                       "hud":  null,
+                                                       "message":  null,
+                                                       "hasUserFb":  true
+                                                   },
+                                       "hudSamples":  [
+                                                          null,
+                                                          "岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）"
+                                                      ],
+                                       "timelineKeySamples":  [
+                                                                  "t=429ms 进入 30000/30000",
+                                                                  "t=2047ms hud=岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）",
+                                                                  "t=18558ms hud=29:42 仍在副本",
+                                                                  "t=19740ms 服务端强离回到 50003/7003",
+                                                                  "t=21155ms hud=null",
+                                                                  "t=21411ms message=岁典夺宝开放时段已结束，已返回盟重省。"
+                                                              ],
+                                       "messages":  [
+                                                        "岁典夺宝开放时段已结束，已返回盟重省。"
+                                                    ],
+                                       "forceLeft":  {
+                                                         "hasMap":  true,
+                                                         "fubenID":  50003,
+                                                         "mapID":  7003,
+                                                         "name":  "盟重省(一大陆)",
+                                                         "muted":  true,
+                                                         "hud":  "岁典夺宝剩余 29:42（开放时段 16:00-16:30、21:00-21:30）",
+                                                         "message":  null,
+                                                         "hasUserFb":  true
+                                                     },
+                                       "afterLeave":  {
+                                                          "hasMap":  true,
+                                                          "fubenID":  50003,
+                                                          "mapID":  7003,
+                                                          "name":  "盟重省(一大陆)",
+                                                          "muted":  true,
+                                                          "hud":  null,
+                                                          "message":  "岁典夺宝开放时段已结束，已返回盟重省。",
+                                                          "hasUserFb":  true
+                                                      },
+                                       "serverLog":  "[20:08:41] 岁典夺宝强制离场：角色1 已返回盟重省（不在开放时段（16:00-16:30、21:00-21:30））。",
+                                       "serverRuntimeActiveCount":  0,
+                                       "client":  {
+                                                      "muted":  true,
+                                                      "exceptionsCount":  22,
+                                                      "consoleErrors":  [
+                                                                            "Failed to load resource: the server responded with a status of 404 (Not Found)"
+                                                                        ]
+                                                  }
+                                   }
+              },
+    "restore":  {
+                    "config":  "ReliveSysFbBase.json 从备份恢复，SHA256=0F0BA423640A1D50DE997A725C26ADF633C48ACC14EA90C092BDF067B02A1ACF 与备份一致（fbTime=1800）",
+                    "role":  "RoleInfo.Id=1 从备份恢复：Level=1000, MapId=7003, InstanceId=50003, X=330, Y=332, CreatedAt=1797504144, StateLen=60809, LOCATE(relive-sys-fb:enter)=0；RoleInfo 其余 4 行未见变化",
+                    "temp":  "t15-r34 临时无头 Edge profile、脚本、结果与数据库备份已清理；无残留 t15-r34 msedge 进程"
+                },
+    "finalService":  {
+                         "pid":  23256,
+                         "launch":  "WMI Win32_Process.Create -\u003e cmd.exe /c \"set WEBGAME_AUTOSTART=1\u0026\u0026 cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows\u0026\u0026 start WebGame.Server.exe\"（脱离 shell，无 override）",
+                         "indexHttp":  200,
+                         "reliveStatus":  {
+                                              "realNow":  "2026-12-18 20:10:25 +08:00",
+                                              "overrideTime":  null,
+                                              "isOpen":  false,
+                                              "isOpenRealTime":  false,
+                                              "fbTimeSeconds":  1800,
+                                              "spawnCount":  8,
+                                              "rewardCount":  16
+                                          },
+                         "fireAnniversary":  {
+                                                 "open":  false,
+                                                 "activeCount":  0
+                                             }
+                     },
+    "remainingNotDone":  [
+                             "T15 岁典夺宝：第三组 273005-273008 客户端配置无坐标仍用本地中央广场锚点；多玩家并发重置时序（待单独实现并双账号验证）；客户端 HUD 为本地适配层实现，未依赖未知原生结算协议字段。",
+                             "T15 其余项：147/* Imperium、80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升。",
+                             "T08b：260001/210011/270000；T11：S37/1 行会信息完整包与重登同步、加入行会/成员/审批/退出/技能；T16 全量点击抓包对照；T12/T13 剩余细节。"
+                         ],
+    "rawResults":  "analysis/9377/anniv-30000-client-ui-raw-20261218.json"
+}

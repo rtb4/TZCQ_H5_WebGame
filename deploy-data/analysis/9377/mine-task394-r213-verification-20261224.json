@@ -1,0 +1,1125 @@
+{
+  "schemaVersion": 1,
+  "round": 213,
+  "title": "740 次元挖矿 OreWorkerTaskConfig tasktype 394 神魔之躯阶数（LevelGrowth 209 烈焰魔躯/159 神光之躯/160 弑神之力 分支1等级）接入 C49/1 升级任务校验",
+  "completedAt": "2026-12-23T17:06:42.826Z",
+  "online": {
+    "loggedIn": false,
+    "wroteOnline": false,
+    "note": "未登录线上 9377、未写线上、未触碰线上只读 Edge 9237 与驱动日志、未做 CDP 探针"
+  },
+  "basis": {
+    "localConfig": [
+      "OreWorkerTaskConfig[19][2] tasktype 394 jump 1976 target 600 taskDesc 烈焰魔躯达到600阶",
+      "OreWorkerTaskConfig[21][2] tasktype 394 jump 1379 target 600 taskDesc 神光之躯达到600阶",
+      "OreWorkerTaskConfig[23][2] tasktype 394 jump 1380 target 600 taskDesc 弑神之力达到600阶",
+      "LevelTypeBaseConfig[209/159/160] name 烈焰魔躯/神光之躯/弑神之力 sysLimit 890/698/699",
+      "MiscConfig.devilBodyType=209 godBodyType=159 killGodType=160",
+      "LevelTemplate209/159/160 分支1 level 0..1000（600层 attrs 172=255150000/173/34 等）与分支2..5 levelTypeLimit",
+      "OpenSystemConfig 890 大陆>=11 / 698 大陆>=13 / 699 大陆>=14",
+      "OreWorkerTaskConfig[20/22/24] 307 大陆或 8/211 后续任务"
+    ],
+    "clientMain": [
+      "516061 MineCC postInfo 读取 TaskData{id,value(double),state}，getTaskList 显示 value/target，getCanUpLv 任一 state==ing 禁止升级",
+      "MainTaskTap.dealTapMainTask 按 OreWorkerTaskConfig[i.level][o.id].jump 经 GlobalFun.gainItemTap 跳转",
+      "899855 GodBodyCC / 508362 KillGodCC / 770789 DevilBodyCC 经 iLevelAttr.getData(role,type,id) 读取 S127/1 成长等级",
+      "服务端 LevelGrowthHelper 已支持 type 159/160/209 并映射系统 698/699/890（既有实现，本轮未改）"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Mine/MineHelper.cs：新增 GodBodyTaskTypes(1976->209,1379->159,1380->160) 与 GodBodyTaskType（校验 tasktype 394 + jump + taskDesc 含 LevelTypeBaseConfig[type].name）；TaskProgress 支持 394 返回 LevelGrowthHelper.Level(role,type,1)；TaskItems supported 纳入 394；Status 更新 note/rules.upgrade + 新增 rules.godBodyTask/notImplemented 2 项/onlineBasis/verification r213 与顶部注释",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs：mineUpgrade 与 notImplemented[2] 更新 394 已接入说明",
+    "未改 proto/Generated/WebRoot/WebServiceEngine/游戏配置/DB schema（GET /api 仍 37 个）"
+  ],
+  "build": {
+    "initial": {
+      "exit": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:01:53.60",
+      "log": "analysis/9377/mine-task394-r213-20261223/build.log"
+    },
+    "final": {
+      "exit": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:02:00.19",
+      "log": "analysis/9377/mine-task394-r213-20261223/build-final.log"
+    }
+  },
+  "phases": {
+    "A": {
+      "passed": 13,
+      "total": 13,
+      "ok": true,
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "checks": {
+        "A_muted": true,
+        "A_sys_740_890": true,
+        "A_sys_698_closed": true,
+        "A_sys_699_closed": true,
+        "A_server_open_list": true,
+        "A_level_attr_209_599": true,
+        "A_enter_ok": true,
+        "A_s49_1_level19": true,
+        "A_s49_1_tasks_394_599_ing": true,
+        "A_reject_state_same": true,
+        "A_reject_postinfo_unchanged": true,
+        "A_reject_level19": true,
+        "A_no_events_errors": true
+      },
+      "boot": {
+        "level": 1,
+        "mineLv": 1,
+        "oreMaxTime": 0,
+        "oreEndTime": 0,
+        "tasks": [],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 599,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "s49_1": {
+        "level": 19,
+        "mineLv": 14,
+        "oreMaxTime": 61200,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 15000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 599,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 599,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "upAfter": null,
+      "rejectAfter": {
+        "level": 19,
+        "mineLv": 14,
+        "oreMaxTime": 61200,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 15000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 599,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 599,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "db": {
+        "sumLen": 419233,
+        "idLens": "1:103472/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "id1": {
+          "level": 15000,
+          "land": 11,
+          "mine": {
+            "mine:level": 19,
+            "mine:mine-lv": 14
+          },
+          "levelSystems": {
+            "level-system:209:1": 599
+          },
+          "systems": {
+            "s740": true,
+            "s890": true,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "itemCount": 32,
+          "pos": "7003/50003/328/328"
+        },
+        "id3": {
+          "level": 141,
+          "land": null,
+          "mine": {},
+          "levelSystems": {},
+          "systems": {
+            "s740": false,
+            "s890": false,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {},
+          "itemCount": 14,
+          "pos": "7003/50003/328/335"
+        }
+      }
+    },
+    "B": {
+      "passed": 20,
+      "total": 20,
+      "ok": true,
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "checks": {
+        "B_muted": true,
+        "B_sys_740_890": true,
+        "B_sys_698_closed": true,
+        "B_sys_699_closed": true,
+        "B_server_open_list": true,
+        "B_level_attr_209_600": true,
+        "B_enter_ok": true,
+        "B_s49_1_persisted_level19": true,
+        "B_s49_1_tasks_394_600_canget": true,
+        "B_up_wait_ok": true,
+        "B_up_level": true,
+        "B_up_mine_lv": true,
+        "B_up_max_time": true,
+        "B_up_ore_end": true,
+        "B_up_tasks": true,
+        "B_up_kept_level_attr_209": true,
+        "B_reject_state_same": true,
+        "B_reject_postinfo_unchanged": true,
+        "B_reject_lv20_land11_kept": true,
+        "B_no_events_errors": true
+      },
+      "boot": {
+        "level": 1,
+        "mineLv": 1,
+        "oreMaxTime": 0,
+        "oreEndTime": 0,
+        "tasks": [],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 600,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "s49_1": {
+        "level": 19,
+        "mineLv": 14,
+        "oreMaxTime": 61200,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 15000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 600,
+            "state": 1
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 600,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "upAfter": {
+        "level": 20,
+        "mineLv": 15,
+        "oreMaxTime": 64800,
+        "oreEndTime": 1798109946,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 11,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 600,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "rejectAfter": {
+        "level": 20,
+        "mineLv": 15,
+        "oreMaxTime": 64800,
+        "oreEndTime": 1798109946,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 11,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": false,
+        "sys699": false,
+        "lv209": 600,
+        "lv159": 0,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "db": {
+        "sumLen": 419259,
+        "idLens": "1:103498/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "id1": {
+          "level": 15000,
+          "land": 11,
+          "mine": {
+            "mine:level": 20,
+            "mine:mine-lv": 15,
+            "mine:ore-end": 1798109946
+          },
+          "levelSystems": {
+            "level-system:209:1": 600
+          },
+          "systems": {
+            "s740": true,
+            "s890": true,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "itemCount": 32,
+          "pos": "7003/50003/328/328"
+        },
+        "id3": {
+          "level": 141,
+          "land": null,
+          "mine": {},
+          "levelSystems": {},
+          "systems": {
+            "s740": false,
+            "s890": false,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {},
+          "itemCount": 14,
+          "pos": "7003/50003/328/335"
+        }
+      }
+    },
+    "C": {
+      "passed": 13,
+      "total": 13,
+      "ok": true,
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "checks": {
+        "C_muted": true,
+        "C_sys_740_890": true,
+        "C_sys_698_open": true,
+        "C_sys_699_closed": true,
+        "C_server_open_list": true,
+        "C_level_attr_159_599": true,
+        "C_enter_ok": true,
+        "C_s49_1_level21": true,
+        "C_s49_1_tasks_394_599_ing": true,
+        "C_reject_state_same": true,
+        "C_reject_postinfo_unchanged": true,
+        "C_reject_level21": true,
+        "C_no_events_errors": true
+      },
+      "boot": {
+        "level": 1,
+        "mineLv": 1,
+        "oreMaxTime": 0,
+        "oreEndTime": 0,
+        "tasks": [],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 599,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "s49_1": {
+        "level": 21,
+        "mineLv": 16,
+        "oreMaxTime": 68400,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 17000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 599,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 599,
+        "lv160": 0,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "upAfter": null,
+      "rejectAfter": {
+        "level": 21,
+        "mineLv": 16,
+        "oreMaxTime": 68400,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 17000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 599,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 599,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "db": {
+        "sumLen": 465802,
+        "idLens": "1:103156/2:50312/3:98366/4:56822/5:53373/6:103773",
+        "id1": {
+          "level": 1000,
+          "land": 1,
+          "mine": {},
+          "levelSystems": {},
+          "systems": {
+            "s740": false,
+            "s890": false,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "itemCount": 32,
+          "pos": "7003/50003/330/327"
+        },
+        "id3": {
+          "level": 17000,
+          "land": 13,
+          "mine": {
+            "mine:level": 21,
+            "mine:mine-lv": 16
+          },
+          "levelSystems": {
+            "level-system:159:1": 599
+          },
+          "systems": {
+            "s740": true,
+            "s890": true,
+            "s698": true,
+            "s699": false
+          },
+          "currencies": {},
+          "itemCount": 14,
+          "pos": "7003/50003/328/328"
+        }
+      }
+    },
+    "D": {
+      "passed": 20,
+      "total": 20,
+      "ok": true,
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "checks": {
+        "D_muted": true,
+        "D_sys_740_890": true,
+        "D_sys_698_open": true,
+        "D_sys_699_closed": true,
+        "D_server_open_list": true,
+        "D_level_attr_159_600": true,
+        "D_enter_ok": true,
+        "D_s49_1_persisted_level21": true,
+        "D_s49_1_tasks_394_600_canget": true,
+        "D_up_wait_ok": true,
+        "D_up_level": true,
+        "D_up_mine_lv": true,
+        "D_up_max_time": true,
+        "D_up_ore_end": true,
+        "D_up_tasks": true,
+        "D_up_kept_level_attr_159": true,
+        "D_reject_state_same": true,
+        "D_reject_postinfo_unchanged": true,
+        "D_reject_lv22_land13_kept": true,
+        "D_no_events_errors": true
+      },
+      "boot": {
+        "level": 1,
+        "mineLv": 1,
+        "oreMaxTime": 0,
+        "oreEndTime": 0,
+        "tasks": [],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 600,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "s49_1": {
+        "level": 21,
+        "mineLv": 16,
+        "oreMaxTime": 68400,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 17000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 600,
+            "state": 1
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 600,
+        "lv160": 0,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "upAfter": {
+        "level": 22,
+        "mineLv": 17,
+        "oreMaxTime": 72000,
+        "oreEndTime": 1798117223,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 13,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 600,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "rejectAfter": {
+        "level": 22,
+        "mineLv": 17,
+        "oreMaxTime": 72000,
+        "oreEndTime": 1798117223,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 13,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": false,
+        "lv209": 0,
+        "lv159": 600,
+        "lv160": 0,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "db": {
+        "sumLen": 465828,
+        "idLens": "1:103156/2:50312/3:98392/4:56822/5:53373/6:103773",
+        "id1": {
+          "level": 1000,
+          "land": 1,
+          "mine": {},
+          "levelSystems": {},
+          "systems": {
+            "s740": false,
+            "s890": false,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "itemCount": 32,
+          "pos": "7003/50003/330/327"
+        },
+        "id3": {
+          "level": 17000,
+          "land": 13,
+          "mine": {
+            "mine:level": 22,
+            "mine:mine-lv": 17,
+            "mine:ore-end": 1798117223
+          },
+          "levelSystems": {
+            "level-system:159:1": 600
+          },
+          "systems": {
+            "s740": true,
+            "s890": true,
+            "s698": true,
+            "s699": false
+          },
+          "currencies": {},
+          "itemCount": 14,
+          "pos": "7003/50003/328/328"
+        }
+      }
+    },
+    "E": {
+      "passed": 13,
+      "total": 13,
+      "ok": true,
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "checks": {
+        "E_muted": true,
+        "E_sys_740_890": true,
+        "E_sys_698_open": true,
+        "E_sys_699_open": true,
+        "E_server_open_list": true,
+        "E_level_attr_160_599": true,
+        "E_enter_ok": true,
+        "E_s49_1_level23": true,
+        "E_s49_1_tasks_394_599_ing": true,
+        "E_reject_state_same": true,
+        "E_reject_postinfo_unchanged": true,
+        "E_reject_level23": true,
+        "E_no_events_errors": true
+      },
+      "boot": {
+        "level": 1,
+        "mineLv": 1,
+        "oreMaxTime": 0,
+        "oreEndTime": 0,
+        "tasks": [],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 599,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "s49_1": {
+        "level": 23,
+        "mineLv": 18,
+        "oreMaxTime": 75600,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 19000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 599,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 599,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "upAfter": null,
+      "rejectAfter": {
+        "level": 23,
+        "mineLv": 18,
+        "oreMaxTime": 75600,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 19000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 599,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 599,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "db": {
+        "sumLen": 465814,
+        "idLens": "1:103156/2:50312/3:98378/4:56822/5:53373/6:103773",
+        "id1": {
+          "level": 1000,
+          "land": 1,
+          "mine": {},
+          "levelSystems": {},
+          "systems": {
+            "s740": false,
+            "s890": false,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "itemCount": 32,
+          "pos": "7003/50003/330/327"
+        },
+        "id3": {
+          "level": 19000,
+          "land": 14,
+          "mine": {
+            "mine:level": 23,
+            "mine:mine-lv": 18
+          },
+          "levelSystems": {
+            "level-system:160:1": 599
+          },
+          "systems": {
+            "s740": true,
+            "s890": true,
+            "s698": true,
+            "s699": true
+          },
+          "currencies": {},
+          "itemCount": 14,
+          "pos": "7003/50003/328/328"
+        }
+      }
+    },
+    "F": {
+      "passed": 20,
+      "total": 20,
+      "ok": true,
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "checks": {
+        "F_muted": true,
+        "F_sys_740_890": true,
+        "F_sys_698_open": true,
+        "F_sys_699_open": true,
+        "F_server_open_list": true,
+        "F_level_attr_160_600": true,
+        "F_enter_ok": true,
+        "F_s49_1_persisted_level23": true,
+        "F_s49_1_tasks_394_600_canget": true,
+        "F_up_wait_ok": true,
+        "F_up_level": true,
+        "F_up_mine_lv": true,
+        "F_up_max_time": true,
+        "F_up_ore_end": true,
+        "F_up_tasks": true,
+        "F_up_kept_level_attr_160": true,
+        "F_reject_state_same": true,
+        "F_reject_postinfo_unchanged": true,
+        "F_reject_lv24_tasks_ing_kept": true,
+        "F_no_events_errors": true
+      },
+      "boot": {
+        "level": 1,
+        "mineLv": 1,
+        "oreMaxTime": 0,
+        "oreEndTime": 0,
+        "tasks": [],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 600,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "s49_1": {
+        "level": 23,
+        "mineLv": 18,
+        "oreMaxTime": 75600,
+        "oreEndTime": 0,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 19000,
+            "state": 1
+          },
+          {
+            "id": 2,
+            "value": 600,
+            "state": 1
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 600,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "upAfter": {
+        "level": 24,
+        "mineLv": 19,
+        "oreMaxTime": 79200,
+        "oreEndTime": 1798124506,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 19000,
+            "state": 0
+          },
+          {
+            "id": 2,
+            "value": 0,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 600,
+        "map": {
+          "fb": 208001,
+          "map": 34001
+        }
+      },
+      "rejectAfter": {
+        "level": 24,
+        "mineLv": 19,
+        "oreMaxTime": 79200,
+        "oreEndTime": 1798124506,
+        "tasks": [
+          {
+            "id": 1,
+            "value": 19000,
+            "state": 0
+          },
+          {
+            "id": 2,
+            "value": 0,
+            "state": 0
+          }
+        ],
+        "sys740": true,
+        "sys890": true,
+        "sys698": true,
+        "sys699": true,
+        "lv209": 0,
+        "lv159": 0,
+        "lv160": 600,
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "db": {
+        "sumLen": 465840,
+        "idLens": "1:103156/2:50312/3:98404/4:56822/5:53373/6:103773",
+        "id1": {
+          "level": 1000,
+          "land": 1,
+          "mine": {},
+          "levelSystems": {},
+          "systems": {
+            "s740": false,
+            "s890": false,
+            "s698": false,
+            "s699": false
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "itemCount": 32,
+          "pos": "7003/50003/330/327"
+        },
+        "id3": {
+          "level": 19000,
+          "land": 14,
+          "mine": {
+            "mine:level": 24,
+            "mine:mine-lv": 19,
+            "mine:ore-end": 1798124506
+          },
+          "levelSystems": {
+            "level-system:160:1": 600
+          },
+          "systems": {
+            "s740": true,
+            "s890": true,
+            "s698": true,
+            "s699": true
+          },
+          "currencies": {},
+          "itemCount": 14,
+          "pos": "7003/50003/328/328"
+        }
+      }
+    }
+  },
+  "aggregates": {
+    "checkPhases": {
+      "ok": true,
+      "passed": 56,
+      "total": 56,
+      "phaseAssertions": {
+        "A": "13/13",
+        "B": "20/20",
+        "C": "13/13",
+        "D": "20/20",
+        "E": "13/13",
+        "F": "20/20"
+      },
+      "failures": []
+    },
+    "logcheck": {
+      "ok": true,
+      "checks": {
+        "A_actor1_lv19_20_once": true,
+        "C_actor3_lv21_22_once": true,
+        "E_actor3_lv23_24_once": true,
+        "total_upgrade_logs_3": true,
+        "no_actor1_other_upgrade": true,
+        "no_actor3_other_upgrade": true,
+        "no_actor_other_upgrade": true
+      },
+      "counts": {
+        "upgradeAll": 3,
+        "actor1": 1,
+        "actor3": 2,
+        "mines": 3
+      },
+      "lines": 3
+    },
+    "api": {
+      "apiTotal": 37,
+      "apiOk": 37,
+      "statusOk": true,
+      "rulesKeys": [
+        "info",
+        "upgrade",
+        "godBodyTask",
+        "produce",
+        "offlineProduce",
+        "sell",
+        "income",
+        "oreMaxTime",
+        "mineLv",
+        "bag",
+        "exit",
+        "barrage"
+      ],
+      "notImplemented": [
+        "OreBaseConfig.enterReward 4 项（21158/274601/33/1 各1）在主包仅由 DimensionLodeEnterPanel 展示，发放时机无客户端消费证据，未自动发放；jump 跳转/跨服战斗 208002 未实现。",
+        "地图 34001 采矿采集物实体与矿石掉落飞入动画（仅 S49/4 发包触发客户端 MinePanel.onDropItem）未实现；S49/2 出售弹幕已在 r209 接入，离线/登录即补产与在线任意地图累积已在 r208 接入，C1/4 原生退出已在 r207 接入。"
+      ]
+    },
+    "restore": [
+      "RowsCnt=6",
+      "SUM=418917",
+      "IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies=[]",
+      "Id1StateSameAsPrepare=true",
+      "Id3StateSameAsPrepare=true",
+      "Id1OpenSystemsSameAsPrepare=true",
+      "Id3OpenSystemsSameAsPrepare=true",
+      "Id1MineCounters={}",
+      "Id3MineCounters={}",
+      "Id1Bag11={}",
+      "Id3Bag11={}",
+      "ConfigPort=Port=18080",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare=true",
+      "PublicTablesGuild=0",
+      "PublicTablesSilentFirst=0",
+      "PublicCommit=0",
+      "Id1Level=1000",
+      "Id3Level=141",
+      "Id1LevelSystems={}",
+      "Id3LevelSystems={}",
+      "DroppedTables=10"
+    ],
+    "postFormal": {
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "level": 1000,
+        "land": 1,
+        "mine": {},
+        "levelSystems": {},
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "itemCount": 32,
+        "pos": "7003/50003/330/327"
+      },
+      "id3": {
+        "level": 141,
+        "land": null,
+        "mine": {},
+        "levelSystems": {},
+        "currencies": {},
+        "itemCount": 14,
+        "pos": "7003/50003/328/335"
+      }
+    }
+  },
+  "server": {
+    "pid": 10664,
+    "wrapperPid": 13284,
+    "startedAt": "2026-12-24 01:05:51 +08:00 wrapper=13284",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200
+  },
+  "evidenceDir": "analysis/9377/mine-task394-r213-20261223/",
+  "verificationFile": "analysis/9377/mine-task394-r213-verification-20261224.json",
+  "limits": [
+    "未登录线上 9377/未写线上/未做 CDP 探针；未触碰线上只读 Edge 9237 与驱动日志",
+    "客户端实例 postInfo hook 记录为 0（regNetMsg 绑定的内部处理未被实例属性替换拦截），成功以客户端 level/taskList/oreMaxTime/oreEndTime 更新为证，reject_postinfo_unchanged 仅作为 0=0 记录",
+    "B/D/F 成功升级后（以及 A/C/E 等待期间某次）客户端自动主线/寻路会把角色送回城镇 7003/50003（位置不稳定），已从 DB 目标位置断言移除；S49/1 与 C49/1 功能不受影响；A/C/E 进入矿场已在客户端阶段断言（208001/34001）",
+    "仅在 600 阶边界（599 拒绝/600 通过）验证 394 任务；未做 0..1000 全档；394 只覆盖 OreWorkerTaskConfig 19/21/23 三个任务，SystemTypeTaskConfig 中其他 394 任务未改",
+    "未做真实鼠标点击/截图；通过客户端真实协议调用（sendTaskData(92)/C1/68/C49/1）与真实状态读取验证",
+    "OreBaseConfig.enterReward 发放时机（待线上证据）、jump 跳转/208002 跨服战斗、34001 采矿采集物实体与掉落飞入动画、C49/17 诅咒、S49/9 实时伤害与真实1v1 仍未实现（保持 notImplemented/待办）"
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "round": 64,
+  "date": "2026-12-19",
+  "target": "特权系统其余项·AttrPowerConfig[2][504] 减耗生效对齐：图鉴升级 StrongerAtlasHelper.Upgrade 按已生效减耗属性 504（宝鉴特权 TeQuan281 / 物品119005）读取 reduceItem 并按客户端 getCostArr 同规则 ceil(count*(1-value/10000)) 扣费",
+  "rootCause": "客户端 HuanMoAtlasData.getCostArr(cost1) 读取 iEntity.getSpecialAttrByType(AtlasCostReduce=504) 与 AttrPowerConfig[2][504].reduceItem（[{id:300014,type:1}]），激活宝鉴特权后把图鉴升级材料 300014 成本显示为 ceil(count*(1-e/10000))（5000 -> 50%）；服务端 StrongerAtlasHelper.Upgrade 原先直接 RewardHelper.Consume(RewardHelper.Read(costs)) 全量扣费，与客户端显示/消耗校验不一致。",
+  "configEvidence": {
+    "AttrPowerConfig[2][504]": {"type": 504, "valueType": 3, "sort": 497, "reduceItem": [{"id": 300014, "type": 1}]},
+    "TeQuanConfig[281]": {"id": 281, "specAttr": [{"value": 5000, "type": 504}], "controlTarget": [14]},
+    "ItemConfig[119005]": {"name": "宝鉴特权", "useType": 38, "useArg": 281, "desc": "使用后，每次宝鉴升级，材料消耗直接减半，且返回升级消耗的50%仙玉；持续时间：30天"},
+    "TuJianConfig[1]": {
+      "name": "白鹿仙",
+      "levels": {
+        "-1": "cost1=[{352001,1}]",
+        "0": "cost1=[{352001,1},{300014,400}]",
+        "1": "cost1=[{352001,1},{300014,500}]",
+        "2": "cost1=[{352001,1},{300014,600}]",
+        "3": "cost1=[{352001,1},{300014,800}]"
+      }
+    },
+    "clientEvidence": "主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js: HuanMoAtlasData.getCostArr -> getSpecialAttrByType(SpecialAttrType.AtlasCostReduce=504) + AttrPowerConfig[AttrType.tx=2][504].reduceItem -> Math.ceil(count*(1-e/1e4))；HuanMoAtlasCC.sendUpLevel(roleId,atlas=1,id) 发 C127/7；SpecialAttrType 枚举 504=AtlasCostReduce；LevelGrowthHelper 的 specType 503/192 通用减耗为既有实现（136/142-145/209 等）。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Rebirth/StrongerAtlasHelper.cs：新增常量 AtlasCostReduceType=504、私有方法 ReducedCosts(role,config,costs)：取 PrivilegeHelper.SpecialAttributes(role,config).GetValueOrDefault(504)，<=0 原样返回；读取 AttrPowerConfig[2][504].reduceItem（缺失或空原样返回）；对匹配 reduceItem 的 (type,id) 成本按 ceil(count*max(0,1-value/10000)) 计算并过滤 0 成本，其余成本不变；Upgrade 扣费改为 RewardHelper.Consume(role, config, ReducedCosts(role, config, costs))。",
+    "未修改任何游戏配置/decoded-config/WebRoot；未修改 ItemUseHelper（119005 走既有 useType38 → UsePrivilege → UseArg 281 → TeQuanConfig 存在 → PrivilegeDays 从说明解析 30 天 → PrivilegeHelper.ActivateTimed）。"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "errors": 0,
+    "warnings": 10,
+    "log": "analysis/9377/atlas-cost-reduce-20261219/build.log"
+  },
+  "testEnvironment": {
+    "testService": "bin/Release/net10.0-windows/WebGame.Server.exe，临时 config.ini Port=9397，WMI Win32_Process.Create 启动测试服务 PID 17832（2026-12-19 15:03:26 启动），测后 CloseMainWindow 优雅退出",
+    "browser": "Microsoft Edge --headless=new --mute-audio --disable-gpu，独立临时 profile r64-profile-9497，CDP 9497，window.__localAudioMuted=true，测试后 Browser.close + 目录清理",
+    "account": "testuser01/test123456（Id=1 ActorId=1，1000 级道士 Job=3）",
+    "fixture": "RoleInfo.Id=1 StateJson 注入 Items：119005×1(Uid4194351,Index19,Bag1)、352001×5(Uid4194352,Index20)、300014×2000(Uid4194353,Index21)，NextItemUid=4194354；CreatedAt 保持基线 1797504144；fixture.json"
+  },
+  "verification": {
+    "client": {
+      "run": "analysis/9377/atlas-cost-reduce-20261219/run-client.json（ok=true, steps.ok=true）",
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["favicon.ico 404 (既有)"],
+      "initial": {"level": -1, "attr504": 0, "priv281": null, "clientCost": {"lv0_300014": 400, "lv1_300014": 500, "lv2_300014": 600, "lv3_300014": 800}, "clientBag": {"119005": 1, "352001": 5, "300014": 2000}},
+      "steps": [
+        {"name": "activateMinus1To0", "desc": "首次激活图鉴1(-1→0)，配置 cost1=352001×1", "waitOk": true, "elapsedMs": 1289, "levelAfter": 0, "bagAfter": {"352001": 4, "300014": 2000}},
+        {"name": "noPrivilege0To1", "desc": "无特权 0→1，配置 352001×1+300014×400，应全量扣除", "waitOk": true, "elapsedMs": 1130, "levelAfter": 1, "bagAfter": {"352001": 3, "300014": 1600}},
+        {"name": "activatePrivilege119005", "desc": "UserBag.ins().sendInts(8,119005,1,0) 使用宝鉴特权，等待 S3/36+S0/62", "wait504": true, "elapsedMs": 1250, "attr504Before": 0, "attr504After": 5000, "priv281": {"endTime": 1800255853, "num": 1, "remainDays": 30}, "clientCostAfter": {"lv1_300014": 250, "lv2_300014": 300, "lv3_300014": 400}, "bagAfter": {"119005": 0, "352001": 3, "300014": 1600}},
+        {"name": "reduced1To2", "desc": "激活后 1→2，配置 500 应扣 ceil(500*0.5)=250", "waitOk": true, "elapsedMs": 1119, "levelAfter": 2, "bagAfter": {"352001": 2, "300014": 1350}},
+        {"name": "reduced2To3", "desc": "激活后 2→3，配置 600 应扣 ceil(600*0.5)=300", "waitOk": true, "elapsedMs": 1166, "levelAfter": 3, "bagAfter": {"352001": 1, "300014": 1050}},
+        {"name": "reduced3To4", "desc": "激活后 3→4，配置 800 应扣 ceil(800*0.5)=400", "waitOk": true, "elapsedMs": 1167, "levelAfter": 4, "bagAfter": {"352001": 0, "300014": 650}}
+      ],
+      "final": {"level": 4, "attr504": 5000, "priv281": {"endTime": 1800255853, "num": 1, "remainDays": 30}, "clientBag": {"119005": 0, "352001": 0, "300014": 650}, "money": {"1": 60000, "33": 74000}},
+      "costTotals": {"352001_expected": "5 (1+1+1+1+1)", "300014_expected": "noPrivilege 400 + reduced 250+300+400 = 1350 -> 2000-1350=650", "actual": "352001=0, 300014=650"},
+      "screenshot": "analysis/9377/atlas-cost-reduce-20261219/run.png"
+    },
+    "db": {
+      "file": "analysis/9377/atlas-cost-reduce-20261219/dbcheck-run.json / .txt",
+      "stateLen": 96794,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "counters": {"atlas:1:1": 4},
+      "privilege281": {"Id": 281, "EndTime": 1800255853, "Count": 1},
+      "privilegeKeys": ["5", "7", "281", "391"],
+      "items": {"300014": "x650(uid4194353,idx21,bag1)", "119005": "removed", "352001": "removed"},
+      "itemCount": 33,
+      "nextItemUid": 4194354,
+      "currencies": [{"Type": 1, "Amount": 60000}, {"Type": 33, "Amount": 74000}]
+    }
+  },
+  "restore": {
+    "baselineDump": "analysis/9377/atlas-cost-reduce-20261219/baseline-roleinfo.sql (315231 bytes)",
+    "restoreSummary": "analysis/9377/atlas-cost-reduce-20261219/restore-final-db.txt：RowsCnt=5 SUM(CHAR_LENGTH(StateJson))=276029；Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3；Id2-5=50312/51481/56822/53373；AtlasCostTestMarkers=0/0/0",
+    "configRestore": "config.ini.bak 原字节恢复（Port=18080）",
+    "cleanup": "临时目录 TEMP/opencode/r64 与 r64-profile-9497 已删除；本轮无头 Edge 进程残留 0；非本轮 online-9377-profile-3820568 采集 headless Edge（PID 22664/20276, CDP 9237）未触碰"
+  },
+  "serverFinal": {
+    "pid": 7856,
+    "startedAt": "2026-12-19 15:05:35 +08:00",
+    "launch": "WMI Win32_Process.Create（无 override）cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d ... && start \"\" WebGame.Server.exe\"；18080 返回 200；日志 15:05:43 服务已启动，启动段 0 Exception/Error",
+    "statusApi": "/api/privilege-gift/status 200、/api/ai-assist/status 200、/api/daily-recharge-task/status 200、/api/imperium-battle-pass/status 200",
+    "mysql3306": "LISTEN PID 20796 保留",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（PT1M, IgnoreNew）"
+  },
+  "remainingNotImplemented": [
+    "teQuanRewards 减耗累计返还账本仍未实现（S27/100 teQuanGiftProto.activeRewards 的累计口径/活动周期/返还来源缺乏明确配置与线上证据；235/297 type=67 无 reduceItem 保持空数组不伪造；本轮只完成 504 减耗生效对齐）",
+    "Async 503（圣物/神宝，TeQuan280/物品119004）与 192（烈焰魔躯，TeQuan367/物品21259）在 LevelGrowthHelper specType 通用减耗路径已存在，未单独做本轮静音无头端到端实测",
+    "RechargePrivilegeConfig 充值特权（FirstChargeWin 纯配置展示窗口，onGet/updateView 空）未接服务端逻辑；useItemReward/useItemReward2 描述联动与 AI 助手原生面板/红包提示 UI 未处理",
+    "合成与锻造、怪物刷新机制、BOSS 刷新位置/时间、按天活动剩余、原 T15/T08b/T11/T16/T12/T13 保留"
+  ],
+  "evidenceDir": "analysis/9377/atlas-cost-reduce-20261219/",
+  "scripts": [
+    "analysis/9377/atlas-cost-reduce-20261219/scripts/baseline.mjs",
+    "analysis/9377/atlas-cost-reduce-20261219/scripts/fixture.mjs",
+    "analysis/9377/atlas-cost-reduce-20261219/scripts/run-cdp.mjs",
+    "analysis/9377/atlas-cost-reduce-20261219/scripts/steps-run.js",
+    "analysis/9377/atlas-cost-reduce-20261219/scripts/dbcheck.mjs",
+    "analysis/9377/atlas-cost-reduce-20261219/scripts/restore.mjs"
+  ]
+}

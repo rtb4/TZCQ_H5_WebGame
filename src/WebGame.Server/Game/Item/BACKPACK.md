@@ -8,7 +8,8 @@
 - 普通奖励优先进入满足`ringLv`的乾坤袋，不能完整放入时回主背包；消耗类按主背包再乾坤袋扣除，仓库不参与。
 - 普通回收及仙玉回收分别依据`ItemConfig`、`XianYuRecycleConfig`和角色成长/图鉴事实；特权35的额外奖励按`secRecycleRewards`原值发放。
 - 熔炼通过`127/25`独立读取`ItemRecycleConf[2]`材料折算，通过`127/26`保存类别/单项选择；自动偏好使用设置208与原客户端计时器。
-- 穿脱来源允许主背包或乾坤袋（见装备协议处理器）；物品丢地支持未绑定可交易实例，拾取保留整堆实例状态并重新分配UID。
+- 穿脱来源允许主背包、乾坤袋或魂兽领域袋15（15只对1090..1271的域兽骨生效）；物品丢地支持未绑定可交易实例，拾取保留整堆实例状态并重新分配UID。
+- 容器15是魂兽领域专用袋，容量取`BagCapacityConfig[15]`的1000格，只收`ItemDescConfig.pos`落在1090..1271的单件兽骨；主背包奖励遇到这类道具自动改投15，登录全量背包包含15。
 - 经济变更继续通过角色候选快照写入同一`StateJson`；成功后发布并同步，未增加物品表或独立进程。
 
 ## 本地规则与已知缺口
@@ -19,6 +20,7 @@
 - 玩家丢地物立即允许同场景近距拾取，自动拾取仍限物主；到期由每个地物自身任务清理。停服未拾取物不保证保留。
 - 保存结果不明时地物保持不可见预留，待角色确认；同进程中不允许重复扣物或生成第二份。
 - `C3/9`和`127/25`没有可信的自动/手动来源字段。自动回收保护判定已集中实现但无法从服务端可靠识别请求来源；未恢复的装备评分和若干玩法专属保护不冒充完成。自动熔炼资格由客户端时钟和设置208控制，不能在服务端将手动操作误判为自动。
+- 回收、熔炼和丢弃仍只认主背包与乾坤袋，魂兽领域袋15里的兽骨不能回收、熔炼或丢地；魂兽领域自身等级、套装激活与面板协议未接，兽骨只参与通用属性累加。
 - 当前没有实机验证客户端是否接受整堆地物拾取回包、旧版本索引重建和仓库权限提示；需按验收场景实机确认。
 
 ## 手工验收
@@ -31,3 +33,18 @@
 - 验证未绑定可交易物品部分丢弃、双人近距拾取、属性与绑定状态保留、满包失败、无怪物场景到期清理、主人离线及数据库结果不明。
 
 协议依据、具体字段及客户端模块定位见[背包协议](PROTOCOL.md)、[仓库与乾坤袋](Storage/STORAGE.md)、[回收](RECYCLE.md)和[熔炼](Smelt/SMELT.md)。本交付仅完成静态代码和协议审查，不表示编译、运行或实机验收已经完成。
+
+## 2026-12-20 第81轮：图腾魂印专用容器 bagType=20
+
+- BagHelper.IsPrimordialSoulItem 按 ItemConfig.bagType=20 识别魂印装备；BagHelper.Add/AddInstance 在默认容器1时自动改道到容器20；RemoveById/RewardHelper.Consume 与 Validate 支持容器20（容量取 BagCapacityConfig[20].baseSize=1000，仅魂印装备可入）；ItemHandler.QueryBagAsync 白名单与登录 SendInventoryAsync 全量同步容器20；EquipHelper/EquipHandler 支持 150101..151008 共80个魂印槽位（仅 bag=20 可穿脱）。实测见 nalysis/9377/compound-tuteng122-soul-verification-20261219.json。
+
+
+## 2026-12-20 第83轮：回收同连接幂等忽略自动回收重复提交
+
+- 实测客户端 `RecycleCC` 在乾坤袋剩余格≤floor(20%×容量)时会触发自动回收，并在成功响应前后连续重发同一批 3/9（Phase F2 抓到 4.5 秒内 7 条相同的 bagType=8、sort=0、param=0、items=[5个已回收UID] 请求）。旧逻辑对每次重发都抛“回收物品不存在、数量不足或参数不符。”，玩家在回收成功后仍连续看到错误提示。
+- 修复：`RecycleHandler.RecycleItemsAsync` 计算批次签名（bagType/sort/param + 排序后的 UID 位型，不含物品顺序与可选 type/id/count）；成功发送 S3/9 后写入 `ClientSession.LastRecycleBatch`。同连接再次收到完全相同签名且请求内所有 UID 均已不在角色物品中时静默忽略（不扣物、不发奖、不回包）。UID 由服务端单调分配永不复用，因此连接内一直有效；新的无效 UID 或其他批次仍按原规则返回可读错误。
+- 验证：Phase E/F2（修复前留档）、Phase F3（最终构建）自动回收真实返回 S3/9 元宝630000、重试静默无错误tips；手动重放同批UID 静默且状态不变；对照新UID4199999仍报错。证据 `analysis/9377/beast-trial-r83-verification-20261220.json`。
+
+
+## 2026-12-20 第84轮
+- 自动使用道具（ItemConfig.autoUse!=0）按编号 C3/8 重复请求：ClientSession.AutoUseRequestKeys 记录本连接成功签名（itemId:count:bagType:selection），ItemHandler.UseConfiguredItemAsync 在同连接同签名且角色当前已无该物品时静默忽略，修复客户端 UserBag.checkAllAutoUse 重发导致扣物成功后再次提示“物品不存在、归属不符或数量不足，物品已保留。”；重新获得同批物品或 Uid/Selection 非 0 请求仍走原逻辑。

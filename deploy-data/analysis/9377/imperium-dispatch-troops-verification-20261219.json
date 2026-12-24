@@ -1,0 +1,1145 @@
+{
+ "round": 48,
+ "date": "2026-12-19",
+ "title": "T15 皇图霸业 147/2 派兵攻城（C147/2→S147/2，真实扣除兵力并累计今日/赛季派兵）与 126 悬赏 type=462 今日派兵攻城累计兵力",
+ "onlineBasis": {
+  "protocol": {
+   "c2s": "147/2 c2sImperiumDispatch{required int32 nodeId=1; required int32 dispatchTimes=2}（主包 offset 15425426）",
+   "s2c": "147/2 s2cImperiumDispatch{required bool success=1; required int32 errorCode=2}（主包 offset 15424656）",
+   "clientCall": "ImperialSys.sendDispatch(nodeId,dispatchTimes) → sendPb(2,{nodeId,dispatchTimes})；postDispatchResult 仅存 dispatchSuccess/errorCode，不展示 errorCode 文案",
+   "clientConstants": "ImperialCityConsts.DISPATCH_ONCE=1、DISPATCH_FIVE_TIMES=5；ImperialBaseConfig.costTroops=2000（客户端 getDispatchCost；和平城 getPeaceDispatchCost 依攻城值差额减免）",
+   "relatedFields": "S147/1 field8 troops、field12 dailyTroops、field13 seasonTroops；S147/29 delta/troops；客户端 postBaseInfo 写入 troops/dailyTroops/seasonTroops；postTroopsChange 仅发布信号，展示依赖 S147/1"
+  },
+  "configuration": {
+   "ImperiumBaseConfig": {
+    "costTroops": 2000,
+    "limitTroops": 10000,
+    "troopsDelay": 20
+   },
+   "ImperiumMapConfig": "113 个节点：nodeType 1..8 可占领城池（canOccupy=1），9 出生点、10 农田不可派兵；openAtkCityDay：主城1101..1104=6、废墟1201..1208=4、关隘1301..1316=2（含 day6 开启）、皇城1001=7；和平城 1401..1716 exclusiveCampId=1..16",
+   "task126Type462": [
+    {
+     "id": 2,
+     "type": 462,
+     "desc": "今日派兵攻城累计兵力",
+     "target": 2000,
+     "reset": 1,
+     "imperiumOpenDay": [
+      1,
+      10
+     ],
+     "awardList": "150913×1000,150909×100,150914×200",
+     "awardAdd": "580→150913"
+    },
+    {
+     "id": 31,
+     "type": 462,
+     "desc": "今日派兵攻城累计兵力",
+     "target": 2000,
+     "reset": 1,
+     "imperiumOpenDay": [
+      11,
+      12
+     ],
+     "awardList": "150913×2000,150909×100,150914×200",
+     "awardAdd": "580→150913"
+    }
+   ]
+  }
+ },
+ "codeChanges": [
+  "src/WebGame.Server/Game/Imperium/imperium.proto：新增 ImperiumDispatchRequest(nodeId,dispatchTimes) 与 ImperiumDispatchResult(success,errorCode)",
+  "src/WebGame.Server/Game/Imperium/ImperiumTroopsStateInfo.cs：新增 DailyTroops/SeasonTroops/DailyStamp 字段与 Validate（0..1000000000 / yyyyMMdd 或 0）",
+  "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs：新增 DispatchRequestMessage=2/DispatchResultMessage=2/DispatchOnce=1/DispatchFive=5 与错误码 0..7；CostPerDispatch(costTroops=2000)；NowStamp(UTC+8 yyyyMMdd)；Ensure 赛季切换重置全部字段、同赛季跨日清零 DailyTroops 保留 Troops/SeasonTroops；ReadProgress/ReadStored/DailyDispatchTroops；TryDispatchNode(canOccupy=1,nodeType1..8)；DispatchErrorCode（次数1/5、147开放/赛季、城池、openAtkCityDay 赛季日、exclusiveCampId 专属阵营、可用兵力>=cost×次数）；Dispatch 真实扣减 Troops 并累加 DailyTroops/SeasonTroops；Status 增加 dispatch 诊断（costPerDispatch/allowedDispatchTimes/errorCodes/candidateNodeIds 29 个/rule/blockers）",
+  "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：注册 C147/2→HandleImperiumDispatchAsync；S147/2 结果回包（成功/各错误码，不抛通用异常）；S147/1 下发真实 troops/dailyTroops/seasonTroops；SendImperiumTroopsChangesAsync 用 ReadStored 比较前后：troops 变化发 S147/29(delta,troops)，daily/season/DailyStamp 变化重发 S147/1，赛季切换重发 S147/1",
+  "src/WebGame.Server/Game/ImperiumBounty/ImperiumBountyHelper.cs：新增 DispatchTroopsType=462、DispatchTroopsEventKind=imperium-dispatch-today；Classify 对 462 校验 reset=1 与 target>0 后接入可执行；Status 增加 dispatchTroops 诊断并更新 note",
+  "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 增加 imperium-dispatch-today → min(target, ImperiumTroopsHelper.DailyDispatchTroops(role,config))；OnEvent 跳过该重算型事件",
+  "src/WebGame.Server/Game/Role/GameplayEventHelper.cs：Refresh 在 ImperiumBattlePassHelper.Ensure 后调用 ImperiumTroopsHelper.Ensure（登录/提交统一应用赛季与跨日重置）",
+  "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status note 更新 147/2 与 462 已接入及尚未实现范围"
+ ],
+ "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告；未修改任何游戏配置/decoded-config/WebRoot",
+ "testEnvironment": "无头 Edge --headless=new --mute-audio --disable-gpu（独立临时 profile，window.__localAudioMuted=true，probe muted=true，errors=[]）；testuser01/test123456；测试服务由 Start-Process 继承 WEBGAME_AUTOSTART=1 与 WEBGAME_IMPERIUM_TIME_OVERRIDE；仅注入 Id=1 CreatedAt=1789012800(2026-09-10T12:00+08)、ExtraLevel=9000、ExtraRebirthLevel=100、Counters[mainland:land]=15 及该阶段 Items/ImperiumTroops；测试前 5 行 UTF-8 mysqldump 基线备份",
+ "phases": {
+  "A": {
+   "name": "赛季2第6天（override 2026-12-10T12:00:00+08:00），任务 id2 可见，注入 150913×10000",
+   "serverPid": 17264,
+   "autoUse": "150913×10000 登录自动使用 20 批（500/批）于 21693ms 完成，客户端背包 150913=0；主动 C147/1 后 S147/1 body 解码 troops=10000,dailyTroops=0,seasonTroops=0,seasonId=2,seasonStart=1796443200,seasonEnd=1797436800；客户端 ImperialSys troops=10000,day=6,isOpen=true,max=10000",
+   "tasksInitial": {
+    "c2s": [],
+    "s2cCount": 1,
+    "groups": [
+     {
+      "len": 212,
+      "group": 126,
+      "count": 10
+     }
+    ],
+    "rows": [
+     {
+      "index": 1,
+      "id": 2,
+      "value": 0,
+      "state": 0
+     },
+     {
+      "index": 1,
+      "id": 26,
+      "value": 0,
+      "state": 0
+     },
+     {
+      "index": 1,
+      "id": 27,
+      "value": 0,
+      "state": 0
+     },
+     {
+      "index": 1,
+      "id": 28,
+      "value": 0,
+      "state": 0
+     },
+     {
+      "index": 1,
+      "id": 29,
+      "value": 0,
+      "state": 0
+     }
+    ]
+   },
+   "dispatch1101x1": {
+    "response": [
+     {
+      "body": "08011000",
+      "decoded": {
+       "success": true,
+       "errorCode": 0
+      }
+     }
+    ],
+    "troopsChange": [
+     {
+      "body": "08b0f0ffffffffffffff0110c03e",
+      "decoded": {
+       "delta": -2000,
+       "troops": 8000
+      }
+     }
+    ],
+    "baseInfo": [
+     {
+      "seasonId": 2,
+      "state": 0,
+      "seasonStartTime": 1796443200,
+      "seasonEndTime": 1797436800,
+      "zoneId": 0,
+      "campId": 0,
+      "battleReady": false,
+      "troops": 8000,
+      "lastRecoverTime": 0,
+      "experience": 0,
+      "expRewardFlag": 0,
+      "dailyTroops": 2000,
+      "seasonTroops": 2000,
+      "allianceId": 0,
+      "pos": 0,
+      "lastMapReqTime": 0,
+      "serverReady": false,
+      "tabRewardFlag": 0
+     }
+    ],
+    "taskPush": [
+     {
+      "group": 126,
+      "index": 1,
+      "id": 2,
+      "value": 2000,
+      "state": 1
+     }
+    ],
+    "clientAfter": {
+     "has": true,
+     "seasonId": 2,
+     "troops": 8000,
+     "daily": 2000,
+     "season": 2000,
+     "max": 10000,
+     "day": 6,
+     "isOpen": true,
+     "dispatchSuccess": true,
+     "campId": 0,
+     "zoneId": 0
+    }
+   },
+   "claimTask2": {
+    "taskPush": [
+     {
+      "group": 126,
+      "index": 1,
+      "id": 2,
+      "value": 2000,
+      "state": 2
+     }
+    ],
+    "waitAfterClaim": {
+     "i150913": {
+      "ok": true,
+      "ms": 1349,
+      "count": 0
+     },
+     "i150914": {
+      "ok": true,
+      "ms": 26,
+      "count": 0
+     },
+     "i150909": 100,
+     "i150916": 0
+    },
+    "baseAfterClaim": {
+     "seasonId": 2,
+     "state": 0,
+     "seasonStartTime": 1796443200,
+     "seasonEndTime": 1797436800,
+     "zoneId": 0,
+     "campId": 0,
+     "battleReady": false,
+     "troops": 9000,
+     "lastRecoverTime": 0,
+     "experience": 0,
+     "expRewardFlag": 0,
+     "dailyTroops": 2000,
+     "seasonTroops": 2000,
+     "allianceId": 0,
+     "pos": 0,
+     "lastMapReqTime": 0,
+     "serverReady": false,
+     "tabRewardFlag": 0
+    },
+    "clientAfter": {
+     "imperial": {
+      "has": true,
+      "seasonId": 2,
+      "troops": 9000,
+      "daily": 2000,
+      "season": 2000,
+      "max": 10000,
+      "day": 6,
+      "isOpen": true,
+      "dispatchSuccess": true,
+      "campId": 0,
+      "zoneId": 0
+     },
+     "task126": [
+      {
+       "index": 1,
+       "id": 2,
+       "value": 2000,
+       "state": 2
+      },
+      {
+       "index": 1,
+       "id": 3,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 27,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 31,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 32,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 34,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 35,
+       "value": 0,
+       "state": 0
+      }
+     ],
+     "items": {
+      "150909": 100
+     },
+     "bp": {
+      "round": 2,
+      "level": 1,
+      "exp": 200,
+      "isBuyAdvanced": false
+     }
+    }
+   },
+   "failures": [
+    {
+     "name": "invalidTimes",
+     "nodeId": 1101,
+     "times": 3,
+     "expectedCode": 4,
+     "s2c2": [
+      {
+       "body": "08001004",
+       "decoded": {
+        "success": false,
+        "errorCode": 4
+       }
+      }
+     ],
+     "s2c29Count": 0,
+     "s2c1Count": 0,
+     "stateUnchanged": false
+    },
+    {
+     "name": "invalidNode",
+     "nodeId": 9999,
+     "times": 1,
+     "expectedCode": 2,
+     "s2c2": [
+      {
+       "body": "08001002",
+       "decoded": {
+        "success": false,
+        "errorCode": 2
+       }
+      }
+     ],
+     "s2c29Count": 0,
+     "s2c1Count": 0,
+     "stateUnchanged": true
+    },
+    {
+     "name": "notAttackDay",
+     "nodeId": 1001,
+     "times": 1,
+     "expectedCode": 3,
+     "s2c2": [
+      {
+       "body": "08001003",
+       "decoded": {
+        "success": false,
+        "errorCode": 3
+       }
+      }
+     ],
+     "s2c29Count": 0,
+     "s2c1Count": 0,
+     "stateUnchanged": true
+    },
+    {
+     "name": "campMismatch",
+     "nodeId": 1401,
+     "times": 1,
+     "expectedCode": 6,
+     "s2c2": [
+      {
+       "body": "08001006",
+       "decoded": {
+        "success": false,
+        "errorCode": 6
+       }
+      }
+     ],
+     "s2c29Count": 0,
+     "s2c1Count": 0,
+     "stateUnchanged": true
+    },
+    {
+     "name": "insufficientTroops",
+     "nodeId": 1102,
+     "times": 5,
+     "expectedCode": 5,
+     "s2c2": [
+      {
+       "body": "08001005",
+       "decoded": {
+        "success": false,
+        "errorCode": 5
+       }
+      }
+     ],
+     "s2c29Count": 0,
+     "s2c1Count": 0,
+     "stateUnchanged": true
+    }
+   ],
+   "dispatch1102x1": {
+    "response": [
+     {
+      "body": "08011000",
+      "decoded": {
+       "success": true,
+       "errorCode": 0
+      }
+     }
+    ],
+    "troopsChange": [
+     {
+      "body": "08b0f0ffffffffffffff0110d836",
+      "decoded": {
+       "delta": -2000,
+       "troops": 7000
+      }
+     }
+    ],
+    "baseInfo": [
+     {
+      "seasonId": 2,
+      "state": 0,
+      "seasonStartTime": 1796443200,
+      "seasonEndTime": 1797436800,
+      "zoneId": 0,
+      "campId": 0,
+      "battleReady": false,
+      "troops": 7000,
+      "lastRecoverTime": 0,
+      "experience": 0,
+      "expRewardFlag": 0,
+      "dailyTroops": 4000,
+      "seasonTroops": 4000,
+      "allianceId": 0,
+      "pos": 0,
+      "lastMapReqTime": 0,
+      "serverReady": false,
+      "tabRewardFlag": 0
+     }
+    ],
+    "clientAfter": {
+     "has": true,
+     "seasonId": 2,
+     "troops": 7000,
+     "daily": 4000,
+     "season": 4000,
+     "max": 10000,
+     "day": 6,
+     "isOpen": true,
+     "dispatchSuccess": true,
+     "campId": 0,
+     "zoneId": 0
+    }
+   },
+   "dispatch1102x5Rejected": {
+    "response": [
+     {
+      "body": "08001005",
+      "decoded": {
+       "success": false,
+       "errorCode": 5
+      }
+     }
+    ],
+    "s2c29Count": 0,
+    "s2c1Count": 0,
+    "clientAfter": {
+     "has": true,
+     "seasonId": 2,
+     "troops": 7000,
+     "daily": 4000,
+     "season": 4000,
+     "max": 10000,
+     "day": 6,
+     "isOpen": true,
+     "dispatchSuccess": false,
+     "campId": 0,
+     "zoneId": 0
+    }
+   },
+   "baseFinal": {
+    "seasonId": 2,
+    "state": 0,
+    "seasonStartTime": 1796443200,
+    "seasonEndTime": 1797436800,
+    "zoneId": 0,
+    "campId": 0,
+    "battleReady": false,
+    "troops": 7000,
+    "lastRecoverTime": 0,
+    "experience": 0,
+    "expRewardFlag": 0,
+    "dailyTroops": 4000,
+    "seasonTroops": 4000,
+    "allianceId": 0,
+    "pos": 0,
+    "lastMapReqTime": 0,
+    "serverReady": false,
+    "tabRewardFlag": 0
+   },
+   "probe": {
+    "frames": 1354,
+    "errors": [],
+    "muted": true
+   },
+   "dbAfterDisconnect": {
+    "StateLen": 65549,
+    "NextItemUid": 4194355,
+    "ImperiumTroops": {
+     "SeasonId": 2,
+     "Troops": 7000,
+     "DailyTroops": 4000,
+     "SeasonTroops": 4000,
+     "DailyStamp": 20261210
+    },
+    "battlePass": {
+     "SeasonId": 2,
+     "Round": 2,
+     "Level": 1,
+     "Experience": 200,
+     "Advanced": 0,
+     "FreeClaimed": [],
+     "AdvancedClaimed": []
+    },
+    "items150913": [],
+    "items150909": [
+     {
+      "Count": 100,
+      "Uid": 4194353,
+      "Index": 20
+     }
+    ],
+    "items150914": [],
+    "task2": {
+     "P": 2000,
+     "S": 2,
+     "D": 20261219
+    },
+    "claims126": [
+     "task:SystemTypeTaskConfig/126/1/2"
+    ]
+   }
+  },
+  "B": {
+   "name": "赛季2第12天（override 2026-12-16T12:00:00+08:00），任务 id31 可见；注入 ImperiumTroops={SeasonId:2,Troops:10000,DailyTroops:2000,SeasonTroops:2000,DailyStamp:20261210}（旧日期）",
+   "serverPid": 11044,
+   "dailyResetAtLogin": {
+    "baseInfo": {
+     "seasonId": 2,
+     "state": 0,
+     "seasonStartTime": 1796443200,
+     "seasonEndTime": 1797436800,
+     "zoneId": 0,
+     "campId": 0,
+     "battleReady": false,
+     "troops": 10000,
+     "lastRecoverTime": 0,
+     "experience": 0,
+     "expRewardFlag": 0,
+     "dailyTroops": 0,
+     "seasonTroops": 2000,
+     "allianceId": 0,
+     "pos": 0,
+     "lastMapReqTime": 0,
+     "serverReady": false,
+     "tabRewardFlag": 0
+    },
+    "client": {
+     "has": true,
+     "seasonId": 2,
+     "troops": 10000,
+     "daily": 0,
+     "season": 2000,
+     "max": 10000,
+     "day": 12,
+     "isOpen": true,
+     "dispatchSuccess": false,
+     "campId": 0,
+     "zoneId": 0
+    },
+    "expect": "DailyTroops 2000(20261210)→0(20261216)，Troops=10000 保留，SeasonTroops=2000 保留"
+   },
+   "tasksInitial": {
+    "c2s": [],
+    "groups": [
+     {
+      "len": 292,
+      "group": 126,
+      "count": 14
+     }
+    ],
+    "rows": [
+     {
+      "index": 1,
+      "id": 31,
+      "value": 0,
+      "state": 0
+     },
+     {
+      "index": 1,
+      "id": 32,
+      "value": 0,
+      "state": 0
+     }
+    ],
+    "timedOut": false
+   },
+   "dispatch1101x5": {
+    "response": [
+     {
+      "body": "08011000",
+      "decoded": {
+       "success": true,
+       "errorCode": 0
+      }
+     }
+    ],
+    "troopsChange": [
+     {
+      "body": "08f0b1ffffffffffffff011000",
+      "decoded": {
+       "delta": -10000,
+       "troops": 0
+      }
+     }
+    ],
+    "baseInfo": [
+     {
+      "seasonId": 2,
+      "state": 0,
+      "seasonStartTime": 1796443200,
+      "seasonEndTime": 1797436800,
+      "zoneId": 0,
+      "campId": 0,
+      "battleReady": false,
+      "troops": 0,
+      "lastRecoverTime": 0,
+      "experience": 0,
+      "expRewardFlag": 0,
+      "dailyTroops": 10000,
+      "seasonTroops": 12000,
+      "allianceId": 0,
+      "pos": 0,
+      "lastMapReqTime": 0,
+      "serverReady": false,
+      "tabRewardFlag": 0
+     }
+    ],
+    "taskPush": [
+     {
+      "group": 126,
+      "index": 1,
+      "id": 31,
+      "value": 2000,
+      "state": 1
+     }
+    ],
+    "clientAfter": {
+     "has": true,
+     "seasonId": 2,
+     "troops": 0,
+     "daily": 10000,
+     "season": 12000,
+     "max": 10000,
+     "day": 12,
+     "isOpen": true,
+     "dispatchSuccess": true,
+     "campId": 0,
+     "zoneId": 0
+    }
+   },
+   "claimTask31": {
+    "taskPush": [
+     {
+      "group": 126,
+      "index": 1,
+      "id": 31,
+      "value": 2000,
+      "state": 2
+     }
+    ],
+    "waitAfterClaim": {
+     "i150913": {
+      "ok": true,
+      "ms": 3534,
+      "count": 0
+     },
+     "i150914": {
+      "ok": true,
+      "ms": 33,
+      "count": 0
+     },
+     "i150909": 100
+    },
+    "baseAfterClaim": {
+     "seasonId": 2,
+     "state": 0,
+     "seasonStartTime": 1796443200,
+     "seasonEndTime": 1797436800,
+     "zoneId": 0,
+     "campId": 0,
+     "battleReady": false,
+     "troops": 2000,
+     "lastRecoverTime": 0,
+     "experience": 0,
+     "expRewardFlag": 0,
+     "dailyTroops": 10000,
+     "seasonTroops": 12000,
+     "allianceId": 0,
+     "pos": 0,
+     "lastMapReqTime": 0,
+     "serverReady": false,
+     "tabRewardFlag": 0
+    },
+    "clientAfter": {
+     "imperial": {
+      "has": true,
+      "seasonId": 2,
+      "troops": 2000,
+      "daily": 10000,
+      "season": 12000,
+      "max": 10000,
+      "day": 12,
+      "isOpen": true,
+      "dispatchSuccess": true,
+      "campId": 0,
+      "zoneId": 0
+     },
+     "task126": [
+      {
+       "index": 1,
+       "id": 2,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 3,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 27,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 31,
+       "value": 2000,
+       "state": 2
+      },
+      {
+       "index": 1,
+       "id": 32,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 34,
+       "value": 0,
+       "state": 0
+      },
+      {
+       "index": 1,
+       "id": 35,
+       "value": 0,
+       "state": 0
+      }
+     ],
+     "items": {
+      "150909": 100
+     },
+     "bp": {
+      "round": 2,
+      "level": 1,
+      "exp": 200,
+      "isBuyAdvanced": false
+     }
+    }
+   },
+   "dispatch5Rejected": {
+    "response": [
+     {
+      "body": "08001005",
+      "decoded": {
+       "success": false,
+       "errorCode": 5
+      }
+     }
+    ],
+    "s2c29Count": 0,
+    "s2c1Count": 0
+   },
+   "dispatch1101x1": {
+    "response": [
+     {
+      "body": "08011000",
+      "decoded": {
+       "success": true,
+       "errorCode": 0
+      }
+     }
+    ],
+    "troopsChange": [
+     {
+      "body": "08b0f0ffffffffffffff011000",
+      "decoded": {
+       "delta": -2000,
+       "troops": 0
+      }
+     }
+    ],
+    "baseInfo": [
+     {
+      "seasonId": 2,
+      "state": 0,
+      "seasonStartTime": 1796443200,
+      "seasonEndTime": 1797436800,
+      "zoneId": 0,
+      "campId": 0,
+      "battleReady": false,
+      "troops": 0,
+      "lastRecoverTime": 0,
+      "experience": 0,
+      "expRewardFlag": 0,
+      "dailyTroops": 12000,
+      "seasonTroops": 14000,
+      "allianceId": 0,
+      "pos": 0,
+      "lastMapReqTime": 0,
+      "serverReady": false,
+      "tabRewardFlag": 0
+     }
+    ],
+    "taskPush": []
+   },
+   "baseFinal": {
+    "seasonId": 2,
+    "state": 0,
+    "seasonStartTime": 1796443200,
+    "seasonEndTime": 1797436800,
+    "zoneId": 0,
+    "campId": 0,
+    "battleReady": false,
+    "troops": 0,
+    "lastRecoverTime": 0,
+    "experience": 0,
+    "expRewardFlag": 0,
+    "dailyTroops": 12000,
+    "seasonTroops": 14000,
+    "allianceId": 0,
+    "pos": 0,
+    "lastMapReqTime": 0,
+    "serverReady": false,
+    "tabRewardFlag": 0
+   },
+   "probe": {
+    "frames": 1290,
+    "errors": [],
+    "muted": true
+   },
+   "dbAfterDisconnect": {
+    "StateLen": 65549,
+    "NextItemUid": 4194354,
+    "ImperiumTroops": {
+     "SeasonId": 2,
+     "Troops": 0,
+     "DailyTroops": 12000,
+     "SeasonTroops": 14000,
+     "DailyStamp": 20261216
+    },
+    "battlePass": {
+     "SeasonId": 2,
+     "Round": 2,
+     "Level": 1,
+     "Experience": 200,
+     "Advanced": 0,
+     "FreeClaimed": [],
+     "AdvancedClaimed": []
+    },
+    "items150913": [],
+    "items150909": [
+     {
+      "Count": 100,
+      "Uid": 4194352,
+      "Index": 20
+     }
+    ],
+    "items150914": [],
+    "task2": {
+     "P": 0,
+     "S": 0,
+     "D": 20261219
+    },
+    "task31": {
+     "P": 2000,
+     "S": 2,
+     "D": 20261219
+    },
+    "claims126": [
+     "task:SystemTypeTaskConfig/126/1/31"
+    ]
+   }
+  },
+  "C": {
+   "name": "赛季外真实时间（无 override，2026-12-19 03:43:59 +08:00，API isOpen=false,activeSeasonId=0,seasonDay=0），基线+等级/大陆注入，无 ImperiumTroops",
+   "serverPid": 13832,
+   "baseInfo": {
+    "seasonId": 0,
+    "state": 0,
+    "seasonStartTime": 0,
+    "seasonEndTime": 0,
+    "zoneId": 0,
+    "campId": 0,
+    "battleReady": false,
+    "troops": 0,
+    "lastRecoverTime": 0,
+    "experience": 0,
+    "expRewardFlag": 0,
+    "dailyTroops": 0,
+    "seasonTroops": 0,
+    "allianceId": 0,
+    "pos": 0,
+    "lastMapReqTime": 0,
+    "serverReady": false,
+    "tabRewardFlag": 0
+   },
+   "clientBefore": {
+    "has": true,
+    "seasonId": 0,
+    "troops": 0,
+    "daily": 0,
+    "season": 0,
+    "max": 10000,
+    "day": 0,
+    "isOpen": false,
+    "dispatchSuccess": false,
+    "campId": 0,
+    "zoneId": 0
+   },
+   "dispatch1101x1": {
+    "response": [
+     {
+      "body": "08001001",
+      "decoded": {
+       "success": false,
+       "errorCode": 1
+      }
+     }
+    ],
+    "s2c29Count": 0,
+    "baseInfoAfter": {
+     "seasonId": 0,
+     "state": 0,
+     "seasonStartTime": 0,
+     "seasonEndTime": 0,
+     "zoneId": 0,
+     "campId": 0,
+     "battleReady": false,
+     "troops": 0,
+     "lastRecoverTime": 0,
+     "experience": 0,
+     "expRewardFlag": 0,
+     "dailyTroops": 0,
+     "seasonTroops": 0,
+     "allianceId": 0,
+     "pos": 0,
+     "lastMapReqTime": 0,
+     "serverReady": false,
+     "tabRewardFlag": 0
+    },
+    "clientAfter": {
+     "has": true,
+     "seasonId": 0,
+     "troops": 0,
+     "daily": 0,
+     "season": 0,
+     "max": 10000,
+     "day": 0,
+     "isOpen": false,
+     "dispatchSuccess": false,
+     "campId": 0,
+     "zoneId": 0
+    }
+   },
+   "probe": {
+    "frames": 1244,
+    "errors": [],
+    "muted": true
+   },
+   "dbAfterDisconnect": {
+    "StateLen": 65326,
+    "ImperiumTroops": {
+     "SeasonId": 0,
+     "Troops": 0,
+     "DailyTroops": 0,
+     "SeasonTroops": 0,
+     "DailyStamp": 0
+    },
+    "battlePass": {
+     "SeasonId": 2,
+     "Round": 2,
+     "Level": 1,
+     "Experience": 0,
+     "Advanced": 0,
+     "FreeClaimed": [],
+     "AdvancedClaimed": []
+    },
+    "items150913": [],
+    "task2": {
+     "P": 0,
+     "S": 0,
+     "D": 20261219
+    },
+    "task31": {
+     "P": 0,
+     "S": 0,
+     "D": 20261219
+    }
+   }
+  }
+ },
+ "restore": {
+  "method": "TRUNCATE TABLE RoleInfo + 导入测试前 5 行 UTF-8 mysqldump 基线",
+  "verified": {
+   "rows": 5,
+   "sumStateLen": 276029,
+   "id1": "Level=1000,MapId=7003,InstanceId=50003,X=330,Y=332,CreatedAt=1797504144,StateLen=64041,NextItemUid=4194351,ExtraLevel=0,ExtraRebirthLevel=0,mainland:land=1",
+   "id2to5": "StateLen 50312/51481/56822/53373, CreatedAt 1797553433/1797557197/1797557662/1797558847",
+   "residual": "ImperiumTroops=0,150913=0,150909=0,150914=0,150916=0,claims126(task2/31)=0"
+  }
+ },
+ "finalServer": {
+  "pid": 1060,
+  "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，无 override、脱离 shell）ReturnValue=0 wrapperPid=15600",
+  "http200": true,
+  "statusApi": {
+   "now": "2026-12-19 03:45:31 +08:00",
+   "overrideActive": false,
+   "isOpen": false,
+   "activeSeasonId": 0,
+   "seasonDay": 0,
+   "executableTaskIds": [
+    2,
+    3,
+    5,
+    6,
+    10,
+    11,
+    26,
+    27,
+    28,
+    29,
+    31,
+    32,
+    34,
+    35,
+    39,
+    40,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62
+   ],
+   "dispatchTroops": {
+    "type": 462,
+    "eventKind": "imperium-dispatch-today",
+    "reset": 1,
+    "targetUnit": "兵力（ImperiumBaseConfig.costTroops=2000/次，派兵1次=2000、5次=10000，任务进度封顶 target）",
+    "tasks": [
+     {
+      "id": 2,
+      "target": 2000,
+      "desc": "今日派兵攻城累计兵力",
+      "openDays": [
+       1,
+       10
+      ],
+      "executable": true,
+      "blocker": null
+     },
+     {
+      "id": 31,
+      "target": 2000,
+      "desc": "今日派兵攻城累计兵力",
+      "openDays": [
+       11,
+       12
+      ],
+      "executable": true,
+      "blocker": null
+     }
+    ],
+    "source": "ImperiumBattlePassHandler C147/2 派兵成功提交后，经 GameplayEventHelper.Refresh→TaskHelper.Refresh 以 ImperiumTroopsHelper.DailyDispatchTroops(role,config) 重算今日派兵累计兵力（与 147/1 dailyTroops 同源，UTC+8 跨日清零、赛季切换清零）；仅真实扣除兵力成功时累加，失败派兵不计进度"
+   },
+   "troopsDispatch": {
+    "implemented": true,
+    "request": "C147/2 c2sImperiumDispatch(nodeId,dispatchTimes)",
+    "result": "S147/2 s2cImperiumDispatch(success,errorCode)",
+    "costPerDispatch": 2000,
+    "allowedDispatchTimes": [
+     1,
+     5
+    ],
+    "errorCodes": {
+     "success": 0,
+     "notOpen": 1,
+     "invalidNode": 2,
+     "notAttackDay": 3,
+     "invalidTimes": 4,
+     "insufficientTroops": 5,
+     "campMismatch": 6,
+     "rejected": 7
+    },
+    "candidateNodeIds": [
+     1001,
+     1101,
+     1102,
+     1103,
+     1104,
+     1201,
+     1202,
+     1203,
+     1204,
+     1205,
+     1206,
+     1207,
+     1208,
+     1301,
+     1302,
+     1303,
+     1304,
+     1305,
+     1306,
+     1307,
+     1308,
+     1309,
+     1310,
+     1311,
+     1312,
+     1313,
+     1314,
+     1315,
+     1316
+    ],
+    "candidateNodeCount": 29,
+    "rule": "校验 147 开放/赛季进行中、ImperiumMapConfig 城池可占领（nodeType 1..8, canOccupy=1）、客户端 isAttackOpened 同源 openAtkCityDay 赛季日校验、dispatchTimes 仅 1 或 5、和平城专属阵营 exclusiveCampId>0 需阵营一致（本地未实现 campId 分配，一律拒绝不伪造）、可用兵力>=costTroops(2000)×次数；成功在同一候选扣兵力并累加 dailyTroops/seasonTroops，提交后自动发 S147/29(delta<0,troops) 与 S147/1 更新 daily/season；126 悬赏 type=462 今日派兵攻城累计兵力以 dailyTroops 重算；不修改城市归属/驻军/攻城值/排行，不发送 S147/25 避免触发未实现的 147/27；candidateNodeIds 仅列出配置上可占领且非专属阵营的候选城池，运行时另校验 openAtkCityDay 与可用兵力",
+    "blockers": "赛季阵营分配(campId/zoneId)、147/17 mapInfo、147/27 cityInfo、147/25 dispatchNotice、147/19/21 排行、城池归属/驻军/攻城值/联盟/农田等 147/* 系统尚未实现，保持 0/空，不伪造；和平城专属阵营与城池连通性(canAttack)校验依赖这些系统"
+   }
+  },
+  "mysql3306": "LISTEN PID 20796"
+ },
+ "limitations": [
+  "客户端 147/2 协议方法 ImperialSys.sendDispatch(nodeId,dispatchTimes) 原生发出并实测；但 147/* UI 入口（ImperialMainWin/城池面板）需 S147/17 mapInfo、S147/27 cityInfo、赛季阵营 campId/zoneId 与 canAttack 连通状态，本地未实现，客户端 canAttack 因 campId=0 恒 false，UI 点击暂不可达；不伪造阵营/城市归属/驻军/攻城值/排行",
+  "errorCode 1..7 为服务端定义（客户端 postDispatchResult 仅保存 errorCode，不显示文案；客户端本地派兵前已检查兵力/开放时间/canAttack）；不声称与线上服务端错误码数值一致",
+  "未实现：和平城专属阵营匹配（无 campId，exclusiveCampId>0 一律拒绝）、和平城攻城值差额减免（getPeaceDispatchCost）、S147/25 dispatchNotice（避免触发未实现 147/27）、S147/19/21 排行、S147/2 后城市驻军/攻城值变更（无城市状态）",
+  "126 其余 10 种 type（228/396/439/473/389/10/362/302/464/330/381）仍缺玩法事件；3367 缺 ActivityType65Config/ActivityConfig；reset=2 周期未确认"
+ ]
+}

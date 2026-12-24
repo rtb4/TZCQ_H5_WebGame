@@ -1,0 +1,1005 @@
+{
+  "schemaVersion": 1,
+  "round": 118,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 联盟集结/进攻防守/取消集结富文本聊天指令（channel=15：客户端 sendCommandChat 三条完整模板严格解析 + 指挥官权限 + 同联盟在线广播 + 客户端 onCampChatMessage 状态更新）",
+  "onlineBasis": "ImperiumTabConfig[4] contentArr 第2/3/5条：国王可发布[进攻集结]/[防守集结]战斗指令，总指挥除结盟外同权，藩王/副指挥可对目标领地发布进攻/防守集结；ImperiumBaseConfig.allianceHelpStrArr 第3条「新增【联盟】聊天频道，方便联盟成员沟通战术」；客户端 bundle：模块8355608/8356595/8356084 ImperialSys.sendCommandChat(type,nodeId)：构造 s=\"16,\"+ImperialChatCodec.encodeNumber(nodeId)+\",\"+type，a=\"|U:&C:0x17ea30&E:\"+s+\"&T:【\"+nodeName+\"】|\"，r=\"|U:&C:0x17ea30&E:\"+s+\"&T:立即前往|\"；SHOUT=1 文本「严阵以待，全体守卫」+a+「，以防敌军偷袭！」+r；RALLY=2「全军出击，全体进攻」+a+「，夺取归属权！」+r；CANCEL_RALLY=3「全军待命，军令有变，取消」+a+「的集结军令！」；通过 chat.sendComMsg(ChatChannel.imperial=15,t) 发送；模块8356703 onCampChatMessage 正则 &E:16,([a-jA-J]+|\\d+),(\\d+)&T: 解析 nodeId/type：SHOUT→setDefenseTarget(nodeId)+appendShoutOutRecord(1,nodeId)；RALLY→rallyAttackNodeId=nodeId+postRallyTargetChange+appendShoutOutRecord(2,nodeId)；CANCEL_RALLY→rallyAttackNodeId目标匹配清0+removeShoutOutRecord(2,nodeId)；模块350041 ImperialChatCodec.encodeNumber 0..9→a..j、decodeNumber 接受 a..j/A..J/0..9；模块8380520 ImperialCommandType SHOUT=1/RALLY=2/CANCEL_RALLY=3；模块773086 ChatLinkEnum.ImperialCityJump=16 点击跳转打开 ImperialCityInfoWin(nodeId)；模块8462254/8455032 ImperialCityInfoWin：onShoutOut 检查 isCommander 否则提示「只有【国王】【藩王】【总指挥】【副指挥】可以进行喊话/集结」，onGather 调用 sendCommandChat(RALLY,nodeId)，cancelRallyCommand 调用 sendCommandChat(CANCEL_RALLY,nodeId)；updateCommandBtns 按 isSelfOccupied 显示 shoutOutBtn/gatherBtn 并按 isCommander 置灰；模块8362010 isCommander=position∈{king(1),commander(2),vassalKing(3),viceCommander(4)}；ImperiumMapConfig[1202].nodeName=雷泽墟（encode b c a c）、[1303].nodeName=雷鼓关（encode b d a d）；override 2026-12-08T12:00:00+ 赛季2 第4天 openLeagueDay=4 开放结盟。",
+  "gap": "ChatHandler.C30/1 原仅支持 channel=7/10/15 普通文本并拒绝 | < > $C 等富文本；未识别客户端 sendCommandChat 的 &E:16,<enc>,<type>&T: 指令；无模板/节点/权限校验；Status 将「联盟集结/进攻防守指令富文本聊天指令（&E:ImperialCityJump 解码与 147 指令协议）」列为未实现。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumCommandChatHelper.cs（新增）：常量 ChatLinkImperialCityJump=16/CommandShout=1/CommandRally=2/CommandCancelRally=3/MaxCommandLength=200；LooksLikeCommand 判定含 &E:/&T: 的文本；EncodeNumber（0..9→a..j）/DecodeNumber（a..j/A..J/0..9）；CommandName；TryParse 严格匹配客户端 sendCommandChat 三条模板（正义正则整段匹配，含包围标点、两条相同链接的编码一致、节点名与 ImperiumMapConfig.nodeName 完全一致、仅接受 canonical 小写 a..j 或等价十进制编码、拒绝控制字符/>200 字、目标节点必须存在且 canOccupy=1、nodeName 1..40 字）；TryBuildText/TryGetNodeName；Status 只读诊断（linkEnum/commandTypes/numberCodec/templates/nodeRule/permissionRule/broadcastRule/samples 9 条=1001/1202/1303×3 类型均解析成功）",
+    "src/WebGame.Server/Game/Chat/ChatHandler.cs：SendWorldChatAsync 在联盟频道(channel=15)对 LooksLikeCommand(text) 进入 ImperiumCommandChatHelper.TryParse；解析失败写日志「皇图霸业联盟频道发言被拒绝：角色A，原因：联盟集结指令格式无效。」并抛 GameplayException；普通文本策略保持 1..120 字/控制字符/|<>/$C 拒绝；imperial 分支在提交前先 AdvanceImperiumSnapshotAsync 并 ReadRankingRolesAsync；CommitGameplayAsync 候选内新增集结指令 commander 权限校验（ImperiumAppointHelper.PositionOf+IsCommander，失败抛「只有【国王】【藩王】【总指挥】【副指挥】可以进行喊话/集结。」不提交事件不广播）；提交后复用同一 rankingRoles 计算 imperialPos 并只广播给同联盟在线成员；指令成功日志「皇图霸业联盟频道集结指令：角色A（campId=..，allianceId=..，pos=..，zoneId=..）向城池N（名称）发布防守喊话/进攻集结/取消集结（type=T），广播给 M 名同盟在线成员。」；ImperialChatStatus(GameConfig config) 增加参数并更新 channels.imperial/imperialRules.textPolicy/imperialRules.imperialCommands/imperialCommands/clientContract/onlineBasis/storage/notImplemented（去掉联盟集结指令未实现旧文案）",
+    "src/WebGame.Server/Game/Imperium/ImperiumAllianceHelper.cs：头注释与 Status 更新（新增 rules.allianceCommand；allianceChat 补充指令；clientContract 补充 sendCommandChat/onCampChatMessage；notImplemented 改为「联盟聊天频道与联盟集结/进攻防守/取消集结富文本指令已实现」并移除联盟集结富文本指令未实现旧文案；未实现仅保留皇城个人归属 finalMaxTroops/天下共主 finalKing=887、赛季排名奖励、士气加成/归属加成/断路保护/驻军护盾）",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：/api/imperial-chat/status 改为传递 gameConfig（NetworkEngine.ImperialChatStatus(gameConfig)）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated；测试脚本与证据 analysis/9377/imperium-command-chat-r118-20261221/*（baseline-roleinfo.sql、fixture-A..E.json、fixture-D-pre.json/E-pre.json/fixture-post-formal-start.json、phaseA..E2-client.json/.png、phaseA..E-server-log(-key).txt、restore-final-db.txt、build.log、status-api-final.json、env-after.json、config.ini.bak、scripts/*）",
+    "REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md、analysis/9377/imperium-command-chat-r118-verification-20261221.json"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:34.92（最终构建外层；build.log 内部已用时间 00:01:34.47）",
+    "log": "analysis/9377/imperium-command-chat-r118-20261221/build.log",
+    "note": "首次 00:01:18.27 报 1 错误 CS0120（ImperialChatStatus 静态方法引用实例 config）；改为传 gameConfig 后 00:01:33.16 成功（0 错误 10 既有警告）；调整两条模板正则 group2 为惰性后最终 00:01:34.92 成功。"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu",
+    "port": 9420,
+    "cdp": "9510（A-D）/ 9511+9512（E 双无头并行）",
+    "override": "2026-12-08T12:00:00+（赛季2 第4天，openLeagueDay=4 已开放结盟；业务日 20261208）",
+    "profile": "TEMP/opencode/r118/r118-profile-9510|9511|9512（已清理）",
+    "fixture": "baseline-roleinfo.sql 恢复后：Id1 testuser01(ActorId1/AccountId1) ImperiumCamp{2,1,1} Troops500000 SeasonTroops100000 DailyStamp20261208；Id3 testuser02(ActorId3/AccountId4) ImperiumCamp{2,1,3} Troops990000 SeasonTroops200000 DailyStamp20261208；均 OpenSystems+147、markers r118-imperium-command-chat-marker=1；动态 drop 全部 14 张 imperiumpublicinfo% 表并删除 ImperiumPublicInfo commit 行；Phase D 前 setupD 临时将 Id3 SeasonTroops→0 并恢复 Id2 baseline（不造非法阵营）；Phase E 前 setupE 从 id3-before-D-state.b64 恢复 Id3 SeasonTroops=200000。",
+    "sendPath": "所有成功发送均经客户端原生 sys.sendCommandChat(1,1202)/sys.sendCommandChat(2,1303)/sys.cancelRallyCommand(1303)（真实入口 sendChatToCamp→chat.sendComMsg(15,text)→msgSecCheck→C30/1；未触发 fallbackRawC30/1）；客户端接收解析通过真实 S30/1 广播触发 ChatSys.insertChatMsg→ImperialSys.onCampChatMessage。"
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01",
+      "actorId": 1,
+      "pid": 1924,
+      "startedAt": "2026-12-21 07:16:23 +08:00",
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 9,
+        "passed": 9,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "A-baseCamp1Unallied": true,
+        "A-templateShoutShape": true,
+        "A-templateRallyShape": true,
+        "A-unalliedShoutNoEcho": true,
+        "A-badFormatNoEcho": true,
+        "A-worldReceived": true,
+        "A-worldMsgChannel7": true,
+        "A-worldMsgImperialZero": true,
+        "A-worldNotInImperialPanel": true
+      },
+      "serverLogKey": [
+        "[07:16:52] 皇图霸业联盟频道发言被拒绝：角色1，原因：加入联盟后才可在联盟频道发言。",
+        "[07:16:55] 皇图霸业联盟频道发言被拒绝：角色1，原因：联盟集结指令格式无效。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "serverReady": true,
+          "commander": true,
+          "allyCampId": 0
+        },
+        "expectedShout": "严阵以待，全体守卫|U:&C:0x17ea30&E:16,bcac,1&T:【雷泽墟】|，以防敌军偷袭！|U:&C:0x17ea30&E:16,bcac,1&T:立即前往|",
+        "expectedRally": "全军出击，全体进攻|U:&C:0x17ea30&E:16,bdad,2&T:【雷鼓关】|，夺取归属权！|U:&C:0x17ea30&E:16,bdad,2&T:立即前往|",
+        "sendUnalliedShout": {
+          "called": true,
+          "ret": "undefined"
+        },
+        "sendBadFormat": {
+          "called": true,
+          "ret": "undefined"
+        },
+        "sendWorld": {
+          "called": true,
+          "ret": "undefined"
+        },
+        "worldMsg": {
+          "channel": 7,
+          "str": "R118A-世界普通文本验证",
+          "name": "?????185",
+          "id": 1,
+          "servId": 1,
+          "lv": 1000,
+          "job": 3,
+          "sex": 0,
+          "guildId": 0,
+          "guildName": "",
+          "pre": "",
+          "city": "",
+          "time": 1797808618000,
+          "imperialCampId": 0,
+          "imperialAllianceId": 0,
+          "imperialPos": 0,
+          "imperialZone": 0,
+          "uid": 0,
+          "titleId": 0
+        }
+      }
+    },
+    "B": {
+      "account": "testuser02",
+      "actorId": 3,
+      "pid": 15292,
+      "startedAt": "2026-12-21 07:17:17 +08:00",
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 5,
+        "passed": 5,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "B-baseCamp3Unallied": true,
+        "B-unalliedRallyNoEcho": true,
+        "B-applySent3to1": true,
+        "B-pendingStillAlliance0": true,
+        "B-pendingRallyNoEcho": true
+      },
+      "serverLogKey": [
+        "[07:17:45] 皇图霸业联盟频道发言被拒绝：角色3，原因：加入联盟后才可在联盟频道发言。",
+        "[07:17:49] 皇图霸业联盟频道发言被拒绝：角色3，原因：加入联盟后才可在联盟频道发言。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "serverReady": true,
+          "commander": true,
+          "allyCampId": 0
+        },
+        "sendUnalliedRally": {
+          "called": true,
+          "ret": "undefined"
+        },
+        "sendApply": true,
+        "afterApplyB": {
+          "sent": [
+            {
+              "applicantCampId": 3,
+              "targetCampId": 1
+            }
+          ],
+          "received": [],
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 3,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 0,
+            "serverReady": true,
+            "commander": true,
+            "allyCampId": 0
+          }
+        },
+        "sendPendingRally": {
+          "called": true,
+          "ret": "undefined"
+        }
+      }
+    },
+    "C": {
+      "account": "testuser01",
+      "actorId": 1,
+      "pid": 20116,
+      "startedAt": "2026-12-21 07:18:10 +08:00",
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 27,
+        "passed": 27,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "C-preReceivedApply3to1": true,
+        "C-alliance103King1": true,
+        "C-commanderTrueKing": true,
+        "C-shoutGot": true,
+        "C-shoutMsgFields": true,
+        "C-shoutMsgStr": true,
+        "C-shoutNotWorld": true,
+        "C-shoutDefenseTarget1202": true,
+        "C-shoutRecordAdded": true,
+        "C-shoutRallyStill0": true,
+        "C-rallyGot": true,
+        "C-rallyMsgFields": true,
+        "C-rallyNotWorld": true,
+        "C-rallyTarget1303": true,
+        "C-rallyRecordAdded": true,
+        "C-rallyKeepsShoutRecord": true,
+        "C-rallyKeepsDefenseTarget": true,
+        "C-cancelGot": true,
+        "C-cancelMsgFields": true,
+        "C-cancelNotWorld": true,
+        "C-cancelRallyTarget0": true,
+        "C-cancelRecordRemoved": true,
+        "C-cancelKeepsShoutRecord": true,
+        "C-plainGot": true,
+        "C-plainFields": true,
+        "C-plainNotWorld": true,
+        "C-badFormatNoEcho": true
+      },
+      "serverLogKey": [
+        "[07:19:00] 皇图霸业联盟频道集结指令：角色1（campId=1，allianceId=103，pos=1，zoneId=1）向城池1202（雷泽墟）发布防守喊话（type=1），广播给 1 名同盟在线成员。",
+        "[07:19:04] 皇图霸业联盟频道集结指令：角色1（campId=1，allianceId=103，pos=1，zoneId=1）向城池1303（雷鼓关）发布进攻集结（type=2），广播给 1 名同盟在线成员。",
+        "[07:19:09] 皇图霸业联盟频道集结指令：角色1（campId=1，allianceId=103，pos=1，zoneId=1）向城池1303（雷鼓关）发布取消集结（type=3），广播给 1 名同盟在线成员。",
+        "[07:19:14] 皇图霸业联盟频道发言：角色1（campId=1，allianceId=103，pos=1，zoneId=1）发送 14 字，广播给 1 名同盟在线成员。",
+        "[07:19:15] 皇图霸业联盟频道发言被拒绝：角色1，原因：联盟集结指令格式无效。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "serverReady": true,
+          "commander": true,
+          "allyCampId": 0
+        },
+        "beforeAccept": {
+          "sent": [],
+          "received": [
+            {
+              "applicantCampId": 3,
+              "targetCampId": 1
+            }
+          ],
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 0,
+            "serverReady": true,
+            "commander": true,
+            "allyCampId": 0
+          }
+        },
+        "baseAfterAccept": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 103,
+          "serverReady": true,
+          "commander": true,
+          "allyCampId": 0
+        },
+        "cShout": {
+          "type": 1,
+          "nodeId": 1202,
+          "expected": "严阵以待，全体守卫|U:&C:0x17ea30&E:16,bcac,1&T:【雷泽墟】|，以防敌军偷袭！|U:&C:0x17ea30&E:16,bcac,1&T:立即前往|",
+          "method": "sys.sendCommandChat",
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "严阵以待，全体守卫|U:&C:0x17ea30&E:16,bcac,1&T:【雷泽墟】|，以防敌军偷袭！|U:&C:0x17ea30&E:16,bcac,1&T:立即前往|",
+            "name": "?????185",
+            "id": 1,
+            "servId": 1,
+            "lv": 1000,
+            "job": 3,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808740000,
+            "imperialCampId": 1,
+            "imperialAllianceId": 103,
+            "imperialPos": 1,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          },
+          "state": {
+            "rally": 0,
+            "rallyGetter": 0,
+            "defense": 1202,
+            "defenseOwnerCamp": 0,
+            "commander": true,
+            "records": [
+              {
+                "type": 1,
+                "nodeId": 1202,
+                "time": 1796702439
+              }
+            ]
+          }
+        },
+        "cRally": {
+          "type": 2,
+          "nodeId": 1303,
+          "expected": "全军出击，全体进攻|U:&C:0x17ea30&E:16,bdad,2&T:【雷鼓关】|，夺取归属权！|U:&C:0x17ea30&E:16,bdad,2&T:立即前往|",
+          "method": "sys.sendCommandChat",
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "全军出击，全体进攻|U:&C:0x17ea30&E:16,bdad,2&T:【雷鼓关】|，夺取归属权！|U:&C:0x17ea30&E:16,bdad,2&T:立即前往|",
+            "name": "?????185",
+            "id": 1,
+            "servId": 1,
+            "lv": 1000,
+            "job": 3,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808744000,
+            "imperialCampId": 1,
+            "imperialAllianceId": 103,
+            "imperialPos": 1,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          },
+          "state": {
+            "rally": 1303,
+            "rallyGetter": 1303,
+            "defense": 1202,
+            "defenseOwnerCamp": 0,
+            "commander": true,
+            "records": [
+              {
+                "type": 2,
+                "nodeId": 1303,
+                "time": 1796702443
+              },
+              {
+                "type": 1,
+                "nodeId": 1202,
+                "time": 1796702439
+              }
+            ]
+          }
+        },
+        "cCancel": {
+          "type": 3,
+          "nodeId": 1303,
+          "expected": "全军待命，军令有变，取消|U:&C:0x17ea30&E:16,bdad,3&T:【雷鼓关】|的集结军令！",
+          "method": "sys.cancelRallyCommand",
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "全军待命，军令有变，取消|U:&C:0x17ea30&E:16,bdad,3&T:【雷鼓关】|的集结军令！",
+            "name": "?????185",
+            "id": 1,
+            "servId": 1,
+            "lv": 1000,
+            "job": 3,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808749000,
+            "imperialCampId": 1,
+            "imperialAllianceId": 103,
+            "imperialPos": 1,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          },
+          "state": {
+            "rally": 0,
+            "rallyGetter": 0,
+            "defense": 1202,
+            "defenseOwnerCamp": 0,
+            "commander": true,
+            "records": [
+              {
+                "type": 1,
+                "nodeId": 1202,
+                "time": 1796702439
+              }
+            ]
+          }
+        },
+        "cPlain": {
+          "text": "R118C-联盟普通文本验证",
+          "sent": {
+            "called": true,
+            "ret": "undefined"
+          },
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "R118C-联盟普通文本验证",
+            "name": "?????185",
+            "id": 1,
+            "servId": 1,
+            "lv": 1000,
+            "job": 3,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808754000,
+            "imperialCampId": 1,
+            "imperialAllianceId": 103,
+            "imperialPos": 1,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          },
+          "state": {
+            "rally": 0,
+            "rallyGetter": 0,
+            "defense": 1202,
+            "defenseOwnerCamp": 0,
+            "commander": true,
+            "records": [
+              {
+                "type": 1,
+                "nodeId": 1202,
+                "time": 1796702439
+              }
+            ]
+          }
+        },
+        "sendBad": {
+          "called": true,
+          "ret": "undefined"
+        }
+      }
+    },
+    "D": {
+      "account": "testuser02",
+      "actorId": 3,
+      "pid": 20988,
+      "startedAt": "2026-12-21 07:19:39 +08:00",
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 8,
+        "passed": 8,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "D-alliance103Camp3": true,
+        "D-positionNormal0": true,
+        "D-notCommander": true,
+        "D-nonCommanderNoEcho": true,
+        "D-nonCommanderNoRallyTarget": true,
+        "D-plainGot": true,
+        "D-plainFieldsPos0": true,
+        "D-plainNotWorld": true
+      },
+      "serverLogKey": [
+        "[07:20:11] 皇图霸业联盟频道发言被拒绝：角色3，原因：只有【国王】【藩王】【总指挥】【副指挥】可以进行喊话/集结。",
+        "[07:20:16] 皇图霸业联盟频道发言：角色3（campId=3，allianceId=103，pos=0，zoneId=1）发送 14 字，广播给 1 名同盟在线成员。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 0,
+          "allianceId": 103,
+          "serverReady": true,
+          "commander": false,
+          "allyCampId": 0
+        },
+        "sendNonCommanderRally": {
+          "called": true,
+          "ret": "undefined"
+        },
+        "dPlain": {
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "R118D-非指挥官普通发言",
+            "name": "閸曞洤锛?787",
+            "id": 3,
+            "servId": 1,
+            "lv": 226,
+            "job": 1,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808816000,
+            "imperialCampId": 3,
+            "imperialAllianceId": 103,
+            "imperialPos": 0,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          }
+        }
+      }
+    },
+    "E1": {
+      "account": "testuser01",
+      "actorId": 1,
+      "pid": 16204,
+      "startedAt": "2026-12-21 07:20:34 +08:00",
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 11,
+        "passed": 11,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "E1-alliance103KingCommander": true,
+        "E1-receivedAlliedRally": true,
+        "E1-rallyMsgFieldsFromActor3Pos3": true,
+        "E1-rallyAppliedTarget1303": true,
+        "E1-rallyRecordAdded": true,
+        "E1-rallyNotWorld": true,
+        "E1-receivedAlliedCancel": true,
+        "E1-cancelMsgFieldsFromActor3Pos3": true,
+        "E1-cancelAppliedTarget0": true,
+        "E1-cancelRemovedRallyRecord": true,
+        "E1-cancelNotWorld": true
+      },
+      "serverLogKey": [
+        "[07:21:35] 皇图霸业联盟频道集结指令：角色3（campId=3，allianceId=103，pos=3，zoneId=1）向城池1303（雷鼓关）发布进攻集结（type=2），广播给 2 名同盟在线成员。",
+        "[07:21:49] 皇图霸业联盟频道集结指令：角色3（campId=3，allianceId=103，pos=3，zoneId=1）向城池1303（雷鼓关）发布取消集结（type=3），广播给 2 名同盟在线成员。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 103,
+          "serverReady": true,
+          "commander": true,
+          "allyCampId": 0
+        },
+        "e1AfterRally": {
+          "at": 24069,
+          "state": {
+            "rally": 1303,
+            "rallyGetter": 1303,
+            "defense": 0,
+            "defenseOwnerCamp": -1,
+            "commander": true,
+            "records": [
+              {
+                "type": 2,
+                "nodeId": 1303,
+                "time": 1796702443
+              }
+            ]
+          },
+          "msg": {
+            "channel": 15,
+            "str": "全军出击，全体进攻|U:&C:0x17ea30&E:16,bdad,2&T:【雷鼓关】|，夺取归属权！|U:&C:0x17ea30&E:16,bdad,2&T:立即前往|",
+            "name": "閸曞洤锛?787",
+            "id": 3,
+            "servId": 1,
+            "lv": 305,
+            "job": 1,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808895000,
+            "imperialCampId": 3,
+            "imperialAllianceId": 103,
+            "imperialPos": 3,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          }
+        },
+        "e1AfterCancel": {
+          "at": 37692,
+          "state": {
+            "rally": 0,
+            "rallyGetter": 0,
+            "defense": 0,
+            "defenseOwnerCamp": -1,
+            "commander": true,
+            "records": []
+          },
+          "msg": {
+            "channel": 15,
+            "str": "全军待命，军令有变，取消|U:&C:0x17ea30&E:16,bdad,3&T:【雷鼓关】|的集结军令！",
+            "name": "閸曞洤锛?787",
+            "id": 3,
+            "servId": 1,
+            "lv": 319,
+            "job": 1,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808909000,
+            "imperialCampId": 3,
+            "imperialAllianceId": 103,
+            "imperialPos": 3,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          }
+        }
+      }
+    },
+    "E2": {
+      "account": "testuser02",
+      "actorId": 3,
+      "pid": 16204,
+      "startedAt": "2026-12-21 07:20:34 +08:00",
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 11,
+        "passed": 11,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "E2-alliance103Vassal3": true,
+        "E2-rallyGotEcho": true,
+        "E2-rallyMsgFields": true,
+        "E2-rallyTarget1303": true,
+        "E2-rallyRecordAdded": true,
+        "E2-rallyNotWorld": true,
+        "E2-cancelGotEcho": true,
+        "E2-cancelMsgFields": true,
+        "E2-cancelTarget0": true,
+        "E2-cancelRecordRemoved": true,
+        "E2-cancelNotWorld": true
+      },
+      "serverLogKey": [
+        "[07:21:35] 皇图霸业联盟频道集结指令：角色3（campId=3，allianceId=103，pos=3，zoneId=1）向城池1303（雷鼓关）发布进攻集结（type=2），广播给 2 名同盟在线成员。",
+        "[07:21:49] 皇图霸业联盟频道集结指令：角色3（campId=3，allianceId=103，pos=3，zoneId=1）向城池1303（雷鼓关）发布取消集结（type=3），广播给 2 名同盟在线成员。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 3,
+          "allianceId": 103,
+          "serverReady": true,
+          "commander": true,
+          "allyCampId": 0
+        },
+        "e2Rally": {
+          "type": 2,
+          "nodeId": 1303,
+          "expected": "全军出击，全体进攻|U:&C:0x17ea30&E:16,bdad,2&T:【雷鼓关】|，夺取归属权！|U:&C:0x17ea30&E:16,bdad,2&T:立即前往|",
+          "method": "sys.sendCommandChat",
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "全军出击，全体进攻|U:&C:0x17ea30&E:16,bdad,2&T:【雷鼓关】|，夺取归属权！|U:&C:0x17ea30&E:16,bdad,2&T:立即前往|",
+            "name": "閸曞洤锛?787",
+            "id": 3,
+            "servId": 1,
+            "lv": 305,
+            "job": 1,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808895000,
+            "imperialCampId": 3,
+            "imperialAllianceId": 103,
+            "imperialPos": 3,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          },
+          "state": {
+            "rally": 1303,
+            "rallyGetter": 1303,
+            "defense": 0,
+            "defenseOwnerCamp": -1,
+            "commander": true,
+            "records": [
+              {
+                "type": 2,
+                "nodeId": 1303,
+                "time": 1796702444
+              }
+            ]
+          }
+        },
+        "e2Cancel": {
+          "type": 3,
+          "nodeId": 1303,
+          "expected": "全军待命，军令有变，取消|U:&C:0x17ea30&E:16,bdad,3&T:【雷鼓关】|的集结军令！",
+          "method": "sys.cancelRallyCommand",
+          "got": true,
+          "msg": {
+            "channel": 15,
+            "str": "全军待命，军令有变，取消|U:&C:0x17ea30&E:16,bdad,3&T:【雷鼓关】|的集结军令！",
+            "name": "閸曞洤锛?787",
+            "id": 3,
+            "servId": 1,
+            "lv": 319,
+            "job": 1,
+            "sex": 0,
+            "guildId": 0,
+            "guildName": "",
+            "pre": "",
+            "city": "",
+            "time": 1797808909000,
+            "imperialCampId": 3,
+            "imperialAllianceId": 103,
+            "imperialPos": 3,
+            "imperialZone": 1,
+            "uid": 0,
+            "titleId": 0
+          },
+          "state": {
+            "rally": 0,
+            "rallyGetter": 0,
+            "defense": 0,
+            "defenseOwnerCamp": -1,
+            "commander": true,
+            "records": []
+          }
+        }
+      }
+    }
+  },
+  "clientTotals": {
+    "passed": 71,
+    "total": 71,
+    "phases": {
+      "A": "9/9",
+      "B": "5/5",
+      "C": "27/27",
+      "D": "8/8",
+      "E1": "11/11",
+      "E2": "11/11"
+    },
+    "muted": true,
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrors": "各阶段仅既有 favicon 404（http://127.0.0.1:9420/favicon.ico）"
+  },
+  "dbAndRestore": {
+    "baseline": "RoleInfo rows=5、SUM(CHAR_LENGTH(StateJson))=276029；Id1=64041 CreatedAt=1797504144 Level=1000 Job=3；Id2-5=50312/51481/56822/53373；Id1Markers=[] Id3Markers=[]；PublicTables=0；PublicCommit=0",
+    "phaseDPre": {
+      "label": "imperium-command-chat-r118-phaseD-pre",
+      "phase": "D-pre",
+      "id2": {
+        "restoredBaseline": true,
+        "stateLen": 50262,
+        "imperiumCamp": null
+      },
+      "id3": {
+        "stateLenBefore": 97834,
+        "seasonTroopsBefore": 200000,
+        "seasonTroopsAfter": 0,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 3
+        },
+        "troops": 990000,
+        "dailyTroops": 0,
+        "yesterdayTroops": 0,
+        "marker": 1
+      },
+      "expected": "Alliances 保留 103；camp3 无赛季派兵第一 → testuser02(ActorId3) 职位 pos=0（非指挥官），IsCommander=false，但仍可联盟普通发言；Id2 baseline 合法"
+    },
+    "phaseEPre": {
+      "label": "imperium-command-chat-r118-phaseE-pre",
+      "phase": "E-pre",
+      "id3": {
+        "stateLen": 97778,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 3
+        },
+        "seasonTroops": 200000,
+        "marker": 1
+      },
+      "id2": {
+        "stateLen": 50262,
+        "imperiumCamp": null
+      },
+      "expected": "testuser02(ActorId3 camp3 SeasonTroops=200000) 恢复藩王 pos=3（指挥官）；Id2 保持 baseline"
+    },
+    "phaseEEnd": {
+      "publicCommit": "4",
+      "alliances": "2|1|3|103|1796702435",
+      "allianceApplies": "",
+      "cities": "0",
+      "attackers": "0",
+      "dispatches": "0",
+      "settled": "0",
+      "id1": {
+        "stateLen": 102886,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 500000,
+          "DailyTroops": 0,
+          "SeasonTroops": 100000,
+          "DailyStamp": 20261208,
+          "dispatchCount": 0
+        },
+        "markers": {
+          "r118-imperium-command-chat-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 97778,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 3
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 990000,
+          "DailyTroops": 0,
+          "SeasonTroops": 200000,
+          "DailyStamp": 20261208,
+          "dispatchCount": 0
+        },
+        "markers": {
+          "r118-imperium-command-chat-marker": 1
+        }
+      }
+    },
+    "config": "测试前备份 bin config.ini 到 r118/config.ini.bak（Port=18080），config-port.mjs apply 切 Port=9420，结束后 restore 回 Port=18080",
+    "cleanup": "TEMP/opencode/r118 已删除；9420/9510/9511/9512 无 LISTENING；r118 无头 Edge 残留 0；用户可见 Edge 9226 PID 7536 与只读无头 Edge 9237 PID 15224 未触碰；测试服务 A pid1924、B pid15292、C pid20116、D pid20988、E pid16204 均 CloseMainWindow closed=True；env-after.json",
+    "envAfter": {
+      "listeners": [
+        "3306:15804",
+        "18080:14324"
+      ],
+      "checkedAt": "2026-12-21 07:23:27 +08:00",
+      "tmpR118Exists": false,
+      "wrapperPid": 17312,
+      "nodeCount": 4,
+      "httpRootBytes": 978,
+      "formalPid": 14324,
+      "task": 4,
+      "r118EdgeCount": 0
+    }
+  },
+  "formalServer": {
+    "pid": 14324,
+    "wrapperPid": 17312,
+    "startedAt": "2026-12-21 07:22:20 +08:00 wrapper=17312 return=0",
+    "launch": "WMI Win32_Process.Create ReturnValue=0 cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config restored Port=18080）",
+    "httpRoot": {
+      "status": 200,
+      "bytes": 978
+    },
+    "statusApis": {
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733,
+        "error": null
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 74326,
+        "error": null
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 4624,
+        "error": null
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317,
+        "error": null
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248,
+        "error": null
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946,
+        "error": null
+      }
+    },
+    "postFormalStart": {
+      "tableCount": "14",
+      "tables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_finalrewards,imperiumpublicinfo_finalsettles,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "commit": "1",
+      "dispatches": "0",
+      "pending": "0",
+      "cities": "",
+      "cityRows": "0",
+      "attackers": "",
+      "attackerRows": "0",
+      "defenders": "",
+      "alliances": "",
+      "allianceApplies": "",
+      "settled": "0",
+      "history": "0",
+      "zoneLogs": "0",
+      "kingSettles": "0"
+    },
+    "postFormalRoles": {
+      "id1": {
+        "stateLen": 63983,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "markers": {}
+      },
+      "id3": {
+        "stateLen": 51425,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "markers": {}
+      }
+    },
+    "mysql3306": "LISTEN MySQL PID 15804（3306）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（PT1M、MultipleInstances=IgnoreNew；下一轮 round 119）",
+    "restartNote": "此前 r117 正式服务 PID 15132 已在本轮构建前优雅停止；正式服务由本轮收尾 WMI 重启为 PID 14324。"
+  },
+  "limitations": [
+    "仅本地两账号 testuser01(ActorId1/camp1) 与 testuser02(ActorId3/camp3) 及两座城池 1202 雷泽墟/1303 雷鼓关；其余 ImperiumMapConfig 可占领节点（含皇城 1001/主城/墟/关等）未逐一实测；TryParse 的节点存在/canOccupy=1/nodeName 逻辑按配置通用代码核对，status samples 仅诊断 1001/1202/1303×3=9 条（非客户端实测）",
+    "成功发送走客户端原生 sys.sendCommandChat/sys.cancelRallyCommand（真实方法调用，非真实鼠标点击 ImperialCityInfoWin 的 shoutOutBtn/gatherBtn）；未截图校验地图上的防守/集结特效（defenseEff/rallyEff）、chat_htby_pos 职位图标渲染与富文本链接点击打开 ImperialCityInfoWin；客户端状态以 ChatSys.chatData[11] 消息字段 + ImperialSys.rallyAttackNodeId/defenseNodeId/shoutOutRecords 实测为准",
+    "权限实测覆盖国王(pos1，Phase C/E1)与藩王(pos3，Phase E2)；总指挥(pos2)/副指挥(pos4) 未造样本，按 ImperiumAppointHelper.IsCommander 同一分支代码核对；非指挥官（pos0）以 Phase D 临时将 testuser02 SeasonTroops 200000→0（保留 camp3 与 Alliances 103，Id2 恢复 baseline 以满足 ImperiumCampHelper.Validate）实测，未使用第三真实账号或退出联盟场景",
+    "未构造第三在线「非同盟」角色会话验证不接收（沿用 r116：已结盟宗主国/藩国跨阵营双向互通已测，非同盟/离线仅代码路径）；未单独验证离线+重登后 syncShoutOutFromHistory 从本机聊天历史恢复集结标记（聊天不落库）",
+    "CANCEL_RALLY 服务端无独立 rally 状态/前置校验：任意合法可占领节点+指挥官即可广播，由客户端本地 rallyAttackNodeId 匹配清除记录（C/E 实测客户端按当前目标处理）；RALLY/SHOUT 未按目标当前归属做服务端拒绝（客户端 updateCommandBtns 按 isSelfOccupied 控制按钮可见性）；未写入 147/16 全局日志（该日志 type=2/3 已为守将罢免/任命语义，非集结指令），未新增持久化字段或协议",
+    "未登录线上 9377 抓包核对线上实际集结指令消息文本/权限/广播范围，仅按本地 1460 ImperiumTabConfig[4]/allianceHelpStrArr 第3条 + 客户端 bundle sendCommandChat/onCampChatMessage/ImperialChatCodec/ImperialCommandType 对齐；未写线上驱动日志、未跑其它玩法全量回归",
+    "过程限制（不虚报）：首次运行 Phase D 时旧 setupD 误将 Id2(ActorId2) 设 CampId=3，触发 ImperiumCampHelper.Validate（AssignedCampId(ActorId2)=2）致测试服务后台 GetRankingRoles 抛异常、9420 50s 未返回 200；已清理该启动失败的测试进程并改为 Id3 SeasonTroops=0 非指挥官方案+恢复 Id2 baseline，完整重跑 A/B/C/D/E1/E2 均全绿（A 9/9、B 5/5、C 27/27、D 8/8、E1 11/11、E2 11/11，共 71/71）；进程树 p1Exit/p2Exit 在 run-all 日志中为空字符串不代表失败，phaseE1/E2-client.json 均 ok=true、stepsOk=true、exit=0 且 run-all 输出 ALL-DONE",
+    "未实现且不伪造（T15 147/* 剩余项仍未完成）：士气加成公式(defenderBonusPct/attackBonus/生命值对比/战令最低值125%)、归属加成(belongAdd/belongAddTime)、断路保护(cityBreakDelay/disconnectTime)、驻军护盾、mail=889、皇城个人归属 finalMaxTroops/天下共主 finalKing=887、赛季排名奖励、解除联盟协议（本赛季不可解除）"
+  ]
+}

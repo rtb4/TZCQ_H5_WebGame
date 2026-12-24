@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "round": 93,
+  "date": "2026-12-20",
+  "target": "开服第3天活动剩余 — day3 日历 12 必爆神宝/2 沙城争霸 线上只读实测 + 本地系统开放(749/338)与公共日历适配修复 + 三阶段静音无头验收（A 24/24、B 22/22、C 13/13，共59项）",
+  "selectionReason": "按看板/state currentWork.nextPriority 首位“开服第3天活动剩余”与用户 2026-12-20 开服优先规则，选剩余项“day3 日历 12 必爆神宝/2 沙城争霸在线实测”。线上 9377 今日 openDayAddOne=3（周日）：day3 日历/限时活动实际显示 12 必爆神宝（15:30-15:45，sysId=749 必爆圣器）与 2 沙城争霸（20:00-20:30，sysId=338 逐鹿皇城）；本地 `GameplaySystemHelper` required 白名单未含 749/338（baseline 0/68 OpenSystems 54 项无此二者），且 `calendar-adapter.js` 的 `readWorldCalendar` 使用 Egret ByteArray `bytesAvailable` 误判长度导致 S254/1 公共开服时间解析一直抛错被吞（worldOpenTime=null/worldOpenDay=0/serverDay()=0），叠加公共条目按全服回退日历过滤，使个人第3天日历缺 2 沙城争霸。本轮按线上只读证据修复并验收。",
+  "onlineReadonlyEvidence": {
+    "source": "analysis/9377/day3-calendar-r93-20261220/online-calendar-probe.json、online-calendar-state.json、online-calendar-day3.json（只读 CDP 9237 游戏 iframe；未点击、未发协议、未写线上驱动日志）",
+    "server": {
+      "serverTime": 1797746720348,
+      "openDayAddOne": 3,
+      "serverOpenDay": 2,
+      "serverOpenTime": 1797550754,
+      "serverZeroTime": 1797523200
+    },
+    "calendarOpenDayConfigDay3": [16, 5, 7, 8, 17, 12, 25, 6, 1, 2, 26, 9, 19, 35, 36],
+    "calendarAct12": {
+      "id": 12,
+      "actName": "必爆神宝",
+      "startTime": "15:30",
+      "endTime": "15:45",
+      "sysId": 749,
+      "sysId2": 632,
+      "showDay": 3,
+      "control": 10,
+      "controlTarget": [92536],
+      "mainBtn": "preview_bbsq",
+      "seconds": 299,
+      "limit": "开启时间：|C:0x57DB5A&T:15:30-15:45|\n开启条件：|C:0x57DB5A&T:开服第3天开启|",
+      "reward": [
+        {"id": 2010752, "type": 1, "count": 1, "marker": "bibao"},
+        {"id": 270326, "type": 1, "count": 1},
+        {"id": 271322, "type": 1, "count": 1},
+        {"id": 271321, "type": 1, "count": 1},
+        {"id": 271313, "type": 1, "count": 1}
+      ]
+    },
+    "calendarAct2": {
+      "id": 2,
+      "actName": "沙城争霸",
+      "startTime": "20:00",
+      "endTime": "20:30",
+      "sysId": 338,
+      "sysId2": 632,
+      "showDay": 1,
+      "control": 10,
+      "controlTarget": [92322],
+      "mainBtn": "preview_sczb",
+      "seconds": 120,
+      "limit": "开启时间：|C:0x57DB5A&T:20:00-20:30|\n开启条件：|C:0x57DB5A&T:开服第3天|",
+      "descTime": "开服第3、第6天、后续每周六[20:00-20:30]",
+      "rewardGroups": [
+        {"openDay": [0, 3], "rewardIds": [270308, 270309, 270310, 270401]},
+        {"openDay": [4, 999], "rewardIds": [270241, 270261, 270307, 270401]}
+      ]
+    },
+    "openSystemConfig": {
+      "749": {"funName": "必爆圣器", "openlevel": 60, "openday": 3, "openzs": 0},
+      "338": {"funName": "逐鹿皇城", "openlevel": 100, "openday": 3, "isTs": 1, "openzs": 0},
+      "632": {"funName": "活动预告", "openlevel": 120, "openday": 1, "isTs": 1}
+    },
+    "runtimeDay3": {
+      "todayWeekday": 7,
+      "isSysOpen": {"749": true, "338": true, "632": true, "602": true, "1104": false},
+      "dayDIds": [7, 8, 12, 25, 1, 2, 26, 9],
+      "onTimeActivityList": [
+        {"id": 7, "actName": "荡妖除魔", "startTime": "12:00", "endTime": "12:20", "sysId": 735, "showDay": 2},
+        {"id": 8, "actName": "双倍挖矿", "startTime": "12:20", "endTime": "14:20", "sysId": 740, "showDay": 1},
+        {"id": 12, "actName": "必爆神宝", "startTime": "15:30", "endTime": "15:45", "sysId": 749, "showDay": 3},
+        {"id": 25, "actName": "岁典夺宝", "startTime": "16:00", "endTime": "16:30", "sysId": 1130, "showDay": 1},
+        {"id": 1, "actName": "神剑塔", "startTime": "19:25", "endTime": "19:55", "sysId": 666, "showDay": 1},
+        {"id": 2, "actName": "沙城争霸", "startTime": "20:00", "endTime": "20:30", "sysId": 338, "showDay": 1},
+        {"id": 26, "actName": "岁典夺宝", "startTime": "21:00", "endTime": "21:30", "sysId": 1130, "showDay": 1},
+        {"id": 9, "actName": "双倍挖矿", "startTime": "21:00", "endTime": "23:00", "sysId": 740, "showDay": 1}
+      ],
+      "activityDataKeysNote": "线上当日开放活动包含 2580/1602/1604/3284 等，不含 373/32/1321/19（373 第4天起，32/1321/1602/1604 中 32/1321 线上未返回）"
+    }
+  },
+  "localGaps": {
+    "systemWhitelist": "GameplaySystemHelper.Refresh 的 required 白名单注释“仅开放本批已有业务处理的系统”，未含 749/338；baseline RoleInfo.OpenSystems 54 项不含 749/338（生产测试前 0/68 列表无二者）。客户端 checkSysOpen 动态条件对 749/338 可判 true，但服务端开放列表事实缺失，且依赖 OpenSystems.Contains 的服务端逻辑不会放行。",
+    "readWorldCalendarBug": "calendar-adapter.js 的 readWorldCalendar 使用 bytes.bytesAvailable !== 8 校验 S254/1 正文长度；实测 Egret ByteArray 的 bytesAvailable 非正文剩余长度（trace2：255/5 len=16 pos=14 hex=0801 时 bytesAvailable=59；254/1 len=22 pos=14 hex=000000c018c1da41 时 bytesAvailable=59），readWorldCalendar 每次抛“本地公共日历正文长度错误”并被 GameSocket.update 的 try/catch 静默吞掉，openedAt 恒为 null，worldOpenTime=null、worldOpenDay=0、serverDay()=0。",
+    "calendarCommonMerge": "calendar-adapter.js getCalendarDayList 将 calendarIds（含 2/35/36）替换为全服日历 serverDay()+offset；本地配置 OpenTime=2026-11-24 已开服 27 天，CalendarOpenDayConfig[27] 不存在回退 CalendarConfig[7]（周日不含2），导致角色个人第3/6天的 CalendarOpenDayConfig 公共条目（2 沙城争霸、35/36 武神殿月度赛）被过滤；线上直接以 openDayAddOne=3 读 CalendarOpenDayConfig[3] 显示 2。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs（required 白名单追加 749、338；注释：749 必爆圣器 openlevel=60/openday=3 个人日，338 逐鹿皇城 openlevel=100/openday=3 全服日；仅对齐系统开放资格与日历/预览入口，实际 BOSS 刷新/攻城玩法后续处理）",
+    "src/WebGame.Server/WebRoot/calendar-adapter.js（readWorldCalendar 长度校验改为 bytes.length - bytes.position !== 8；getCalendarDayList 合并个人 CalendarOpenDayConfig[personalDay] 中属于 calendarIds 的公共条目）",
+    "未改游戏配置/decoded-config/协议生成类型/其他 WebRoot 脚本"
+  ],
+  "build": {
+    "first": {"errors": 0, "warnings": 10, "elapsedSec": 89, "dotnetElapsed": "00:01:28.35", "log": "analysis/9377/day3-calendar-r93-20261220/build-first.log"},
+    "final": {"errors": 0, "warnings": 0, "elapsedSec": 1.39, "dotnetElapsed": "00:00:00.91", "note": "仅 WebRoot 静态文件变更后的增量构建，输出已复制 bin WebRoot/calendar-adapter.js（sha 一致）", "log": "analysis/9377/day3-calendar-r93-20261220/build.log"}
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "desc": "baseline 个人第4天（周日）：sysOpen 749/338/602/666/735/740/1130=true、1104=false；CalendarActConfig 12/2 逐项与线上一致；CalendarOpenDayConfig[3]含12/2、[4]含12不含2、[2]不含12/2；getCalendarDayList(7,4)含12不含2；dayD[7]/onTime 7项 [7,8,12,25,1,26,9] 含 12（15:30-15:45 今日 info 差15min）不含 2；openWin('CalendarNoticeWin', info12) 无异常；DB openSystems=56 含 749/338。",
+      "checks": {"passed": 24, "total": 24, "failed": []},
+      "firstRun": "phaseA-firstrun-assert-client.json/.png（首轮唯一失败 calendarDayListHas12No2 断言误含 !includes(19)，原始 calendarDayList 含 19 属配置正常，dayD/onTime 不含 19；修正后 24/24）",
+      "client": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "serverPid": 26504,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"]
+    },
+    "B": {
+      "ok": true,
+      "desc": "fixture 个人第3天（周日，openDayAddOne=3）：sysOpen 749/338=true；getCalendarDayList(7,3) 含2和12；dayD[7] 8项 [7,8,12,25,1,2,26,9]；onTime 8项与线上 day3 集合完全一致（onTimeSetMatchesOnlineDay3=true）；12/2 字段与今日 info 时段精确（15:30-15:45 差15min、20:00-20:30 差30min）；预览 CalendarNoticeWin 对 12 与 2 均无异常打开；DB openSystems=56 含 749/338。",
+      "checks": {"passed": 22, "total": 22, "failed": []},
+      "firstRun": "phaseB-firstrun-assert-client.json/.png（修复前首轮 7 项失败：dayDHas12And2/dayD2Fields/dayD2InfoToday/onTimeHas12And2/onTime2Fields/onTimeSetMatchesOnlineDay3/preview2Opened；根因 readWorldCalendar 长度校验 bug 致 worldOpenTime=null→serverDay()=0→2 的平移日 0<showDay=1 被过滤；修复后 22/22）",
+      "client": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "serverPid": 8372,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"]
+    },
+    "C": {
+      "ok": true,
+      "desc": "fixture 个人第2天（周日，openDayAddOne=2）：sysOpen 749=false（openday=3 未达边界）、338=true、602=true、1104=false；CalendarActConfig 12/2 仍存在；getCalendarDayList(7,2) 不含12/2；dayD[7] 6项 [7,8,25,1,26,9]；onTime 6项不含12/2；DB openSystems=54（含338不含749）。",
+      "checks": {"passed": 13, "total": 13, "failed": []},
+      "client": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "serverPid": 21696,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"],
+      "note": "steps-C notes 中“全服日(1天)”为提示措辞不精确：0/23 serverOpenDay 为个人日-1；338 系统开放因服务端 OpenSystems 按配置开服日（2026-11-24 起第27天）评估写入 0/68 列表，客户端 serverOpenList 命中返回 true。"
+    }
+  },
+  "phaseTotals": {"passed": 59, "total": 59},
+  "postFixProbe": {
+    "file": "probe-cal4-postfix-client.json",
+    "worldOpenTime": 1795449600,
+    "worldOpenDay": 27,
+    "openDayAddOne": 2,
+    "isSysOpen338": true,
+    "isSysOpen749": false,
+    "checkCalendarActVisible2Day3": true,
+    "checkCalendarActVisible2Day2": true,
+    "getCalendarDayList7Day3": [16, 5, 7, 8, 17, 12, 25, 6, 1, 26, 9, 19, 35, 36, 2],
+    "getCalendarDayList7Day2": [16, 5, 7, 8, 17, 25, 6, 1, 26, 9, 19, 35, 36],
+    "onTimeIds": [7, 8, 25, 1, 26, 9],
+    "exceptions": [],
+    "consoleErrors": []
+  },
+  "processEvidence": {
+    "trace": "trace-client.json / trace2-client.json：dispatch 255/5 len=16 pos=14 hex=0801 bytesAvailable=59；254/1 len=22 pos=14 hex=000000c018c1da41 bytesAvailable=59 → readWorldCalendar 抛“本地公共日历正文长度错误”被 GameSocket.update 静默吞掉（修复前）；probe-cal4 验证修复后 worldOpenTime=1795449600/worldOpenDay=27。",
+    "otherProbes": ["online-calendar-probe.json", "online-calendar-state.json", "online-calendar-day3.json", "probe-cal-client.json", "probe-cal2-client.json", "probe-cal3-client.json", "probe-cal4-postfix-client.json"]
+  },
+  "database": {
+    "phaseA": {"stateLen": 97728, "createdAt": 1797504144, "openSystemsCount": 56, "has749": true, "has338": true, "has1104": false, "loginKeys": ["login-reward:19:days=2"], "claimed19": [], "itemCount": 32, "nextItemUid": 4194351, "currencies": "60000+74000"},
+    "phaseB": {"stateLen": 97727, "createdAt": 1797555600, "openSystemsCount": 56, "has749": true, "has338": true, "loginKeys": ["login-reward:19:days=1"], "itemCount": 32, "nextItemUid": 4194351, "currencies": "60000+74000"},
+    "phaseC": {"stateLen": 97693, "createdAt": 1797642000, "openSystemsCount": 54, "has749": false, "has338": true, "has602": true, "has1104": false, "loginKeys": [], "itemCount": 32, "nextItemUid": 4194351, "currencies": "60000+74000"},
+    "restore": {"rows": 5, "sumStateLen": 276029, "id1StateLen": 64041, "createdAt": 1797504144, "level": 1000, "job": 3, "testMarkers": "0 0 0 0", "raw": "RowsCnt 5 276029; Id1 64041 1797504144 1000 3 1 1; Id2-5 50312/51481/56822/53373; TestMarkers 0 0 0 0"},
+    "postRestoreBaseline": {"stateLen": 64041, "openSystemsCount": 54, "has749": false, "has338": false, "has602": true, "has1104": false, "itemCount": 32, "nextItemUid": 4194351, "currencies": "60000+74000"}
+  },
+  "server": {
+    "pid": 2688,
+    "startedAt": "2026-12-20 14:43:18 +08:00",
+    "http200": true,
+    "statusApi": {"privilege-gift": "200(1317B)", "ai-assist": "200(2248B)", "daily-recharge-task": "200(946B)", "imperium-battle-pass": "200(47745B)"},
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 94）"
+  },
+  "cleanup": {
+    "testServerPids": [19564, 24020, 25972, 26504, 8372, 21696],
+    "configRestored": "Port=18080 sameAsBak=True（sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）",
+    "tempDirRemoved": "TEMP/opencode/r93 与 r93-profile-9510 清理",
+    "listeners9420_9510": "无监听",
+    "headlessEdgeResidual": 0,
+    "visibleEdge9226": "保留（PID 7536）",
+    "onlineHeadless9237": "保留未触碰（PID 15224，驱动 node 17116）"
+  },
+  "limitations": [
+    "本轮仅对齐系统开放资格与日历/预览入口：12 必爆神宝 15:30-15:45 的 BOSS 刷新地图/击杀归属奖励/参与灵符、2 沙城争霸（逐鹿皇城 338）攻城皇宫占领与 600w 灵符奖励与参战奖励、以及日历条目“前往/参与”的地图/战斗协议均未实现，仍属后续“怪物刷新、BOSS刷新位置/时间、按天活动剩余/T15”项。",
+    "未做真实鼠标坐标点击日历条目/预览按钮与截图：使用客户端原生 openWin('CalendarNoticeWin', CalendarInfo) 打开预览并截图（isShowWin 未暴露 true/closeWin 非全局，记录 visible=null/closed=false，无异常）；未验证自动弹窗/关闭流程。",
+    "仅实测 testuser01（Id1），未测其它角色/服务器；线上证据为 9377 当日 day3 只读快照（未做线上 day4 抓包，线上今日 day3 未开放 373）。",
+    "worldOpenTime 修复（serverDay=27）后未逐项回归行会、攻城、每日限时等所有公共日历入口；Phase A/B/C 登录与运行 exceptions=[]/consoleErrors=[]，仅既有 favicon 404 与“该客户端设置尚未接通。”提示。",
+    "本轮未完成的开服第3天活动剩余：373 线上 day4 红点/dayBuy 核对（线上今日 day3 未开放 373，activityDataKeys 不含 373）与第11天关闭/混合购买实测；type8 跨日 nowDay=3/4 与第7天关闭实测。",
+    "其余看板保留：122 图腾魂印完整 Primordial 剩余（商店 PrimordialShopPanel、effAttr/showEffAttr 187/188、245..255 其余成长类型全量、38件魂印逐件穿戴、241 强化满级拒绝、祖灵问卜后续、回收 sort=1/>50 分片、130..132 其余档位/5图腾全槽位）、族89 可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新/BOSS刷新位置时间/按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13；登录既有“该客户端设置尚未接通。”提示未处理。"
+  ],
+  "ok": true
+}

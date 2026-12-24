@@ -1,0 +1,207 @@
+{
+  "round": 54,
+  "title": "T15 皇图霸业 147/18 悬赏经验奖励（C147/18→S147/18，S147/1 experience=当前赛季战令累计经验 + expRewardFlag 位图随赛季重置；按 ImperiumTakeRewardsConfig.target 校验并真实发放 rewards）",
+  "date": "2026-12-19",
+  "status": "completed",
+  "implemented": [
+    "147/18 C147/18 c2sImperiumGetExpReward{required int32 rankId=1} -> S147/18 s2cImperiumGetExpReward{required bool success=1; required int32 errorCode=2}：严格 Protobuf（required 校验 + rejectUnknownFields），成功回 S147/18(success=true,errorCode=0) 并重发 S147/1",
+    "S147/1 field10 experience：由当前赛季 ImperiumBattlePass 等级/经验按当前轮次 ImperiumBattlePassConfig 的 exp 成本投影当前赛季累计战令经验（当前等级之前各级 exp 之和 + 当前等级内 Experience）；真实来源为 150914 战令经验道具自动使用推进；赛季外或战令赛季不符返回 0",
+    "S147/1 field11 expRewardFlag：位 bit=1<<(id-1) 对应 ImperiumTakeRewardsConfig.id（1..8，客户端 (expRewardFlag>>(id-1))&1 判定已领）；持久化于 ImperiumBattlePassStateInfo.ExpRewardFlag，随战令赛季切换重建状态时重置；保存/加载校验仅允许配置档位位且非负",
+    "147/18 领取：校验 147 开放/当前赛季/战令赛季同步、档位存在且奖励配置有效、未领取、S147/1 experience>=target；在独立候选内按 ImperiumTakeRewardsConfig.rewards 经 RewardHelper.Apply 真实发奖并写入位图，背包满等失败整批回滚；重复领取/经验不足/无效档位/赛季外均拒绝且不改状态",
+    "客户端 S147/1 同步：SendImperiumTroopsChangesAsync 比较提交前后 SeasonExperience/ExpRewardFlag，真实 150914 使用导致累计经验变化或 147/18 领奖导致位图变化时重发 S147/1（含 field10/field11）"
+  ],
+  "notImplemented": [
+    "派兵到达后的攻城值/守军结算与城池归属变更/驻军/守将/护盾/攻城倒计时",
+    "147/22 占领历史、147/23 个人攻城值榜、147/24 派兵记录、147/26 阵营攻城统计、147/16 真实日志（依赖到达结算/真实占领事件）",
+    "147/28 posSync 任命通知、147/3..6/9 联盟申请/同意/拒绝/结盟/任命/罢免与宗主藩国关系；147/11/13/15 首占/每日/农田奖励领取（依赖真实占领与联盟数据）",
+    "ImperiumBattlePassBaseConfig.mail=889 未领奖励补发；玩家占领后的连通扩张；T15 126 其余 10 种 type 与 3367 缺配置；T15 其余项（80/223..230、战魂、新职业/技能/属性/BUFF/道具、转生/盘古/飞升、172 火龙之心 366 页签）；T08b（260001/210011/270000）；T11（S37/1 等）；T16；T12/T13 剩余"
+  ],
+  "onlineBasis": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "protoOffsets": "c2sImperiumGetExpReward @15441706（field1 int32 rankId，required）；s2cImperiumGetExpReward @15440930/15441331（field1 bool success、field2 int32 errorCode，均 required）；147 上行路由表 18:c2sImperiumGetExpReward、下行 18:s2cImperiumGetExpReward",
+    "clientImperialSys": "regPb(18, postExpRewardResult)；sendGetExpReward(t) 发 C147/18{rankId:t}；postExpRewardResult(t) 仅记录 expRewardSuccess=!!t.success，成功时主动 sendBaseInfo()；postBaseInfo 写入 experience=t.experience||0、expRewardFlag=t.expRewardFlag||0",
+    "clientExpRewardRule": "getExpRewardState(id,target)：id 在 1..31 且 (expRewardFlag>>(id-1))&1==1 返回 claimed；否则 experience>=target 返回 claimable；否则 unavailable。hasClaimableExpReward 遍历 ImperiumTakeRewardsConfig 调用该函数；ImperialBountyTaskPanel.updateView 以 experience 作为进度值（max=配置最大 target 4000）并渲染 ImperialBountyRewardItem（点击可领项调用 sys.sendGetExpReward(e.id)）",
+    "config": "ImperiumTakeRewardsConfig 共 8 档：id1 target500 reward 150905x2；id2 target1000 150905x3；id3 target1500 150905x5；id4 target2000 150905x5；id5 target2500 150918x1；id6 target3000 150919x1；id7 target3500 150920x1；id8 target4000 150919x1。ImperiumBattlePassConfig 每级 exp=1000、maxLevel=31；150914 战令经验 useType=100/useArg=1/autoUse=2；126 悬赏任务奖励含 150914x200",
+    "experienceSource": "配置中唯一赛季经验来源为 150914（ImperiumBattlePass 战令经验）；本轮将 147/18 的 experience 权威定义为当前赛季战令累计经验：按当前轮次配置 exp 成本对 Level/Experience 投影（Level2 Experience600 → 1000+600=1600），赛季外归零，不伪造经验"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/imperium.proto：新增 ImperiumGetExpRewardRequest{required int32 rankId=1}、ImperiumGetExpRewardResponse{required bool success=1; required int32 errorCode=2}（字段/编号与客户端解包一致，构建自动生成 Generated/Imperium.cs）",
+    "src/WebGame.Server/Game/Imperium/ImperiumTakeRewardHelper.cs（新增）：GetExpRewardMessage=18、错误码 0..5、ExpFlagBit/ExpRewardFlag/SeasonExperience/TryTarget/ErrorCode/Claim/Validate/Status；SeasonExperience 读取当前赛季 ImperiumBattlePass 按轮次配置 exp 成本投影累计经验；Claim 经 RequireOpen 与 target/位图校验后 RewardHelper.Apply 真实发奖并写位图",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassStateInfo.cs：新增 ExpRewardFlag（int，bit=1<<(id-1)），Clone 复制，Validate 校验非负且 SeasonId==0 时必须为 0",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Validate 在 state.Validate() 后调用 ImperiumTakeRewardHelper.Validate(role, config) 校验位图仅含配置档位位；Status 增加 takeReward=ImperiumTakeRewardHelper.Status(config)；更新 note",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：注册 C147/18 严格 Protobuf；新增 HandleImperiumGetExpRewardAsync（预检失败回 S147/18 false；CommitGameplayAsync 调 Claim，成功写日志“皇图霸业悬赏经验奖励…”、回 S147/18 true、重发 S147/1；并发 GameplayException 重算错误码）与 SendImperiumGetExpRewardResultAsync；SendImperiumBaseInfoAsync 的 Experience/ExpRewardFlag 改为 SeasonExperience/ExpRewardFlag 真实值；SendImperiumTroopsChangesAsync 比较提交前后经验/位图并在变化时重发 S147/1",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs：注释与 Status.protocol 增加 147/18 takeReward 说明，notImplemented 移除 147/18；Generated/Imperium.cs 构建自动重新生成"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "result": "0 个错误、10 个既有警告；未修改任何游戏配置、decoded-config、WebRoot"
+  },
+  "testEnvironment": {
+    "browser": "Microsoft Edge --headless=new --mute-audio --disable-gpu（各阶段独立临时 profile，CDP 9330/9331/9332，window.__localAudioMuted=true）",
+    "login": "同源页面 fetch /api/login(testuser01/test123456) 获取 ticket 写 sessionStorage['webgame.login'] 后 Page.navigate /game，等待 iConf.$initFinish===true 与 RoleMgr/ImperialSys/UserBag/ImperiumTakeRewardsConfig/ImperiumBattlePassConfig 就绪，RoleMgr.ins().sendEnterGame(1)",
+    "baseline": "测前 RoleInfo 5 行 UTF-8 基线（mysqldump 原文件 632582 bytes/UTF-16，转换为 UTF-8 316341 bytes），rows=5、SUM(CHAR_LENGTH)=276029、Id1 StateLen=64041/CreatedAt=1797504144/Level1000/MapId7003/Instance50003/X330/Y332，Id2-5 StateLen=50312/51481/56822/53373，无 ImperiumCamp/ImperiumTroops/ExpRewardFlag/150905/150914",
+    "injection": "仅注入 Id=1：列 CreatedAt=1789012800；StateJson ExtraLevel=9000、ExtraRebirthLevel=100、Counters['mainland:land']=15、NextItemUid=4194352、ImperiumBattlePass.ExpRewardFlag=0，并追加 150914×1600（Uid=4194351，Index=19）；注入后 Id1 StateLen=70925（JSON_SET 重序列化空格）、Items=33；未改任何配置/decoded-config/WebRoot"
+  },
+  "stageA": {
+    "testServerPid": 21688,
+    "override": "WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00",
+    "status": {
+      "now": "2026-12-10 12:00:00 +08:00",
+      "overrideActive": true,
+      "isOpen": true,
+      "activeSeasonId": 2,
+      "round": 2,
+      "takeRewardImplemented": true
+    },
+    "initial": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "lastState": 1,
+      "serverReady": true,
+      "seasonDay": 6,
+      "campId": 1,
+      "zoneId": 1,
+      "isOpen": true,
+      "isServerOpenNotCheckTime": true,
+      "experience": 1600,
+      "expRewardFlag": 0,
+      "hasClaimableExpReward": true,
+      "states": "1:claimable(1), 2:claimable(1), 3:claimable(1), 4..8:unavailable(0)",
+      "bag150905": null,
+      "bag150914": null,
+      "note": "登录后 150914×1600 自动使用：1000 升 Lv2 + 600 经验，S147/1 experience 实时同步为 1600"
+    },
+    "afterClaim1": {
+      "expRewardFlag": 1,
+      "expRewardSuccess": true,
+      "states": "1:claimed(2), 2:claimable(1), 3:claimable(1), 4..8:unavailable(0)",
+      "bag150905": { "count": 2, "itemId": 150905, "uid": 4194352 }
+    },
+    "afterClaim2": {
+      "expRewardFlag": 3,
+      "expRewardSuccess": true,
+      "states": "1:claimed(2), 2:claimed(2), 3:claimable(1), 4..8:unavailable(0)",
+      "bag150905": { "count": 5, "itemId": 150905, "uid": 4194352 }
+    },
+    "afterClaim3": {
+      "expRewardFlag": 7,
+      "expRewardSuccess": true,
+      "hasClaimableExpReward": false,
+      "states": "1..3:claimed(2), 4..8:unavailable(0)",
+      "bag150905": { "count": 10, "itemId": 150905, "uid": 4194352 }
+    },
+    "rejections": {
+      "repeatId1": "expRewardSuccess=false，expRewardFlag=7，bag150905=10 不变",
+      "insufficientId4(target2000>1600)": "expRewardSuccess=false，expRewardFlag=7，bag150905=10 不变",
+      "invalidId0": "expRewardSuccess=false，expRewardFlag=7，bag150905=10 不变",
+      "invalidId99": "expRewardSuccess=false，expRewardFlag=7，bag150905=10 不变",
+      "afterSendBaseInfo": "experience=1600, expRewardFlag=7，与服务端权威一致"
+    },
+    "panelProbe": "openWin('ImperialBountyTaskPanel') 调用成功但 getView('ImperialBountyTaskPanel') 未返回视图（hasView=false），本轮未取得面板渲染证据；领取与状态改由客户端原生协议方法 sendGetExpReward 与客户端状态/背包/持久化验证",
+    "exceptions": "3 条，均为 local-sdk.js 既有静音无头音频自动播放 NotAllowedError",
+    "consoleErrors": 0,
+    "logErrors": "1 条，favicon.ico 404",
+    "wsFrameCount": { "received": 863, "sent": 434 },
+    "raw": "imperium-take-reward-raw-phase-a-20261219.json"
+  },
+  "stageA2": {
+    "testServerPid": 21688,
+    "note": "新 profile 重登 testuser01（同赛季2 override），验证持久化",
+    "initial": {
+      "experience": 1600,
+      "expRewardFlag": 7,
+      "hasClaimableExpReward": false,
+      "states": "1..3:claimed(2), 4..8:unavailable(0)",
+      "bag150905": { "count": 10, "itemId": 150905, "uid": 4194352 }
+    },
+    "exceptions": "3 条，均为既有音频 NotAllowedError",
+    "consoleErrors": 0,
+    "logErrors": "1 条 favicon 404",
+    "wsFrameCount": { "received": 792, "sent": 399 },
+    "raw": "imperium-take-reward-raw-phase-a2-20261219.json"
+  },
+  "stageB": {
+    "testServerPid": 20296,
+    "override": "无 override，真实时间 2026-12-19 07:15:27 +08:00 赛季外",
+    "status": {
+      "now": "2026-12-19 07:15:27 +08:00",
+      "overrideActive": false,
+      "isOpen": false,
+      "activeSeasonId": 0,
+      "round": 0,
+      "takeRewardImplemented": true
+    },
+    "initial": {
+      "muted": true,
+      "seasonId": 0,
+      "lastState": 0,
+      "serverReady": false,
+      "campId": 0,
+      "zoneId": 0,
+      "isOpen": false,
+      "experience": 0,
+      "expRewardFlag": 0,
+      "hasClaimableExpReward": false,
+      "states": "1..8 全部 unavailable(0)",
+      "bag150905": { "count": 10, "itemId": 150905, "uid": 4194352 },
+      "note": "旧赛季战令进度与位图不泄漏；已领取入包物品保留"
+    },
+    "afterClaim1Offseason": "sendGetExpReward(1) 被拒，expRewardSuccess=false，experience=0，expRewardFlag=0，bag150905=10 不变",
+    "afterClaim2Offseason": "sendGetExpReward(2) 被拒，状态与背包不变",
+    "afterSendBaseInfo": "seasonId=0，experience=0，expRewardFlag=0",
+    "exceptions": "2 条，均为既有音频 NotAllowedError",
+    "consoleErrors": 0,
+    "logErrors": "1 条 favicon 404",
+    "wsFrameCount": { "received": 793, "sent": 403 },
+    "raw": "imperium-take-reward-raw-phase-b-20261219.json"
+  },
+  "databaseEvidence": {
+    "afterPhaseA": "Id=1 StateLen=65724，ImperiumBattlePass={SeasonId:2,Round:2,Level:2,Experience:600,Advanced:0,FreeClaimed:[],AdvancedClaimed:[],ExpRewardFlag:7}，ImperiumCamp={SeasonId:2,ZoneId:1,CampId:1}，ImperiumTroops={SeasonId:2,Troops:0,DailyTroops:0,SeasonTroops:0,DailyStamp:20261210,LastDispatchOperation:'',Dispatches:[]}，Items=33，150914 已消耗，150905 Uid=4194352 Count=10 Index=19，NextItemUid=4194353，ExtraLevel=9000/ExtraRebirthLevel=100/mainland:land=15",
+    "afterPhaseB": "Id=1 StateLen=65720，ImperiumBattlePass 同上（Level=2/Experience=600/ExpRewardFlag=7 保留，赛季外 Ensure 不修改），150905 Count=10 保留，NextItemUid=4194353；拒绝请求未改角色",
+    "serverLog": "Log_20261219.txt 自 07:09:07 起仅 3 条新增业务日志：[07:13:52] 皇图霸业悬赏经验奖励：角色1 领取第 1 档奖励，累计经验=1600，expRewardFlag=1。；[07:13:52] 第 2 档 … expRewardFlag=3。；[07:13:53] 第 3 档 … expRewardFlag=7。测试段 errorLines=0",
+    "raw": [
+      "imperium-take-reward-raw-db-after-phase-a-20261219.json",
+      "imperium-take-reward-raw-db-after-phase-b-20261219.json",
+      "imperium-take-reward-raw-test-server-log-20261219.json"
+    ]
+  },
+  "restore": {
+    "method": "TRUNCATE RoleInfo 后导入测前 5 行 UTF-8 基线（由 UTF-16 原始 dump 转 UTF-8），并检查公共表",
+    "baselineMatch": true,
+    "rows": 5,
+    "sumStateLen": 276029,
+    "id1": "StateLen=64041, CreatedAt=1797504144, Level=1000, MapId=7003, InstanceId=50003, X=330, Y=332, NextItemUid=4194351",
+    "id2to5": "StateLen=50312/51481/56822/53373",
+    "residual": "全部行 LOCATE ImperiumCamp=0、ImperiumTroops=0、ExpRewardFlag=0、150905=0、150914=0；ExtraLevel/ExtraRebirthLevel=0",
+    "publicTables": "imperiumpublicinfo_dispatches=0、imperiumpublicinfo_pending=0、PublicStateCommitInfo(ImperiumPublicInfo) SnapshotId=1（空根，未被测试改动）",
+    "testServicesStopped": "测试服务 A PID 21688 与 B PID 20296 均 CloseMainWindow 优雅退出；临时 t54 目录及 profile-a/a2/b 清理，测试无头 Edge 残留 0；未触碰用户可见 Edge 与 MySQL 3306",
+    "raw": "imperium-take-reward-raw-restore-check-20261219.txt"
+  },
+  "finalServer": {
+    "pid": 22472,
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_IMPERIUM_TIME_OVERRIDE=&& set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，脱离 shell、无 override）ReturnValue=0 wrapperPid=23116",
+    "startedAt": "2026-12-19 07:16:47 +08:00",
+    "listeningLogAt": "2026-12-19 07:16:55 +08:00",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-19 07:16:56 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, takeReward.implemented=true, takeReward.targets=8",
+    "statusFile": "analysis/9377/imperium-take-reward-status-final-20261219.json",
+    "mysql3306": "LISTEN PID 20796；18080 LISTEN PID 22472",
+    "logCheck": "正式服务日志自 07:16:47 至 07:16:55 共 13 行、无 Exception/Error，末行 [07:16:55] 服务已启动：http://127.0.0.1:18080",
+    "finalDbCheck": "rows=5、SUM=276029、Id1 StateLen=64041/CreatedAt=1797504144/ImperiumBattlePass 基线无 ExpRewardFlag/无 ImperiumCamp/ImperiumTroops/150905/150914，NextItemUid=4194351；dispatches=0/pending=0/SnapshotId=1"
+  },
+  "evidenceFiles": [
+    "imperium-take-reward-verification-20261219.json",
+    "imperium-take-reward-raw-phase-a-20261219.json",
+    "imperium-take-reward-raw-phase-a2-20261219.json",
+    "imperium-take-reward-raw-phase-b-20261219.json",
+    "imperium-take-reward-raw-db-after-phase-a-20261219.json",
+    "imperium-take-reward-raw-db-after-phase-b-20261219.json",
+    "imperium-take-reward-raw-test-server-log-20261219.json",
+    "imperium-take-reward-raw-restore-check-20261219.txt",
+    "imperium-take-reward-status-test-offseason-20261219.json",
+    "imperium-take-reward-status-final-20261219.json",
+    "imperium-take-reward-raw-final-db-check-20261219.json"
+  ],
+  "limitations": "仅实现 147/18 悬赏经验奖励与 S147/1 经验/位图真实下发；经验按当前赛季战令累计经验投影（平台无独立悬赏经验配置，来源为真实 150914 推进）。原生 ImperialBountyTaskPanel 通过 openWin/getView 未取到视图，未做面板渲染/点击截图证据；其余 147/* 到达结算、占领归属、排行榜/日志、联盟、物权奖励与 mail=889 等仍未实现，不伪造。"
+}

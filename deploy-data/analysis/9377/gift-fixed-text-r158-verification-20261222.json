@@ -1,0 +1,1185 @@
+{
+  "schemaVersion": 1,
+  "round": 158,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 18:45 +08:00",
+  "endedAt": "2026-12-22 19:15 +08:00",
+  "target": "礼包/宝箱审计缺口优先 — useType=1 固定奖励文案礼包解析（ItemGiftHelper.TryResolveFixedText + UseRandomGift 接入 + /api/item-gift/status 只读诊断）：说明明确写固定资源且无随机/概率/范围/多选字样时按 MoneyConfig/ItemConfig 唯一名称发奖；143 条解析覆盖，静音无头 Edge 实测 26/26 全绿",
+  "status": "completed",
+  "ok": true,
+  "okNote": "TEST ok=true 26/26 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404。登录时客户端 autoUse 自动使用 12070（18.8w灵符）成功到账 188000 灵符（DB 33: 74000→262000、客户端同步，DB 与客户端物品 12070=0）；其余 14 个固定礼包逐一 sendUseItem 成功并与客户端同步：10362×2→神灵精血+2000（1000×2）、10467→荣誉+500000、10470→传奇币+100000、10497→元宝+1000000（1百万）、10509→元宝+1500000（1百50万）、10517→仙界通宝+500、10541→元宝+100000、10560→物品10544凤翅鎏金+100、10562→传奇币+1000、20046→传奇币+10000、20604→天篆神力+1000、20605→凤翅鎏金+100、571013→剑心寻龙令571010+10、320101→元宝+10。最终 DB 与客户端一致 currencies={1:2660010,25:1000,33:262000,34:111000,43:500,55:2000,61:500000}、i10544=200、i571010=10，全部成功礼包物品消耗为0。5 个拒绝样本（10041 无完整概率/10566 名称*2500与说明3000冲突/10023 随机一项/440901 百分比概率/10703 多奖励）均物品保留=1、货币不变，且每个样本 WebSocket frames sent=1 recv=1（C3/8 原生协议往返）证明服务端拒绝而非本地拦截。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority 与 nextRoundTargets 第 0 项（用户 2026-12-22 优先：礼包/宝箱审计缺口清单并入自动修复）。审计 analysis/9377/gift-fix-20261222/audit-other-gifts-summary.md：useType=1 共 1006 个中 previewUnsupported 367 个、dropTableBoxes 455 个；其中一批说明明确写固定奖励（“使用后获得X / 打开可获得[X]*N / 打开可获得以下材料：[X]*N” 等）且对应货币/物品名称可唯一核对。按最小可验证子项实现“固定奖励文案”通用解析（不放宽任何含随机/概率/范围/多选字样的物品），抽样 15 项成功 + 5 项拒绝端到端验证；未重复 r157 岁典夺宝、r156 行会、r155 行会任务等已完成项。",
+  "onlineBasis": {
+    "at": "本轮未登录线上 9377 抓包（线上只读 Edge 9237/驱动 v5.4 保持未触碰）；未写线上；依据本地 1460 decoded-config 与同版本客户端. 本地静态资源服务端按需补下载机制在会话期间补齐了部分物品 icon 资源（非代码改动）。",
+    "localConfig": "ItemConfig.json（25905 项，sha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA）、MoneyConfig.json（sha256=506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2）、ItemDescConfig.json（sha256=7BF4888DD281A0E78F8B1881365804B33A224E5E5EDFFBE729F9CFB52AA26F70）。",
+    "clientContract": "主包道具使用为 C3/8（iBag.sendUseItem → sendInts(8,itemId,count,...)），服务端不满足/预留分支时以 GameplayException → SendNoticeAsync 提示且候选回滚不扣物；C3/8 原生发送用于绕过本地检查验证拒绝样本。ItemUseHelper.UseRandomGift 负责 useType=1 随机礼包，既有优先级 BuffItemHelper→TryResolveRandom→神宝箱(10782/10783)/元宝箱(12010/320231-320244)。",
+    "localEvidence": [
+      "status-api-item-gift-test.json",
+      "status-api-item-gift-formal.json",
+      "verify-fixed-text-r158.json"
+    ]
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Item/ItemGiftHelper.cs：新增 useType=1 固定奖励文案解析 TryResolveFixedText + FixedTextStatus + FixedLead/FixedRandomHints/FixedMaterialLine/FixedItemNameAndNumber/FixedQuantityAndName/FixedNameSuffix + FixedNameIndex（ConcurrentDictionary 缓存 MoneyConfig/ItemConfig 唯一名称）+ TryReadFixedRewards/TryReadFixedMaterial/TryResolveFixedName/UniqueNames/TryParseFixedQuantity。规则：仅 useType=1；useArg 只允许 dropId/way/show/useGrid；说明以 打开/使用后/打开后/使用时可 +(可)获得 开头；整段说明含 随机/概率/之一/中的一项/任一/机会/有可能/可能/额外/保底/必得/最高/最低/百分比/数值/数字范围 一律拒绝；支持“使用后获得X / 打开可获得[X]*N / 打开可获得以下材料：每行[名称]*N”；名称必须与 MoneyConfig（优先）或 ItemConfig 唯一精确匹配；道具名带有 *数量 或 数量+名称 时必须与说明解析数值一致；按使用数量放大，复用 Scale/ValidateReward 校验。",
+    "修改 src/WebGame.Server/Game/Item/ItemUseHelper.cs：UseRandomGift 在 TryResolveRandom 失败、TryUseShenbaoBox/TryUseYuanbaoBox 之后调用 ItemGiftHelper.TryResolveFixedText，成功则加入奖励并返回；失败仍抛原“该礼包的随机分支已预留”。未改动既有随机规则/神宝箱/元宝箱/充值卡/成长礼包逻辑。",
+    "修改 src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/item-gift/status，返回 ItemGiftHelper.FixedTextStatus(gameConfig)（matchedCount/matched/rejectedLead/rejectedLeadCount/rules/limitations，只读不写）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。测试临时改动（config.ini Port 9420/恢复 18080、Id1 注入测试物品/清理）均已恢复并校验 SHA256。"
+  ],
+  "build": {
+    "at": "2026-12-22 18:50 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:25.34",
+    "log": "build2.log",
+    "attempt1": {
+      "exitCode": 1,
+      "elapsed": "00:00:58.81",
+      "error": "ItemGiftHelper.cs CS0136 局部变量 amount 与 Match amount 重名，重命名为 quantity 后通过",
+      "log": "build.log"
+    }
+  },
+  "statusApi": {
+    "path": "/api/item-gift/status",
+    "httpStatus": 200,
+    "bytes": 34869,
+    "matchedCount": 143,
+    "rejectedLeadCount": 45,
+    "matchedExistingPriorityIds": [
+      12010,
+      320231,
+      320232,
+      320233,
+      320234,
+      320235,
+      320236,
+      320237,
+      320238,
+      320239,
+      320240,
+      320241,
+      320242,
+      320243
+    ],
+    "matchedSample": [
+      {
+        "itemId": 10362,
+        "name": "1000神灵精血",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 55,
+            "count": 1000
+          }
+        ],
+        "desc": "打开可获得[神灵精血]*1000\n\n可用于众神血脉升级"
+      },
+      {
+        "itemId": 10363,
+        "name": "10000神灵精血",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 55,
+            "count": 10000
+          }
+        ],
+        "desc": "打开可获得[神灵精血]*10000\n\n可用于众神血脉升级"
+      },
+      {
+        "itemId": 10364,
+        "name": "5000神灵精血",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 55,
+            "count": 5000
+          }
+        ],
+        "desc": "打开可获得[神灵精血]*5000\n\n可用于众神血脉升级"
+      },
+      {
+        "itemId": 10467,
+        "name": "50万荣誉",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 61,
+            "count": 500000
+          }
+        ],
+        "desc": "打开可获得以下材料：\n\n[荣誉]*500000"
+      },
+      {
+        "itemId": 10468,
+        "name": "50万传奇币",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 34,
+            "count": 500000
+          }
+        ],
+        "desc": "打开可获得以下材料：\n\n[传奇币]*500000"
+      },
+      {
+        "itemId": 10469,
+        "name": "10万荣誉",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 61,
+            "count": 100000
+          }
+        ],
+        "desc": "打开可获得以下材料：\n\n[荣誉]*100000"
+      },
+      {
+        "itemId": 10470,
+        "name": "10万传奇币",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 34,
+            "count": 100000
+          }
+        ],
+        "desc": "打开可获得以下材料：\n\n[传奇币]*100000"
+      },
+      {
+        "itemId": 10497,
+        "name": "1百万元宝",
+        "rewards": [
+          {
+            "type": 0,
+            "id": 1,
+            "count": 1000000
+          }
+        ],
+        "desc": "使用后获得1百万元宝"
+      }
+    ],
+    "matchedIncludes12070": true,
+    "matchedExcludes10566": true,
+    "rejectedSample": [
+      {
+        "itemId": 10277,
+        "reason": "礼包说明包含随机、概率、范围或多选字样，不能按固定奖励处理。"
+      },
+      {
+        "itemId": 10566,
+        "reason": "道具名称标注的数量与说明解析出的固定奖励不一致。"
+      },
+      {
+        "itemId": 10567,
+        "reason": "道具名称标注的数量与说明解析出的固定奖励不一致。"
+      },
+      {
+        "itemId": 10568,
+        "reason": "道具名称标注的数量与说明解析出的固定奖励不一致。"
+      },
+      {
+        "itemId": 10569,
+        "reason": "道具名称标注的数量与说明解析出的固定奖励不一致。"
+      },
+      {
+        "itemId": 10703,
+        "reason": "该礼包描述不是已核实的固定奖励格式。"
+      },
+      {
+        "itemId": 10704,
+        "reason": "该礼包描述不是已核实的固定奖励格式。"
+      },
+      {
+        "itemId": 10705,
+        "reason": "该礼包描述不是已核实的固定奖励格式。"
+      },
+      {
+        "itemId": 10706,
+        "reason": "该礼包描述不是已核实的固定奖励格式。"
+      },
+      {
+        "itemId": 10780,
+        "reason": "该礼包描述不是已核实的固定奖励格式。"
+      },
+      {
+        "itemId": 10781,
+        "reason": "该礼包描述不是已核实的固定奖励格式。"
+      },
+      {
+        "itemId": 43022,
+        "reason": "礼包说明包含随机、概率、范围或多选字样，不能按固定奖励处理。"
+      }
+    ]
+  },
+  "verification": {
+    "ok": true,
+    "passed": 26,
+    "total": 26,
+    "failures": [],
+    "checks": {
+      "ready_muted_items_present": true,
+      "auto_12070_used_188000_fixed_text": true,
+      "step_10362_2_applied": true,
+      "step_10467_1_applied": true,
+      "step_10470_1_applied": true,
+      "step_10497_1_applied": true,
+      "step_10509_1_applied": true,
+      "step_10517_1_applied": true,
+      "step_10541_1_applied": true,
+      "step_10560_1_applied": true,
+      "step_10562_1_applied": true,
+      "step_20046_1_applied": true,
+      "step_20604_1_applied": true,
+      "step_20605_1_applied": true,
+      "step_571013_1_applied": true,
+      "step_320101_1_applied": true,
+      "reject_10041_kept": true,
+      "reject_10566_kept": true,
+      "reject_10023_kept": true,
+      "reject_440901_kept": true,
+      "reject_10703_kept": true,
+      "final_currencies": true,
+      "final_reward_items": true,
+      "final_success_items_consumed": true,
+      "final_reject_items_kept": true,
+      "no_client_errors": true
+    },
+    "ready": {
+      "dbCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 262000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "page": {
+        "currencies": {
+          "1": 60000,
+          "25": 0,
+          "33": 262000,
+          "34": 0,
+          "43": 0,
+          "55": 0,
+          "61": 0
+        },
+        "items": {
+          "i10362": 2,
+          "i10467": 1,
+          "i10470": 1,
+          "i10497": 1,
+          "i10509": 1,
+          "i10517": 1,
+          "i10541": 1,
+          "i10560": 1,
+          "i10562": 1,
+          "i12070": 0,
+          "i20046": 1,
+          "i20604": 1,
+          "i20605": 1,
+          "i571013": 1,
+          "i320101": 1,
+          "i10544": 0,
+          "i571010": 0,
+          "i10041": 1,
+          "i10566": 1,
+          "i10023": 1,
+          "i440901": 1,
+          "i10703": 1
+        },
+        "tipsLen": 0
+      },
+      "muted": true,
+      "autoUsed12070": true
+    },
+    "successSteps": [
+      {
+        "itemId": 10362,
+        "count": 2,
+        "label": "1000神灵精血×2→[神灵精血]*1000×2",
+        "dbItemBefore": 2,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "55": 2000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10467,
+        "count": 1,
+        "label": "50万荣誉（以下材料）",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "61": 500000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10470,
+        "count": 1,
+        "label": "10万传奇币（以下材料）",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "34": 100000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10497,
+        "count": 1,
+        "label": "1百万元宝（1百万）",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "1": 1000000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10509,
+        "count": 1,
+        "label": "1百50万元宝（1百50万）",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "1": 1500000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10517,
+        "count": 1,
+        "label": "500仙界通宝",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "43": 500
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10541,
+        "count": 1,
+        "label": "10万元宝",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "1": 100000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10560,
+        "count": 1,
+        "label": "凤翅鎏金*100（名称*数量）",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {},
+        "dbItemsDelta": {
+          "10544": 100
+        },
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 10562,
+        "count": 1,
+        "label": "传奇币*1000",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "34": 1000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 20046,
+        "count": 1,
+        "label": "10000传奇币",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "34": 10000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 20604,
+        "count": 1,
+        "label": "1000天篆神力（[天篆神力]*1000）",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "25": 1000
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 20605,
+        "count": 1,
+        "label": "[凤翅鎏金]*100",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {},
+        "dbItemsDelta": {
+          "10544": 100
+        },
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 571013,
+        "count": 1,
+        "label": "5折剑心寻龙令→剑心寻龙令*10",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {},
+        "dbItemsDelta": {
+          "571010": 10
+        },
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      },
+      {
+        "itemId": 320101,
+        "count": 1,
+        "label": "10元宝",
+        "dbItemBefore": 1,
+        "dbItemAfter": 0,
+        "dbDelta": {
+          "1": 10
+        },
+        "dbItemsDelta": {},
+        "clientRewardOk": true,
+        "clientMatchesDb": true,
+        "ok": true
+      }
+    ],
+    "rejectedSteps": [
+      {
+        "itemId": 10041,
+        "label": "【行会图腾】有概率掉落以下图腾（无完整概率）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "tips": [],
+        "ok": true
+      },
+      {
+        "itemId": 10566,
+        "label": "传奇币*2500 vs 说明3000（名称数量冲突）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "tips": [],
+        "ok": true
+      },
+      {
+        "itemId": 10023,
+        "label": "臻品宝袋（随机一项）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "tips": [],
+        "ok": true
+      },
+      {
+        "itemId": 440901,
+        "label": "始祖法象宝箱（百分比概率）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "tips": [],
+        "ok": true
+      },
+      {
+        "itemId": 10703,
+        "label": "初级神技宝箱（大额灵符和一个自选箱）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "tips": [],
+        "ok": true
+      }
+    ],
+    "final": {
+      "dbCurrencies": {
+        "1": 2660010,
+        "25": 1000,
+        "33": 262000,
+        "34": 111000,
+        "43": 500,
+        "55": 2000,
+        "61": 500000
+      },
+      "client": {
+        "currencies": {
+          "1": 2660010,
+          "25": 1000,
+          "33": 262000,
+          "34": 111000,
+          "43": 500,
+          "55": 2000,
+          "61": 500000
+        },
+        "items": {
+          "i10362": 0,
+          "i10467": 0,
+          "i10470": 0,
+          "i10497": 0,
+          "i10509": 0,
+          "i10517": 0,
+          "i10541": 0,
+          "i10560": 0,
+          "i10562": 0,
+          "i12070": 0,
+          "i20046": 0,
+          "i20604": 0,
+          "i20605": 0,
+          "i571013": 0,
+          "i320101": 0,
+          "i10544": 200,
+          "i571010": 10,
+          "i10041": 1,
+          "i10566": 1,
+          "i10023": 1,
+          "i440901": 1,
+          "i10703": 1
+        },
+        "tipsLen": 0
+      },
+      "i10544": 200,
+      "i571010": 10
+    },
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+    ],
+    "boundedBy": "无头 Edge（--headless=new --mute-audio --disable-gpu --disable-extensions --no-first-run --no-default-browser-check --window-size=1280,720，CDP 9515，profile TEMP/opencode/r158/profile-9515）；testuser01；Port=9420 测试服务；muted=true；logErrors 仅 favicon.ico 404。"
+  },
+  "db": {
+    "baselinePrepare": {
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Map": "7003/50003/330/327",
+      "id1Level": 1000,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194352,
+      "id1Counters": {
+        "ascension:extra-level": 0,
+        "stronger:treasure:world-journey-start:lo": 0,
+        "stronger:treasure:world-journey-start:hi": 0,
+        "stronger:treasure:world-journey-until:lo": 0,
+        "stronger:treasure:world-journey-until:hi": 0,
+        "heaven-trial:day": 20261222,
+        "heaven-trial:success": 0,
+        "heaven-trial:resets": 0,
+        "client-setting:256": 1,
+        "client-setting:231": 1,
+        "level-system:230:1": 1,
+        "client-setting:46": 1102,
+        "client-setting:207": 0,
+        "client-setting:237": 1797920442,
+        "client-setting:238": 0,
+        "client-setting:250": 0,
+        "client-setting:251": 0,
+        "client-setting:252": 0,
+        "client-setting:270": 0,
+        "client-setting:272": 0,
+        "client-setting:328": 0,
+        "client-setting:247": 0,
+        "boss-reminder:26611:26611:780001": 1,
+        "boss-reminder:26612:26612:780002": 1,
+        "boss-reminder:26613:26613:780003": 1,
+        "boss-reminder:26614:26614:780004": 1,
+        "boss-reminder:302001:302001:39104": 1,
+        "boss-reminder:302002:302002:39105": 1,
+        "boss-reminder:302002:302002:39106": 1,
+        "client-setting:347": 0,
+        "recycle:auto": 1,
+        "mainland:land": 1,
+        "mainland:entered:1": 1,
+        "client-setting:329": 1,
+        "act8890:got:2": 1,
+        "act8890:turn": 1,
+        "act8890:index": 2,
+        "act8890:state": 1,
+        "act8890:free": 1,
+        "level-system:240:1": 1,
+        "lds:box:lv:1": 1
+      },
+      "id6Name": "烟雨浮生",
+      "id6ItemCount": 29,
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "fixtureInjected": {
+      "injected": [
+        [
+          10362,
+          2
+        ],
+        [
+          10467,
+          1
+        ],
+        [
+          10497,
+          1
+        ],
+        [
+          10509,
+          1
+        ],
+        [
+          10517,
+          1
+        ],
+        [
+          10541,
+          1
+        ],
+        [
+          10560,
+          1
+        ],
+        [
+          10562,
+          1
+        ],
+        [
+          12070,
+          1
+        ],
+        [
+          20046,
+          1
+        ],
+        [
+          20604,
+          1
+        ],
+        [
+          20605,
+          1
+        ],
+        [
+          571013,
+          1
+        ],
+        [
+          320101,
+          1
+        ],
+        [
+          10470,
+          1
+        ],
+        [
+          10041,
+          1
+        ],
+        [
+          10566,
+          1
+        ],
+        [
+          10023,
+          1
+        ],
+        [
+          440901,
+          1
+        ],
+        [
+          10703,
+          1
+        ]
+      ],
+      "rows": 6,
+      "sumLen": 423242,
+      "idLens": "1:107481/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1ItemCount": 52,
+      "id1NextItemUid": 4194372,
+      "id1TestItemCounts": {
+        "10023": 1,
+        "10041": 1,
+        "10362": 2,
+        "10467": 1,
+        "10470": 1,
+        "10497": 1,
+        "10509": 1,
+        "10517": 1,
+        "10541": 1,
+        "10560": 1,
+        "10562": 1,
+        "10566": 1,
+        "10703": 1,
+        "12070": 1,
+        "20046": 1,
+        "20604": 1,
+        "20605": 1,
+        "320101": 1,
+        "440901": 1,
+        "571013": 1
+      }
+    },
+    "pre": {
+      "stage": "pre",
+      "at": "2026-12-22T11:11:55.320Z",
+      "rows": 6,
+      "sumLen": 423242,
+      "idLens": "1:107481/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 52,
+      "id1NextItemUid": 4194372,
+      "id1TestItemCounts": {
+        "10023": 1,
+        "10041": 1,
+        "10362": 2,
+        "10467": 1,
+        "10470": 1,
+        "10497": 1,
+        "10509": 1,
+        "10517": 1,
+        "10541": 1,
+        "10560": 1,
+        "10562": 1,
+        "10566": 1,
+        "10703": 1,
+        "12070": 1,
+        "20046": 1,
+        "20604": 1,
+        "20605": 1,
+        "320101": 1,
+        "440901": 1,
+        "571013": 1
+      },
+      "id1RewardItemCounts": {
+        "i10544": 0,
+        "i571010": 0
+      },
+      "id1Counters": {
+        "act8890:got:2": 1,
+        "act8890:turn": 1,
+        "act8890:index": 2,
+        "act8890:state": 1,
+        "act8890:free": 1
+      },
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "A_final": {
+      "stage": "A-final",
+      "at": "2026-12-22T11:12:56.290Z",
+      "rows": 6,
+      "sumLen": 420591,
+      "idLens": "1:104830/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 2660010,
+        "25": 1000,
+        "33": 262000,
+        "34": 111000,
+        "43": 500,
+        "55": 2000,
+        "61": 500000
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 39,
+      "id1NextItemUid": 4194374,
+      "id1TestItemCounts": {
+        "10023": 1,
+        "10041": 1,
+        "10362": 0,
+        "10467": 0,
+        "10470": 0,
+        "10497": 0,
+        "10509": 0,
+        "10517": 0,
+        "10541": 0,
+        "10560": 0,
+        "10562": 0,
+        "10566": 1,
+        "10703": 1,
+        "12070": 0,
+        "20046": 0,
+        "20604": 0,
+        "20605": 0,
+        "320101": 0,
+        "440901": 1,
+        "571013": 0
+      },
+      "id1RewardItemCounts": {
+        "i10544": 200,
+        "i571010": 10
+      },
+      "id1Counters": {
+        "act8890:got:2": 1,
+        "act8890:turn": 1,
+        "act8890:index": 2,
+        "act8890:state": 1,
+        "act8890:free": 1
+      },
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "postFormalStart": {
+      "stage": "post-formal-start",
+      "at": "2026-12-22T11:13:20.989Z",
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194352,
+      "id1TestItemCounts": {
+        "10023": 0,
+        "10041": 0,
+        "10362": 0,
+        "10467": 0,
+        "10470": 0,
+        "10497": 0,
+        "10509": 0,
+        "10517": 0,
+        "10541": 0,
+        "10560": 0,
+        "10562": 0,
+        "10566": 0,
+        "10703": 0,
+        "12070": 0,
+        "20046": 0,
+        "20604": 0,
+        "20605": 0,
+        "320101": 0,
+        "440901": 0,
+        "571013": 0
+      },
+      "id1RewardItemCounts": {
+        "i10544": 0,
+        "i571010": 0
+      },
+      "id1Counters": {
+        "act8890:got:2": 1,
+        "act8890:turn": 1,
+        "act8890:index": 2,
+        "act8890:state": 1,
+        "act8890:free": 1
+      },
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "restore": {
+      "RowsCnt": "6",
+      "SUM": "418917",
+      "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1": "103156",
+      "Id3": "51481",
+      "Id6": "103773",
+      "Id6Name": "烟雨浮生",
+      "CreatedAt": "1797504144",
+      "Level": "1000",
+      "Job": "3",
+      "Map": "7003/50003/330/327",
+      "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies": "[]",
+      "Id6Currencies": "[{\"Type\":33,\"Amount\":4307800},{\"Type\":1,\"Amount\":7398000}]",
+      "Id1TestItems": "{\"10023\":0,\"10041\":0,\"10362\":0,\"10467\":0,\"10470\":0,\"10497\":0,\"10509\":0,\"10517\":0,\"10541\":0,\"10560\":0,\"10562\":0,\"10566\":0,\"10703\":0,\"12070\":0,\"20046\":0,\"20604\":0,\"20605\":0,\"320101\":0,\"440901\":0,\"571013\":0}",
+      "Id1RewardItems": "{\"i10544\":0,\"i571010\":0}",
+      "Id1R158Counters": "{}",
+      "Id1CountersSameAsPrepare": "true",
+      "Id1StateSha256": "BE911509DF2AC138658A0BE1AD23BC118C0676391A1D508CC88E87C2990047EB",
+      "Id6StateSha256": "17975B1A26D8F2B5DBF1661AE0D9891B0D1F55A12FF3886335A6645A06EA515F",
+      "RulesSame": "true",
+      "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "ConfigPort": "Port=18080",
+      "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare": "true",
+      "ItemConfigSha256": "B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA",
+      "ItemDescConfigSha256": "7BF4888DD281A0E78F8B1881365804B33A224E5E5EDFFBE729F9CFB52AA26F70",
+      "MoneyConfigSha256": "506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2",
+      "PublicTables": "0",
+      "PublicCommit": "0",
+      "DroppedTables": "5"
+    },
+    "note": "测试结束 restore.cjs：DELETE RoleInfo 后导入 baseline-roleinfo.sql（Id1..6），丢弃 GuildPublicInfo* 公共表并删除 publicstatecommitinfo GuildPublicInfo 记录（restore-final-db.txt 时 PublicTables=0/PublicCommit=0）；随后 WMI 无 override 启动正式服务，服务端按既有机制重建 5 张 GuildPublicInfo 表并 commit=1（post-formal-start）。Id6 烟雨浮生 全程保持未变（103773 字符、StateJson sha256=17975B1A...）。"
+  },
+  "formalService": {
+    "pid": 18256,
+    "wrapperPid": 26372,
+    "startedAt": "2026-12-22 19:13:00 +08:00（WMI wrapper=26372；formal-server-started-at.txt 记录 19:13:12 http200=True）",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "passed": 27,
+      "total": 27,
+      "failed": []
+    },
+    "itemGiftApiBytes": 34869,
+    "mysql3306": "LISTEN pid=3440",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running (PT1M/IgnoreNew/lock by round 158 pid 5008)"
+  },
+  "cleanup": {
+    "tempDirRemoved": true,
+    "headlessEdgeResidualR158": 0,
+    "listenPortsAfter": [
+      "3306 pid=3440",
+      "18080 pid=18256"
+    ],
+    "visibleEdge9226AndOnline9237": "未触碰（线上只读 Edge 9237/驱动 v5.4 PID 24892 保留）"
+  },
+  "attempts": [
+    {
+      "id": "attempt1",
+      "summary": {
+        "ok": false,
+        "passed": 17,
+        "total": 25,
+        "failures": [
+          "ready_muted_items_present",
+          "step_12070_1_applied",
+          "reject_10041_kept",
+          "reject_10566_kept",
+          "reject_10023_kept",
+          "reject_440901_kept",
+          "reject_10703_kept",
+          "final_currencies"
+        ]
+      },
+      "evidence": "attempts/attempt1/",
+      "findings": "首跑 17/25：测试脚本初始版本漏把 20046 放入成功步骤、ready 断言把登录自动使用的 12070 当成应保留、拒绝仅等 tips 断言（实际提示通过服务端 Notice 未进 hook）。同时 run-all.ps1 为无 BOM UTF-8 含中文注释，PowerShell 5.1 将最后一行中文注释尾部字节与换行吞并，导致 $cmd 未赋值 → WMI Create ReturnValue=21（Invalid parameters）、正式服务未启动；另首跑结束 18080 等待循环导致耗时超过 4 分钟。"
+    },
+    {
+      "id": "attempt2",
+      "summary": {
+        "ok": false,
+        "passed": 24,
+        "total": 26,
+        "failures": [
+          "ready_muted_items_present",
+          "auto_12070_used_188000_fixed_text"
+        ]
+      },
+      "evidence": "attempts/attempt2/",
+      "findings": "第二跑 24/26：A-final 全部目标数值正确（34=111000、33=262000、所有成功物品=0、5 拒绝物品=1）；仅 12070 本轮登录未被自动使用（hook 生效）而 ready/auto 断言失败。run-all 中文注释吞行根因已定位并改为纯 ASCII。probe-wmi.ps1 验证 PowerShell -File 下 WMI Invoke-CimMethod/wmiclass 均可成功（ReturnValue=0）；误创建两个探测服务已优雅关闭/清理。"
+    },
+    {
+      "id": "attempt3",
+      "summary": {
+        "ok": true,
+        "passed": 26,
+        "total": 26,
+        "failures": []
+      },
+      "evidence": "verify-fixed-text-r158.json + run-all-raw.log（最终跑）",
+      "findings": "纯 ASCII run-all.ps1；12070 改为自动使用或手动步骤自适应；拒绝改用 WMI/WebSocket 帧往返证明；26/26 全绿，test=0 serviceOk=True，正式服务 PID 18256（wrapper 26372），27/27 status API 200。"
+    }
+  ],
+  "limitations": [
+    "本轮未登录线上 9377 抓包，未对原服 C3/8 使用这些礼包的回包、提示文案、掉落表进行取证；依据本地 1460 decoded-config（ItemConfig.desc、MoneyConfig/ItemConfig 名称）与同版本客户端协议实现。",
+    "固定奖励文案解析覆盖 143 条（/api/item-gift/status matchedCount=143，其中 14 条 12010/320231-320243 运行时先由既有未改动元宝箱分支处理），覆盖范围为明确固定奖励文案类；审计中 previewUnsupported 367 与 dropTableBoxes 455 的其余条目（随机一项/范围/概率行/名称数量冲突/多行描述等）仍保持原预留拒绝，未臆造概率。",
+    "实测仅抽样 15 条成功路径（14 条手动 + 12070 登录 autoUse 自动使用）与 5 条拒绝路径（10041/10566/10023/440901/10703）；其余解析覆盖条目未逐一实测；批量 count 仅验证 10362×2，未测 500 上限、并发使用、背包满/溢出、绑定与自动使用边界。",
+    "拒绝样本未捕获到客户端提示文本（服务端 GameplayException 走 SendNoticeAsync，未经过本次 hook 的 UserTips/TipsFail 路径）；以 WebSocket frames sent=1/recv=1 + 物品保留 + 货币不变证明服务端拒绝，提示文案未作为断言证据。",
+    "10566 名称“传奇币*2500”与说明“使用后获得3000传奇币”冲突，按不臆造原则保持拒绝阻塞；10566/10567/10568/10569 同类冲突均未纳入实现。",
+    "测试服务启动期间本地静态资源补全机制向 WebRoot 缓存补齐少量物品 icon（服务端既有机制，非本轮代码/配置改动）；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。",
+    "流程教训：Windows PowerShell 5.1 读取无 BOM UTF-8 的 .ps1 时中文注释尾字节可能吞掉换行导致后续语句丢失；本轮 run-all.ps1 已改为纯 ASCII，后续轮次脚本须纯 ASCII 或带 UTF-8 BOM。"
+  ],
+  "evidenceDir": "analysis/9377/gift-fixed-text-r158-20261222/",
+  "evidenceFile": "D:/Tianzun/analysis/9377/gift-fixed-text-r158-verification-20261222.json",
+  "evidenceFiles": [
+    "verify-fixed-text-r158.json",
+    "status-api-item-gift-test.json",
+    "status-api-item-gift-formal.json",
+    "status-api-final.json",
+    "prepare.json",
+    "fixture-inject.json",
+    "audit-pre.json",
+    "audit-A-final.json",
+    "audit-post-formal-start.json",
+    "restore-final-db.txt",
+    "build.log",
+    "build2.log",
+    "run-all-raw.log",
+    "attempts/attempt1/",
+    "attempts/attempt2/",
+    "scripts/"
+  ]
+}

@@ -18,6 +18,7 @@
 - type8仅应用于`NationalWarStoryConfig/1.storeType=39`所关联的shop39国战商店，并由`CountryWarHelper.Season(role, config)`识别当前有效国战赛季。shop21/38的type5及sys19是武神殿排名玩法，不借用国战赛季；相关条件拒绝购买。
 - 条件sys1/5/16/18/22/23可按本地等级、个人开服日、成长、有效称号、飞升路线及总飞升级事实判断；sys19武神殿排名和sys20矿工等级无本批已实现事实，拒绝购买。未知条件同样拒绝。
 - 行会商店6需要真实加入行会事实，目前拒绝；仅有payId而无本地成本的外部支付商品不走本地兑换，成本缺失时拒绝。
+- 霸业商城44（`LimitStoreConfig[44]`，客户端 `ShopType.Primordial=44`，入口 `PrimordialShopPanel`）：1号商品为每日限购（type1，祈魂符150905，50霸业古钱/次，10次），2—8号商品为 `limitInfo.type=9`“赛季限购”（150901/150904/150911/150903/150906/150910/150905，限购1/2/3/5/3/10/100），成本为霸业古钱150909。服务端按 `ImperiumSeasonConfig` 当前进行中的皇图霸业赛季（`ImperiumBattlePassHelper.CurrentSeason`）判定周期：周期键 `imperium:{seasonId}`，同一赛季累计限购，赛季切换后旧累计不再命中，赛季外直接拒绝“当前没有进行中的皇图霸业赛季。”。44 未列入 `StorePageConfig`，沿用配置 `showC/condition`（sys1 cond[0]）与真实余额/背包检查，未额外增加 1104 系统门槛（配置未声明）。
 - 本轮75条配置未使用`preIndex`、`job`或`specPower`字段；代码保留对应特权扩额读取。
 - 未扩展缺少配置依据的红点协议，也未实现非限购商店的旧协议。
 

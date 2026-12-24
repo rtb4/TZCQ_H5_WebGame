@@ -1,0 +1,95 @@
+{
+  "round": 70,
+  "title": "合成与锻造系统 — 族 59 麻痹兑换 4 条主动合成接入 + 麻痹特戒 119 槽加载/cdLimitLv 规则补齐",
+  "status": "completed",
+  "date": "2026-12-19",
+  "configEvidence": {
+    "composeTab": "ComposeTabConfig[14]={id:14,name:'无相仙翁',compTypes:[114,59,104,105,106,107,60]}",
+    "composeConfig": "ComposeConfig[59]={isJob:0,role:[0,1],firstTab:'麻痹兑换',secTab:['赤火仙玉','仙玉','邪灵结晶','修罗麻痹'],unlockCond:[{value:1,type:1},{value:1,type:2}],id:59,rpShow:0,type:1}（无sysId）",
+    "recipes": {
+      "59/1/1": "costItem 206001×1 + 21102×500 -> giveItem 300015×8, day=15",
+      "59/2/1": "costItem 206001×1 + 21102×500 -> giveItem 300014×500, day=15",
+      "59/3/1": "costItem 206001×1 + 21102×1000 -> giveItem 21144×1, day=15",
+      "59/4/1": "costItem 206001×20 + 300014×5000 -> giveItem 1111111×1, openCond [[{id:119,type:18,value:51}]], dontCheckBetter=1, isRed=1, 无day"
+    },
+    "rowsTotal": 4,
+    "forbiddenFields": "无 randomShow/baseRate/failRate/failCost/supplement/investment/limitMerge/limitMergeGroup/hideCond/properyLimit/costItem2/currency2",
+    "items": "206001 1阶麻痹戒指（EquipConfig装备类 Overlay=1，descIndex=36 pos=[119]）；21102 太初玄金；300014 仙玉；300015 赤火仙玉；21144 大型邪灵结晶；1111111 1阶·修罗々麻痹戒指（EquipConfig，ItemConfig itemRank=51，descIndex=111112 pos=[119]，cond [[{id:56,type:48}]]）",
+    "openCondSemantics": "客户端 MapEnterCondType.posRank=18：getEquipByPos(role,id).item.itemConfig.itemRank >= value；EquipTypeConfig[119]={name:'麻痹特戒',pos:119,limitLv:50,cdLimitLv:50,limitName:'修罗麻痹戒指',cdLimitTip:'修罗麻痹戒指无法脱下且只能穿戴最高阶的戒指'}。服务端 GameplayConditionHelper type18 已实现 EquippedRank(role,config,id)>=value。客户端 checkCdMaxPos：槽位当前装备itemRank<=cdLimitLv允许换；>cdLimitLv时不可卸下，只能换入itemRank>=当前品阶。",
+    "client": "CompoundCC.sendCompoundData 发 C3/20；sendServerData 发 C3/26；消费 S3/26/S3/27；getProcessNum 读取累计次数"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：Types 数组新增 59 并注释（4条确定合成、tab1-3 day=15、tab4 openCond type18 id119 value51、无概率/补材/限购字段；复用通用 Recipe/Costs/RequireRecipe/Merge/Validate 与 CompoundHandler C3/20/S3/20/S3/26/S3/27/登录全量/差量/存档校验）",
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs：SupportedPositions 新增 119（麻痹特戒槽可加载/发状态/穿戴）；Change 移除对 cdLimitLv 槽位一律拒绝，按客户端 checkCdMaxPos 实现 cdLimitLv 规则（当前品阶>cdLimitLv 时 uid=0 或换入 itemRank<当前品阶抛 cdLimitTip 文案；>= 当前品阶允许替换）；cost 槽位仍拒绝",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md：新增族 59 与 119 槽说明，更新剩余未接入清单为 34 族",
+    "src/WebGame.Server/STAGE2.md：119 槽状态说明更新（普通0..9及117/118/119/120槽，119麻痹特戒槽支持加载/穿戴与cdLimitLv规则；高级解锁、培养仍未开放）"
+  ],
+  "build": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release => exit=0, 0 个错误, 10 个既有警告, 耗时 00:01:47.90（build.log）",
+  "testEnvironment": {
+    "server": "bin/Release/net10.0-windows/WebGame.Server.exe，临时 bin config.ini Port=9403（config.ini.bak 备份后恢复 18080）",
+    "edge": "msedge.exe --headless=new --mute-audio --disable-gpu，独立 profile r70-profile-9420/9421/9422（CDP 9420/9421/9422），window.__localAudioMuted=true",
+    "account": "testuser01/test123456 Id=1 ActorId=1 1000级道士 Job=3",
+    "fixture": "206001×25（每个 count=1 独立实例，因 EquipConfig 装备类 Overlay=1）、21102×2000、300014×5000；NextItemUid 4194351->4194378；元宝(1)=60000、灵符(33)=74000",
+    "createdAt": "Phase A=1797436800（个人日3）；Phase B/C=1796400000（个人日15）"
+  },
+  "phases": {
+    "A": {
+      "label": "closed-day3-no-equip",
+      "pid": 21308,
+      "openDayAddOne": 3,
+      "config": "tabs59=4,count59=4,totalRows=4,forbiddenRows=0,openCondRows=1,dayRows=['59/1/1:15','59/2/1:15','59/3/1:15'],tab14Has59=true,composeCfg59=true,costsOk=true",
+      "initial": "money 60000/74000; bag 206001=25,21102=2000,300014=5000,300015=0,21144=0,1111111=0; process 59-1-1/2-1/3-1/4-1=0",
+      "steps": "R1(59/1/1,1710ms)/R2(59/2/1,1759ms)/R3(59/3/1,1617ms)/R4(59/4/1,1738ms) 全部 rejected=true 且快照不变；final=initial",
+      "checks": "muted/openDay/config/initialState/rejectsAll/finalUnchanged 全 true",
+      "db": "stateLen=100815,createdAt=1797436800,level=1000,job=3; compoundCounters=[]; equipped119=[]; itemCount=59,nextItemUid=4194378; currencies 60000/74000; 206001 25个独立实例 uid4194351..4194375 idx19..43; 21102 x2000(uid4194376,idx44); 300014 x5000(uid4194377,idx45)",
+      "errors": "exceptions=[] consoleErrors=[] logErrors 仅 favicon 404"
+    },
+    "B": {
+      "label": "open-day15-no-rank51-equip",
+      "pid": 7156,
+      "openDayAddOne": 15,
+      "initial": "同夹具（206001=25,21102=2000,300014=5000,300015=0,21144=0,1111111=0; process全0; money 60000/74000）",
+      "steps": "A(59/1/1) waitOk=true 1508ms; B(59/2/1) waitOk=true 1491ms; C(59/3/1) waitOk=true 1604ms; D(59/4/1,槽119未穿戴rank>=51) rejected=true 1710ms 无变化; E(59/1/1材料耗尽) rejected=true 1698ms 无变化",
+      "final": "money 60000/74000; bag 206001=22,21102=0,300014=5500,300015=8,21144=1,1111111=0; process 59-1-1=1,59-2-1=1,59-3-1=1,59-4-1=0",
+      "checks": "muted/openDay/initialState/equipRankBelowGate/A/B/C/D/E/finalExact 全 true",
+      "db": "stateLen=100842,createdAt=1796400000,level=1000,job=3; compoundCounters=compound:59:1:1/2:1/3:1 各 count=1,attempts=1; equipped119=[{Uid:4194354,ItemId:206001,Count:1,Index:-1,BagType:1,EquipSlot:119,Bind:false}]（客户端autowear自动穿戴）; Items: 21144 x1(uid4194380,idx21,bindtrue), 300015 x8(uid4194378,idx19,bindtrue), 300014 x5000(uid4194377,idx45,bindfalse)+x500(uid4194379,idx20,bindtrue), 206001 槽119 1件+背包21件(uid4194355..4194375,idx23..43); itemCount=58,nextItemUid=4194381; currencies 60000/74000",
+      "errors": "exceptions=[] consoleErrors=[] logErrors 仅 favicon 404"
+    },
+    "C": {
+      "label": "relogin-day15-equip119-rank51",
+      "pid": 22940,
+      "fixtureC": "在Phase B持久化状态上把槽119的206001(uid4194354)移回背包idx46，并穿入1111111(uid4194381,Bind=true,EquipSlot=119,itemRank=51)，nextItemUid 4194382",
+      "openDayAddOne": 15,
+      "equip119": "{itemId:1111111,rank:51}（iConf.ItemConfig['1111111'].itemRank=51）",
+      "initial": "money 60000/74000; hold 206001=22,21102=0,300014=5500,300015=8,21144=1,1111111=1（穿戴）; process 1/1/1/0；sendServerData(59) 前后一致（querySame=true）",
+      "steps": "F(59/4/1) waitOk=true 1882ms -> hold 206001 22->2, 300014 5500->500, 1111111 1->2（穿戴1+背包1）, process 59-4-1=1; G(59/4/1材料耗尽) rejected=true 1802ms 无变化; H(59/1/1材料耗尽) rejected=true 1739ms 无变化",
+      "final": "money 60000/74000; hold 206001=2,21102=0,300014=500,300015=8,21144=1,1111111=2; process 59-1-1/2-1/3-1/4-1=1",
+      "checks": "muted/openDay/equip119Loaded/initialState/querySame/F/G/H/finalExact 全 true",
+      "db": "stateLen=97912,createdAt=1796400000,level=1000,job=3; compoundCounters 共8键（4配方各 count=1/attempts=1）; equipped119=[{Uid:4194381,ItemId:1111111,Count:1,Index:-1,BagType:1,EquipSlot:119,Bind:true}]; Items: 1111111 背包x1(uid4194382,idx20,bindtrue), 21144 x1(uid4194380,idx21,bindtrue), 300015 x8(uid4194378,idx19,bindtrue), 300014 x500(uid4194377,idx45,bindfalse), 206001 x1(uid4194354,idx46,bindfalse)+x1(uid4194375,idx43,bindfalse); itemCount=39,nextItemUid=4194383; currencies 60000/74000",
+      "errors": "exceptions=[] consoleErrors=[] logErrors 仅 favicon 404"
+    }
+  },
+  "processNotes": [
+    "首次 Phase B（PID 12108）E 断言失败：客户端 autowear 自动将背包中的 206001 穿入槽119（DB 证实 EquipSlot=119），导致背包 206001 数量减少1但总持有量不变，合成拒绝本身无副作用；将断言改为持有量（背包+乾坤袋+槽119）并重跑 Phase B（PID 7156 最终验证通过）。首次记录留档 phaseB-firstrun-auto-equip-client.json/.png 与 dbcheck-phaseB-firstrun-auto-equip.json/.txt，不作验收。",
+    "首次 Phase C（PID 6240）业务 checks（initialState/querySame/F/G/H/finalExact）全部 true，但探针从 eq.itemConfig.itemRank 取值为0导致 equip119Loaded=false；修正为 iConf.ItemConfig[itemId].itemRank 后完整重跑 Phase B（PID 7156）+ Phase C（PID 22940）全部通过。首次记录留档 phaseC-firstrun-probe-client.json/.png 与 dbcheck-phaseC-firstrun-probe.json/.txt。",
+    "开放119槽后，EquipHandler.SendEquipmentAsync 登录下发槽119状态；客户端可加载/穿戴该槽（本次实测客户端自动将 Notebook 材料装备 206001 穿入119槽，服务端 Change 接受）。"
+  ],
+  "restore": "停测试服务 PID 21308(Phase A)/12108(Phase B首次失败夹具不作验收)/19528(Phase B第二次)/7156(Phase B最终验收)/6240(Phase C首次探针字段错误)/22940(Phase C最终验收)（均 CloseMainWindow 退出）；restore.mjs TRUNCATE RoleInfo + 按字节导入 baseline-roleinfo.sql(316480 bytes) => restore-final-db.txt: rows=5, SUM=276029, Id1 StateLen=64041 CreatedAt=1797504144, Id2-5=50312/51481/56822/53373, TestMarkers(compound:59:/ItemId1111111/EquipSlot119/ItemId21144)=0/0/0/0；post-restore 正式服务启动后只读结果一致；bin config.ini 从 config.ini.bak 恢复 Port=18080；TEMP/opencode/r70 与 r70-profile-* 清理、r70 无头 Edge 残留0；未改任何游戏配置/decoded-config/WebRoot",
+  "serverFinal": "WMI Win32_Process.Create 无 override 启动正式服务 PID 17144（2026-12-19 17:11:14 +08:00），日志 17:11:15 WebGame GameServer 1.0、17:11:23 服务已启动 http://127.0.0.1:18080；18080 HTTP 200；回归 /api/privilege-gift/status、/api/ai-assist/status、/api/daily-recharge-task/status、/api/imperium-battle-pass/status 均 200；MySQL 3306 PID 20796",
+  "limitations": [
+    "族 59 已接入4条并全部实测；未做 127/12 协议下 1111111 手动穿戴/卸下端到端实测（1111111 ItemConfig.cond [[{id:56,type:48}]] 需章节任务领取前置；本轮夹具直接预置槽119已穿戴并通过服务端加载校验）；cdLimitLv 卸下拒绝/高阶替换规则尚未单独黑盒实测",
+    "未做无相仙翁原生面板人工点击/截图对照；线上账号 3820568/3820567 未操作",
+    "ComposeConfig 剩余34族未接入（合成页17族1428条：3,18,26,53,69,72,74,87,94-101,112,122，其中26因51个物品ID不在本地ItemConfig暂缓；非ComposeTabConfig独立入口16族475条：13,52,62-67,108,115-121）",
+    "特权其余项/怪物刷新/BOSS刷新位置时间/3284每日必买/32/1321/1602超倍返利/19登录奖励/原T15/T08b/T11/T16/T12/T13 保留"
+  ],
+  "evidenceDir": "analysis/9377/compound-sect59-20261219/",
+  "files": [
+    "baseline-roleinfo.sql","baseline-db.txt","config.ini.bak","build.log","fixture-A.json","fixture-B.json","fixture-C.json",
+    "phaseA-closed-client.json","phaseA-closed.png","phaseB-open-client.json","phaseB-open.png","phaseC-relogin-client.json","phaseC-relogin.png",
+    "phaseB-firstrun-auto-equip-client.json","phaseB-firstrun-auto-equip.png","phaseC-firstrun-probe-client.json","phaseC-firstrun-probe.png",
+    "dbcheck-phaseA-closed.json/.txt","dbcheck-phaseB-open.json/.txt","dbcheck-phaseC-relogin.json/.txt",
+    "dbcheck-phaseB-firstrun-auto-equip.json/.txt","dbcheck-phaseC-firstrun-probe.json/.txt",
+    "restore-final-db.txt","post-restore-baseline.txt","status-api-final.json","server-log-tail40.txt","server-pid.txt",
+    "phaseA-server-pid.txt","phaseB-server-pid.txt","phaseC-server-pid.txt","scripts/*"
+  ]
+}

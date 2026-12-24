@@ -1,0 +1,1203 @@
+{
+  "schemaVersion": 1,
+  "round": 179,
+  "date": "2026-12-23",
+  "target": "T11 行会剩余 — C37/66/S37/66 行会创建条件 bgRecTime/bgNeedRch（GuildBuildWin 自动查询 + onTap 充值/冷却拦截 + onBuildTime 倒计时）",
+  "status": "completed",
+  "ok": true,
+  "summary": "T11 行会剩余 — C37/66/S37/66 行会创建条件 bgRecTime/bgNeedRch 接入：GuildHandler 注册 C37/66（读 1 个 LE int selectLevel，4 字节）回 S37/66（int[2] bgRecTime 冷却截止 Unix 秒 + bgNeedRch 累计充值门槛元，无行会也可查询）；GuildHelper 新增 DefaultBuildGuildRecTime=0/DefaultBuildGuildNeedRch=0、GuildBuildCondSettings、BuildCondSettings（默认 0/0 对齐双端主包 Guild 构造默认，仅测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量覆盖模拟）、WriteBuildGuildCond；Status 增 protocols c2s/s2c 66、config.buildGuildCond、rules.buildCond、clientContract.sendBuildGuildCond/postBuildGuildCond、notImplemented r179、verification r179；静音无头 Edge 4 阶段 53/53 全绿（A 18/18 默认 0/0 打开 GuildBuildWin 自动 C37/66 回填、onTap 到创建确认 ComWarnWin；B 11/11 NEED_RCH=10 提示「充值达到10元才可创建行会」无确认弹窗未入会；C 13/13 REC_TIME=未来时间戳 提示「请勿频繁创建行会，冷却时间85秒」且 onBuildTime 可调用、timeDiff 82→81 递减；D 11/11 REC_TIME=过去时间戳 timeDiff=-105 不拦截到创建确认）；构建 0 错误 10 既有警告（dotnet 显示 00:01:22.14）；restore baseline 一致 rows=6/sum=418917/IdLens 同 prepare/StateSha256 同 prepare/Id1Horn300003=0/PublicTables=0/PublicCommit=0/DroppedTables=5；正式服务 WMI PID 1328（wrapper 6496，2026-12-23 03:58:24 启动）18080 HTTP 200 root 978B、GET /api 30/30 200、/api/guild/status 37545B 含 c2s/s2c 66/buildGuildCond/rules.buildCond/sendBuildGuildCond/postBuildGuildCond/notImplemented r179；post-formal-start GuildPublicInfo 空图重建 5 表/commit=GuildPublicInfo|1/guilds 0/members 0；未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority：礼包/宝箱审计缺口剩余证据不足保持拒绝；T15 其余项为宽泛逐系统核对或需线上证据；T08b 210011 HuntTask 三表缺失阻塞；故选择 nextRoundTargets 第 3 项 T11 行会剩余明确列出的最小协议缺口 S37/66 bgRecTime/bgNeedRch（C37/66 sendBuildGuildCond 未注册、S37/66 未推送）。未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "onlineBasis": {
+    "localConfig": "本地 1460 decoded-config（GuildConfig sha256=AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB；ItemConfig sha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA）：GuildCreateConfig[1]={vipLv:0,level:1,award:0,itemCost:{id:300003,type:1,count:1}}（300003 沃玛号角“创建行会的必备道具”）、GuildCreateConfig[2]={vipLv:4,level:2,award:5000,itemCost:{id:5,type:1,count:1}}；LanguageConfig BuildGuild3=“充值达到$$元才可创建行会”、BuildGuild4=“请勿频繁创建行会，冷却时间$$秒”、BuildGuild1=“vip等级不足”、BuildGuild2=“请输入行会名字”。",
+    "clientContract": "主包模块 72250 Guild：构造 bgRecTime=0、bgNeedRch=0；regNetMsg(66,postBuildGuildCond)；sendBuildGuildCond(t)=sendInts(66,t)（sendInts 经 writeInts 写 1 个 LE int）；postBuildGuildCond(t){e=t.readInts(2); this.bgRecTime=e[0]; this.bgNeedRch=e[1]}。模块 363089 GuildBuildPanel（GuildBuildWin 面板）：open 末尾自动调用 iGuild.sendBuildGuildCond(this.selectLevel)（selectLevel 默认 1，读取 GuildCreateConfig[1]）；onTap 依次校验 textHasSystemEmoji→Tips(输入内容不规范)、UserVip.lv<vipLv→Tips(Lang.BuildGuild1)、名称为空→Tips(Lang.BuildGuild2)、bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.ins().realRecharge)→TipsCenter(addColorR(langF(Lang.BuildGuild3,bgNeedRch)))、否则 r=GameServer.timeDiff(bgRecTime)>0→Tips(langF(Lang.BuildGuild4,r))；通过后才 iTimer.doTimer+onBuildTime、isConsumeEnough(itemCost,true)、RoleMgr.checkName、showComWarn(「你将消耗1{itemName}，创建{level}级行会[{name}]，确定创建？」) 确认后 sendCreate；onBuildTime 在 timeDiff(bgRecTime)<=0 时 remove 计时器。GameServer.timeDiff(t)=trunc((turnMs(t-utc8ZoneOffsetSec)-serverTime)/1000) 即 Unix 秒截止时间的剩余秒；toRMB(t)=trunc(t/ChongZhiBaseConfig.rechargeRatio=1000)。",
+    "onlineProbe": "本轮未登录线上 9377、未抓 C37/66/S37/66 回包、未触碰线上只读 Edge 9237/驱动 v5.4；bgRecTime/bgNeedRch 为双端主包 Guild 构造默认 0/0 与 GuildBuildPanel 消费逻辑所定义的 PHP/服务端创建限制字段，无法从本地配置推导真实原服数值，故默认 0/0 并仅以测试进程环境变量模拟非默认条件验证客户端拦截。"
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 DefaultBuildGuildRecTime=0/DefaultBuildGuildNeedRch=0、BuildGuildRecTimeVariable=WEBGAME_GUILD_BUILD_REC_TIME、BuildGuildNeedRchVariable=WEBGAME_GUILD_BUILD_NEED_RCH、GuildBuildCondSettings(int BgRecTime,int BgNeedRch) record、BuildCondSettings()（ReadEnvInt 读取，缺失/非法回退默认，0..int.MaxValue/0..1000000）、WriteBuildGuildCond(writer,settings)（写 2 个 int：bgRecTime/bgNeedRch）；Status 增 protocols c2s/s2c 66、config.buildGuildCond（c2s/s2c/bgRecTime/bgNeedRch/defaults/environmentVariables/clientRule/storage）、rules.buildCond、clientContract.sendBuildGuildCond/postBuildGuildCond、onlineBasis 增 GuildCreateConfig/BuildGuild3/4/GameServer.timeDiff 依据、notImplemented 首条增 r179 说明、verification 指向 r179 证据。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：注册 RegisterBinary(GuildSystem, 66, QueryBuildGuildCondAsync)；新增 QueryBuildGuildCondAsync：校验 body 恰 4 字节 LE int selectLevel，读取 GuildHelper.BuildCondSettings()，编码 S37/66 int[2] 回包并写日志「行会创建条件：账号… selectLevel=… bgRecTime=… bgNeedRch=…（r179 C37/66）」；类注释补充 C37/66/S37/66。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema/GET /api 路由；config.ini 仅测试期间临时 Port=9420 并已恢复原 SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE。"
+  ],
+  "build": {
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:22.14 (dotnet 已用时间；总耗时 00:01:22.50)",
+    "log": "analysis/9377/guild-build-cond-r179-20261223/build.log",
+    "tail": "10 warnings | 0 errors | elapsed 00:01:22.14",
+    "preBuildStop": "优雅关闭上一正式服务 PID 18844（stop-formal.ps1：pid=18844 closeMainWindow=True exited=True）",
+    "attempts": "首次构建即 0 错误 10 既有警告；之后源码未再修改。"
+  },
+  "evidenceDir": "analysis/9377/guild-build-cond-r179-20261223/",
+  "evidenceFile": "analysis/9377/guild-build-cond-r179-verification-20261223.json",
+  "verification": {
+    "ok": true,
+    "totalChecks": 53,
+    "passedChecks": 53,
+    "failedChecks": [],
+    "phases": {
+      "A": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 18,
+        "checksPassed": 18,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expect": {
+            "rec": 0,
+            "need": 0
+          },
+          "buildGuild3": "充值达到$$元才可创建行会",
+          "buildGuild4": "请勿频繁创建行会，冷却时间$$秒",
+          "createLv1": {
+            "vipLv": 0,
+            "level": 1,
+            "award": 0,
+            "itemCost": {
+              "id": 300003,
+              "type": 1,
+              "count": 1
+            }
+          },
+          "horn": 1,
+          "realRecharge": 0,
+          "rechargeRatio": 1000
+        },
+        "checks": {
+          "muted": true,
+          "A_initial_no_guild": true,
+          "A_initial_horn_injected": true,
+          "A_buildwin_opened": true,
+          "A_open_sends_c37_66_restores_defaults": true,
+          "A_time_diff_default_passed": true,
+          "A_submit_reaches_confirm": true,
+          "A_confirm_text": true,
+          "A_no_guild_created_without_confirm": true,
+          "A_api_200": true,
+          "A_api_c2s_66": true,
+          "A_api_s2c_66": true,
+          "A_api_buildCond_default": true,
+          "A_api_rules_buildCond": true,
+          "A_api_contract": true,
+          "A_api_notimpl_r179": true,
+          "A_api_verification_r179": true,
+          "A_final_state": true
+        },
+        "data": {
+          "apiExpected": {
+            "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+            "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+            "bgRecTime": 0,
+            "bgNeedRch": 0,
+            "defaults": {
+              "bgRecTime": 0,
+              "bgNeedRch": 0
+            },
+            "environmentVariables": [
+              "WEBGAME_GUILD_BUILD_REC_TIME",
+              "WEBGAME_GUILD_BUILD_NEED_RCH"
+            ],
+            "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+            "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 0,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -1797969176,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "openDefault": {
+            "err": null,
+            "opened": true,
+            "hasInput": true,
+            "panelPresent": true,
+            "tips": [],
+            "pushed0": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 0,
+              "bgNeedRch": 0,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -1797969177,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "submitDefault": {
+            "err": null,
+            "warnUp": true,
+            "warnTexts": [
+              "你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？",
+              "提示",
+              "提示",
+              "你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？",
+              "你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？",
+              "是否勾选",
+              "是否勾选",
+              "取消",
+              "取消",
+              "确认",
+              "确认",
+              "AI特权收益：110%",
+              "AI特权收益：110%"
+            ],
+            "tips": [],
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 0,
+              "bgNeedRch": 0,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -1797969178,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "api": {
+            "status": 200,
+            "bytes": 37545,
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              28,
+              31,
+              32,
+              60,
+              62,
+              66,
+              69,
+              70
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              25,
+              26,
+              27,
+              28,
+              31,
+              32,
+              57,
+              59,
+              60,
+              61,
+              62,
+              66,
+              69,
+              70,
+              73,
+              74,
+              75,
+              76
+            ],
+            "buildGuildCond": {
+              "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+              "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+              "bgRecTime": 0,
+              "bgNeedRch": 0,
+              "defaults": {
+                "bgRecTime": 0,
+                "bgNeedRch": 0
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_BUILD_REC_TIME",
+                "WEBGAME_GUILD_BUILD_NEED_RCH"
+              ],
+              "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+              "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+            },
+            "rulesBuildCond": "C37/66(int selectLevel，GuildBuildPanel.open 自动发送) → S37/66(int[2] bgRecTime/bgNeedRch)：默认 0/0（无冷却、无累计充值门槛）对齐双端主包 Guild 构造默认；仅测试进程可用 WEBGAME_GUILD_BUILD_REC_TIME（Unix 秒冷却截止）/WEBGAME_GUILD_BUILD_NEED_RCH（累计充值门槛元）覆盖以验证 GuildBuildWin.onTap 拦截与 onBuildTime 计时，不改服务端 C37/4 本地创建规则",
+            "sendBuildGuildCond": "C37/66：Guild.sendBuildGuildCond(selectLevel) → sendInts(66, selectLevel) 写 1 个 int；GuildBuildPanel.open（GuildBuildWin 打开）自动调用 sendBuildGuildCond(this.selectLevel)，selectLevel 默认 1",
+            "postBuildGuildCond": "S37/66：postBuildGuildCond 读 int[2] → bgRecTime/bgNeedRch；GuildBuildPanel.onTap 用 bgNeedRch>0 且 toRMB(Recharge.realRecharge)<bgNeedRch 提示 BuildGuild3+元；否则 GameServer.timeDiff(bgRecTime)>0 提示 BuildGuild4+剩余秒；通过后才校验消耗并 showComWarn 确认 C37/4；onBuildTime 每秒在 timeDiff(bgRecTime)<=0 时移除计时器",
+            "notImplemented": [
+              "行会创建条件 C37/66/S37/66 已实现（r179：C37/66 读 1 个 LE int selectLevel 并回 S37/66 int[2] bgRecTime/bgNeedRch；GuildBuildWin 打开自动发送 C37/66，默认 0/0 对齐双端主包 Guild 构造默认；测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟非默认冷却截止时间戳与累计充值门槛，验证 GuildBuildPanel.onTap 充值/冷却拦截与 onBuildTime 倒计时消费）；本地未接入外部 PHP 创建行会限制后台与真实充值累计（不伪造充值），非默认条件值仅测试进程环境变量生效，服务端 C37/4 本地创建规则未改；未登录线上 9377 抓 C37/66 回包",
+              "行会入会申请设置 C37/28/S37/28 已实现（r178：isAuto/attrLimit 写入 GuildPublicInfo_Guilds 持久化、S37/28 回包并向同会在线成员广播、S37/1/S37/3 同源、仅 Office>=5 可改、attrLimit 只接受 GuildConfig.applyLvArr 60/70/80/90、isAuto=1 新申请自动同意直接入会/满员退回申请列表）；客户端 GuildApplyListWin 通过 openWin 后直接调用 checkBoxs/dropDown 回调与原生 sendAddGuildLimit 验证，未做真实鼠标坐标点击/截图；未登录线上 9377 抓 C37/28 回包核对原服自动同意语义（依据本地 GuildConfig.applyLvArr/主包 GuildApplyListWin/doAddGuildLimit 与既有 isAuto「自动同意入会申请」字段注释）",
+              "行会捐献累计奖励领取 C37/32/S37/32 已实现（4 档位图与红点 getDonateCountRed 可消费）；客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮，未做原生领取按钮鼠标点击",
+              "行会任务 C37/19/S37/19/S37/20/C37/21 已实现（type405 财神日签每日/type406 官职达标 8 档；领取下发 S37/73 待发红包资格）；行会红包 C37/69/C37/70/S37/69/S37/70/S37/73/S37/74 已实现（进程内 GuildRedBagStore；S37/71 过期移除与 S37/72 addUpMoney 未推送，红包过期时长未对原服取证故 EndTime=0）；剩余行会领地任务型（GuildTaskConfig 未配置的 type emFightGuildFlag/emFightGuildTravel/emFightGuildDestroy/emGuildDonateCnt/emJoinGuildLeaderCnt，依赖行会领地 fbId=110001/sendIntoManor C37/58/插旗 C37/64 等未接入）",
+              "行会管理记录未接入事件（客户端 parserManage type 6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+              "行会改名 SDK 敏感词审核（r177：S37/75 phpNotice/phpCreatePlayerLv/phpCreateMoney 与 S37/76 phpChangeName/changeNameReviewing 审核字段已在 C37/1 响应后主动下发，默认 (1,0,0)/(0,1) 对齐双端主包 Guild 构造默认值，复现客户端公告/创建行会/改名入口消费；外部 PHP 敏感词审核后台与审核队列未接入（SDK.checkUnion 无 window.checkUnion 回调），默认 phpChangeName=0 直接走本地 C37/31 改名、phpNotice=1 公告可改、创建门槛 0；仅测试进程 WEBGAME_GUILD_PHP_* 环境变量可模拟非默认字段验证入口消费）",
+              "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+              "行会宝库 C37/60/S37/60/S37/61 与每日宝库密卷 C37/62/S37/62 已实现（GuildTreasurePoolConfig 2 池/GuilDailyRewardConfig 7 档/HelpInfoConfig[90]；进程内 GuildTreasuryStore 按周清空、重启清空；周末开放/2^times 消耗/奖池随机不重复/以当日首次访问时职位快照为 fareJob 均据本地与线上配置及主包消费逻辑实现；宝库密卷 10059 在线上与本地 ItemConfig 均 NO_ROW，本地以 Counters guild-treasury:seal 虚拟余额实现，未作为背包道具；未抓原服 C37/60/C37/62 回包，未做原生面板真实鼠标点击）",
+              "行会战/联盟/商店/图腾/行会副本等扩展玩法（禅让/弹劾在行会战期间锁定文字 Lang.guild1 未接入行会战状态；行会红包已由 GuildRedBagStore 接入；行会宝库/密卷已接入，仍缺行会战/联盟/行会商店/图腾/行会副本/跨服/PK/行会领地 C37/58/64/65）",
+              "成员战力 Power 与申请 Attack 已接入真实 RoleAttrHelper.GetPower 并按在线快照同步（r174，创建/申请/审批/上线/断线/C37/2/C37/7/C37/10 刷新并落库）；剩余 VIP 等级与月卡标记：本地未实现 VIP 真实等级判定与月卡购买/到期系统，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不可登录变更，无需后台回算）"
+            ],
+            "verification": "analysis/9377/guild-build-cond-r179-verification-20261223.json"
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 0,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -1797969178,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      },
+      "B": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 11,
+        "checksPassed": 11,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expect": {
+            "rec": 0,
+            "need": 10
+          },
+          "buildGuild3": "充值达到$$元才可创建行会",
+          "buildGuild4": "请勿频繁创建行会，冷却时间$$秒",
+          "createLv1": {
+            "vipLv": 0,
+            "level": 1,
+            "award": 0,
+            "itemCost": {
+              "id": 300003,
+              "type": 1,
+              "count": 1
+            }
+          },
+          "horn": 1,
+          "realRecharge": 0,
+          "rechargeRatio": 1000
+        },
+        "checks": {
+          "muted": true,
+          "B_initial_no_guild": true,
+          "B_initial_horn": true,
+          "B_buildwin_opened": true,
+          "B_s37_66_restores_0_10": true,
+          "B_recharge_tip": true,
+          "B_no_confirm_popup": true,
+          "B_no_guild_created": true,
+          "B_reopen_restores_0_10": true,
+          "B_api_effective_10": true,
+          "B_final_state": true
+        },
+        "data": {
+          "apiExpected": {
+            "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+            "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+            "bgRecTime": 0,
+            "bgNeedRch": 10,
+            "defaults": {
+              "bgRecTime": 0,
+              "bgNeedRch": 0
+            },
+            "environmentVariables": [
+              "WEBGAME_GUILD_BUILD_REC_TIME",
+              "WEBGAME_GUILD_BUILD_NEED_RCH"
+            ],
+            "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+            "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 0,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -1797969281,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "open": {
+            "err": null,
+            "opened": true,
+            "hasInput": true,
+            "panelPresent": true,
+            "pushed": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 0,
+              "bgNeedRch": 10,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -1797969282,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "submitRechargeBlocked": {
+            "err": null,
+            "warnUp": false,
+            "warnTexts": [],
+            "tips": [
+              "充值达到10元才可创建行会"
+            ],
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 0,
+              "bgNeedRch": 10,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -1797969285,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "rechargeCompare": {
+            "realRecharge": 0,
+            "toRmb": 0,
+            "bgNeedRch": 10
+          },
+          "reopen": {
+            "pushed": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 0,
+              "bgNeedRch": 10,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -1797969287,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "api": {
+            "status": 200,
+            "buildGuildCond": {
+              "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+              "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+              "bgRecTime": 0,
+              "bgNeedRch": 10,
+              "defaults": {
+                "bgRecTime": 0,
+                "bgNeedRch": 0
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_BUILD_REC_TIME",
+                "WEBGAME_GUILD_BUILD_NEED_RCH"
+              ],
+              "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+              "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 0,
+            "bgNeedRch": 10,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -1797969287,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      },
+      "C": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 13,
+        "checksPassed": 13,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expect": {
+            "rec": 1797969473,
+            "need": 0
+          },
+          "buildGuild3": "充值达到$$元才可创建行会",
+          "buildGuild4": "请勿频繁创建行会，冷却时间$$秒",
+          "createLv1": {
+            "vipLv": 0,
+            "level": 1,
+            "award": 0,
+            "itemCost": {
+              "id": 300003,
+              "type": 1,
+              "count": 1
+            }
+          },
+          "horn": 1,
+          "realRecharge": 0,
+          "rechargeRatio": 1000
+        },
+        "checks": {
+          "muted": true,
+          "C_initial_no_guild": true,
+          "C_api_recTime_future": true,
+          "C_buildwin_opened": true,
+          "C_s37_66_restores_rec_0": true,
+          "C_time_diff_positive": true,
+          "C_cooldown_tip": true,
+          "C_no_confirm_popup": true,
+          "C_no_guild_created": true,
+          "C_onBuildTime_callable": true,
+          "C_countdown_decreasing": true,
+          "C_api_effective_rec": true,
+          "C_final_state": true
+        },
+        "data": {
+          "apiExpected": {
+            "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+            "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+            "bgRecTime": 1797969473,
+            "bgNeedRch": 0,
+            "defaults": {
+              "bgRecTime": 0,
+              "bgNeedRch": 0
+            },
+            "environmentVariables": [
+              "WEBGAME_GUILD_BUILD_REC_TIME",
+              "WEBGAME_GUILD_BUILD_NEED_RCH"
+            ],
+            "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+            "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 0,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -1797969385,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "open": {
+            "err": null,
+            "opened": true,
+            "hasInput": true,
+            "panelPresent": true,
+            "pushed": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 1797969473,
+              "bgNeedRch": 0,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": 85,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "submitCooldownBlocked": {
+            "err": null,
+            "warnUp": false,
+            "warnTexts": [],
+            "tips": [
+              "请勿频繁创建行会，冷却时间85秒"
+            ],
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 1797969473,
+              "bgNeedRch": 0,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": 82,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "countdown": {
+            "td1": 82,
+            "td2": 81,
+            "timerErr": null
+          },
+          "api": {
+            "status": 200,
+            "buildGuildCond": {
+              "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+              "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+              "bgRecTime": 1797969473,
+              "bgNeedRch": 0,
+              "defaults": {
+                "bgRecTime": 0,
+                "bgNeedRch": 0
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_BUILD_REC_TIME",
+                "WEBGAME_GUILD_BUILD_NEED_RCH"
+              ],
+              "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+              "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 1797969473,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": 80,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      },
+      "D": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 11,
+        "checksPassed": 11,
+        "failed": [],
+        "env": {
+          "muted": true,
+          "expect": {
+            "rec": 1797969389,
+            "need": 0
+          },
+          "buildGuild3": "充值达到$$元才可创建行会",
+          "buildGuild4": "请勿频繁创建行会，冷却时间$$秒",
+          "createLv1": {
+            "vipLv": 0,
+            "level": 1,
+            "award": 0,
+            "itemCost": {
+              "id": 300003,
+              "type": 1,
+              "count": 1
+            }
+          },
+          "horn": 1,
+          "realRecharge": 0,
+          "rechargeRatio": 1000
+        },
+        "checks": {
+          "muted": true,
+          "D_initial_no_guild": true,
+          "D_api_recTime_past": true,
+          "D_buildwin_opened": true,
+          "D_s37_66_restores_past_rec_0": true,
+          "D_time_diff_passed": true,
+          "D_submit_reaches_confirm": true,
+          "D_confirm_text": true,
+          "D_no_guild_created_without_confirm": true,
+          "D_api_effective_past_rec": true,
+          "D_final_state": true
+        },
+        "data": {
+          "apiExpected": {
+            "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+            "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+            "bgRecTime": 1797969389,
+            "bgNeedRch": 0,
+            "defaults": {
+              "bgRecTime": 0,
+              "bgNeedRch": 0
+            },
+            "environmentVariables": [
+              "WEBGAME_GUILD_BUILD_REC_TIME",
+              "WEBGAME_GUILD_BUILD_NEED_RCH"
+            ],
+            "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+            "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+          },
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 0,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -1797969492,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          },
+          "open": {
+            "err": null,
+            "opened": true,
+            "hasInput": true,
+            "panelPresent": true,
+            "pushed": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 1797969389,
+              "bgNeedRch": 0,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -105,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "submitPastCooldown": {
+            "err": null,
+            "warnUp": true,
+            "warnTexts": [
+              "你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？",
+              "提示",
+              "提示",
+              "你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？",
+              "你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？",
+              "是否勾选",
+              "是否勾选",
+              "取消",
+              "取消",
+              "确认",
+              "确认",
+              "AI特权收益：110%",
+              "AI特权收益：110%"
+            ],
+            "tips": [],
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "notice": "",
+              "myOffice": 0,
+              "members": 0,
+              "bgRecTime": 1797969389,
+              "bgNeedRch": 0,
+              "horn": 1,
+              "realRecharge": 0,
+              "timeDiffRec": -105,
+              "serverOpenDay": 6,
+              "openDayAddOne": 7
+            }
+          },
+          "api": {
+            "status": 200,
+            "buildGuildCond": {
+              "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+              "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+              "bgRecTime": 1797969389,
+              "bgNeedRch": 0,
+              "defaults": {
+                "bgRecTime": 0,
+                "bgNeedRch": 0
+              },
+              "environmentVariables": [
+                "WEBGAME_GUILD_BUILD_REC_TIME",
+                "WEBGAME_GUILD_BUILD_NEED_RCH"
+              ],
+              "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+              "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "notice": "",
+            "myOffice": 0,
+            "members": 0,
+            "bgRecTime": 1797969389,
+            "bgNeedRch": 0,
+            "horn": 1,
+            "realRecharge": 0,
+            "timeDiffRec": -106,
+            "serverOpenDay": 6,
+            "openDayAddOne": 7
+          }
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "label": "phaseA-final",
+      "phase": "phaseA-final",
+      "at": "2026-12-22T19:53:04.635Z",
+      "rows": "6",
+      "sumLen": "419155",
+      "idLens": "1:103423/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103365,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194353,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {
+          "r179-guild-build-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 51452,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    },
+    "B": {
+      "label": "phaseB-final",
+      "phase": "phaseB-final",
+      "at": "2026-12-22T19:54:52.795Z",
+      "rows": "6",
+      "sumLen": "419156",
+      "idLens": "1:103424/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103366,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194353,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {
+          "r179-guild-build-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 51452,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    },
+    "C": {
+      "label": "phaseC-final",
+      "phase": "phaseC-final",
+      "at": "2026-12-22T19:56:38.212Z",
+      "rows": "6",
+      "sumLen": "419156",
+      "idLens": "1:103424/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103366,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194353,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {
+          "r179-guild-build-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 51452,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    },
+    "D": {
+      "label": "phaseD-final",
+      "phase": "phaseD-final",
+      "at": "2026-12-22T19:58:20.787Z",
+      "rows": "6",
+      "sumLen": "419156",
+      "idLens": "1:103424/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103366,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194353,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {
+          "r179-guild-build-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 51452,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "phase": "post-formal-start",
+      "at": "2026-12-22T19:58:41.072Z",
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103098,
+        "guildId": 0,
+        "guildName": "",
+        "horn300003": 0,
+        "itemsCount": 32,
+        "nextItemUid": 4194352,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {}
+      },
+      "id3": {
+        "stateLen": 51425,
+        "guildId": null,
+        "guildName": "",
+        "horn300003": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    }
+  },
+  "restore": {
+    "text": "RowsCnt=6\nSUM=418917\nIdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773\nId1CreatedAt=1797504144\nId1Level=1000\nId3Level=141\nId1Position=7003/50003/330/327\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163\nId3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1\nId1StateSameAsPrepare=true\nId3StateSameAsPrepare=true\nId1GuildId=0\nId3GuildId=null\nId1GuildName=\"\"\nId1Horn300003=0\nId1Card270009=0\nId1HasMarker=false\nRulesSame=true\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE\nConfigSameAsPrepare=true\nGuildConfigSha256=AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB\nItemConfigSha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA\nPublicTables=0\nPublicCommit=0\nDroppedTables=5\n"
+  },
+  "formalService": {
+    "pid": 1328,
+    "wrapperPid": 6496,
+    "startedAt": "2026-12-23 03:58:37 +08:00 wrapper=6496",
+    "formalStartLog": "��f\u0000o\u0000r\u0000m\u0000a\u0000l\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000e\u0000d\u0000 \u0000p\u0000i\u0000d\u0000=\u00001\u00003\u00002\u00008\u0000 \u0000w\u0000r\u0000a\u0000p\u0000p\u0000e\u0000r\u0000=\u00006\u00004\u00009\u00006\u0000 \u0000s\u0000t\u0000a\u0000r\u0000t\u0000e\u0000d\u0000=\u00001\u00002\u0000/\u00002\u00003\u0000/\u00002\u00000\u00002\u00006\u0000 \u00000\u00003\u0000:\u00005\u00008\u0000:\u00002\u00004\u0000 \u0000p\u0000o\u0000r\u0000t\u0000=\u00001\u00008\u00000\u00008\u00000\u0000\r\u0000\n\u0000",
+    "http": {
+      "rootStatus": 200,
+      "rootBytes": 978,
+      "apiTotal": 30,
+      "apiOk": 30,
+      "apiFailed": [],
+      "guildStatusBytes": 37545
+    },
+    "statusApi": {
+      "total": 30,
+      "ok": 30,
+      "failed": [],
+      "guildBytes": 37545,
+      "c2s": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        21,
+        22,
+        25,
+        26,
+        27,
+        28,
+        31,
+        32,
+        60,
+        62,
+        66,
+        69,
+        70
+      ],
+      "s2c": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        22,
+        25,
+        26,
+        27,
+        28,
+        31,
+        32,
+        57,
+        59,
+        60,
+        61,
+        62,
+        66,
+        69,
+        70,
+        73,
+        74,
+        75,
+        76
+      ],
+      "buildGuildCond": {
+        "c2s": "C37/66：Guild.sendBuildGuildCond(selectLevel)=sendInts(66, selectLevel) 写 1 个 LE int（4 字节）；GuildBuildPanel.open 打开 GuildBuildWin 时以默认 selectLevel=1 自动发送",
+        "s2c": "S37/66：postBuildGuildCond 读 int[2] bgRecTime（冷却截止 Unix 秒）/bgNeedRch（累计充值门槛元）；无行会时也响应（创建行会入口使用）",
+        "bgRecTime": 0,
+        "bgNeedRch": 0,
+        "defaults": {
+          "bgRecTime": 0,
+          "bgNeedRch": 0
+        },
+        "environmentVariables": [
+          "WEBGAME_GUILD_BUILD_REC_TIME",
+          "WEBGAME_GUILD_BUILD_NEED_RCH"
+        ],
+        "clientRule": "GuildBuildPanel.onTap：bgNeedRch>0 且 bgNeedRch>toRMB(Recharge.realRecharge) → TipsCenter(langF(Lang.BuildGuild3,bgNeedRch))「充值达到N元才可创建行会」；否则 GameServer.timeDiff(bgRecTime)>0 → Tips(langF(Lang.BuildGuild4,剩余秒))「请勿频繁创建行会，冷却时间N秒」；通过后校验创建道具并 showComWarn 确认提交 C37/4；onBuildTime 每秒检查 timeDiff(bgRecTime)<=0 时移除计时器",
+        "storage": "进程级条件值（默认 0/0 无限制；本地无外部 PHP 创建限制后台，测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟；不写库不伪造充值累计）"
+      },
+      "rulesBuildCond": "C37/66(int selectLevel，GuildBuildPanel.open 自动发送) → S37/66(int[2] bgRecTime/bgNeedRch)：默认 0/0（无冷却、无累计充值门槛）对齐双端主包 Guild 构造默认；仅测试进程可用 WEBGAME_GUILD_BUILD_REC_TIME（Unix 秒冷却截止）/WEBGAME_GUILD_BUILD_NEED_RCH（累计充值门槛元）覆盖以验证 GuildBuildWin.onTap 拦截与 onBuildTime 计时，不改服务端 C37/4 本地创建规则",
+      "sendBuildGuildCond": "C37/66：Guild.sendBuildGuildCond(selectLevel) → sendInts(66, selectLevel) 写 1 个 int；GuildBuildPanel.open（GuildBuildWin 打开）自动调用 sendBuildGuildCond(this.selectLevel)，selectLevel 默认 1",
+      "postBuildGuildCond": "S37/66：postBuildGuildCond 读 int[2] → bgRecTime/bgNeedRch；GuildBuildPanel.onTap 用 bgNeedRch>0 且 toRMB(Recharge.realRecharge)<bgNeedRch 提示 BuildGuild3+元；否则 GameServer.timeDiff(bgRecTime)>0 提示 BuildGuild4+剩余秒；通过后才校验消耗并 showComWarn 确认 C37/4；onBuildTime 每秒在 timeDiff(bgRecTime)<=0 时移除计时器",
+      "notImplementedR179": [
+        "行会创建条件 C37/66/S37/66 已实现（r179：C37/66 读 1 个 LE int selectLevel 并回 S37/66 int[2] bgRecTime/bgNeedRch；GuildBuildWin 打开自动发送 C37/66，默认 0/0 对齐双端主包 Guild 构造默认；测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟非默认冷却截止时间戳与累计充值门槛，验证 GuildBuildPanel.onTap 充值/冷却拦截与 onBuildTime 倒计时消费）；本地未接入外部 PHP 创建行会限制后台与真实充值累计（不伪造充值），非默认条件值仅测试进程环境变量生效，服务端 C37/4 本地创建规则未改；未登录线上 9377 抓 C37/66 回包"
+      ],
+      "verification": "analysis/9377/guild-build-cond-r179-verification-20261223.json"
+    }
+  },
+  "limitations": [
+    "未登录线上 9377 抓 C37/66/S37/66 回包核对原服 bgRecTime/bgNeedRch 数值来源与下发时机；字段含义/消费逻辑依据双端主包 Guild 构造默认 0/0、GuildBuildPanel.open/onTap/onBuildTime 与 LanguageConfig BuildGuild3/4、GameServer.timeDiff、Recharge.realRecharge 实测。",
+    "本地未接入外部 PHP 创建行会限制后台与真实充值累计（不伪造充值）：默认 0/0 无冷却无充值门槛；非默认 bgRecTime/bgNeedRch 仅由测试进程环境变量 WEBGAME_GUILD_BUILD_REC_TIME / WEBGAME_GUILD_BUILD_NEED_RCH 模拟验证客户端拦截，服务端 C37/4 创建行会规则未以此作为硬门槛。",
+    "仅实测 testuser01（Id1，1000 级，无行会）单角色，通过 GuildApplyPanel.prototype.onTap 打开 GuildBuildWin 后调用真实 GuildBuildPanel.onTap 与 eChatInput0.text 提交，未做真实鼠标坐标点击/截图；ComWarnWin 为通用确认弹窗（B/C 阶段被既有帧率过低提示占用），B/C 以确认文本不含「创建1级行会」佐证未弹创建确认。",
+    "A/D 阶段验证到创建确认 ComWarnWin 文本（含「你将消耗1沃玛号角，创建1级行会[条件测试行会]，确定创建？」），未点击确认按钮执行 okFunc（不触发 C37/4 创建行会，保持无行会与测试状态简单）；300003 沃玛号角由 fixture 注入 1 个，四阶段均未消耗。",
+    "Phase C 使用启动前 +180 秒的静态 Unix 时间戳（testuser01 页面 ready 约 30-40 秒，测试时剩余 85 秒、onBuildTime 调用后 timeDiff 82→81 递减 1 秒）；未等待真实倒计时归零后自动放行（Phase D 以过去时间戳验证 timeDiff<=0 放行到创建确认）。",
+    "未测 selectLevel=2（GuildBuildConfig[2] 需 vipLv4 且消耗货币5×1；GuildBuildPanel.open 默认 selectLevel=1 且主包未见切换等级入口）、body 长度非 4 字节拒绝路径、环境变量非法值回退默认（代码路径 ReadEnvInt，未单独实测）。",
+    "过程：attempt1 失败为 steps.js 输出 spread panel 触发 circular JSON，修正输出字段后 attempt2 暴露 B/C 断言把通用 ComWarnWin 帧率弹窗当作创建确认与 C 时间窗 +45 秒过短（页面 ready + 启动约 45 秒后 timeDiff 已过期），将 B/C 改为确认文本不含创建确认、C 窗口改 +180 秒且断言改 <=300 后 attempt3 最终一次 53/53 全绿；attempt1/attempt2 留档 attempts/。"
+  ],
+  "nextRound": "round 180 按 currentWork.nextPriority：礼包/宝箱审计缺口剩余证据不足保持拒绝勿重复；T15 其余项（逐系统核对选最小可验证子项）；T08b 210011 阻塞；T11 行会剩余可选最小项 S37/30 行会篝火（C37/30 sendToFire 未注册，S37/1/S37/30 fireLvl/fireVal 固定 0/0；GuildConfig.bonfireItem=200060/bonfireValue=5/bonfirecount=10/bonfireReward 货币5×30/bonfirecaution；注意主包未见 sendToFire 调用点，协议函数与 postUpdateFire 消息提示可循）、S37/56/58 跨服/副本行会名、S37/58 sendIntoManor 等；其余按原顺序 T16/T12/T13/霸主神装257/127/12/特权/怪物BOSS/皇图128/126。"
+}

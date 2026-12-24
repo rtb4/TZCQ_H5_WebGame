@@ -1,0 +1,731 @@
+{
+  "schemaVersion": 1,
+  "round": 156,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 12:09 +08:00",
+  "endedAt": "2026-12-22 12:32 +08:00",
+  "target": "T11 行会扩展剩余 — 行会累计捐献奖励领取 C37/32 + S37/32 位图接入（GuildDonRewardConfig 4 档 500/1250/2500/4000 → 货币 5 行会贡献 50/50/100/200；永久位图 + 红点 getDonateCountRed）+ 静音无头两阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 18/18、Phase B 13/13 共 31/31 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404。A（fixture donateNum=1300 + 无行会）：无行会 C37/32 拒「您尚未加入行会。」→ 建会「累计捐献行会」自动 C37/1 后补发 S37/59/S37/31/S37/32，donateNum=1300/donateRewardNum=[false×4]/rewardMask=0/red=true → 领档1 成功 mask=2/m5=50/myCon=50/donateRewardNum=[true,false,false,false]/red=true → 重复档1 拒「该累计捐献奖励已经领取。」无副作用 → 领档2 成功 mask=6/m5=100/myCon=100/[true,true,false,false]/red=false → 档3 未达拒「累计捐献次数不足。」→ 档0/5 拒「累计捐献奖励档位不存在。」→ 重复档2 拒 → C37/1+C37/25 刷新一致 → GuildActDonatePanel openWin 冒烟 ok。B（重启保留 A 存档；fixture donateNum=4000，保留 reward=6）：重登自动恢复 donateNum=4000/mask=6/m5=100/myCon=100/[true,true,false,false]/red=true → 重复档1 拒 → 领档3 成功 mask=14/m5=200/myCon=200/[true,true,true,false]/red=true → 领档4 成功 mask=30/m5=400/myCon=400/[true,true,true,true]/red=false → 重复档4 拒 → 刷新一致。DB A-final：Id1 货币 [1:60000,5:100,33:74000]、Counters guild-donate:num=1300/reward=6/marker=1、Members Id1 Office=6 Contribution/Cur/Seven=100、Guilds 1|累计捐献行会|2|1|1|1|5000；B-final：货币 5=400、Counters num=4000/reward=30、Members 三贡献=400、Guilds 不变。restore baseline 一致（Rows=5/SUM=276029/Id1=64041/CreatedAt=1797504144/货币 [1:60000,33:74000]/Id1/Id3 guild-donate Counters 空/marker=0/ConfigPort=18080/ConfigSha256=22985C22.../RulesSame=true/PublicTables=0/PublicCommit=0）。正式服务 WMI PID 8672（wrapper 14804，2026-12-22 12:27:07 +08:00 启动，return=0）：18080 HTTP 200 root 978B；26/26 status API 200（guild 31926B：c2s/s2c 含 32、donateRewardConfig 4 档、rules.donateReward、clientContract.sendGetDonateData、notImplemented 第一项已更新、verification=r156）；post-formal-start baseline 一致（rows=5/sumLen=276029/id1=64041/货币 60000+74000/Counters 空/marker=0；GuildPublicInfo 空表重建 guildTables=1/guilds=NULL/members=NULL/commit=1）。",
+  "selectionReason": "按 nextRoundTargets/currentWork.nextPriority：先核对 T15 其余项为 80/223..230 已过期、9/86..87 已支持、战令/战魂/Imperium 已完成部分勿重复，新职业/技能/属性/BUFF/道具/转生/盘古/飞升本地实现较深属逐系统核对型；顺延到 T11 行会扩展剩余逐项审阅，发现 r135 遗留「行会捐献累计奖励领取」明确未接入：本地 1460 GuildDonRewardConfig 4 档（value=500/1250/2500/4000；reward=type0 货币 5 行会贡献 50/50/100/200），客户端 Guild 模块 postGetDonateData 读 S37/32 位图 bitIsOne(mask,1..4) → donateRewardNum、getDonateCountRed 消费红点、sendGetDonateData(t)=sendInts(32,t) 已定义，而服务端未注册 C37/32 且 C37/1/C37/13 只推 S37/59/S37/31 未推 S37/32。按 45–60 分钟最小可验证子项实现 C37/32 + S37/32 全链路并两阶段实测；未重复 r155 行会任务+红包、r145–r150 行会项、r151 岁典夺宝、r152–r154 day5 活动。",
+  "onlineBasis": {
+    "at": "本轮未登录线上 9377 抓包（本地 1460 decoded-config 与同版本客户端主包 2d0e0a34...js；线上只读 Edge 9237 与驱动 v5.4 保留未触碰）；未写线上。",
+    "localConfig": "GuildDonRewardConfig 4 档：1 value=500 reward type0 id5 count50；2 value=1250 count50；3 value=2500 count100；4 value=4000 count200。MoneyConfig[5]=行会贡献（行会商店货币/捐献、协助获得）。GuildDonateConfig 不变（1档 元宝88888/日1/贡献10000/资金150；2档 流通灵符5000/日5/贡献5000/资金500）。GuildCreateConfig[2] 大厅2/初始资金5000。",
+    "clientContract": "Guild 主包模块 72250：postUpdateDonateInfo=S37/31 readInt donateNum；postGetDonateData=S37/32 readInt mask → for i=1..4 donateRewardNum.push(bitIsOne(mask,i))，bitIsOne(t,e)=Boolean(t>>e&1) 即 bit1..4；getDonateCountRed 遍历 GuildDonRewardConfig i=1..4，donateNum>=value 且 !donateRewardNum[i-1] 返回 true；sendGetDonateData(t)=sendInts(32,t)（主包中未发现调用按钮，仅协议定义）。",
+    "localEvidence": [
+      "scripts/ref-client-guild-excerpt.txt"
+    ]
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 DonateRewardCounter=\"guild-donate:reward\"、DonateRewardBit(index)=1<<index、DonateRewardMask(role)、DonateRewardIndexes(config)、TryDonateRewardRow(config,index,out value,out reward)、WriteDonateRewardMask(writer,role)。Status 更新 protocols c2s/s2c 加 32；config.donateRewardConfig 4 档（index/value/reward）；storage.donateReward、rules.donateReward、clientContract.postGetDonateData、onlineBasis 更新，notImplemented 第一项更新为「C37/32/S37/32 已实现；客户端仅定义未见调用按钮，未做原生领取按钮鼠标点击」，verification 指向 guild-donate-reward-r156-verification-20261222.json。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 32, ClaimGuildDonateRewardAsync)；SendGuildDonateStateAsync 追加推送 S37/32 位图（登录 C37/1 后、C37/13 捐献后与 C37/32 领奖后均覆盖）；新增 ClaimGuildDonateRewardAsync：校验 4 字节 int index、TryDonateRewardRow（档位不存在拒「累计捐献奖励档位不存在。」）、SyncRoleGuildAsync + 公共成员存在（无行会拒「您尚未加入行会。」）、DonateNum(role)>=value（未达拒「累计捐献次数不足。」）、位图未含 bit（已领拒「该累计捐献奖励已经领取。」）；CommitGameplayAsync 候选事务内 RewardHelper.Apply(rewards) 并写 Counters guild-donate:reward=mask|bit；随后在公共 Gate 内 store.Donate(guildId, actorId, reward 中 type0/id5 贡献总量, 0) 同步成员三贡献（资金不变）；回 S37/32(int 新位图)，推 S37/25 与 S37/12(2)。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未修改正式服务账号/缓存；未触碰线上驱动日志。"
+  ],
+  "build": {
+    "at": "2026-12-22 12:16 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:02:14.96",
+    "log": "build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 18,
+      "total": 18,
+      "failures": [],
+      "checks": {
+        "A_env_muted_and_native_api": true,
+        "A_initial_money": true,
+        "A_no_guild_claim_rejected": true,
+        "A_created_guild_and_s3731_32": true,
+        "A_claim_tier1_ok": true,
+        "A_claim_tier1_duplicate_rejected": true,
+        "A_claim_tier2_ok": true,
+        "A_claim_tier3_locked_rejected": true,
+        "A_claim_invalid_index_rejected": true,
+        "A_claim_tier2_duplicate_rejected": true,
+        "A_refresh_keeps_state": true,
+        "A_panel_smoke_ok": true,
+        "status_api_A_200": true,
+        "status_api_A_protocols_32": true,
+        "status_api_A_donateRewardConfig": true,
+        "status_api_A_rules_contract_storage": true,
+        "status_api_A_notImplemented_updated": true,
+        "status_api_A_verification_and_existing": true
+      },
+      "muted": {
+        "page1": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-22T04:24:34.976Z",
+      "endedAt": "2026-12-22T04:25:24.882Z",
+      "resultFile": "analysis/9377/guild-donate-reward-r156-20261222/phaseA-client.json",
+      "summary": {
+        "initial": {
+          "guildID": 0,
+          "guildName": "",
+          "myOffice": 0,
+          "members": [],
+          "donateNum": 0,
+          "donateRewardNum": [],
+          "rewardMask": 0,
+          "red": false,
+          "myCon": 0,
+          "myTotalCon": 0,
+          "m1": 60000,
+          "m5": 0,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "created": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 1300,
+          "donateRewardNum": [
+            false,
+            false,
+            false,
+            false
+          ],
+          "rewardMask": 0,
+          "red": true,
+          "myCon": 0,
+          "myTotalCon": 0,
+          "m1": 60000,
+          "m5": 0,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "claimTier1": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 1300,
+          "donateRewardNum": [
+            true,
+            false,
+            false,
+            false
+          ],
+          "rewardMask": 2,
+          "red": true,
+          "myCon": 50,
+          "myTotalCon": 50,
+          "m1": 60000,
+          "m5": 50,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "claimTier1Dup": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 1300,
+          "donateRewardNum": [
+            true,
+            false,
+            false,
+            false
+          ],
+          "rewardMask": 2,
+          "red": true,
+          "myCon": 50,
+          "myTotalCon": 50,
+          "m1": 60000,
+          "m5": 50,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "claimTier2": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 1300,
+          "donateRewardNum": [
+            true,
+            true,
+            false,
+            false
+          ],
+          "rewardMask": 6,
+          "red": false,
+          "myCon": 100,
+          "myTotalCon": 100,
+          "m1": 60000,
+          "m5": 100,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "tier3LockedTips": [
+          "累计捐献次数不足。"
+        ],
+        "invalidIndexTips": [
+          "累计捐献奖励档位不存在。",
+          "累计捐献奖励档位不存在。"
+        ],
+        "claimTier2DupTips": [
+          "该累计捐献奖励已经领取。"
+        ],
+        "final": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 1300,
+          "donateRewardNum": [
+            true,
+            true,
+            false,
+            false
+          ],
+          "rewardMask": 6,
+          "red": false,
+          "myCon": 100,
+          "myTotalCon": 100,
+          "m1": 60000,
+          "m5": 100,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "panelSmoke": {
+          "ok": true,
+          "err": "",
+          "hasPanel": true
+        },
+        "noGuildClaimTips": [
+          "该客户端设置尚未接通。",
+          "您尚未加入行会。"
+        ]
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 13,
+      "total": 13,
+      "failures": [],
+      "checks": {
+        "B_env_muted_and_native_api": true,
+        "B_login_restores_mask_money_contribution": true,
+        "B_claim_tier1_duplicate_rejected": true,
+        "B_claim_tier3_ok": true,
+        "B_claim_tier4_ok": true,
+        "B_claim_tier4_duplicate_rejected": true,
+        "B_refresh_keeps_state": true,
+        "status_api_B_200": true,
+        "status_api_B_protocols_32": true,
+        "status_api_B_donateRewardConfig": true,
+        "status_api_B_rules_contract_storage": true,
+        "status_api_B_notImplemented_updated": true,
+        "status_api_B_verification_and_existing": true
+      },
+      "muted": {
+        "page1": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-22T04:25:43.174Z",
+      "endedAt": "2026-12-22T04:26:26.006Z",
+      "resultFile": "analysis/9377/guild-donate-reward-r156-20261222/phaseB-client.json",
+      "summary": {
+        "restored": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [],
+          "donateNum": 4000,
+          "donateRewardNum": [
+            true,
+            true,
+            false,
+            false
+          ],
+          "rewardMask": 6,
+          "red": true,
+          "myCon": 100,
+          "myTotalCon": 100,
+          "m1": 60000,
+          "m5": 100,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "dupTier1Tips": [
+          "该累计捐献奖励已经领取。"
+        ],
+        "claimTier3": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 4000,
+          "donateRewardNum": [
+            true,
+            true,
+            true,
+            false
+          ],
+          "rewardMask": 14,
+          "red": true,
+          "myCon": 200,
+          "myTotalCon": 200,
+          "m1": 60000,
+          "m5": 200,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "claimTier4": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 4000,
+          "donateRewardNum": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "rewardMask": 30,
+          "red": false,
+          "myCon": 400,
+          "myTotalCon": 400,
+          "m1": 60000,
+          "m5": 400,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        },
+        "dupTier4Tips": [
+          "该累计捐献奖励已经领取。"
+        ],
+        "final": {
+          "guildID": 1,
+          "guildName": "累计捐献行会",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6
+            }
+          ],
+          "donateNum": 4000,
+          "donateRewardNum": [
+            true,
+            true,
+            true,
+            true
+          ],
+          "rewardMask": 30,
+          "red": false,
+          "myCon": 400,
+          "myTotalCon": 400,
+          "m1": 60000,
+          "m5": 400,
+          "m33": 74000,
+          "hasSendGetDonateData": true,
+          "hasGetDonateCountRed": true,
+          "hasDonatePanel": true
+        }
+      }
+    }
+  },
+  "fixtures": {
+    "A": {
+      "mode": "A",
+      "rows": 5,
+      "sumLen": 275987,
+      "id1StateLen": 64028,
+      "id3StateLen": 51452,
+      "id1GuildId": 0,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {
+        "guild-donate:num": 1300,
+        "r156-donate-reward-marker": 1
+      },
+      "id3Counters": {},
+      "droppedGuildTables": []
+    },
+    "B": {
+      "mode": "B",
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        },
+        {
+          "Type": 5,
+          "Amount": 100
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {
+        "guild-donate:num": 4000,
+        "r156-donate-reward-marker": 1,
+        "guild-donate:reward": 6
+      },
+      "id3Counters": {},
+      "guildTables": 1,
+      "guilds": "1|累计捐献行会|2|1|1|1|5000",
+      "members": "1|6|100|100|100"
+    }
+  },
+  "db": {
+    "A_final": {
+      "label": "A-final",
+      "rows": 5,
+      "sumLen": 315121,
+      "id1StateLen": 103162,
+      "id3StateLen": 51452,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 5,
+          "Amount": 100
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 1,
+      "id1GuildName": "累计捐献行会",
+      "id3GuildId": 0,
+      "id1DonateCounters": {
+        "guild-donate:num": 1300,
+        "guild-donate:reward": 6
+      },
+      "id3DonateCounters": {},
+      "id1OfficeActive": {},
+      "marker": 1,
+      "guildTables": 1,
+      "guilds": "1|累计捐献行会|2|1|1|1|5000",
+      "members": "1|6|100|100|100|1797913520",
+      "commit": "1"
+    },
+    "B_final": {
+      "label": "B-final",
+      "rows": 5,
+      "sumLen": 315122,
+      "id1StateLen": 103163,
+      "id3StateLen": 51452,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 5,
+          "Amount": 400
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 1,
+      "id1GuildName": "累计捐献行会",
+      "id3GuildId": 0,
+      "id1DonateCounters": {
+        "guild-donate:num": 4000,
+        "guild-donate:reward": 30
+      },
+      "id3DonateCounters": {},
+      "id1OfficeActive": {},
+      "marker": 1,
+      "guildTables": 1,
+      "guilds": "1|累计捐献行会|2|1|1|1|5000",
+      "members": "1|6|400|400|400|1797913581",
+      "commit": "1"
+    },
+    "restore": {
+      "file": "restore-final-db.txt",
+      "parsed": {
+        "RowsCnt": "5",
+        "SUM": "276029",
+        "Id1": "64041",
+        "CreatedAt": "1797504144",
+        "Level": "1000",
+        "Job": "3",
+        "Map": "7003/50003/330/332",
+        "Id2-5": "50312/51481/56822/53373",
+        "Id1Guild": "1|?????????",
+        "Id3Guild": "0|",
+        "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+        "Id3Currencies": "[]",
+        "Id1Counters": "{}",
+        "Id3Counters": "{}",
+        "RulesSame": "true",
+        "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+        "ConfigPort": "Port=18080",
+        "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+        "PublicTables": "0",
+        "PublicCommit": "0"
+      }
+    },
+    "finalBaseline": {
+      "label": "final-baseline-check",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": 0,
+      "id1DonateCounters": {},
+      "id3DonateCounters": {},
+      "id1OfficeActive": {},
+      "marker": 0,
+      "guildTables": 0,
+      "guilds": "",
+      "members": "",
+      "commit": "0"
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": 0,
+      "id1DonateCounters": {},
+      "id3DonateCounters": {},
+      "id1OfficeActive": {},
+      "marker": 0,
+      "guildTables": 1,
+      "guilds": "NULL",
+      "members": "NULL",
+      "commit": "1"
+    }
+  },
+  "formalService": {
+    "pid": 8672,
+    "wrapperPid": 14804,
+    "startedAt": "2026-12-22 12:27:07 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "passed": 26,
+      "total": 26,
+      "guildBytes": 31926
+    },
+    "guildStatus": {
+      "c2sHas32": true,
+      "s2cHas32": true,
+      "donateRewardConfigCount": 4,
+      "donateRewardConfig": [
+        {
+          "index": 1,
+          "value": 500,
+          "reward": [
+            {
+              "type": 0,
+              "id": 5,
+              "count": 50
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "value": 1250,
+          "reward": [
+            {
+              "type": 0,
+              "id": 5,
+              "count": 50
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "value": 2500,
+          "reward": [
+            {
+              "type": 0,
+              "id": 5,
+              "count": 100
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "value": 4000,
+          "reward": [
+            {
+              "type": 0,
+              "id": 5,
+              "count": 200
+            }
+          ]
+        }
+      ],
+      "verification": "analysis/9377/guild-donate-reward-r156-verification-20261222.json",
+      "notImplementedFirst": "行会捐献累计奖励领取 C37/32/S37/32 已实现（4 档位图与红点 getDonateCountRed 可消费）；客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮，未做原生领取按钮鼠标点击"
+    },
+    "files": [
+      "status-api-all.json",
+      "status-api-guild-body.json"
+    ]
+  },
+  "cleanup": {
+    "tempR156Removed": true,
+    "testPortsListening": {
+      "9420": false,
+      "9510": false,
+      "9511": false,
+      "9530": false
+    },
+    "headlessEdgeResidueR156": 0,
+    "visibleEdge9226AndOnline9237Untouched": true,
+    "testServersClosed": {
+      "A": "PID 21288 closed=True",
+      "B": "PID 17364 closed=True"
+    },
+    "note": "本轮启动的 2 个静音无头 Edge（--headless=new --mute-audio，CDP 9510/9530）与临时测试服务均已关闭；msedge 9237 为 09:06 启动的线上只读采集 Edge 未触碰。"
+  },
+  "limitations": [
+    "本轮未登录线上 9377 抓包：未对原服 C37/32/S37/32 失败文案/位图/奖励数值/是否消耗捐献次数取证；按本地 1460 配置与同版本客户端主包实现。",
+    "客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮（GuildActDonatePanel 仅捐献 UI）；本轮使用原生协议入口 iGuild.sendGetDonateData(index) + openWin 冒烟验证，未做原生领取按钮真实鼠标点击/截图。",
+    "奖励发放按配置仅 type0 货币5（行会贡献），同时同步 GuildPublicInfo_Members Contribution/CurContribution/SevenContribution，未改动行会资金；未来若配置其他奖励类型，公共贡献同步只统计 id=5。",
+    "B 的 donateNum=4000 由 fixture 注入（模拟累计捐献次数达到），未真实执行 4000 次捐献；A 的 donateNum=1300 同为 fixture 注入。",
+    "未测并发领取同一档位、双账号同公会并发领取、Commit 后公共 store.Donate 失败的回滚时序；未测 500/1250 以外门槛的边界值（实测 4000 领档3/4、1300 未达档3 拒绝）。",
+    "仅 testuser01；仅单页；未跑其它玩法全量回归；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。",
+    "attempt1 留档两次失败：① 初始 baseline 用 PowerShell > 重定向导出成 UTF-16 含 NUL 导致 fixture/restore 导入失败（已改用 r155 已验证 baseline 纯 UTF-8 文件）；② panelSmoke 误调用未定义的全局 closeWin（改为仅 openWin 成功判定）。attempt2 最终全绿。"
+  ],
+  "evidenceDir": "analysis/9377/guild-donate-reward-r156-20261222/",
+  "evidenceFile": "D:/Tianzun/analysis/9377/guild-donate-reward-r156-verification-20261222.json",
+  "verificationFile": "D:/Tianzun/analysis/9377/guild-donate-reward-r156-verification-20261222.json"
+}

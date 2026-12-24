@@ -1,0 +1,78 @@
+{
+  "round": 62,
+  "date": "2026-12-19",
+  "title": "特权系统对齐：PrivilegeGift 特权礼包端到端接入（S27/100 s2cTeQuanGiftInfo + 充值 type=30/payId=202 + 772 第29天开放 + 两轮礼包购买/持久化/图标显隐）",
+  "status": "completed",
+  "codeChanges": {
+    "added": [
+      "src/WebGame.Server/Game/Privilege/PrivilegeGiftHelper.cs（SystemId=772、RechargeType=30、Message=100；ParseRounds 严格校验 TeQuanGiftConfig 两轮：round 连续 1..N、字段白名单 showAttrType/payId/round/contentImg/rewards、showAttrType∈TeQuanConfig、payId∈RechargeListConfig 且 rmb>0、rewards 非空 type(0/1)/id>0/count>0；OpenDay 读取 OpenSystemConfig[772].openday=29；IsOpen=PersonalOpenDay>=29 且 OpenSystems 含 772；Read 计算当前轮次：未开放 round=0/isBuy=0，否则第一个未购轮次，全部已购保留最后一轮 isBuy=1；BuildResponse 生成 s2cTeQuanGiftInfo（round/isBuy，teQuanRewards 保持空数组不伪造）；ValidatePurchase/Purchase（发奖 RewardHelper.Apply + PrivilegeGiftRounds.Add）；Validate 存档校验；Status 只读诊断）"
+    ],
+    "modified": [
+      "src/WebGame.Server/Game/Recharge/recharge-purchase.proto（新增 TeQuanGiftReward(type/id/count)、TeQuanGiftEntry(id/activeRewards)、TeQuanGiftInfoResponse(round/teQuanRewards/isBuy)）→ 构建自动生成 Game/Recharge/Generated/RechargePurchase.cs",
+      "src/WebGame.Server/Models/RechargeInfo.cs（新增 HashSet<int> PrivilegeGiftRounds，Clone 深拷贝，Validate 限制 count<=64、键 1..64）",
+      "src/WebGame.Server/Game/Recharge/RechargePurchaseHelper.cs（PrivilegeGiftRechargeType=30；Resolve 放行 type=30 且 param=0 经 PrivilegeGiftHelper.ValidatePurchase，index=当前轮次，row=RechargeListConfig[payId]；Check 调 ValidatePurchase；Buy 调 PrivilegeGiftHelper.Purchase 后统一 AddPurchaseReal）",
+      "src/WebGame.Server/Game/Recharge/RechargePurchaseHandler.cs（购买成功与 LastPurchaseKey 幂等重传分支分别重发 S27/100 SendPrivilegeGiftStateAsync）",
+      "src/WebGame.Server/Game/Recharge/RechargeHandler.cs（using Google.Protobuf；新增 SendPrivilegeGiftStateAsync → S27/100；SendRechargeStateAsync 追加调用（登录+充值状态变化即推送）；SendRechargeChangesAsync 纳入 PrivilegeGiftRounds 集合比较）",
+      "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs（required 增加 772，按 OpenSystemConfig[772].openday=29 与个人开服日评估，写入 OpenSystems 并随 S0/68 下发）",
+      "src/WebGame.Server/Mysql/GameRepository.cs（加载与保存两处追加 PrivilegeGiftHelper.Validate(role,_config)）",
+      "src/WebGame.Server/WebService/WebServiceEngine.cs（新增 GET /api/privilege-gift/status 只读诊断）"
+    ],
+    "notModified": "未修改任何游戏配置表/decoded-config/WebRoot；线上账号 3820568/3820567 未操作；本轮没有新增线上抓包（依据固定配置表与客户端主包）"
+  },
+  "onlineEvidence": {
+    "config": "decoded-config/tables/TeQuanGiftConfig.json：{\"1\":{showAttrType:235,payId:202,round:1,contentImg:dajininfo1_png,rewards:[270377x1,21237x1,300017x2,300014x1000,283016x30,330016x30]},\"2\":{showAttrType:297,payId:202,round:2,contentImg:dajininfo2_png,rewards:[270330x2,21237x1,300017x3,300014x1000,10020x1500,300016x20]}}；RechargeListConfig[202]={rmb:98,yb:98000}；OpenSystemConfig[772]={funName:特权礼包,openlevel:0,openday:29,isTs:1,openzs:0,opencheck:0,than:0}；TeQuanConfig[235].specAttr=[{type:67,value:1}]，TeQuanConfig[297].specAttr=[{type:67,value:1},{type:12,value:3000}]；AttrPowerConfig[2][67] 无 reduceItem（AttrPowerConfig 中仅 [2][192]/[2][503]/[2][504] 有 reduceItem）",
+    "client": "主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js（15,531,416 bytes）：s2cTeQuanGiftInfo round=field1 int32(required)、teQuanRewards=field2 repeated teQuanGiftProto{id=1,activeRewards=2 repeated rewardProto{type=1,id=2,count=3}}、isBuy=field3 int32；RechargeType.PrivilegeGift=30；PrivilegeGiftSys.postUpdateInfo(regPb(100)) 保存 round/isBuy/returnRewards；PrivilegeGiftRule.checkShowIcon 返回 round>0&&!isBuy；PrivilegeGiftPanel.updateView 用 TeQuanGiftConfig[round].rewards/payId 与 RechargeListConfig[payId].rmb，onBuy 调 Recharge.showReCharge(cfg.payId, RechargeType.PrivilegeGift=30)；getPrivilegeStr 仅在 AttrPowerConfig[2][specAttr.type].reduceItem 存在且 returnRewards 有累计值时显示（235/297 的 type=67 无 reduceItem，返回空）"
+  },
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告；生成 TeQuanGiftReward/TeQuanGiftEntry/TeQuanGiftInfoResponse",
+  "testEnvironment": "Microsoft Edge --headless=new --mute-audio --disable-gpu，每阶段独立临时 profile（TEMP/opencode/r61-profile-9381/9382/9383 自动清理，残留 0）；testuser01/test123456（Id=1 ActorId=1 道士 Job=3 SubJob=0）；服务端口 18080；RoleInfo.Id=1 CreatedAt 注入：第29天=1795190400，第1天=1797609600；测后基线恢复",
+  "runs": {
+    "runA": {
+      "port": 9381,
+      "state": "测试服务 PID 23364，CreatedAt=1795190400（PersonalOpenDay=29）",
+      "login": "muted=true；ident={hasSys:true,hasRule:true,roundCfgKeys:[1,2],pay202rmb:98,isOpen772:{value:true,how:global.isSysOpen},openDayAddOne:29,hasExperienceCardCC:true}；afterLogin sys={round:1,isBuy:false,returnKeys:[]}，ruleShow=true，bag 关键物品全0，money{1:60000,33:74000}，recharge{dayRmbCard:0,allRmbCard:2000,dayRmb:0,allRmb:0}",
+      "wrongPayId395": "showReCharge(395,30) 被拒：round=1/isBuy=false/ruleShow=true，recharge 与背包全 0 不变",
+      "buyRound1": "showReCharge(202,30) waitOk=true 1038ms → round=2,isBuy=false,ruleShow=true；dayRmbCard=98000,allRmbCard=100000；背包 21237=1,270377=1,283016=30,300014=1000,300017=2,330016=30（与 round1 奖励 6 项一致），money 不变",
+      "buyRound2": "showReCharge(202,30) waitOk=true 1105ms → round=2,isBuy=true,ruleShow=false；dayRmbCard=196000,allRmbCard=198000；背包合计 21237=2,270377=1,270330=2,283016=30,300014=2000,300017=5,330016=30,10020=1500,300016=20（两轮奖励总和）",
+      "buyAfterAll": "全部购买后再 showReCharge(202,30) 被拒：round=2,isBuy=true，recharge/背包/货币不变",
+      "errors": "ok=true, exceptions=[], consoleErrors=[], logErrors 仅 favicon 404, muted=true",
+      "db": "StateLen=98033；Recharge.PrivilegeGiftRounds=[1,2]；PurchaseSequence=2；TotalCardAmount=198000；DayCardAmount=196000；CardDayStamp=20261219；LastPurchaseKey=291263f868d643cc8876e9f09a545e50；ItemRows=42；NextItemUid=4194361；Items：10020×1500(Uid4194359)、21237×1(Uid4194352)+21237×1(Uid4194358)、270330×2(Uid4194357)、270377×1(Uid4194351)、283016×30(Uid4194355)、300014×2000(Uid4194354)、300016×20(Uid4194360)、300017×5(Uid4194353)、330016×30(Uid4194356)；全库 rows=5 SUM=310021"
+    },
+    "runB": {
+      "port": 9382,
+      "state": "停 PID 23364 后 WMI 重启测试服务 PID 19608（保留 DB，不恢复），新 profile",
+      "afterLogin": "sys={round:2,isBuy:true,returnKeys:[],ruleShow:false}；recharge dayRmbCard=196000,allRmbCard=198000；客户端背包恢复与 Run A 合计一致（10020=1500,21237=2,270330=2,270377=1,283016=30,300014=2000,300016=20,300017=5,330016=30）；money{1:60000,33:74000}",
+      "afterRepeatBuy": "showReCharge(202,30) 被拒，round/isBuy/recharge/背包/货币均不变",
+      "errors": "ok=true, exceptions=[], consoleErrors=[], logErrors 仅 favicon 404, muted=true"
+    },
+    "runC": {
+      "port": 9383,
+      "state": "恢复基线 DB 后注入 CreatedAt=1797609600（PersonalOpenDay=1，非开放日），WMI 测试服务 PID 7684，新 profile",
+      "afterLogin": "sys={round:0,isBuy:false,returnKeys:[],ruleShow:false}；recharge{dayRmbCard:0,allRmbCard:2000}；背包关键物品全 0；money{1:60000,33:74000}",
+      "afterBuyAttempt": "showReCharge(202,30) 被拒：round=0,isBuy=false,ruleShow=false；recharge/背包/货币不变",
+      "db": "StateLen=96368（登录后刷新，见备注）；Recharge.PrivilegeGiftRounds=[]；PurchaseSequence=0；TotalCardAmount=2000；DayCardAmount=2000；JSON_CONTAINS(OpenSystems,772)=0；rows=5 SUM=308356",
+      "errors": "ok=true, exceptions=[], consoleErrors=[], logErrors 仅 favicon 404, muted=true",
+      "note": "Run C StateJson 由 64041 变为 96368 是登录时游戏刷新（OpenSystems/Tasks 等）的既有行为，命中位置仅为空数组 PrivilegeGiftRounds=[]；测后已按基线 SQL 全量恢复"
+    }
+  },
+  "restore": {
+    "baselineDump": "analysis/9377/privilege-gift-20261219/baseline-roleinfo.sql（315190 bytes，UTF-8，5 行）",
+    "final": "TRUNCATE RoleInfo + 基线 SQL 导入（exit=0）：rows=5, SUM(CHAR_LENGTH(StateJson))=276029, GiftMarkerRows=0；Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3 GiftMarker=0；Id2-5 StateLen=50312/51481/56822/53373；未改任何配置文件"
+  },
+  "serverFinal": {
+    "pid": 23536,
+    "startedAt": "2026-12-19 14:04:43 +08:00",
+    "launch": "Invoke-CimMethod Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override）",
+    "http": "http://127.0.0.1:18080/ 200",
+    "statusApi": "/api/privilege-gift/status => implemented=true,valid=true,systemId=772,openDay=29,rechargeType=30,roundCount=2,rounds round1(showAttrType=235,payId=202,rmb=98,rewardCount=6)/round2(showAttrType=297,payId=202,rmb=98,rewardCount=6), teQuanRewards.implemented=false（不伪造）",
+    "regression": "/api/daily-recharge-task/status 200；/api/imperium-battle-pass/status 200",
+    "mysql3306": "LISTEN PID 20796",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每 1 分钟，IgnoreNew）",
+    "cleanup": "本轮 9381/9382/9383 临时 profile 与无头 Edge 已清理（profile dirs=0）；环境中存在非本轮启动的 online-9377-profile-3820568 采集无头 Edge（PID 22664/20276，CDP 9237），未触碰"
+  },
+  "limitations": [
+    "teQuanRewards（减耗特权属性累计返还账本）未接入：TeQuanConfig[235/297].specAttr[0].type=67 在 AttrPowerConfig[2][67] 无 reduceItem，客户端 getPrivilegeStr 返回空；对应减耗系统（AttrPowerConfig[2][192/503/504]：元宝/灵符、物品56、物品300014）累计消耗账本未实现，本轮保持空数组不臆造",
+    "未实现主界面 PrivilegeGiftRule 与其它入口的自动点击/截屏面板对照（仅验证 sys 字段、规则 checkShowIcon 与购买协议）",
+    "特权系统其余项未完成：533 项 TeQuanConfig 中非礼包特权激活来源（VIP/月卡/终身卡/充值特权 RechargePrivilegeConfig 等）、TeQuanMiscConfig.AITequanDailyAward 每日邮件（mailId=685）、TeQuanMiscConfig.useItemReward 描述联动等",
+    "看板其余目标保持待处理：合成与锻造、怪物刷新机制、BOSS 刷新位置/时间、3284 每日必买购买实测、32/1321/1602 超倍返利、19 登录奖励、T15 岁典夺宝剩余深入项/皇图霸业 147 剩余/126 剩余 type/3367/T15 其余项、T08b、T11、T16、T12/T13"
+  ]
+}

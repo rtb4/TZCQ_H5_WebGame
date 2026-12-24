@@ -1,0 +1,2001 @@
+{
+  "schemaVersion": 1,
+  "round": 180,
+  "date": "2026-12-23",
+  "target": "T11 行会剩余 — C37/30/S37/30 行会篝火协议与 S37/1 fireLvl/fireVal 持久化（GuildConfig.bonfireItem/bonfireValue/bonfirecount/bonfireReward）",
+  "status": "completed",
+  "ok": true,
+  "summary": "T11 行会剩余 — C37/30/S37/30 行会篝火接入：GuildHandler 注册 C37/30（body 2 字节 LE short count）回广播 S37/30 int[2] fireLvl/fireVal；GuildPublicInfo_Guilds 新增 FireLvl/FireVal 列，S37/1 postUpdateFire 由固定 0/0 改读持久化；GuildPublicState.BurnBonfire Gate 内累加 FireVal += GuildConfig.bonfireValue(5)×count 和成员三贡献 +bonfireReward 货币5×30×count；角色事务 RewardHelper.Consume 扣 bonfireItem(200060，overlay=1 每件占格)×count 并发放放大后的 bonfireReward；FireLvl 无等级推导证据保持 0；GuildHelper.BonfireSettings/WriteGuildFire/Status config.bonfire/rules.bonfire/clientContract.sendToFire/postUpdateFire/notImplemented r180；静音无头 Edge 3 阶段 67/67 全绿（A 32/32：创建“篝火测试行会”，g.sendToFire(2,1) 扣 2 → S37/30 {0,10} 提示「行会总篝火值 +10 个人行会贡献 +60」/m5=60/贡献60；g.sendToFire(4,0) 扣完 6→0 → {0,30} 提示 +20/+120/m5=180/贡献180；非法 0/11 与背包0 拒绝无副作用；B 17/17：testuser02 无行会拒绝、isAuto=1 入会恢复 {0,30}、燃烧 1 件 → {0,35} 提示 +5/+30、成员 180/30；C 18/18：重启持久化 {0,35}、无背包道具拒绝、S37/1 稳定）；build 0 错误 10 既有警告；restore baseline 一致（Rows=6/SUM=418917/StateSha256 同 prepare/PublicTables=0/PublicCommit=0/DroppedTables=5）；正式服务 WMI PID 25560（wrapper 10144，2026-12-23 04:47:56 +08:00 wrapper=10144）18080 HTTP 200 root 978B、GET /api 30/30 200、/api/guild/status 41546B 含 c2s/s2c 30、config.bonfire/fireLvl=0/caution/rules.bonfire/sendToFire/postUpdateFire/notImplemented r180；线上仅只读探针（CDP 9237 Runtime.evaluate；未登录/未写线上、未写驱动日志）。",
+  "selectionReason": "按 repair-state.json round 180 currentWork.nextPriority：礼包/宝箱审计缺口剩余全部证据不足保持拒绝；T15 其余项为逐系统核对/部分需线上证据；T08b 210011 HuntTask 三表缺失阻塞；选择 nextRoundTargets 第 3 项 T11 行会剩余明确列出的最小协议缺口 S37/30 行会篝火（C37/30 sendToFire 未注册、S37/1/S37/30 fireLvl/fireVal 固定 0/0）。线上仅 CDP 9237 Runtime.evaluate 只读探针（不点击不写入驱动日志）。",
+  "onlineBasis": {
+    "localConfig": "本地 analysis/9377/decoded-config/tables（config.ini ConfigRoot）：GuildConfig sha256=AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB：bonfireItem=200060、bonfireValue=5、bonfirecount=10、bonfireReward=[{id:5,type:0,count:30}]、bonfirecaution={\"1\":[0,10],\"60\":[7000,100]}；LanguageConfig.guild37=「行会总篝火值 +$$ 个人行会贡献 +$$」；MoneyConfig[5]=行会贡献（“可在行会商店购买稀有道具。协助、捐献、参与行会活动可获得”）；ItemConfig[200060]=【十八大陆】火龙之心々63阶（itemRank=63、isBest={b:1}、useArg=0、无 overlayCount；ItemConfig sha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA）。服务端 BagHelper.Overlay 对无 overlayCount 的装备类物品=1。",
+    "clientContract": "主包模块 72250 Guild（1460/9377 同源）：构造 sendToFireCount=[]、fireDic 未初始化；sendToFire(t,e){ getBytes(30).writeShort(t); sendToServer(); sendToFireCount.push([t,e]) }（e 不上行）；postUpdateFire(t){ e=t.readInts(2); i=e[0]; o=e[1]; n=fireDic.fireLvl!=i||fireDic.fireVal!=o; fireDic.fireLvl=i; fireDic.fireVal=o; if(n) for each sendToFireCount[c] if l==sendToFireCount[c][1] { for(;c>=0;){ d=sendToFireCount.shift()[0]; TipsCenter(langF(Lang.guild37,5*d,30*d)); c-- } break } }，其中 l = iBag.getItemById(GuildConfig.bonfireItem)?.count ?? 0；S37/1 postGuildInfo 在 isAuto/attrLimit 后内嵌调用同一 postUpdateFire。主包除 postUpdateFire 外无 sendToFire 调用点/fireDic 其他消费（无原生 UI 入口）。",
+    "onlineReadOnlyProbe": {
+      "at": "2026-12-22T20:07:18.622Z",
+      "targetUrlPrefix": "https://logpay.tzcq.longget.com/jsqqyysh/login/login?channal=s9377&channel_uid=3820568&game_appid=f7e993267c69ef5f&user_id=44d8d4a388cb3268bb812db2560a1614&toke",
+      "readOnly": true,
+      "method": "CDP 9237 现有线上只读 Edge；Runtime.enable + Runtime.evaluate（无点击/无输入/无网络写），枚举 execution contexts 定位游戏 iframe（logpay serverlist，title 新传奇）",
+      "data": {
+        "ready": true,
+        "actorId": null,
+        "level": null,
+        "guildID": 3270300001,
+        "guildName": "骷髅殿",
+        "myOffice": 0,
+        "members": 43,
+        "hall": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "fireDic": {
+          "fireLvl": 0,
+          "fireVal": 0
+        },
+        "fireLvl": null,
+        "fireVal": null,
+        "sendToFireCountLen": 0,
+        "hasSendToFire": "function",
+        "hasPostUpdateFire": "function",
+        "cfg": {
+          "bonfireItem": 200060,
+          "bonfireValue": 5,
+          "bonfirecount": 10,
+          "bonfireReward": [
+            {
+              "id": 5,
+              "type": 0,
+              "count": 30
+            }
+          ],
+          "bonfirecaution": {
+            "1": [
+              0,
+              10
+            ],
+            "60": [
+              7000,
+              100
+            ]
+          },
+          "fbId": 110001,
+          "guildActRewardTime": [
+            6,
+            7
+          ]
+        },
+        "item200060": {
+          "handles": 0
+        },
+        "item200060Name": "【十八大陆】火龙之心々63阶",
+        "item200060Keys": [
+          "tipFrame",
+          "weight",
+          "lasting",
+          "bagType",
+          "rankCompare",
+          "isBest",
+          "descIndex",
+          "iconTs",
+          "sort",
+          "shortName",
+          "itemRank",
+          "addAttr",
+          "icon",
+          "quality",
+          "attrs",
+          "tipsBgEff",
+          "itemEffTs",
+          "actLihgt",
+          "id",
+          "rpShow",
+          "infoBg",
+          "entry",
+          "score",
+          "tipsBottomEff",
+          "name",
+          "itemEff",
+          "tipsEffScale",
+          "useArg",
+          "tipsBgEffBottom",
+          "marker",
+          "class__",
+          "types__"
+        ],
+        "serverOpenDay": 5,
+        "openDayAddOne": 6,
+        "langGuild37": "行会总篝火值 +$$ 个人行会贡献 +$$"
+      },
+      "note": "线上账号 3820568 当前行会「骷髅殿」guildID=3270300001/myOffice=0/members=43/hall=[1,0,0,0]、fireDic={fireLvl:0,fireVal:0}/sendToFireCount=[]、背包 200060 handles=0；GuildConfig.bonfire* 与本地一致；sendToFire/postUpdateFire 均为 function；serverOpenDay=5/openDayAddOne=6。未登录线上、未写线上、未触碰驱动日志/自动挂机状态。"
+    }
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Guild/GuildPublicInfo.cs：GuildRecordInfo 新增 public int FireLvl / public int FireVal（S37/1 与 S37/30 postUpdateFire int[2]；FireLvl 保持 0，FireVal 行会总篝火值）。",
+    "修改 src/WebGame.Server/Game/Guild/GuildPublicState.cs：GuildRecord 新增 FireLvl/FireVal（默认 0）；CreateGuild 初始化 FireLvl=0/FireVal=0；ToEntity/FromEntity 映射 FireLvl/FireVal（MysqlHelpers.SynchronizeTableColumns 自动加列）；Validate 拒绝 FireLvl<0 或 FireVal<0；Donate 后新增 BurnBonfire(guildId, actorId, count, valuePerItem, contribution)（Gate 内 Copy/校验成员与行会/nextFireVal 与 nextContribution 超 int.MaxValue 拒绝/累加 FireVal、成员 Contribution、CurContribution/SevenContribution 饱和相加/Save；FireLvl 保持 0）与内部类 GuildBonfireResult(GuildId, FireLvl, FireVal, Contribution)。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 DefaultBonfireItem=200060/DefaultBonfireValue=5/DefaultBonfireCount=10/BonfireContributionCurrency=5/DefaultBonfireContribution=30/BonfireRequestMax=short.MaxValue、GuildBonfireSettings(ItemId, ValuePerItem, CountLimit, Rewards, ContributionPerItem)、BonfireSettings(config)（读取 GuildConfig.bonfireItem/bonfireValue/bonfirecount/bonfireReward，空/非法回退配置同值；bonfirecaution 仅 Status 暴露不参与规则）、WriteGuildFire(writer, fireLvl, fireVal)；WriteGuildInfo 的 postUpdateFire 由固定 0/0 改为 writer.Int(guild.FireLvl)/writer.Int(guild.FireVal)；Status protocols.c2s/s2c 增 30、config.bonfire、config.guildConfig.bonfireItem/bonfireValue/bonfirecount/bonfireReward/bonfirecaution、rules.bonfire、clientContract.sendToFire/postUpdateFire、onlineBasis 增线上只读探针/本地配置/主包消费依据、notImplemented 首条 r180、verification 指向 r180 证据。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 30, BurnGuildBonfireAsync)；BurnGuildBonfireAsync：body 必须恰 2 字节 LE short count；count<=0 →「行会篝火数量无效。」；count>BonfireSettings.CountLimit →「行会篝火单次数量无效。」；SyncRoleGuild 后角色 GuildId==0 →「您尚未加入行会。」；预检贡献/FireVal 超 int.MaxValue；CommitGameplayAsync 中 RewardHelper.Consume(1, bonfireItem, count) 扣背包（不足「道具数量不足。」）+ RewardHelper.Apply(放大 count 倍的 bonfireReward)；store.Gate 内 BurnBonfire（FireVal +5×count、三贡献 +30×count）；写日志「行会篝火：角色…（r180 C37/30）」；向 GuildChatRecipients(guildId) 广播 S37/30 int[2](FireLvl,FireVal)；向操作者 SendMyGuildInfoAsync 与 SendGuildUpdateAsync(accountId,2)；类/注册注释更新。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema/GET /api 路由；config.ini 仅测试期间临时 Port=9420，测试后恢复为 Port=18080（SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE，同 prepare）。"
+  ],
+  "build": {
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "primary": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:01:39.68 (dotnet) / total 00:01:40.496",
+      "log": "analysis/9377/guild-bonfire-r180-20261223/build.log",
+      "preBuildStop": "优雅关闭上一正式服务 PID 1328（stop-formal.log：pid=1328 closeMainWindow=True exited=True）",
+      "attempts": "首次构建即 0 错误 10 既有警告"
+    },
+    "docTextRebuild": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:02:01.27 (dotnet) / total 00:02:01.587",
+      "log": "analysis/9377/guild-bonfire-r180-20261223/build-r180b.log",
+      "reason": "仅修正 Status 诊断文案（config.bonfire.clientRule 与 rules.bonfire 的 200060 overlay=1/自动装备 1 件/e=1 或 0 实测说明，未改任何协议/行为代码）后重建；重建后重启正式服务并复验 API 30/30 200（guildBytes 41546）。"
+    }
+  },
+  "verification": {
+    "ok": true,
+    "totalChecks": 67,
+    "passedChecks": 67,
+    "failedChecks": [],
+    "phases": {
+      "A": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 32,
+        "checksPassed": 32,
+        "failed": [],
+        "checks": {
+          "muted": true,
+          "env_lang_guild37": true,
+          "A_initial_no_guild": true,
+          "A_initial_item6": true,
+          "A_initial_money_baseline": true,
+          "A_no_guild_rejected": true,
+          "A_no_guild_no_side_effect": true,
+          "A_guild_created": true,
+          "A_created_fire_zero": true,
+          "A_burn2_tip": true,
+          "A_burn2_state": true,
+          "A_burn2_member_contrib": true,
+          "A_burn2_refresh_consistent": true,
+          "A_burn4_tip": true,
+          "A_burn4_state": true,
+          "A_burn4_member_contrib": true,
+          "A_burn4_other_currency_unchanged": true,
+          "A_count0_rejected": true,
+          "A_count0_no_side_effect": true,
+          "A_count11_rejected": true,
+          "A_count11_no_side_effect": true,
+          "A_no_item_rejected": true,
+          "A_no_item_no_side_effect": true,
+          "A_api_200": true,
+          "A_api_protocols_30": true,
+          "A_api_bonfire_config": true,
+          "A_api_rules_bonfire": true,
+          "A_api_contract": true,
+          "A_api_guild_config_bonfire": true,
+          "A_api_notimpl_r180": true,
+          "A_api_verification_r180": true,
+          "A_final_state": true
+        },
+        "env": {
+          "muted": true,
+          "langGuild37": "行会总篝火值 +$$ 个人行会贡献 +$$",
+          "gcBonfire": {
+            "item": 200060,
+            "value": 5,
+            "count": 10,
+            "reward": [
+              {
+                "id": 5,
+                "type": 0,
+                "count": 30
+              }
+            ],
+            "caution": {
+              "1": [
+                0,
+                10
+              ],
+              "60": [
+                7000,
+                100
+              ]
+            }
+          }
+        },
+        "data": {
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "myOffice": 0,
+            "members": [],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "item200060": 6,
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000,
+            "fireLvl": -1,
+            "fireVal": -1,
+            "queueLen": 0
+          },
+          "noGuildRejected": {
+            "err": null,
+            "count": 1,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "您尚未加入行会。"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "myOffice": 0,
+              "members": [],
+              "myCon": 0,
+              "myTotalCon": 0,
+              "item200060": 6,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000,
+              "fireLvl": -1,
+              "fireVal": -1,
+              "queueLen": 0
+            }
+          },
+          "created": {
+            "createErr": null,
+            "created": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 0,
+                  "curContribution": 0,
+                  "sevenContribution": 0,
+                  "lv": 1000,
+                  "power": 39059633
+                }
+              ],
+              "myCon": 0,
+              "myTotalCon": 0,
+              "item200060": 6,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 0,
+              "queueLen": 0
+            }
+          },
+          "burn2": {
+            "err": null,
+            "count": 2,
+            "expectAfter": 1,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "消耗 【十八大陆】火龙之心々63阶",
+              "消耗 【十八大陆】火龙之心々63阶",
+              "获得 行会贡献 x 60",
+              "行会总篝火值 +10 个人行会贡献 +60"
+            ],
+            "matched": [
+              true,
+              true
+            ],
+            "queueReset": false,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 60,
+                  "curContribution": 60,
+                  "sevenContribution": 60,
+                  "lv": 1000,
+                  "power": 39059633
+                }
+              ],
+              "myCon": 60,
+              "myTotalCon": 60,
+              "item200060": 4,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 60,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 10,
+              "queueLen": 0
+            }
+          },
+          "afterBurn2": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "篝火测试行会",
+            "myOffice": 6,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "contribution": 60,
+                "curContribution": 60,
+                "sevenContribution": 60,
+                "lv": 1000,
+                "power": 39059633
+              }
+            ],
+            "myCon": 60,
+            "myTotalCon": 60,
+            "item200060": 4,
+            "m1": 60000,
+            "m2": 0,
+            "m5": 60,
+            "m33": 74000,
+            "fireLvl": 0,
+            "fireVal": 10,
+            "queueLen": 0
+          },
+          "burn4": {
+            "err": null,
+            "count": 4,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "消耗 【十八大陆】火龙之心々63阶",
+              "消耗 【十八大陆】火龙之心々63阶",
+              "消耗 【十八大陆】火龙之心々63阶",
+              "消耗 【十八大陆】火龙之心々63阶",
+              "获得 行会贡献 x 120",
+              "行会总篝火值 +20 个人行会贡献 +120"
+            ],
+            "matched": [
+              true,
+              true
+            ],
+            "queueReset": false,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                }
+              ],
+              "myCon": 180,
+              "myTotalCon": 180,
+              "item200060": 0,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 180,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 30,
+              "queueLen": 0
+            }
+          },
+          "bad0": {
+            "err": null,
+            "count": 0,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "行会篝火数量无效。"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                }
+              ],
+              "myCon": 180,
+              "myTotalCon": 180,
+              "item200060": 0,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 180,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 30,
+              "queueLen": 0
+            }
+          },
+          "bad11": {
+            "err": null,
+            "count": 11,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "行会篝火单次数量无效。"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                }
+              ],
+              "myCon": 180,
+              "myTotalCon": 180,
+              "item200060": 0,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 180,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 30,
+              "queueLen": 0
+            }
+          },
+          "noItem": {
+            "err": null,
+            "count": 1,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "道具数量不足。"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                }
+              ],
+              "myCon": 180,
+              "myTotalCon": 180,
+              "item200060": 0,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 180,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 30,
+              "queueLen": 0
+            }
+          },
+          "api": {
+            "status": 200,
+            "bytes": 41281,
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              28,
+              30,
+              31,
+              32,
+              60,
+              62,
+              66,
+              69,
+              70
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              25,
+              26,
+              27,
+              28,
+              30,
+              31,
+              32,
+              57,
+              59,
+              60,
+              61,
+              62,
+              66,
+              69,
+              70,
+              73,
+              74,
+              75,
+              76
+            ],
+            "bonfire": {
+              "c2s": "C37/30：Guild.sendToFire(t,e)=getBytes(30).writeShort(t)（2 字节 LE 数量）；e 仅客户端 sendToFireCount.push([t,e]) 本地入队不上行，postUpdateFire 用当前背包 bonfireItem 数量 l==e 匹配发送记录",
+              "s2c": "S37/30 与 S37/1：postUpdateFire(int[2]) 读 fireLvl/fireVal 写入 fireDic；值变化且当前背包 bonfireItem 数量 l 等于某条 sendToFireCount[c][1]=e 时，shift 该记录 d=t 并 TipsCenter(langF(Lang.guild37, 5*d, 30*d))",
+              "itemId": 200060,
+              "valuePerItem": 5,
+              "countLimit": 10,
+              "rewards": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 30
+                }
+              ],
+              "contributionPerItem": 30,
+              "fireLvl": 0,
+              "caution": {
+                "1": [
+                  0,
+                  10
+                ],
+                "60": [
+                  7000,
+                  100
+                ]
+              },
+              "fireLvlRule": "fireLvl 无等级升级/阈值消费证据（主包仅 postUpdateFire 读值并提示，无 UI 引用；bonfirecaution 未被客户端/已知服务端逻辑消费），本轮保持 0 不臆造",
+              "clientRule": "Guild.sendToFire(t,e)：t=数量(short)；e=发送时预期的扣除后背包 GuildConfig.bonfireItem 数量（r180 实测 g.sendToFire(2,4) 在背包 6→4 时 S37/30 到达命中提示「行会总篝火值 +10 个人行会贡献 +60」）；主包仅定义 sendToFire/sendToFireCount/postUpdateFire，无 UI 调用点，本轮以直接调用真实 g.sendToFire 验证",
+              "storage": "GuildPublicInfo.GuildPublicInfo_Guilds.FireLvl/FireVal（随公共状态主表落库，重启/重登经 S37/1 postUpdateFire 恢复）；角色背包 bonfireItem 扣除与 bonfireReward 发放走角色事务 RewardHelper.Consume/Apply，贡献货币5同步成员 Contribution/CurContribution/SevenContribution"
+            },
+            "rulesBonfire": "C37/30(2 字节 LE short count)：校验已入会（否则「您尚未加入行会。」）、count 在 1..GuildConfig.bonfirecount(10)（否则「行会篝火数量无效。」/「行会篝火单次数量无效。」）；角色事务 RewardHelper.Consume 扣 GuildConfig.bonfireItem(200060)×count 并 RewardHelper.Apply 发放 GuildConfig.bonfireReward（货币5 行会贡献×30×count）；Gate 内 BurnBonfire 累加 GuildRecord.FireVal += GuildConfig.bonfireValue(5)×count 并将成员 Contribution/CurContribution/SevenContribution 各 +30×count（FireLvl 无证据保持 0）；成功后向同会在线成员广播 S37/30 int[2](FireLvl,FireVal) 并向操作者推 S37/25 与 S37/12(2)；重启后 S37/1 postUpdateFire 回填持久化 FireLvl/FireVal",
+            "sendToFire": "C37/30：Guild.sendToFire(t,e) 写 getBytes(30).writeShort(t)（2 字节 LE 数量）并 sendToFireCount.push([t,e])（e 不上行，仅客户端队列用于 postUpdateFire 匹配）；主包仅定义该函数未见 UI 调用点，本轮以真实 g.sendToFire(t,e) 调用验证",
+            "postUpdateFire": "S37/30 与 S37/1：postUpdateFire 读 int[2] fireLvl/fireVal；S37/1 postGuildInfo 在 isAuto/attrLimit 后内嵌调用同一读取；值变化（fireLvl/fireVal 任一变化）时读取背包 GuildConfig.bonfireItem 当前数量 l，遍历 sendToFireCount 若 l==[c][1]=e 则 shift d=[c][0]=t 并 TipsCenter(langF(Lang.guild37, 5*d, 30*d))（即时提示行会总篝火值与个人行会贡献均为 d 倍）",
+            "guildConfig": {
+              "maxMember": [
+                120,
+                240,
+                360,
+                480,
+                600,
+                720
+              ],
+              "applyLvArr": [
+                60,
+                70,
+                80,
+                90
+              ],
+              "commonSkillNames": [
+                "固本",
+                "刃意",
+                "铁壁"
+              ],
+              "commonSkillLevels": [
+                50,
+                100,
+                150,
+                200,
+                250,
+                300
+              ],
+              "commonSkillCount": 3,
+              "rLoginLv": 2000,
+              "chatLv": 40,
+              "noticeMaxLength": 200,
+              "nameMaxLength": 6,
+              "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+              "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+              "nameCost": [
+                {
+                  "type": 1,
+                  "id": 270009,
+                  "count": 1
+                }
+              ],
+              "posCounts": [
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  3,
+                  6
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  3,
+                  6
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  4,
+                  8
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  4,
+                  8
+                ]
+              ],
+              "bonfireItem": 200060,
+              "bonfireValue": 5,
+              "bonfirecount": 10,
+              "bonfireReward": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 30
+                }
+              ],
+              "bonfirecaution": {
+                "1": [
+                  0,
+                  10
+                ],
+                "60": [
+                  7000,
+                  100
+                ]
+              },
+              "impeachCost": 10000,
+              "impeachCurrency": 33,
+              "impeachTime": {
+                "0": 259200,
+                "1": 259200,
+                "2": 259200,
+                "3": 259200,
+                "4": 259200,
+                "5": 259200
+              }
+            },
+            "notImplemented": [
+              "行会篝火 C37/30/S37/30 与 S37/1 fireVal 已实现（r180：C37/30 读 2 字节 LE short count，校验已入会与 1..bonfirecount(10)，角色事务扣 bonfireItem(200060)×count 并发 bonfireReward（货币5×30×count）；Gate 内 BurnBonfire 累加 FireVal += bonfireValue(5)×count、成员三贡献各 +30×count，FireLvl 无等级推导证据保持 0；回广播 S37/30 int[2](FireLvl,FireVal) 且 S37/1 postUpdateFire 读持久化 FireLvl/FireVal；GuildPublicInfo_Guilds 新增 FireLvl/FireVal 列自动迁移）；限制：fireLvl 语义/bonfirecaution 消费未证保持 0；客户端主包无 sendToFire UI 调用点，仅以真实 g.sendToFire(t,e) 验证协议与 postUpdateFire 提示匹配；未抓原服 C37/30 回包（线上只读探针 fireDic 0/0、配置/函数一致）",
+              "行会创建条件 C37/66/S37/66 已实现（r179：C37/66 读 1 个 LE int selectLevel 并回 S37/66 int[2] bgRecTime/bgNeedRch；GuildBuildWin 打开自动发送 C37/66，默认 0/0 对齐双端主包 Guild 构造默认；测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟非默认冷却截止时间戳与累计充值门槛，验证 GuildBuildPanel.onTap 充值/冷却拦截与 onBuildTime 倒计时消费）；本地未接入外部 PHP 创建行会限制后台与真实充值累计（不伪造充值），非默认条件值仅测试进程环境变量生效，服务端 C37/4 本地创建规则未改；未登录线上 9377 抓 C37/66 回包",
+              "行会入会申请设置 C37/28/S37/28 已实现（r178：isAuto/attrLimit 写入 GuildPublicInfo_Guilds 持久化、S37/28 回包并向同会在线成员广播、S37/1/S37/3 同源、仅 Office>=5 可改、attrLimit 只接受 GuildConfig.applyLvArr 60/70/80/90、isAuto=1 新申请自动同意直接入会/满员退回申请列表）；客户端 GuildApplyListWin 通过 openWin 后直接调用 checkBoxs/dropDown 回调与原生 sendAddGuildLimit 验证，未做真实鼠标坐标点击/截图；未登录线上 9377 抓 C37/28 回包核对原服自动同意语义（依据本地 GuildConfig.applyLvArr/主包 GuildApplyListWin/doAddGuildLimit 与既有 isAuto「自动同意入会申请」字段注释）",
+              "行会捐献累计奖励领取 C37/32/S37/32 已实现（4 档位图与红点 getDonateCountRed 可消费）；客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮，未做原生领取按钮鼠标点击",
+              "行会任务 C37/19/S37/19/S37/20/C37/21 已实现（type405 财神日签每日/type406 官职达标 8 档；领取下发 S37/73 待发红包资格）；行会红包 C37/69/C37/70/S37/69/S37/70/S37/73/S37/74 已实现（进程内 GuildRedBagStore；S37/71 过期移除与 S37/72 addUpMoney 未推送，红包过期时长未对原服取证故 EndTime=0）；剩余行会领地任务型（GuildTaskConfig 未配置的 type emFightGuildFlag/emFightGuildTravel/emFightGuildDestroy/emGuildDonateCnt/emJoinGuildLeaderCnt，依赖行会领地 fbId=110001/sendIntoManor C37/58/插旗 C37/64 等未接入）",
+              "行会管理记录未接入事件（客户端 parserManage type 6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+              "行会改名 SDK 敏感词审核（r177：S37/75 phpNotice/phpCreatePlayerLv/phpCreateMoney 与 S37/76 phpChangeName/changeNameReviewing 审核字段已在 C37/1 响应后主动下发，默认 (1,0,0)/(0,1) 对齐双端主包 Guild 构造默认值，复现客户端公告/创建行会/改名入口消费；外部 PHP 敏感词审核后台与审核队列未接入（SDK.checkUnion 无 window.checkUnion 回调），默认 phpChangeName=0 直接走本地 C37/31 改名、phpNotice=1 公告可改、创建门槛 0；仅测试进程 WEBGAME_GUILD_PHP_* 环境变量可模拟非默认字段验证入口消费）",
+              "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+              "行会宝库 C37/60/S37/60/S37/61 与每日宝库密卷 C37/62/S37/62 已实现（GuildTreasurePoolConfig 2 池/GuilDailyRewardConfig 7 档/HelpInfoConfig[90]；进程内 GuildTreasuryStore 按周清空、重启清空；周末开放/2^times 消耗/奖池随机不重复/以当日首次访问时职位快照为 fareJob 均据本地与线上配置及主包消费逻辑实现；宝库密卷 10059 在线上与本地 ItemConfig 均 NO_ROW，本地以 Counters guild-treasury:seal 虚拟余额实现，未作为背包道具；未抓原服 C37/60/C37/62 回包，未做原生面板真实鼠标点击）",
+              "行会战/联盟/商店/图腾/行会副本等扩展玩法（禅让/弹劾在行会战期间锁定文字 Lang.guild1 未接入行会战状态；行会红包已由 GuildRedBagStore 接入；行会宝库/密卷已接入，仍缺行会战/联盟/行会商店/图腾/行会副本/跨服/PK/行会领地 C37/58/64/65）",
+              "成员战力 Power 与申请 Attack 已接入真实 RoleAttrHelper.GetPower 并按在线快照同步（r174，创建/申请/审批/上线/断线/C37/2/C37/7/C37/10 刷新并落库）；剩余 VIP 等级与月卡标记：本地未实现 VIP 真实等级判定与月卡购买/到期系统，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不可登录变更，无需后台回算）"
+            ],
+            "verification": "analysis/9377/guild-bonfire-r180-verification-20261223.json"
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "篝火测试行会",
+            "myOffice": 6,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "contribution": 180,
+                "curContribution": 180,
+                "sevenContribution": 180,
+                "lv": 1000,
+                "power": 39059633
+              }
+            ],
+            "myCon": 180,
+            "myTotalCon": 180,
+            "item200060": 0,
+            "m1": 60000,
+            "m2": 0,
+            "m5": 180,
+            "m33": 74000,
+            "fireLvl": 0,
+            "fireVal": 30,
+            "queueLen": 0
+          }
+        }
+      },
+      "B": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 17,
+        "checksPassed": 17,
+        "failed": [],
+        "checks": {
+          "muted": true,
+          "env_lang_guild37": true,
+          "B_initial_no_guild": true,
+          "B_initial_item1": true,
+          "B_initial_money5_zero": true,
+          "B_no_guild_rejected": true,
+          "B_no_guild_keeps_item": true,
+          "B_joined_auto": true,
+          "B_joined_restores_fire_30": true,
+          "B_joined_member_contribs": true,
+          "B_burn1_tip": true,
+          "B_burn1_state": true,
+          "B_burn1_members": true,
+          "B_burn1_refresh": true,
+          "B_no_item_rejected": true,
+          "B_no_item_no_side_effect": true,
+          "B_final_state": true
+        },
+        "env": {
+          "muted": true,
+          "langGuild37": "行会总篝火值 +$$ 个人行会贡献 +$$",
+          "gcBonfire": {
+            "item": 200060,
+            "value": 5,
+            "count": 10,
+            "reward": [
+              {
+                "id": 5,
+                "type": 0,
+                "count": 30
+              }
+            ],
+            "caution": {
+              "1": [
+                0,
+                10
+              ],
+              "60": [
+                7000,
+                100
+              ]
+            }
+          }
+        },
+        "data": {
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "myOffice": 0,
+            "members": [],
+            "myCon": 0,
+            "myTotalCon": 0,
+            "item200060": 1,
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0,
+            "fireLvl": -1,
+            "fireVal": -1,
+            "queueLen": 0
+          },
+          "noGuildRejected": {
+            "err": null,
+            "count": 1,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "您尚未加入行会。"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 0,
+              "guildName": "",
+              "myOffice": 0,
+              "members": [],
+              "myCon": 0,
+              "myTotalCon": 0,
+              "item200060": 1,
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0,
+              "fireLvl": -1,
+              "fireVal": -1,
+              "queueLen": 0
+            }
+          },
+          "joined": {
+            "joinErr": null,
+            "joined": true,
+            "fireRestored": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 0,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 0,
+                  "contribution": 0,
+                  "curContribution": 0,
+                  "sevenContribution": 0,
+                  "lv": 261,
+                  "power": 38211933
+                }
+              ],
+              "myCon": 0,
+              "myTotalCon": 0,
+              "item200060": 1,
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0,
+              "fireLvl": 0,
+              "fireVal": 30,
+              "queueLen": 0
+            }
+          },
+          "burn1": {
+            "err": null,
+            "count": 1,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "消耗 【十八大陆】火龙之心々63阶",
+              "获得 行会贡献 x 30",
+              "行会总篝火值 +5 个人行会贡献 +30",
+              "经验值增加100000"
+            ],
+            "matched": [
+              true,
+              true
+            ],
+            "queueReset": false,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 0,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 0,
+                  "contribution": 0,
+                  "curContribution": 0,
+                  "sevenContribution": 0,
+                  "lv": 261,
+                  "power": 38211933
+                }
+              ],
+              "myCon": 30,
+              "myTotalCon": 30,
+              "item200060": 0,
+              "m1": 0,
+              "m2": 0,
+              "m5": 30,
+              "m33": 0,
+              "fireLvl": 0,
+              "fireVal": 35,
+              "queueLen": 0
+            }
+          },
+          "afterBurn1": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "篝火测试行会",
+            "myOffice": 0,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "contribution": 180,
+                "curContribution": 180,
+                "sevenContribution": 180,
+                "lv": 1000,
+                "power": 39059633
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "contribution": 30,
+                "curContribution": 30,
+                "sevenContribution": 30,
+                "lv": 262,
+                "power": 38211961
+              }
+            ],
+            "myCon": 30,
+            "myTotalCon": 30,
+            "item200060": 0,
+            "m1": 0,
+            "m2": 0,
+            "m5": 30,
+            "m33": 0,
+            "fireLvl": 0,
+            "fireVal": 35,
+            "queueLen": 0
+          },
+          "noItem": {
+            "err": null,
+            "count": 1,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "道具数量不足。",
+              "经验值增加100000"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 0,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 0,
+                  "contribution": 30,
+                  "curContribution": 30,
+                  "sevenContribution": 30,
+                  "lv": 262,
+                  "power": 38211961
+                }
+              ],
+              "myCon": 30,
+              "myTotalCon": 30,
+              "item200060": 0,
+              "m1": 0,
+              "m2": 0,
+              "m5": 30,
+              "m33": 0,
+              "fireLvl": 0,
+              "fireVal": 35,
+              "queueLen": 0
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "篝火测试行会",
+            "myOffice": 0,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "contribution": 180,
+                "curContribution": 180,
+                "sevenContribution": 180,
+                "lv": 1000,
+                "power": 39059633
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "contribution": 30,
+                "curContribution": 30,
+                "sevenContribution": 30,
+                "lv": 262,
+                "power": 38211961
+              }
+            ],
+            "myCon": 30,
+            "myTotalCon": 30,
+            "item200060": 0,
+            "m1": 0,
+            "m2": 0,
+            "m5": 30,
+            "m33": 0,
+            "fireLvl": 0,
+            "fireVal": 35,
+            "queueLen": 0
+          }
+        }
+      },
+      "C": {
+        "ok": true,
+        "cdpExit": 0,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "nonFaviconLogErrors": [],
+        "checksTotal": 18,
+        "checksPassed": 18,
+        "failed": [],
+        "checks": {
+          "muted": true,
+          "env_lang_guild37": true,
+          "C_initial_guild_leader": true,
+          "C_restored_fire_35": true,
+          "C_initial_money_item": true,
+          "C_initial_members_contribs": true,
+          "C_no_item_rejected": true,
+          "C_no_item_no_side_effect": true,
+          "C_s37_1_fire_stable": true,
+          "C_api_200": true,
+          "C_api_protocols_30": true,
+          "C_api_bonfire_config": true,
+          "C_api_rules_bonfire": true,
+          "C_api_contract": true,
+          "C_api_guild_config_bonfire": true,
+          "C_api_notimpl_r180": true,
+          "C_api_verification_r180": true,
+          "C_final_state": true
+        },
+        "env": {
+          "muted": true,
+          "langGuild37": "行会总篝火值 +$$ 个人行会贡献 +$$",
+          "gcBonfire": {
+            "item": 200060,
+            "value": 5,
+            "count": 10,
+            "reward": [
+              {
+                "id": 5,
+                "type": 0,
+                "count": 30
+              }
+            ],
+            "caution": {
+              "1": [
+                0,
+                10
+              ],
+              "60": [
+                7000,
+                100
+              ]
+            }
+          }
+        },
+        "data": {
+          "initial": {
+            "restored": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 0,
+                  "contribution": 30,
+                  "curContribution": 30,
+                  "sevenContribution": 30,
+                  "lv": 266,
+                  "power": 38212071
+                }
+              ],
+              "myCon": 180,
+              "myTotalCon": 180,
+              "item200060": 0,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 180,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 35,
+              "queueLen": 0
+            }
+          },
+          "noItem": {
+            "err": null,
+            "count": 1,
+            "expectAfter": 0,
+            "pendingLen": 1,
+            "tipOk": true,
+            "tips": [
+              "道具数量不足。"
+            ],
+            "matched": [
+              true
+            ],
+            "queueReset": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "篝火测试行会",
+              "myOffice": 6,
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "contribution": 180,
+                  "curContribution": 180,
+                  "sevenContribution": 180,
+                  "lv": 1000,
+                  "power": 39059633
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 0,
+                  "contribution": 30,
+                  "curContribution": 30,
+                  "sevenContribution": 30,
+                  "lv": 266,
+                  "power": 38212071
+                }
+              ],
+              "myCon": 180,
+              "myTotalCon": 180,
+              "item200060": 0,
+              "m1": 60000,
+              "m2": 0,
+              "m5": 180,
+              "m33": 74000,
+              "fireLvl": 0,
+              "fireVal": 35,
+              "queueLen": 0
+            }
+          },
+          "afterRefresh": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "篝火测试行会",
+            "myOffice": 6,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "contribution": 180,
+                "curContribution": 180,
+                "sevenContribution": 180,
+                "lv": 1000,
+                "power": 39059633
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "contribution": 30,
+                "curContribution": 30,
+                "sevenContribution": 30,
+                "lv": 266,
+                "power": 38212071
+              }
+            ],
+            "myCon": 180,
+            "myTotalCon": 180,
+            "item200060": 0,
+            "m1": 60000,
+            "m2": 0,
+            "m5": 180,
+            "m33": 74000,
+            "fireLvl": 0,
+            "fireVal": 35,
+            "queueLen": 0
+          },
+          "api": {
+            "status": 200,
+            "bytes": 41281,
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              21,
+              22,
+              25,
+              26,
+              27,
+              28,
+              30,
+              31,
+              32,
+              60,
+              62,
+              66,
+              69,
+              70
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              19,
+              20,
+              22,
+              25,
+              26,
+              27,
+              28,
+              30,
+              31,
+              32,
+              57,
+              59,
+              60,
+              61,
+              62,
+              66,
+              69,
+              70,
+              73,
+              74,
+              75,
+              76
+            ],
+            "bonfire": {
+              "c2s": "C37/30：Guild.sendToFire(t,e)=getBytes(30).writeShort(t)（2 字节 LE 数量）；e 仅客户端 sendToFireCount.push([t,e]) 本地入队不上行，postUpdateFire 用当前背包 bonfireItem 数量 l==e 匹配发送记录",
+              "s2c": "S37/30 与 S37/1：postUpdateFire(int[2]) 读 fireLvl/fireVal 写入 fireDic；值变化且当前背包 bonfireItem 数量 l 等于某条 sendToFireCount[c][1]=e 时，shift 该记录 d=t 并 TipsCenter(langF(Lang.guild37, 5*d, 30*d))",
+              "itemId": 200060,
+              "valuePerItem": 5,
+              "countLimit": 10,
+              "rewards": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 30
+                }
+              ],
+              "contributionPerItem": 30,
+              "fireLvl": 0,
+              "caution": {
+                "1": [
+                  0,
+                  10
+                ],
+                "60": [
+                  7000,
+                  100
+                ]
+              },
+              "fireLvlRule": "fireLvl 无等级升级/阈值消费证据（主包仅 postUpdateFire 读值并提示，无 UI 引用；bonfirecaution 未被客户端/已知服务端逻辑消费），本轮保持 0 不臆造",
+              "clientRule": "Guild.sendToFire(t,e)：t=数量(short)；e=发送时预期的扣除后背包 GuildConfig.bonfireItem 数量（r180 实测 g.sendToFire(2,4) 在背包 6→4 时 S37/30 到达命中提示「行会总篝火值 +10 个人行会贡献 +60」）；主包仅定义 sendToFire/sendToFireCount/postUpdateFire，无 UI 调用点，本轮以直接调用真实 g.sendToFire 验证",
+              "storage": "GuildPublicInfo.GuildPublicInfo_Guilds.FireLvl/FireVal（随公共状态主表落库，重启/重登经 S37/1 postUpdateFire 恢复）；角色背包 bonfireItem 扣除与 bonfireReward 发放走角色事务 RewardHelper.Consume/Apply，贡献货币5同步成员 Contribution/CurContribution/SevenContribution"
+            },
+            "rulesBonfire": "C37/30(2 字节 LE short count)：校验已入会（否则「您尚未加入行会。」）、count 在 1..GuildConfig.bonfirecount(10)（否则「行会篝火数量无效。」/「行会篝火单次数量无效。」）；角色事务 RewardHelper.Consume 扣 GuildConfig.bonfireItem(200060)×count 并 RewardHelper.Apply 发放 GuildConfig.bonfireReward（货币5 行会贡献×30×count）；Gate 内 BurnBonfire 累加 GuildRecord.FireVal += GuildConfig.bonfireValue(5)×count 并将成员 Contribution/CurContribution/SevenContribution 各 +30×count（FireLvl 无证据保持 0）；成功后向同会在线成员广播 S37/30 int[2](FireLvl,FireVal) 并向操作者推 S37/25 与 S37/12(2)；重启后 S37/1 postUpdateFire 回填持久化 FireLvl/FireVal",
+            "sendToFire": "C37/30：Guild.sendToFire(t,e) 写 getBytes(30).writeShort(t)（2 字节 LE 数量）并 sendToFireCount.push([t,e])（e 不上行，仅客户端队列用于 postUpdateFire 匹配）；主包仅定义该函数未见 UI 调用点，本轮以真实 g.sendToFire(t,e) 调用验证",
+            "postUpdateFire": "S37/30 与 S37/1：postUpdateFire 读 int[2] fireLvl/fireVal；S37/1 postGuildInfo 在 isAuto/attrLimit 后内嵌调用同一读取；值变化（fireLvl/fireVal 任一变化）时读取背包 GuildConfig.bonfireItem 当前数量 l，遍历 sendToFireCount 若 l==[c][1]=e 则 shift d=[c][0]=t 并 TipsCenter(langF(Lang.guild37, 5*d, 30*d))（即时提示行会总篝火值与个人行会贡献均为 d 倍）",
+            "guildConfig": {
+              "maxMember": [
+                120,
+                240,
+                360,
+                480,
+                600,
+                720
+              ],
+              "applyLvArr": [
+                60,
+                70,
+                80,
+                90
+              ],
+              "commonSkillNames": [
+                "固本",
+                "刃意",
+                "铁壁"
+              ],
+              "commonSkillLevels": [
+                50,
+                100,
+                150,
+                200,
+                250,
+                300
+              ],
+              "commonSkillCount": 3,
+              "rLoginLv": 2000,
+              "chatLv": 40,
+              "noticeMaxLength": 200,
+              "nameMaxLength": 6,
+              "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+              "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+              "nameCost": [
+                {
+                  "type": 1,
+                  "id": 270009,
+                  "count": 1
+                }
+              ],
+              "posCounts": [
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  2,
+                  4
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  3,
+                  6
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  3,
+                  6
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  4,
+                  8
+                ],
+                [
+                  1,
+                  2,
+                  2,
+                  2,
+                  4,
+                  8
+                ]
+              ],
+              "bonfireItem": 200060,
+              "bonfireValue": 5,
+              "bonfirecount": 10,
+              "bonfireReward": [
+                {
+                  "type": 0,
+                  "id": 5,
+                  "count": 30
+                }
+              ],
+              "bonfirecaution": {
+                "1": [
+                  0,
+                  10
+                ],
+                "60": [
+                  7000,
+                  100
+                ]
+              },
+              "impeachCost": 10000,
+              "impeachCurrency": 33,
+              "impeachTime": {
+                "0": 259200,
+                "1": 259200,
+                "2": 259200,
+                "3": 259200,
+                "4": 259200,
+                "5": 259200
+              }
+            },
+            "notImplemented": [
+              "行会篝火 C37/30/S37/30 与 S37/1 fireVal 已实现（r180：C37/30 读 2 字节 LE short count，校验已入会与 1..bonfirecount(10)，角色事务扣 bonfireItem(200060)×count 并发 bonfireReward（货币5×30×count）；Gate 内 BurnBonfire 累加 FireVal += bonfireValue(5)×count、成员三贡献各 +30×count，FireLvl 无等级推导证据保持 0；回广播 S37/30 int[2](FireLvl,FireVal) 且 S37/1 postUpdateFire 读持久化 FireLvl/FireVal；GuildPublicInfo_Guilds 新增 FireLvl/FireVal 列自动迁移）；限制：fireLvl 语义/bonfirecaution 消费未证保持 0；客户端主包无 sendToFire UI 调用点，仅以真实 g.sendToFire(t,e) 验证协议与 postUpdateFire 提示匹配；未抓原服 C37/30 回包（线上只读探针 fireDic 0/0、配置/函数一致）",
+              "行会创建条件 C37/66/S37/66 已实现（r179：C37/66 读 1 个 LE int selectLevel 并回 S37/66 int[2] bgRecTime/bgNeedRch；GuildBuildWin 打开自动发送 C37/66，默认 0/0 对齐双端主包 Guild 构造默认；测试进程 WEBGAME_GUILD_BUILD_REC_TIME/WEBGAME_GUILD_BUILD_NEED_RCH 环境变量模拟非默认冷却截止时间戳与累计充值门槛，验证 GuildBuildPanel.onTap 充值/冷却拦截与 onBuildTime 倒计时消费）；本地未接入外部 PHP 创建行会限制后台与真实充值累计（不伪造充值），非默认条件值仅测试进程环境变量生效，服务端 C37/4 本地创建规则未改；未登录线上 9377 抓 C37/66 回包",
+              "行会入会申请设置 C37/28/S37/28 已实现（r178：isAuto/attrLimit 写入 GuildPublicInfo_Guilds 持久化、S37/28 回包并向同会在线成员广播、S37/1/S37/3 同源、仅 Office>=5 可改、attrLimit 只接受 GuildConfig.applyLvArr 60/70/80/90、isAuto=1 新申请自动同意直接入会/满员退回申请列表）；客户端 GuildApplyListWin 通过 openWin 后直接调用 checkBoxs/dropDown 回调与原生 sendAddGuildLimit 验证，未做真实鼠标坐标点击/截图；未登录线上 9377 抓 C37/28 回包核对原服自动同意语义（依据本地 GuildConfig.applyLvArr/主包 GuildApplyListWin/doAddGuildLimit 与既有 isAuto「自动同意入会申请」字段注释）",
+              "行会捐献累计奖励领取 C37/32/S37/32 已实现（4 档位图与红点 getDonateCountRed 可消费）；客户端主包仅定义 sendGetDonateData(t)=sendInts(32,t)，未发现调用按钮，未做原生领取按钮鼠标点击",
+              "行会任务 C37/19/S37/19/S37/20/C37/21 已实现（type405 财神日签每日/type406 官职达标 8 档；领取下发 S37/73 待发红包资格）；行会红包 C37/69/C37/70/S37/69/S37/70/S37/73/S37/74 已实现（进程内 GuildRedBagStore；S37/71 过期移除与 S37/72 addUpMoney 未推送，红包过期时长未对原服取证故 EndTime=0）；剩余行会领地任务型（GuildTaskConfig 未配置的 type emFightGuildFlag/emFightGuildTravel/emFightGuildDestroy/emGuildDonateCnt/emJoinGuildLeaderCnt，依赖行会领地 fbId=110001/sendIntoManor C37/58/插旗 C37/64 等未接入）",
+              "行会管理记录未接入事件（客户端 parserManage type 6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+              "行会改名 SDK 敏感词审核（r177：S37/75 phpNotice/phpCreatePlayerLv/phpCreateMoney 与 S37/76 phpChangeName/changeNameReviewing 审核字段已在 C37/1 响应后主动下发，默认 (1,0,0)/(0,1) 对齐双端主包 Guild 构造默认值，复现客户端公告/创建行会/改名入口消费；外部 PHP 敏感词审核后台与审核队列未接入（SDK.checkUnion 无 window.checkUnion 回调），默认 phpChangeName=0 直接走本地 C37/31 改名、phpNotice=1 公告可改、创建门槛 0；仅测试进程 WEBGAME_GUILD_PHP_* 环境变量可模拟非默认字段验证入口消费）",
+              "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+              "行会宝库 C37/60/S37/60/S37/61 与每日宝库密卷 C37/62/S37/62 已实现（GuildTreasurePoolConfig 2 池/GuilDailyRewardConfig 7 档/HelpInfoConfig[90]；进程内 GuildTreasuryStore 按周清空、重启清空；周末开放/2^times 消耗/奖池随机不重复/以当日首次访问时职位快照为 fareJob 均据本地与线上配置及主包消费逻辑实现；宝库密卷 10059 在线上与本地 ItemConfig 均 NO_ROW，本地以 Counters guild-treasury:seal 虚拟余额实现，未作为背包道具；未抓原服 C37/60/C37/62 回包，未做原生面板真实鼠标点击）",
+              "行会战/联盟/商店/图腾/行会副本等扩展玩法（禅让/弹劾在行会战期间锁定文字 Lang.guild1 未接入行会战状态；行会红包已由 GuildRedBagStore 接入；行会宝库/密卷已接入，仍缺行会战/联盟/行会商店/图腾/行会副本/跨服/PK/行会领地 C37/58/64/65）",
+              "成员战力 Power 与申请 Attack 已接入真实 RoleAttrHelper.GetPower 并按在线快照同步（r174，创建/申请/审批/上线/断线/C37/2/C37/7/C37/10 刷新并落库）；剩余 VIP 等级与月卡标记：本地未实现 VIP 真实等级判定与月卡购买/到期系统，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不可登录变更，无需后台回算）"
+            ],
+            "verification": "analysis/9377/guild-bonfire-r180-verification-20261223.json"
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "篝火测试行会",
+            "myOffice": 6,
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "contribution": 180,
+                "curContribution": 180,
+                "sevenContribution": 180,
+                "lv": 1000,
+                "power": 39059633
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "contribution": 30,
+                "curContribution": 30,
+                "sevenContribution": 30,
+                "lv": 266,
+                "power": 38212071
+              }
+            ],
+            "myCon": 180,
+            "myTotalCon": 180,
+            "item200060": 0,
+            "m1": 60000,
+            "m2": 0,
+            "m5": 180,
+            "m33": 74000,
+            "fireLvl": 0,
+            "fireVal": 35,
+            "queueLen": 0
+          }
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "label": "phaseA-final",
+      "phase": "phaseA-final",
+      "at": "2026-12-22T20:40:27.151Z",
+      "rows": "6",
+      "sumLen": "419248",
+      "idLens": "1:103516/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103470,
+        "guildId": 1,
+        "guildName": "篝火测试行会",
+        "item200060": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194359,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          },
+          {
+            "Type": 5,
+            "Amount": 180
+          }
+        ],
+        "markers": {
+          "r180-bonfire-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 51452,
+        "guildId": 0,
+        "guildName": "",
+        "item200060": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|5",
+        "guildsCount": "1",
+        "guildRows": "4|1|篝火测试行会|1|0|30",
+        "membersCount": "1",
+        "memberRows": "1:6:180/180/180/1000",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "B": {
+      "label": "phaseB-final",
+      "phase": "phaseB-final",
+      "at": "2026-12-22T20:42:17.779Z",
+      "rows": "6",
+      "sumLen": "466093",
+      "idLens": "1:103516/2:50312/3:98297/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103470,
+        "guildId": 1,
+        "guildName": "篝火测试行会",
+        "item200060": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194359,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          },
+          {
+            "Type": 5,
+            "Amount": 180
+          }
+        ],
+        "markers": {
+          "r180-bonfire-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 98253,
+        "guildId": 1,
+        "guildName": "篝火测试行会",
+        "item200060": 1,
+        "itemsCount": 15,
+        "nextItemUid": 12582936,
+        "currencies": [
+          {
+            "Type": 5,
+            "Amount": 30
+          }
+        ],
+        "markers": {
+          "r180-bonfire-marker": 1
+        }
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|11",
+        "guildsCount": "1",
+        "guildRows": "10|1|篝火测试行会|1|0|35",
+        "membersCount": "2",
+        "memberRows": "1:6:180/180/180/1000;3:0:30/30/30/266",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "C": {
+      "label": "phaseC-final",
+      "phase": "phaseC-final",
+      "at": "2026-12-22T20:43:58.961Z",
+      "rows": "6",
+      "sumLen": "466094",
+      "idLens": "1:103517/2:50312/3:98297/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103471,
+        "guildId": 1,
+        "guildName": "篝火测试行会",
+        "item200060": 1,
+        "itemsCount": 33,
+        "nextItemUid": 4194359,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          },
+          {
+            "Type": 5,
+            "Amount": 180
+          }
+        ],
+        "markers": {
+          "r180-bonfire-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 98253,
+        "guildId": 1,
+        "guildName": "篝火测试行会",
+        "item200060": 1,
+        "itemsCount": 15,
+        "nextItemUid": 12582936,
+        "currencies": [
+          {
+            "Type": 5,
+            "Amount": 30
+          }
+        ],
+        "markers": {
+          "r180-bonfire-marker": 1
+        }
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|13",
+        "guildsCount": "1",
+        "guildRows": "12|1|篝火测试行会|1|0|35",
+        "membersCount": "2",
+        "memberRows": "1:6:180/180/180/1000;3:0:30/30/30/266",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "phase": "post-formal-start",
+      "at": "2026-12-22T20:48:01.085Z",
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103098,
+        "guildId": 0,
+        "guildName": "",
+        "item200060": 0,
+        "itemsCount": 32,
+        "nextItemUid": 4194352,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {}
+      },
+      "id3": {
+        "stateLen": 51425,
+        "guildId": null,
+        "guildName": "",
+        "item200060": 0,
+        "itemsCount": 14,
+        "nextItemUid": 12582934,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "memberRows": "NULL",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    }
+  },
+  "restore": {
+    "text": "RowsCnt=6\nSUM=418917\nIdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773\nId1CreatedAt=1797504144\nId1Level=1000\nId3Level=141\nId1Position=7003/50003/330/327\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163\nId3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1\nId1StateSameAsPrepare=true\nId3StateSameAsPrepare=true\nId1GuildId=0\nId3GuildId=null\nId1GuildName=\"\"\nId1Horn300003=0\nId1Card270009=0\nId1Item200060=0\nId3Item200060=0\nId1HasMarker=false\nRulesSame=true\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE\nConfigSameAsPrepare=true\nGuildConfigSha256=AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB\nItemConfigSha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA\nPublicTables=0\nPublicCommit=0\nDroppedTables=5"
+  },
+  "formalService": {
+    "pid": 25560,
+    "wrapperPid": 10144,
+    "startedAt": "2026-12-23 04:47:56 +08:00 wrapper=10144",
+    "processStart": "2026-12-23 04:47:42 +08:00",
+    "http": {
+      "rootStatus": 200,
+      "rootBytes": 978,
+      "apiTotal": 30,
+      "apiOk": 30,
+      "apiFailed": [],
+      "guildStatusBytes": 41546,
+      "c2sHas30": true,
+      "s2cHas30": true
+    },
+    "statusApi": {
+      "bonfire": {
+        "c2s": "C37/30：Guild.sendToFire(t,e)=getBytes(30).writeShort(t)（2 字节 LE 数量）；e 仅客户端 sendToFireCount.push([t,e]) 本地入队不上行，postUpdateFire 用当前背包 bonfireItem 数量 l==e 匹配发送记录",
+        "s2c": "S37/30 与 S37/1：postUpdateFire(int[2]) 读 fireLvl/fireVal 写入 fireDic；值变化且当前背包 bonfireItem 数量 l 等于某条 sendToFireCount[c][1]=e 时，shift 该记录 d=t 并 TipsCenter(langF(Lang.guild37, 5*d, 30*d))",
+        "itemId": 200060,
+        "valuePerItem": 5,
+        "countLimit": 10,
+        "rewards": [
+          {
+            "type": 0,
+            "id": 5,
+            "count": 30
+          }
+        ],
+        "contributionPerItem": 30,
+        "fireLvl": 0,
+        "caution": {
+          "1": [
+            0,
+            10
+          ],
+          "60": [
+            7000,
+            100
+          ]
+        },
+        "fireLvlRule": "fireLvl 无等级升级/阈值消费证据（主包仅 postUpdateFire 读值并提示，无 UI 引用；bonfirecaution 未被客户端/已知服务端逻辑消费），本轮保持 0 不臆造",
+        "clientRule": "Guild.sendToFire(t,e)：t=燃烧数量(short)；e 为调用方传入的预期扣除后 iBag.getItemById(bonfireItem).count（200060 为装备类火龙之心：无 overlayCount、overlay=1 不可叠加，每件独立占格且 count=1；登录还会由推荐装备逻辑自动穿戴 1 件，该件 EquipSlot>=0 不可作为篝火材料）；r180 实测 fixture 注入 7 件→1 件自动装备+6 件背包可消耗，g.sendToFire(2,1) 扣 2 后背包剩 4 格、getItemById.count=1 命中并提示行会总篝火值 +10 个人行会贡献 +60；g.sendToFire(4,0) 扣完背包 6→0、getItemById 为 null 使 l=0 命中并提示 +20/+120；主包仅定义 sendToFire/sendToFireCount/postUpdateFire，无 UI 调用点，本轮以真实 g.sendToFire 直接调用验证",
+        "storage": "GuildPublicInfo.GuildPublicInfo_Guilds.FireLvl/FireVal（随公共状态主表落库，重启/重登经 S37/1 postUpdateFire 恢复）；角色背包 bonfireItem 扣除与 bonfireReward 发放走角色事务 RewardHelper.Consume/Apply，贡献货币5同步成员 Contribution/CurContribution/SevenContribution"
+      },
+      "rulesBonfire": "C37/30(2 字节 LE short count)：校验已入会（否则「您尚未加入行会。」）、count 在 1..GuildConfig.bonfirecount(10)（否则「行会篝火数量无效。」/「行会篝火单次数量无效。」）；角色事务 RewardHelper.Consume 扣 GuildConfig.bonfireItem(200060，overlay=1 不可叠加每件占一格)×count（不足提示「道具数量不足。」）并 RewardHelper.Apply 发放 GuildConfig.bonfireReward（货币5 行会贡献×30×count）；Gate 内 BurnBonfire 累加 GuildRecord.FireVal += GuildConfig.bonfireValue(5)×count 并将成员 Contribution/CurContribution/SevenContribution 各 +30×count（FireLvl 无证据保持 0）；成功后向同会在线成员广播 S37/30 int[2](FireLvl,FireVal) 并向操作者推 S37/25 与 S37/12(2)；重启后 S37/1 postUpdateFire 回填持久化 FireLvl/FireVal",
+      "sendToFire": "C37/30：Guild.sendToFire(t,e) 写 getBytes(30).writeShort(t)（2 字节 LE 数量）并 sendToFireCount.push([t,e])（e 不上行，仅客户端队列用于 postUpdateFire 匹配）；主包仅定义该函数未见 UI 调用点，本轮以真实 g.sendToFire(t,e) 调用验证",
+      "postUpdateFire": "S37/30 与 S37/1：postUpdateFire 读 int[2] fireLvl/fireVal；S37/1 postGuildInfo 在 isAuto/attrLimit 后内嵌调用同一读取；值变化（fireLvl/fireVal 任一变化）时读取背包 GuildConfig.bonfireItem 当前数量 l，遍历 sendToFireCount 若 l==[c][1]=e 则 shift d=[c][0]=t 并 TipsCenter(langF(Lang.guild37, 5*d, 30*d))（即时提示行会总篝火值与个人行会贡献均为 d 倍）",
+      "guildConfigBonfire": {
+        "bonfireItem": 200060,
+        "bonfireValue": 5,
+        "bonfirecount": 10,
+        "bonfireReward": [
+          {
+            "type": 0,
+            "id": 5,
+            "count": 30
+          }
+        ],
+        "bonfirecaution": {
+          "1": [
+            0,
+            10
+          ],
+          "60": [
+            7000,
+            100
+          ]
+        }
+      },
+      "notImplementedHead": "行会篝火 C37/30/S37/30 与 S37/1 fireVal 已实现（r180：C37/30 读 2 字节 LE short count，校验已入会与 1..bonfirecount(10)，角色事务扣 bonfireItem(200060)×count 并发 bonfireReward（货币5×30×count）；Gate 内 BurnBonfire 累加 FireVal += bonfireValue(5)×count、成员三贡献各 +30×count，FireLvl 无等级推导证据保持 0；回广播 S37/30 int[2](FireLvl,FireVal) 且 S37/1 postUpdateFire 读持久化 FireLvl/FireVal；GuildPublicInfo_Guilds 新增 FireLvl/FireVal 列自动迁移）；限制：fireLvl 语义/bonfirecaution 消费未证保持 0；客户端主包无 sendToFire UI 调用点，仅以真实 g.sendToFire(t,e) 验证协议与 postUpdateFire 提示匹配；未抓原服 C37/30 回包（线上只读探针 fireDic 0/0、配置/函数一致）",
+      "verification": "analysis/9377/guild-bonfire-r180-verification-20261223.json"
+    },
+    "note": "attempt3 行为测试时正式服务曾由 run-all 末尾 WMI 启动为 PID 22448（wrapper 11872，04:44:16）；随后为修正 Status 诊断文案重建，已优雅停止 22448 并由 start-formal.ps1 WMI 启动最终 PID 25560（wrapper 10144，04:47:56）。"
+  },
+  "cleanup": {
+    "listeners": "仅 18080(25560)/3306(3440 MySQL)/9237(线上只读既有 Edge PID 20356)；9420/9510 无监听",
+    "headlessEdgeResidual": 0,
+    "tempCleaned": [
+      "C:/Users/Administrator/AppData/Local/Temp/opencode/r180",
+      "r180-profile-9510"
+    ],
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/PT1M/IgnoreNew",
+    "onlineWrite": "无（仅 CDP 9237 Runtime.evaluate 只读探针；线上挂机驱动/日志未写）"
+  },
+  "attempts": [
+    "attempt1：fixture 注入单条 {ItemId:200060, Count:6}，因 ItemConfig[200060] 无 overlayCount 且为装备类物品，BagHelper.Overlay=1 → 测试服务启动时 GameRepository.ReadRole → BagHelper.Validate 抛 InvalidDataException，9420 未就绪；未监听端口的失败启动测试进程 PID 25524 被终止；fixture 改为注入 N 条 Count=1 独立条目。源码未改（build 已 0 错误）。留档 attempts/attempt1/note.txt。",
+    "attempt2：A 32/32、C 18/18 全绿，B 仅 B_burn1_members 失败为断言时机（burn1 即时快照成员列表尚未经 S37/12(2) 刷新，贡献仍 0；afterBurn1 刷新后 180/30 正确）；同时修正期望文案为 RewardHelper.Consume 实际「道具数量不足。」。留档 attempts/attempt2/（run-all.log、phaseA-C-client.json、phase*-cdp.log、dbcheck-*.json）。",
+    "attempt3：全部 3 阶段 67/67 全绿（A 32、B 17、C 18）不修改源码；之后仅二次文案修正重建并重启正式服务（见 build.docTextRebuild）。"
+  ],
+  "limitations": [
+    "未登录线上 9377、未抓原服 C37/30/S37/30 回包：仅 CDP 9237 Runtime.evaluate 只读探针（线上当前行会 fireDic={0,0}、sendToFireCount=[]、配置/函数一致、背包 200060 handles=0）；服务端规则依据本地 GuildConfig、LanguageConfig.guild37、主包模块 72250 sendToFire/postUpdateFire 消费逻辑与配置名/值实现。",
+    "fireLvl 语义与 bonfirecaution {1:[0,10],60:[7000,100]} 无客户端/已知服务端消费证据：FireLvl 保持 0 不臆造等级阈值；bonfirecaution 仅 Status 暴露原值。bonfirecount=10 仅作为单次数量上限（无每日/周期次数限制实现，配置未体现重置规则；未线上取证）。",
+    "主包仅定义 sendToFire/sendToFireCount/postUpdateFire 无 UI 调用点与原生面板：以真实 iGuild.sendToFire(t,e) 调用发包 + 客户端原生 postUpdateFire 提示匹配验证（未做真实鼠标坐标点击/截图）。",
+    "200060（【十八大陆】火龙之心々63阶）为装备类物品（无 overlayCount，overlay=1 不可叠加每件一格；isBest.b=1）：登录后客户端推荐装备自动穿戴 1 件，该件 EquipSlot>=0 不参与 RewardHelper.Consume/RewardHelper 校验（仅 EquipSlot<0 的 BagType 1/8/20 可消耗）；fixture A 注入 7 件（1 穿+6 背包可消耗）、B 注入 2 件（1 穿+1 背包可消耗），DB 阶段末各自剩余 1 件已装备；未测手动穿脱/替换装备。",
+    "失败请求（无行会/非法 count<=0/>countLimit/背包无可用道具）返回错误提示且无 S37/30 回包：客户端 sendToFire 已先将 [t,e] 入本地 sendToFireCount，测试在拒绝步骤后将客户端本地数组 length=0 重置以便后续提示匹配（仅测试侧清理，不修改前端）；主包无 UI 调用点故无失败清理语义可依。",
+    "仅实测 testuser01(Id1，帮主)/testuser02(Id3，普通成员) 与新行会「篝火测试行会」；单页面验证操作者收 S37/30 与 S37/1 恢复；同会其他在线成员的跨会话广播（GuildChatRecipients 多在线）未双页面实测；多行会隔离/并发 C37/30/FireVal 达 int.MaxValue 溢出拒绝未实测（Gate 读改写与预检/内检已实现）。",
+    "旧表增量迁移路径（已存在 GuildPublicInfo_Guilds 时自动 ALTER 新增 FireLvl/FireVal 列）未单独实测：本轮 fixture 删除并重建 GuildPublicInfo 5 表（自动建列）；机制沿用 MysqlHelpers.SynchronizeTableColumns。",
+    "仅对 testuser01/testuser02 执行；未验证后续行会贡献货币5在行会商店消费（行会商店未实现）；未将 bonfireReward 用于其他货币/道具配置变体测试（规则支持 RewardHelper.Read 的 type0/type1 合法行，实测仅配置货币5×30）。",
+    "过程：attempt1 为 fixture 叠加数量违反 overlay=1（源码 build 正常）；attempt2 为 B_burn1_members 刷新时序断言；attempt3 全绿。测试期间一次重启用于修正 Status 诊断文案，行为未变。"
+  ],
+  "evidenceDir": "analysis/9377/guild-bonfire-r180-20261223/",
+  "evidenceFile": "analysis/9377/guild-bonfire-r180-verification-20261223.json",
+  "evidenceFiles": [
+    "analysis/9377/guild-bonfire-r180-verification-20261223.json",
+    "analysis/9377/guild-bonfire-r180-20261223/scripts/",
+    "analysis/9377/guild-bonfire-r180-20261223/online-readonly-probe.json",
+    "analysis/9377/guild-bonfire-r180-20261223/prepare.json",
+    "analysis/9377/guild-bonfire-r180-20261223/prepare.log",
+    "analysis/9377/guild-bonfire-r180-20261223/config.ini.bak",
+    "analysis/9377/guild-bonfire-r180-20261223/baseline-roleinfo.sql",
+    "analysis/9377/guild-bonfire-r180-20261223/build.log",
+    "analysis/9377/guild-bonfire-r180-20261223/build-r180b.log",
+    "analysis/9377/guild-bonfire-r180-20261223/fixture-A.json",
+    "analysis/9377/guild-bonfire-r180-20261223/fixture-B.json",
+    "analysis/9377/guild-bonfire-r180-20261223/phaseA-client.json",
+    "analysis/9377/guild-bonfire-r180-20261223/phaseB-client.json",
+    "analysis/9377/guild-bonfire-r180-20261223/phaseC-client.json",
+    "analysis/9377/guild-bonfire-r180-20261223/phaseA-cdp.log",
+    "analysis/9377/guild-bonfire-r180-20261223/phaseB-cdp.log",
+    "analysis/9377/guild-bonfire-r180-20261223/phaseC-cdp.log",
+    "analysis/9377/guild-bonfire-r180-20261223/dbcheck-phaseA-final.json",
+    "analysis/9377/guild-bonfire-r180-20261223/dbcheck-phaseB-final.json",
+    "analysis/9377/guild-bonfire-r180-20261223/dbcheck-phaseC-final.json",
+    "analysis/9377/guild-bonfire-r180-20261223/dbcheck-post-formal-start.json",
+    "analysis/9377/guild-bonfire-r180-20261223/restore-final-db.txt",
+    "analysis/9377/guild-bonfire-r180-20261223/status-api-final.json",
+    "analysis/9377/guild-bonfire-r180-20261223/formal-start.log",
+    "analysis/9377/guild-bonfire-r180-20261223/formal-server-pid.txt",
+    "analysis/9377/guild-bonfire-r180-20261223/formal-server-wrapper-pid.txt",
+    "analysis/9377/guild-bonfire-r180-20261223/formal-server-started-at.txt",
+    "analysis/9377/guild-bonfire-r180-20261223/run-all.log",
+    "analysis/9377/guild-bonfire-r180-20261223/attempts/",
+    "analysis/9377/guild-bonfire-r180-20261223/backup-src/",
+    "analysis/9377/guild-bonfire-r180-20261223/verification.json"
+  ]
+}

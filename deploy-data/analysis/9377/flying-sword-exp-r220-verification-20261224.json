@@ -1,0 +1,685 @@
+{
+  "round": 220,
+  "checkedAt": "2026-12-24 05:25 +08:00",
+  "ok": true,
+  "title": "T15 useType=84 飞剑经验道具全 11 条接入（7 条新增 21299/21330..21335 + 既有 21283/21284/21285/21502001 统一 ExperienceItemIds；主动使用/获得即用/登录折算/S81/1 即时回推）",
+  "evidenceDir": "D:/Tianzun/analysis/9377/flying-sword-exp-r220-20261224",
+  "setup": {
+    "purpose": "0) 今日开服第6天剩余项经主包/配置核对：双倍挖矿时段倍率仅由 OreBaseConfig.playDesc 在 DimensionLodeEnterPanel 展示并已在 DimensionLodeHelper 实现（MineCC 516061 无 doubleFlag/playDesc 引用，不作用于 34001 矿脉/矿锄）；34001 无世界地图采集物协议（矿工/矿脉由 MineCC MineMiningView 使用 OreWorkerConfig.showId/OreHarvestConfig.bgRes 展示，S49/4 postDropItems 由 MinePanel.onDropItem/flyToBag 消费，r208 已发）；718 WastelandAbyssCC 为 PackageID KfAtkDef 40..51/78 大型跨服系统暂留；871 协议 127/6+127/7 已实现仅缺真实鼠标点击；SilentFb 失败/死亡结算缺独立协议证据。按规则改为完成 T15 其余项中可独立验证的最小缺口：useType=84 飞剑经验道具。",
+    "baseline": {
+      "accounts": "1:testuser01/3:3820568/4:testuser02/6:testuser03",
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "ids": [
+        1,
+        3,
+        5
+      ],
+      "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    }
+  },
+  "sourceChanges": [
+    "src/WebGame.Server/Game/FlyingSword/FlyingSwordHelper.cs",
+    "src/WebGame.Server/Game/Item/ItemHandler.cs",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs"
+  ],
+  "changesSummary": "FlyingSwordHelper：新增 ExperienceItemIds 全 11 条与 AutomaticExperienceItemIds 10 条（不含需主动使用的 21502001）、IsExperienceItem；UseConsumedItem 统一校验 useArg.maxLv/exp（非负）并对 11 条按 target>Level 直升或 AddExperience(intoBall:false)；IsItem 改走 IsExperienceItem；IsAutomaticItem 加入 10 条自动经验道具；ExchangeAutomaticItems(role,config) 区分自动经验/技能书/球上限/21502010；ApplyAutomaticItem 白名单扩为 10 条自动经验 + 21502003。ItemHandler：useType=84 且 IsExperienceItem 且提交后飞剑等级/经验变化时 await SendFlyingSwordCoreAsync(session, after) 立即回推 S81/1，并写 UIMessage 日志「飞剑经验：角色X 使用道具...（r220 useType84）」。RoleHelper：RecycleLoginItemsAsync 调用 ExchangeAutomaticItems(candidate, config)。未改 proto/Generated/WebRoot/WebServiceEngine/游戏配置/DB schema，GET /api 保持 37。",
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:56.96",
+    "log": "D:/Tianzun/analysis/9377/flying-sword-exp-r220-20261224/build.log"
+  },
+  "phaseAssertions": {
+    "A": "11/11",
+    "B": "7/7",
+    "C": "9/9"
+  },
+  "aggregate": {
+    "ok": true,
+    "passed": 44,
+    "total": 44,
+    "failures": []
+  },
+  "phases": {
+    "A": {
+      "clientOk": true,
+      "muted": true,
+      "steps": "11/11",
+      "stepsOk": true,
+      "checks": {
+        "A_ready_muted": true,
+        "A_init_town": true,
+        "A_login_auto_sword_lv24_exp29900": true,
+        "A_login_auto_items_10_removed": true,
+        "A_login_21502001_not_auto_kept": true,
+        "A_init_money": true,
+        "A_use_21502001_consumed": true,
+        "A_use_21502001_push_lv24_exp81900": true,
+        "A_final_all_11_items_zero": true,
+        "A_final_sword_lv24_exp81900": true,
+        "A_final_money_kept": true
+      },
+      "data": {
+        "init": {
+          "muted": true,
+          "mapID": 7003,
+          "sword": {
+            "lv": 24,
+            "exp": 29900,
+            "unlocked": true,
+            "canUse": true
+          },
+          "counts": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 1
+          },
+          "m33": 74000,
+          "m1": 60000
+        },
+        "use": {
+          "consumed": true,
+          "stateOk": true,
+          "before": {
+            "muted": true,
+            "mapID": 7003,
+            "sword": {
+              "lv": 24,
+              "exp": 29900,
+              "unlocked": true,
+              "canUse": true
+            },
+            "counts": {
+              "21283": 0,
+              "21284": 0,
+              "21285": 0,
+              "21299": 0,
+              "21330": 0,
+              "21331": 0,
+              "21332": 0,
+              "21333": 0,
+              "21334": 0,
+              "21335": 0,
+              "21502001": 1
+            },
+            "m33": 74000,
+            "m1": 60000
+          },
+          "after": {
+            "muted": true,
+            "mapID": 7003,
+            "sword": {
+              "lv": 24,
+              "exp": 81900,
+              "unlocked": true,
+              "canUse": true
+            },
+            "counts": {
+              "21283": 0,
+              "21284": 0,
+              "21285": 0,
+              "21299": 0,
+              "21330": 0,
+              "21331": 0,
+              "21332": 0,
+              "21333": 0,
+              "21334": 0,
+              "21335": 0,
+              "21502001": 0
+            },
+            "m33": 74000,
+            "m1": 60000
+          }
+        },
+        "final": {
+          "muted": true,
+          "mapID": 7003,
+          "sword": {
+            "lv": 24,
+            "exp": 81900,
+            "unlocked": true,
+            "canUse": true
+          },
+          "counts": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "m33": 74000,
+          "m1": 60000
+        }
+      },
+      "db": {
+        "id1": {
+          "sword": {
+            "Unlocked": true,
+            "Level": 24,
+            "Experience": 81900,
+            "SelfBallExperience": 12,
+            "OverflowExperience": 0
+          },
+          "items": 32,
+          "target": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "markers": {
+            "r220-marker": 1
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "pos": "7003/50003/330/327",
+          "sha": "AA2AB2B2E5D874BEF54D92F129132DE63B40CDC70012AF58EB532C84D6498728"
+        },
+        "id3": {
+          "sword": {
+            "Unlocked": false,
+            "Level": 0,
+            "Experience": 0,
+            "SelfBallExperience": 0,
+            "OverflowExperience": 0
+          },
+          "items": 14,
+          "target": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "markers": {},
+          "currencies": {},
+          "pos": "7003/50003/330/327",
+          "sha": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+        }
+      }
+    },
+    "B": {
+      "clientOk": true,
+      "muted": true,
+      "steps": "7/7",
+      "stepsOk": true,
+      "checks": {
+        "B_ready_muted": true,
+        "B_init_town": true,
+        "B_init_sword_lv0_exp0_unlocked": true,
+        "B_init_item": true,
+        "B_21502001_consumed": true,
+        "B_21502001_direct_lv5_exp0": true,
+        "B_money_kept": true
+      },
+      "data": {
+        "init": {
+          "muted": true,
+          "mapID": 7003,
+          "sword": {
+            "lv": 0,
+            "exp": 0,
+            "unlocked": true,
+            "canUse": true
+          },
+          "counts": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 1
+          },
+          "m33": 0,
+          "m1": 0
+        },
+        "use": {
+          "consumed": true,
+          "stateOk": true,
+          "before": {
+            "muted": true,
+            "mapID": 7003,
+            "sword": {
+              "lv": 0,
+              "exp": 0,
+              "unlocked": true,
+              "canUse": true
+            },
+            "counts": {
+              "21283": 0,
+              "21284": 0,
+              "21285": 0,
+              "21299": 0,
+              "21330": 0,
+              "21331": 0,
+              "21332": 0,
+              "21333": 0,
+              "21334": 0,
+              "21335": 0,
+              "21502001": 1
+            },
+            "m33": 0,
+            "m1": 0
+          },
+          "after": {
+            "muted": true,
+            "mapID": 7003,
+            "sword": {
+              "lv": 5,
+              "exp": 0,
+              "unlocked": true,
+              "canUse": true
+            },
+            "counts": {
+              "21283": 0,
+              "21284": 0,
+              "21285": 0,
+              "21299": 0,
+              "21330": 0,
+              "21331": 0,
+              "21332": 0,
+              "21333": 0,
+              "21334": 0,
+              "21335": 0,
+              "21502001": 0
+            },
+            "m33": 0,
+            "m1": 0
+          }
+        },
+        "final": null
+      },
+      "db": {
+        "id1": {
+          "sword": {
+            "Unlocked": false,
+            "Level": 0,
+            "Experience": 0,
+            "SelfBallExperience": 12,
+            "OverflowExperience": 0
+          },
+          "items": 32,
+          "target": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "markers": {},
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "pos": "7003/50003/330/327",
+          "sha": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163"
+        },
+        "id3": {
+          "sword": {
+            "Unlocked": true,
+            "Level": 5,
+            "Experience": 0,
+            "SelfBallExperience": 0,
+            "OverflowExperience": 0
+          },
+          "items": 14,
+          "target": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "markers": {
+            "r220-marker": 1
+          },
+          "currencies": {},
+          "pos": "7003/50003/330/327",
+          "sha": "BA1576C91B09B76133EA6411C24003E339189EF0D8ED19513C798F57272EC61E"
+        }
+      }
+    },
+    "C": {
+      "clientOk": true,
+      "muted": true,
+      "steps": "9/9",
+      "stepsOk": true,
+      "checks": {
+        "C_ready_muted": true,
+        "C_init_town": true,
+        "C_login_auto_sword_lv6_exp800": true,
+        "C_login_auto_items_removed": true,
+        "C_login_21502001_not_auto": true,
+        "C_21502001_consumed": true,
+        "C_21502001_push_lv7_exp22800": true,
+        "C_money_kept": true,
+        "C_final_other_items_zero": true
+      },
+      "data": {
+        "init": {
+          "muted": true,
+          "mapID": 7003,
+          "sword": {
+            "lv": 6,
+            "exp": 800,
+            "unlocked": true,
+            "canUse": true
+          },
+          "counts": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 1
+          },
+          "m33": 74000,
+          "m1": 60000
+        },
+        "use": {
+          "consumed": true,
+          "stateOk": true,
+          "before": {
+            "muted": true,
+            "mapID": 7003,
+            "sword": {
+              "lv": 6,
+              "exp": 800,
+              "unlocked": true,
+              "canUse": true
+            },
+            "counts": {
+              "21283": 0,
+              "21284": 0,
+              "21285": 0,
+              "21299": 0,
+              "21330": 0,
+              "21331": 0,
+              "21332": 0,
+              "21333": 0,
+              "21334": 0,
+              "21335": 0,
+              "21502001": 1
+            },
+            "m33": 74000,
+            "m1": 60000
+          },
+          "after": {
+            "muted": true,
+            "mapID": 7003,
+            "sword": {
+              "lv": 7,
+              "exp": 22800,
+              "unlocked": true,
+              "canUse": true
+            },
+            "counts": {
+              "21283": 0,
+              "21284": 0,
+              "21285": 0,
+              "21299": 0,
+              "21330": 0,
+              "21331": 0,
+              "21332": 0,
+              "21333": 0,
+              "21334": 0,
+              "21335": 0,
+              "21502001": 0
+            },
+            "m33": 74000,
+            "m1": 60000
+          }
+        },
+        "final": null
+      },
+      "db": {
+        "id1": {
+          "sword": {
+            "Unlocked": true,
+            "Level": 7,
+            "Experience": 22800,
+            "SelfBallExperience": 12,
+            "OverflowExperience": 0
+          },
+          "items": 32,
+          "target": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "markers": {
+            "r220-marker": 1
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "pos": "7003/50003/330/327",
+          "sha": "765107A9249B4E0334E4B99FF67F6358E80F4CC2711E8C4A49965586F1BD7BA4"
+        },
+        "id3": {
+          "sword": {
+            "Unlocked": false,
+            "Level": 0,
+            "Experience": 0,
+            "SelfBallExperience": 0,
+            "OverflowExperience": 0
+          },
+          "items": 14,
+          "target": {
+            "21283": 0,
+            "21284": 0,
+            "21285": 0,
+            "21299": 0,
+            "21330": 0,
+            "21331": 0,
+            "21332": 0,
+            "21333": 0,
+            "21334": 0,
+            "21335": 0,
+            "21502001": 0
+          },
+          "markers": {},
+          "currencies": {},
+          "pos": "7003/50003/330/327",
+          "sha": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+        }
+      }
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "lines": 3,
+    "parsed": [
+      {
+        "actor": 1,
+        "item": 21502001,
+        "count": 1,
+        "fromLv": 24,
+        "fromExp": 29900,
+        "toLv": 24,
+        "toExp": 81900
+      },
+      {
+        "actor": 3,
+        "item": 21502001,
+        "count": 1,
+        "fromLv": 0,
+        "fromExp": 0,
+        "toLv": 5,
+        "toExp": 0
+      },
+      {
+        "actor": 1,
+        "item": 21502001,
+        "count": 1,
+        "fromLv": 6,
+        "fromExp": 800,
+        "toLv": 7,
+        "toExp": 22800
+      }
+    ],
+    "checks": {
+      "r220_total_3": true,
+      "r220_A_21502001_above5_plus52000": true,
+      "r220_B_direct_lv5": true,
+      "r220_C_above5_plus52000": true,
+      "r220_all_tagged": true,
+      "r220_actor1_2_actor3_1": true
+    },
+    "file": "D:/Tianzun/analysis/9377/flying-sword-exp-r220-20261224/server-log-r220.txt"
+  },
+  "api": {
+    "rootStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "failed": []
+  },
+  "restore": {
+    "file": "D:/Tianzun/analysis/9377/flying-sword-exp-r220-20261224/restore-final-db.txt",
+    "rows": 3,
+    "sumLen": 208010,
+    "ids": "1,3,5",
+    "markersR220": {
+      "id1": {},
+      "id3": {}
+    },
+    "flyingSword": {
+      "id1": {
+        "Unlocked": false,
+        "Level": 0,
+        "Experience": 0
+      },
+      "id3": {
+        "Unlocked": false,
+        "Level": 0,
+        "Experience": 0
+      }
+    },
+    "configPort": 18080,
+    "configSameAsPrepare": true,
+    "rulesSame": true,
+    "publicTablesZero": true,
+    "droppedTables": 10
+  },
+  "postFormal": {
+    "rows": 3,
+    "ids": "1,3,5",
+    "sumLen": 208010,
+    "id1": {
+      "pos": "7003/50003/330/327",
+      "items": 32,
+      "sword": {
+        "Unlocked": false,
+        "Level": 0,
+        "Experience": 0,
+        "SelfBallExperience": 12,
+        "OverflowExperience": 0
+      },
+      "sha": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163"
+    },
+    "id3": {
+      "pos": "7003/50003/328/335",
+      "items": 14,
+      "sword": {
+        "Unlocked": false,
+        "Level": 0,
+        "Experience": 0,
+        "SelfBallExperience": 0,
+        "OverflowExperience": 0
+      },
+      "sha": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+    },
+    "id5": {
+      "pos": "7003/50003/330/332",
+      "items": 28
+    }
+  },
+  "formalServer": {
+    "pid": 26692,
+    "wrapperPid": 12396,
+    "startedAt": "2026-12-24 05:25:13 +08:00",
+    "rootHttp": 200,
+    "rootBytes": 978,
+    "listeners": [
+      "18080(26692)",
+      "3306(11156)"
+    ],
+    "no9420_9510_9237": true,
+    "noResidualEdge": true,
+    "profileAndTempCleaned": true
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针（线上只读 Edge 9237 与驱动日志未触碰，9237 保持无监听）。",
+    "10 条“获得后会自动使用”经验道具在本次实测中通过登录时 RecycleLoginItemsAsync（HasAutomaticItems→IsAutomaticItem→ExchangeAutomaticItems→UseConsumedItem）折算，未以真实发奖事务单独触发 RewardHelper.ApplyAutomaticItem；两者共用 UseConsumedItem 与同一自动清单。",
+    "主动 C3/8 使用路径以 21502001 干将莫邪剑魄实测（经 ItemUseHelper.IsItem/FlyingSwordHelper.UseConsumedItem 与 ItemHandler S81/1 回推）；10 条自动经验道具未在已登录会话内通过 C3/8 主动使用（登录即已折算，符合“获得后自动使用”语义）。",
+    "21502001 “超五段 +52000 经验”在 A（Lv24/Exp29900→81900）与 C（Lv6/Exp800→Lv7/Exp22800）实测；未满五段直升五段在 B（Lv0/Exp0→Lv5/Exp0）实测，未验证 Lv1..4 及重复越段奖励。",
+    "“最大等级/经验上限/异常 useArg（负值或缺失）”负向路径未单独构造；AddExperience 现有满级行为保持未改。",
+    "attempt1 失败留档 attempts/attempt1（A 预期逐件主动使用 11 条，实际 10 条自动道具登录即由 RecycleLoginItemsAsync 折算为 29900 经验并移除，仅 21502001 留在背包）；调整测试口径后 attempt2 全绿，服务端逻辑未改。",
+    "未做真实鼠标点击/截图；使用真实静音无头 Edge（--headless=new --mute-audio --disable-gpu）经 C3/8 iBag.sendUseItem 与 C81/1 HiddenEquipSys sendHiddenInfoToServer 协议及 DB 校验。"
+  ],
+  "nextRoundPriority": "0) 今日开服第6天剩余活动实际玩法内容（r220 已核对双倍挖矿倍率仅 DimensionLode/MineCC 不适用、34001 无世界采集物协议、r220 已补 T15 useType=84 飞剑经验全 11 条勿重复）：SilentFb 剩余（地面掉落通关直发、失败/死亡退出单独结算提示无单独协议证据、TeQuan 32 旧扫荡卡来源）；740 真实1v1克隆角色实体战斗/逐技能伤害、C49/17 保持不注册；718 沉默深渊 WastelandAbyss/CrossAbyss（跨服大系统）；871 图鉴面板真实鼠标点击/截图 UI（127/6+127/7 已实现）；线上只读监控（不挂机/不触碰 9237 与驱动日志）→ 1) T15 其余项（useType 剩余：87 兽魂与兽骨182/54 墓碑BOSS召唤101/92 不灭战魂71/93 国战武将66/73 怪物图鉴45/24 神祇部件40/20 技能觉醒18；84 飞剑经验 r220 已完成勿重复；id38 神格/LevelTemplate15 保留；岁典夺宝 r151/r157/r17x 勿重复）→ 2) T08b（260001/270000 已完成；210011 阻塞）→ 3) T11 行会剩余（r184 仓库勿重复）→ 4) T16 全量点击抓包对照 → 5) T12/T13 → 6) 霸主神装257 → 7) 127/12 → 8) 特权其余 → 9) 怪物/BOSS按天活动 → 10) 皇图128/126。r158-r220 已完成项勿重复。"
+}

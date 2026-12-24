@@ -1,0 +1,26 @@
+syntax = "proto2";
+package clt2srv;
+option csharp_namespace = "WebGame.Server.SacredFbProtocol";
+
+// 来源：固定主包 SacredFbCC，PackageID.Sacred=63。
+// 客户端 regPb(1, postSacredInfo) 读 count/challenges；regPb(3, postSacredResult) 读结果，
+// SacredResultData.parse 取 fbId/leftCount/totalCount/rewards，leftCount==0 时自动弹通关结算并退出副本。
+// c2s 63/2 为挑战请求（fbId）；字段号逐条取自客户端静态编码，不按名称猜测。
+message rewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+message c2sSacredChallenge {
+  optional int32 fbId = 1;
+}
+message s2cSacredInfo {
+  optional int32 count = 1;
+  repeated int32 challenges = 2;
+}
+message s2cSacredResult {
+  optional int32 fbId = 1;
+  optional int32 leftCount = 2;
+  optional int32 totalCount = 3;
+  repeated rewardProto rewards = 4;
+}

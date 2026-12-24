@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 1,
+  "round": 121,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 天下共主 finalKing=887 / txgzRewards（ImperiumUltimateRewardPanel 同时占领四大主城+轩辕皇城：联盟国王获专属坐骑 10847 与称号 380487）",
+  "status": "completed",
+  "onlineBasis": "ImperiumTabConfig[7].contentArr「天下共主：同时占领四大主城+轩辕皇城时，联盟的国王即可成为天下共主，领取专属坐骑和称号」；ImperiumBaseConfig.txgzRewards=[10847 坐骑≮皇图霸业≯玄焰龙皇(30天)×1（useType=37，useArg{time:2592000,id:991}，autoUse=2）,380487 称号皇图霸业·唯吾独尊(30天)×1（useType=2，useArg{time:2592000,id:589}，autoUse=2）]、finalKing=887、ultimateTipsStr；ImperiumMapConfig 目标节点=nodeType 1 轩辕皇城 1001（initShield 200000/openAtkCityDay 7/initialCampId 0）+ nodeType 2 四大主城 1101 黑水城/1102 青木城/1103 炎火城/1104 白金城（各 initShield 150000/openAtkCityDay 6/initialCampId 0）；客户端 bundle 模块935266 ImperialUltimateRewardPanel（name=天下共主、skinName=ImperialUltimateRewardSkin、rewardList=ImperiumBaseConfig.txgzRewards、progressLabel=(countOccupied/rows.length)）、模块526671 ImperialUltimateRowBuilder.buildData(ImperiumMapConfig) 枚举 nodeType=kingCity/mainCity 并按 nodeType、nodeId 升序生成 5 行、countOccupied 以 ownerCampId>0 && sys.isSameAllianceCamp(ownerCampId) 计数同联盟占领、CustomWinConf[769][7] cls=ImperialUltimateRewardPanel；UserMail 模块796726 C8/4 领取附件（147 无独立天下共主领取协议）；本地 1460 配置+客户端 bundle 消费逻辑对齐。",
+  "gap": "看板原将「天下共主 finalKing=887」列为未实现（不伪造）：公共实体无天下共主快照子表、SettleSeason 只写 FinalSettles/FinalRewards/FinalPersonalRewards、C147/1 只投递终占与皇城个人归属邮件、无四大主城+轩辕皇城同联盟达成判定与 txgzRewards 发放，Status notImplemented 均列天下共主未实现。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs：新增 FinalUltimateRewards 子表字段与 ImperiumFinalUltimateRewardEntry(Id/SeasonId/ActorId/CampId/AllianceCode/GoalCities/Rewards)。",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs：MaxFinalUltimateRewards=50；State.FinalUltimateRewards 与 FinalUltimateRewardRecord 接入构造 Read/Read/Save(Write)/Validate（每赛季唯一、ActorId 1..9007199254740991、CampId 1..16、AllianceCode 合法、GoalCities>0、Rewards 文本合法）；Advance 清旧赛季战场时保留历史快照（与 FinalSettles/FinalRewards/FinalPersonalRewards 一致）。",
+    "src/WebGame.Server/Game/Imperium/ImperiumFinalRewardHelper.cs：新增 DeliveryUltimatePrefix=\"imperium-ultimate:\"、MailTitleUltimate=\"皇图霸业天下共主奖励\"、DefaultFinalKing=887、FinalKing(config)、UltimateRewards(config)（txgzRewards）、UltimateGoals(config)（ImperiumMapConfig nodeType 1/2 排序 5 个目标节点）、CampTopDispatcher（由 KingCityTopDispatcher 重构共用：公共 Dispatches 赛季累计 Troops 最高者、同值 ActorId 升序、角色须存在）、AwardUltimate（5 个目标节点最终归属=Cities 该赛季记录优先否则 initialCampId 全部 1..16 且同属一个联盟 IsAlliedCamp 时，联盟国王=宗主国阵营（已结盟 OverlordCampId/未结盟首归属阵营）的 CampTopDispatcher，写入 FinalUltimateRewards，每赛季一条幂等；未达标记不写）；SettleSeason 末尾在 AwardKingPersonal 后调用 AwardUltimate；Settle 摘要扩展为 (SeasonId,WinnerCities,RewardActors,PersonalActorId,PersonalCampId,UltimateActorId,UltimateCampId)；Deliver 新增天下共主系统邮件（deliveryKey=imperium-ultimate:{seasonId}:{actorId}，title=皇图霸业天下共主奖励，sendTime=赛季结束 EndUnix，正文含赛季/四大主城/轩辕皇城/5 座目标城池/宗主阵营名/finalKing=887/专属坐骑与称号，附件 txgzRewards）；HasUndelivered 加 FinalUltimateRewards；Status 新增 ultimateReward 段（implemented/title/deliveryKeyPrefix/configValid/finalKing/rewards/goals/goalCount/winnerRule/settlementTiming/maxPerSeason/clientContract/onlineBasis），更新 settlementTiming/storageTables/notImplemented。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：finalSettled 解构/元组扩展 UltimateActorId/UltimateCampId；新增服务端日志「皇图霸业天下共主奖励结算：赛季 X 联盟（宗主阵营 C 名）同时占领四大主城与轩辕皇城，联盟国王角色A 获 txgzRewards 奖励快照（finalKing=887）。」及未达成日志「…无同一联盟同时占领四大主城与轩辕皇城，未产生天下共主奖励快照。」。",
+    "ImperiumAllianceHelper/ImperiumAppointHelper/ImperiumDailyRewardHelper/ImperiumFarmRewardHelper/ImperiumFirstOccupyHelper/ImperiumMapHelper/ImperiumRankHelper/ImperiumSettlementHelper/ImperiumTroopsHelper/ImperiumBattlePassHelper 的 notImplemented/头注释：天下共主 finalKing=887 与 txgzRewards 标为已实现（FinalUltimateRewards + C147/1 幂等邮件投递），未实现保留赛季排名奖励、士气加成/归属加成/断路保护/驻军护盾等。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated；新子表 imperiumpublicinfo_finalultimaterewards 由 PublicStateStore 自动重建。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:57.20",
+    "outerElapsed": "00:01:59.95",
+    "log": "analysis/9377/imperium-ultimate-r121-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu（muted=true，exceptions=[]，consoleErrors=[]，logErrors 仅既有 favicon 404）",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r121/r121-profile-9510（已清理）",
+    "fixture": "baseline-roleinfo.sql 恢复后：four 变体 Id1(testuser01/ActorId1/AccountId1) camp1 Troops750000 SeasonTroops100000 DailyStamp20261216（Phase A/B，4/5 负向）；five 变体 Id1 Troops900000 SeasonTroops100000（Phase C/D/E，5/5 正向）；Id3(testuser02/ActorId3/AccountId4) camp3 Troops990000 SeasonTroops200000 DailyStamp20261216（Phase F 非国王负向）；均 OpenSystems+147、marker r121-imperium-ultimate-marker=1；动态 drop 全部 imperiumpublicinfo% 表并删除 commit 行由测试服务重建空图（16 表含 imperiumpublicinfo_finalultimaterewards）。",
+    "sendPath": "真实派兵：客户端原生 ImperialSys.sendDispatch(nodeId,5) 驱动 C147/2（69+85 次）；城市读取 sys.sendCityInfo→S147/27 与 sys.cityMap；邮件 UserMail.sendGetAward([uid]) 驱动 C8/4；客户端同源 ImperialUltimateRowBuilder.buildData(ImperiumMapConfig) 与 sys.isSameAllianceCamp 统计占领数；配置 iConf.ImperiumBaseConfig.txgzRewards/finalKing。"
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-16T12:00:00+（赛季2 最后一天决战阶段，4 城负向）",
+      "ok": true,
+      "checks": "14/14",
+      "failed": [],
+      "keyData": "Phase A（testuser01/camp1，赛季内 2026-12-16T12:00:00+ 最后一天决战阶段，4 城，14/14 全绿）：base season2/camp1/zone1/pos1/troops750000/seasonTroops100000/serverReady=true；配置 txgzRewards={10847:1,380487:1}、finalKing=887；客户端 ImperialUltimateRowBuilder.buildData 5 行 [1001,1101,1102,1103,1104]；5 城初始 owner0/attackList 空；原生 sys.sendDispatch 派兵 69 次×5 全成功（1001×21=210000、1101/1102/1103 各×16=160000）；到达后 1001/1101/1102/1103 owner1/allianceId1 各 210000/160000，1104 仍 owner0；base troops60000/daily690000/season790000；客户端同联盟占领计数 4/5；赛季内无终占/个人归属/天下共主邮件；仅历史赛季1空结算日志（含「无同一联盟同时占领四大主城与轩辕皇城，未产生天下共主奖励快照」）。"
+    },
+    "B": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-17T12:00:00+（赛季外，保留 A DB）",
+      "ok": true,
+      "checks": "9/9",
+      "failed": [],
+      "keyData": "Phase B（testuser01，赛季外 2026-12-17T12:00:00+ 保留 A DB，9/9 全绿）：C147/1 触发赛季2结算：终占奖励 1 封（4 城 finalOverlord 合并 380483×1+150911×8+150904×1+150903×21+150905×90+150915×160+150906×3，context 含「计入最终占领城池 4 座」）、皇城个人归属 1 封；天下共主邮件 0 封、所有邮件无天下共主标题；服务端日志「皇图霸业天下共主奖励结算：赛季 2 无同一联盟同时占领四大主城与轩辕皇城，未产生天下共主奖励快照。」；DB FinalSettles 赛季2（4城/1角色）、FinalRewards 1 条、FinalPersonalRewards 1 条、FinalUltimateRewards 0 行（负向：4/5 不达成）。"
+    },
+    "C": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-16T12:00:00+（赛季2 最后一天决战阶段，5 城正向）",
+      "ok": true,
+      "checks": "14/14",
+      "failed": [],
+      "keyData": "Phase C（testuser01/camp1，赛季内 2026-12-16T12:00:00+ 最后一天决战阶段，5 城，14/14 全绿）：fixture Troops=900000；5 城初始 owner0；原生 sys.sendDispatch 派兵 85 次×5 全成功（1001×21=210000、1101..1104 各×16=160000）；到达后 5 城全部 owner1/allianceId1/campAllianceAttackList=[{allianceId:1,attackValue:210000/160000×4}]（1001 occupyTime 1797393803 自动守将 ActorId1 hp413628；1101..1104 occupyTime 1797393894/3987/4097/4193）；base troops50000/daily850000/season950000；客户端同联盟占领计数 5/5（isSameAllianceCamp）；赛季内无终占/个人归属/天下共主邮件；DB cities 5 条（2:1001..1104:1）、attackers 5 条、FinalUltimateRewards 空。"
+    },
+    "D": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-17T12:00:00+（赛季外，保留 C DB）",
+      "ok": true,
+      "checks": "24/24",
+      "failed": [],
+      "keyData": "Phase D（testuser01，赛季外 2026-12-17T12:00:00+ 保留 C DB，24/24 全绿）：C147/1 触发赛季2结算：终占 1 封（5 城 finalOverlord 合并，context 含「计入最终占领城池 5 座」）、皇城个人归属 1 封、天下共主 1 封（uid=3，head=皇图霸业天下共主奖励，sendTime=1797436800，附件 {\"10847\":1,\"380487\":1}，context 含 第2赛季/四大主城/轩辕皇城/5 座目标城池/青龙1部/专属坐骑/称号/finalKing=887，三封邮件 uid 唯一）；原生 UserMail.sendGetAward([3]) 领取→awardStatus=1，10847/380487 因 autoUse=2 不滞留背包（itemsDelta 10847/380487=0，其他物品无变化），终占/个人归属仍未领；再 C147/1 后无重复邮件（各 1 封）、无物品变化；服务端日志含「皇图霸业天下共主奖励结算：赛季 2 联盟（宗主阵营 1 青龙1部）同时占领四大主城与轩辕皇城，联盟国王角色1 获 txgzRewards 奖励快照（finalKing=887）。」与「皇图霸业天下共主奖励邮件投递：… ultimate|2|1,10847,1;1,380487,1。」；DB FinalUltimateRewards=[2|1|1|0|5|1,10847,1;1,380487,1]，Id1 Dress.Activated 含 991（坐骑）/Titles.Activated 含 589（称号）已验证自动使用激活（dressKeys=[216,259,991]，titleKeys=[589]），DeliveryKeys 含 imperium-ultimate:2:1。"
+    },
+    "E": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-17T12:00:00+（再次重启，保留 DB）",
+      "ok": true,
+      "checks": "10/10",
+      "failed": [],
+      "keyData": "Phase E（testuser01 再次重启，赛季外 2026-12-17T12:00:00+ 保留 DB，10/10 全绿）：三封邮件各 1 封；天下共主邮件已领 awardStatus=1、附件 10847×1+380487×1 持久化、sendTime=1797436800；终占/个人归属仍 awardStatus=0；再次 C147/1 后无重复投递、无新增物品；DB FinalUltimateRewards 保持 1 条，Dress 991/Titles 589 激活保持（dressKeys=[216,259,991]，titleKeys=[589]）。"
+    },
+    "F": {
+      "account": "testuser02",
+      "actorId": 3,
+      "override": "2026-12-17T12:00:00+（非国王阵营负向，保留 DB）",
+      "ok": true,
+      "checks": "4/4",
+      "failed": [],
+      "keyData": "Phase F（testuser02/camp3 赛季外 2026-12-17T12:00:00+ 保留同一 DB，4/4 全绿）：非天下共主联盟国王，登录与 C147/1 后收件箱无天下共主邮件（ultimateMails=0，全部邮件无该标题）；DB Id3 无 imperium-ultimate 投递键；证明天下共主仅发给达成联盟的国王（camp1 ActorId1），不发给其他阵营角色。"
+    }
+  },
+  "clientTotals": {
+    "passed": 75,
+    "total": 75,
+    "phases": {
+      "A": "14/14",
+      "B": "9/9",
+      "C": "14/14",
+      "D": "24/24",
+      "E": "10/10",
+      "F": "4/4"
+    },
+    "allGreen": true,
+    "muted": true,
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrors": "各阶段仅既有 favicon 404（http://127.0.0.1:9420/favicon.ico）",
+    "phaseDurationsMs": {
+      "A": 708466,
+      "B": 28141,
+      "C": 589941,
+      "D": 65897,
+      "E": 25571,
+      "F": 39499
+    }
+  },
+  "serverLogKey": {
+    "B": [
+      "[12:43:06] 皇图霸业终占奖励结算：赛季 2 最终占领城池 4 座，写入参与角色快照 1 名。",
+      "[12:43:06] 皇图霸业天下共主奖励结算：赛季 2 无同一联盟同时占领四大主城与轩辕皇城，未产生天下共主奖励快照。",
+      "[12:43:09] 皇图霸业终占奖励邮件投递：角色1（?????185）2|4|1,380483,1;1,150911,8;1,150904,1;1,150903,21;1,150905,90;1,150915,160;1,150906,3。"
+    ],
+    "D": [
+      "[12:56:18] 皇图霸业终占奖励结算：赛季 2 最终占领城池 5 座，写入参与角色快照 1 名。",
+      "[12:56:18] 皇图霸业天下共主奖励结算：赛季 2 联盟（宗主阵营 1 青龙1部）同时占领四大主城与轩辕皇城，联盟国王角色1 获 txgzRewards 奖励快照（finalKing=887）。",
+      "[12:56:23] 皇图霸业终占奖励邮件投递：角色1（?????185）2|5|1,380483,1;1,150911,10;1,150904,1;1,150903,26;1,150905,110;1,150915,200;1,150906,4。",
+      "[12:56:23] 皇图霸业终占奖励邮件投递：角色1（?????185）ultimate|2|1,10847,1;1,380487,1。"
+    ]
+  },
+  "dbEvidence": {
+    "fixtureB": {
+      "finalSettles": "1|1797393602|0|0\r\n2|1797480017|4|1",
+      "finalRewards": "2|1|1|0|4|1,380483,1;1,150911,8;1,150904,1;1,150903,21;1,150905,90;1,150915,160;1,150906,3",
+      "finalPersonalRewards": "2|1|1|1,380482,1;1,150911,3;1,150904,2;1,150903,8;1,150905,30;1,150915,40",
+      "finalUltimateRewards": "(0 行)",
+      "cities": "2:1001:1:1797393798\r\n2:1101:1:1797393974\r\n2:1102:1:1797394145\r\n2:1103:1:1797394325",
+      "id1MailCount": 2,
+      "id1DeliveryKeys": [
+        "imperium-final:2:1",
+        "imperium-final-personal:2:1"
+      ]
+    },
+    "fixtureD": {
+      "finalSettles": "1|1797393626|0|0\r\n2|1797480022|5|1",
+      "finalRewards": "2|1|1|0|5|1,380483,1;1,150911,10;1,150904,1;1,150903,26;1,150905,110;1,150915,200;1,150906,4",
+      "finalPersonalRewards": "2|1|1|1,380482,1;1,150911,3;1,150904,2;1,150903,8;1,150905,30;1,150915,40",
+      "finalUltimateRewards": "2|1|1|0|5|1,10847,1;1,380487,1",
+      "cities": "2:1001:1:1797393803\r\n2:1101:1:1797393894\r\n2:1102:1:1797393987\r\n2:1103:1:1797394097\r\n2:1104:1:1797394193",
+      "id1DressKeys": [
+        216,
+        259,
+        991
+      ],
+      "id1TitleKeys": [
+        589
+      ],
+      "id1DeliveryKeys": [
+        "imperium-final:2:1",
+        "imperium-final-personal:2:1",
+        "imperium-ultimate:2:1"
+      ],
+      "id1Mails": [
+        {
+          "uid": 1,
+          "head": "皇图霸业终占奖励",
+          "deliveryKey": "imperium-final:2:1",
+          "claimed": false,
+          "sendTime": 1797436800,
+          "items": [
+            {
+              "type": 1,
+              "id": 380483,
+              "count": 1,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150911,
+              "count": 10,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150904,
+              "count": 1,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 26,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150905,
+              "count": 110,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150915,
+              "count": 200,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150906,
+              "count": 4,
+              "season": 0
+            }
+          ]
+        },
+        {
+          "uid": 2,
+          "head": "皇图霸业皇城个人归属奖励",
+          "deliveryKey": "imperium-final-personal:2:1",
+          "claimed": false,
+          "sendTime": 1797436800,
+          "items": [
+            {
+              "type": 1,
+              "id": 380482,
+              "count": 1,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150911,
+              "count": 3,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150904,
+              "count": 2,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 8,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150905,
+              "count": 30,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 150915,
+              "count": 40,
+              "season": 0
+            }
+          ]
+        },
+        {
+          "uid": 3,
+          "head": "皇图霸业天下共主奖励",
+          "deliveryKey": "imperium-ultimate:2:1",
+          "claimed": true,
+          "sendTime": 1797436800,
+          "items": [
+            {
+              "type": 1,
+              "id": 10847,
+              "count": 1,
+              "season": 0
+            },
+            {
+              "type": 1,
+              "id": 380487,
+              "count": 1,
+              "season": 0
+            }
+          ]
+        }
+      ]
+    },
+    "fixtureE": {
+      "finalUltimateRewards": "2|1|1|0|5|1,10847,1;1,380487,1",
+      "id1DressKeys": [
+        216,
+        259,
+        991
+      ],
+      "id1TitleKeys": [
+        589
+      ],
+      "id1DeliveryKeys": [
+        "imperium-final:2:1",
+        "imperium-final-personal:2:1",
+        "imperium-ultimate:2:1"
+      ],
+      "id1Mails": [
+        {
+          "uid": 1,
+          "head": "皇图霸业终占奖励",
+          "deliveryKey": "imperium-final:2:1",
+          "claimed": false,
+          "sendTime": 1797436800
+        },
+        {
+          "uid": 2,
+          "head": "皇图霸业皇城个人归属奖励",
+          "deliveryKey": "imperium-final-personal:2:1",
+          "claimed": false,
+          "sendTime": 1797436800
+        },
+        {
+          "uid": 3,
+          "head": "皇图霸业天下共主奖励",
+          "deliveryKey": "imperium-ultimate:2:1",
+          "claimed": true,
+          "sendTime": 1797436800
+        }
+      ]
+    },
+    "fixtureF": {
+      "id3MailCount": 0,
+      "id3DeliveryKeys": [],
+      "id3DressKeys": [
+        216,
+        259
+      ],
+      "id3TitleKeys": [],
+      "finalUltimateRewards": "2|1|1|0|5|1,10847,1;1,380487,1"
+    },
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId2-5=50312/51481/56822/53373\nId1Markers=[]\nId3Markers=[]\nId1DressKeys=[]\nId1TitleKeys=[]\nPublicTables=0\nPublicCommit=0"
+  },
+  "service": {
+    "formalPid": 10584,
+    "wrapperPid": 19792,
+    "startedAt": "2026-12-21 13:01:30 +08:00 wrapper=19792 return=0",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config restored Port=18080）",
+    "httpRoot": {
+      "status": 200,
+      "bytes": 978
+    },
+    "statusApis": {
+      "imperial-chat": "200 / 8733B",
+      "imperium-battle-pass": "200 / 82223B",
+      "imperium-final-reward": "200 / 10201B",
+      "privilege-gift": "200 / 1317B",
+      "ai-assist": "200 / 2248B",
+      "daily-recharge-task": "200 / 946B"
+    },
+    "postFormalPublic": "启动后公共 16 表自动重建（含 imperiumpublicinfo_finalultimaterewards），commit=1 空图；RoleInfo Id1 stateLen=63983/Id3 stateLen=51425",
+    "mysql": "3306 PID 15804",
+    "watchdog": "TianzunAutoRepairWatchdog 保持 Running（每 1 分钟、IgnoreNew、watchdog.lock），下一轮 round 122",
+    "cleanup": "TEMP/opencode/r121 已删除；9420/9510 无 LISTENING；r121 无头 Edge 残留 0；测试服务 A pid17572/B pid16036/C pid23352/D pid27376/E/F 均 CloseMainWindow closed=True（见 run-all-raw.log）；用户可见 Edge 9226 与其它既有 msedge 未触碰；audit 见 env-after.json"
+  },
+  "limitations": [
+    "仅本地 testuser01(ActorId1/camp1) 与 testuser02(ActorId3/camp3)；实测单阵营未结盟路径（5/5 同阵营达成）与 4/5 未达成负向；已结盟同盟共同占领（宗主+藩国分别占部分目标城、只发联盟国王即宗主国国王、藩国不获）仅代码核对（IsAlliedCamp + OverlordCampId + CampTopDispatcher），未构造双账号结盟阶段实测",
+    "未构造宗主国无有效派兵最高者/同值 ActorId 排序/角色已删除边界实测（仅代码核对）",
+    "天下共主判定时点为赛季结算（与终占/皇城个人归属同一时机，finalKing 命名语义）；赛季内达成后目标城丢失的即时发放/收回语义未实现",
+    "奖励实际激活通过 DB 审计（state.Dress.Activated 含 991、state.Titles.Activated 含 589）与背包不滞留断言验证；未截图坐骑/称号外观与属性面板，未验证 30 天到期",
+    "未真实鼠标点击打开 ImperialUltimateRewardPanel（仅用客户端同源 ImperialUltimateRowBuilder.buildData 与 isSameAllianceCamp 计数断言 5/5 与配置）",
+    "finalKing=887 仅按 ImperiumBaseConfig.finalKing 配置值写入诊断/日志/邮件正文；MailIdConfig[887] 仅含 id 无附件，未确认线上实际邮件模板正文",
+    "未登录线上 9377 互动抓包核对线上天下共主实际发放时点/标题/范围，依据为本地 1460 配置 + 客户端 bundle 消费逻辑",
+    "A/C 阶段派兵 69+85 次真实保存耗时约 12/11 分钟，含在总时长内；未跑其它玩法全量回归"
+  ],
+  "nextRoundNote": "下一轮 round 122 首项：1) T15 其余项 — 147/* Imperium 剩余：赛季排名奖励（ImperiumTabConfig[7]「赛季结算时，根据本联盟累计派兵总数进行排名，按名称发放奖励」；本地无对应奖励配置表需先核对/补采）、mail=889、士气加成公式 defenderBonusPct/attackBonus/生命值对比/战令最低值125%、归属加成 belongAdd={time:1800,add:2000}/belongAddTime、断路保护 cityBreakDelay=86400/disconnectTime、驻军护盾（天下共主 finalKing=887/txgzRewards r121 已完成勿重复；皇城个人归属 finalMaxTroops r120、联盟集结指令 r118、终占奖励 r117、联盟聊天 r116、领地路线连接共享 r115、藩国50% r114、联盟共享攻城值 r113、147/3..7 r112、147/14/15 r107、147/16 r108、147/24 r109、147/23 r110、皇城非决战每日24点 r111 均已完成）→ 9/86..87 战令、新职业/技能/属性/BUFF/道具/转生/盘古/飞升 → 2) 第4天活动剩余：373 线上 day4 待核对；828 合服预告(type71，本地未实现且线上未下发待补采对齐)；182 招财进宝 r119 已完成；1187/1188/1189 已关闭、578/1302 已支持、2 沙城争霸不在 day4 → 3) 战魂遗留小项（soul5 1106205/1106405/1106505 60% 冰冻命中实测；1106204 嘲讽强制怪物切换实测）→ 4) T08b 210011 悬赏狼斥候（缺 HuntTask 三表需先补采）→ 5) T11 行会 S37/1 等剩余 → 6) 122 图腾魂印/祖灵剩余实测项 → 7) 开服第3天活动剩余 → 8) 族89 → 9) 霸主神装257 → 10) 127/12 → 11) 特权其余 → 12) 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 13) 皇图霸业128/126 剩余 → 14) T16 全量点击抓包对照 → 15) T12/T13 剩余细节",
+  "evidenceDir": "analysis/9377/imperium-ultimate-r121-20261221/",
+  "evidenceFile": "analysis/9377/imperium-ultimate-r121-verification-20261221.json"
+}

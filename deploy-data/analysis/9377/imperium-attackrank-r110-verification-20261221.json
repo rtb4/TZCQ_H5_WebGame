@@ -1,0 +1,1032 @@
+{
+  "schemaVersion": 1,
+  "round": 110,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 147/23 个人攻城值榜 playerName 阵营前缀对齐（C147/23{nodeId} → S147/23{values:[{playerName,attackValue}]}，playerName=阵营名.角色名）",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T15 其余项—147/* Imperium 剩余执行。round 109 完成 147/24 派兵记录时顺带发现并写入待办：147/23 个人攻城值榜 playerName 仍为角色名（客户端 ImperialOccupyRankItem.getColor 按「己方阵营名.」C20/「同盟阵营名.」C67/其他 C49 着色，无前缀会被判为敌方红色）；本轮以该最小可验证对齐项为首个交付，147/3..6/9 联盟与藩王/副指挥、士气/归属/断路/皇城 24 点结算、mail=889 留待后续。",
+  "onlineBasis": {
+    "clientBundle": "captures-9377-compare/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js（15.5MB）",
+    "imperialSys": "ImperialSys（模块 8340898，window.ImperialSys，sysId=PackageID.Imperial=147）regPb(23,postCityAttackValues)；sendCityAttackValues() 发 C147/23{nodeId:lastAttackNodeId}；postCityAttackValues(t) 读取 t.values[{playerName,attackValue}] 构造 ImperialCityAttackValueEntry（模块 510576，compare=(e.attackValue||0)-(t.attackValue||0)）按 attackValue 降序，赋值 rank=1..N，写入 cityAttackValueMap[lastAttackNodeId]",
+    "protobuf": "bundle protobufjs（约 offset 14957630）：imperiumCityAttackValueProto{playerName string=1, attackValue double=2}；c2sImperiumCityAttackValues{nodeId=1}、s2cImperiumCityAttackValues{repeated values=1} 路由 147/23（clt2srv 表 offset 14808055、s2c 表 offset 14819363）",
+    "panelAndItem": "ImperialOccupyRankPanel（模块 486917，name=\"个人排行\"，skinName=\"ImperialOccupyRankSkin\"）open 时 observe(sys.postCityAttackValues,updateView)+updateView()+sys.sendCityAttackValues()；skinChanged 设置 itemRenderer=ImperialOccupyRankItem；updateView 取 cityAttackValueMap[lastAttackNodeId] 按 compare 排序后 setList。ImperialOccupyRankItem（模块 427307，skinName=\"ImperialOccupyRankItemSkin\"）dataChanged：rank<=3 显示 rankImg.source=\"htby_rank\"+rank 且 rankLabel.text=\"\"，否则 rankImg.source=\"\" 且 rankLabel.text=rank；nameLabel.textFlow=TF(addColor(t.playerName||\"\", this.getColor()))；valueLabel.text=(t.attackValue||0)。getColor：this.data.playerName 含 getColoredName(sys.campId)（getCampName(campId)+\".\" ）→ Colors.C20(#17ea30)；含 getColoredName(sys.getAllyCampId())（同盟非0时）→ Colors.C67(#3fb3e8)；否则 Colors.C49(#f21818)。getColoredName(t)=t? getCampName(t)+\".\" : \"\"",
+    "config": "ImperiumBaseConfig costTroops=2000、troopsDelay=20；ImperiumMapConfig[1202] 雷泽墟 nodeType=3/initShield=130000/canOccupy=1/openAtkCityDay=4；campName 模板「青龙%d部」→ campId=1/zoneId=1 青龙1部；本地 testuser01 allyCampId=0（无联盟）",
+    "serverBefore": "ImperiumSettlementHelper.BuildCityAttackValues 返回 PlayerName=record.Name（角色名，无阵营前缀）；round 109 实测 147/23 返回 [{playerName:\"角色名\",attackValue:142000,rank:1}]，已作为待办写入 nextRoundTargets/看板"
+  },
+  "gapAnalysis": {
+    "gapsFixed": [
+      "ImperiumSettlementHelper.BuildCityAttackValues 的 PlayerName 由 record.Name 改为 ImperiumAttackOrderHelper.PlayerName(config, record.CampId, record.Name)：读取该条公共实体 Attackers 记录真实 CampId，按 ImperiumCampHelper.CampName(config, campId, ZoneId)+\".\"+record.Name 拼接（如 青龙1部.角色名，截断 160，campId<=0 回退角色名），与 147/24 派兵记录共用同一 PlayerName 规则",
+      "Status/注释同步：ImperiumSettlementHelper（cityAttackValues 协议、attackOrder 规则、stats 规则）、ImperiumRankHelper.notImplemented、ImperiumMapHelper.cityAttackValues、ImperiumTroopsHelper 常量注释、ImperiumPublicInfo.AttackerRecord.Name 注释、ImperiumBattlePassHandler.HandleImperiumCityAttackValuesAsync 注释、ImperiumBattlePassHelper.note 标记 147/23 playerName=阵营名.角色名 已对齐"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumSettlementHelper.cs（BuildCityAttackValues PlayerName 改 ImperiumAttackOrderHelper.PlayerName(config, record.CampId, record.Name)；Status attackOrder/stats/cityAttackValues 规则文案同步）",
+    "src/WebGame.Server/Game/Imperium/ImperiumRankHelper.cs（notImplemented 去掉 147/23 前缀待办，标注已对齐）",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs（cityAttackValues 下发描述 playerName=阵营名.角色名）",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs（CityAttackValuesMessage 注释更新为真实个人攻城值榜）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs（AttackerRecord.Name 注释更新）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（147/23 处理注释更新）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs（note 同步 147/23 playerName=阵营名.角色名）",
+    "未改游戏配置/decoded-config/WebRoot/协议生成类型；公共实体结构未变（沿用 ImperiumPublicInfo.Attackers.AttackerRecord.Name 存储原始角色名，下发时拼阵营前缀）"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:47.79",
+    "log": "analysis/9377/imperium-attackrank-r110-20261221/build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu",
+    "muted": true,
+    "account": "testuser01/test123456（Id=1 ActorId=1 AccountId=1；角色名保留 baseline 原值，日志显示为 ?????185；夹具 ImperiumCamp={SeasonId:2,ZoneId:1,CampId:1}、ImperiumTroops={SeasonId:2,Troops:200000,DailyTroops:0,SeasonTroops:0,DailyStamp:20261210,Dispatches:[]}、Counter r110-imperium-attackrank-marker；无 Level/技能/装备改动）",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r110/r110-profile-9510（每阶段清理）",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "timeOverride": {
+      "A": "2026-12-10T12:00:00+",
+      "B": "2026-12-10T12:00:00+",
+      "C": "2026-12-17T12:00:00+（赛季2结束后赛季外）"
+    },
+    "fixtures": {
+      "A": {
+        "label": "imperium-attackorder-r110-phaseA",
+        "phase": "A",
+        "createdAt": 1797504144,
+        "job": 3,
+        "level": 1000,
+        "name": "?????185",
+        "stateLenAfter": 64256,
+        "openSystemsCount": 54,
+        "has147": true,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 200000,
+          "DailyTroops": 0,
+          "SeasonTroops": 0,
+          "DailyStamp": 20261210,
+          "YesterdayTroops": 0,
+          "YesterdayStamp": 0,
+          "LastDispatchOperation": "",
+          "Dispatches": []
+        },
+        "counters": {
+          "r110-imperium-attackrank-marker": 1
+        }
+      },
+      "B": {
+        "label": "imperium-attackorder-r110-phaseB",
+        "phase": "B",
+        "id1": {
+          "stateLen": 103118,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 190000,
+            "DailyTroops": 10000,
+            "SeasonTroops": 10000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 1
+          },
+          "nextItemUid": 4194351,
+          "itemsCount": 32
+        },
+        "publicDispatches": "1",
+        "publicPending": "0",
+        "publicCities": "0",
+        "publicDefenders": "0",
+        "publicAttackers": "1",
+        "publicZoneLogs": "0",
+        "dispatchRows": "1202|1|?????185|10000|5|1796875226|1796875246",
+        "publicCommit": "4"
+      },
+      "C": {
+        "label": "imperium-attackorder-r110-phaseC",
+        "phase": "C",
+        "id1": {
+          "stateLen": 103118,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 190000,
+            "DailyTroops": 10000,
+            "SeasonTroops": 10000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 1
+          },
+          "nextItemUid": 4194351,
+          "itemsCount": 32
+        },
+        "publicDispatches": "1",
+        "publicPending": "0",
+        "publicCities": "0",
+        "publicDefenders": "0",
+        "publicAttackers": "1",
+        "publicZoneLogs": "0",
+        "dispatchRows": "1202|1|?????185|10000|5|1796875226|1796875246",
+        "publicCommit": "4"
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "total": 19,
+      "passed": 19,
+      "failed": [],
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "serverPid": 23048,
+      "startedAt": "2026-12-21 00:52:59 +08:00",
+      "checks": {
+        "muted": true,
+        "clientTypes": true,
+        "initialSeasonCamp": true,
+        "initialRankEmpty": true,
+        "dispatchSuccess": true,
+        "troopsAfterDispatch": true,
+        "rankEmptyBeforeArrival": true,
+        "rankCount1AfterArrival": true,
+        "rankPlayerNameCampPrefix": true,
+        "rankAttackValue10000": true,
+        "rankClientAssigned1": true,
+        "rankInvalidNodesEmptyAfterArrival": true,
+        "baseAfterArrival": true,
+        "colorSelfCampC20": true,
+        "colorOtherCampC49": true,
+        "renderRank1": true,
+        "orders147_24SameCampPrefix": true,
+        "panelOpenNoException": true,
+        "panelDataWhenTriggered": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "actorId": 1,
+        "roleName": "?????185",
+        "roleProbe": {
+          "Actor": {
+            "actorID": 1,
+            "myName": "?????185",
+            "name": "e"
+          },
+          "roleBrief": {
+            "job": 3,
+            "sex": 0
+          }
+        },
+        "sysId": 147,
+        "hasPanel": true,
+        "hasPanelOpen": true,
+        "hasPanelSkinChanged": true,
+        "hasItem": true,
+        "hasItemMethods": true,
+        "hasEntry": true,
+        "colors": {
+          "C20": "#17ea30",
+          "C49": "#f21818",
+          "C67": "#3fb3e8"
+        },
+        "serverTimeS": 1796875218
+      },
+      "cfg": {
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "initShield": 130000,
+          "openAtkCityDay": 4,
+          "canOccupy": 1
+        },
+        "costTroops": 2000,
+        "troopsDelay": 20,
+        "campName1": "青龙1部",
+        "allyCampId": 0
+      },
+      "steps": {
+        "initial": {
+          "0": {
+            "ok": true,
+            "got": true,
+            "nodeId": 0,
+            "count": 0,
+            "entries": []
+          },
+          "1101": {
+            "ok": true,
+            "got": true,
+            "nodeId": 1101,
+            "count": 0,
+            "entries": []
+          },
+          "1202": {
+            "ok": true,
+            "got": true,
+            "nodeId": 1202,
+            "count": 0,
+            "entries": []
+          },
+          "999999": {
+            "ok": true,
+            "got": true,
+            "nodeId": 999999,
+            "count": 0,
+            "entries": []
+          }
+        },
+        "dispatch": {
+          "ok": true,
+          "latencyMs": 954,
+          "result": {
+            "at": 6757,
+            "dispatchSuccess": true
+          }
+        },
+        "beforeArrival": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1202,
+          "count": 0,
+          "entries": []
+        },
+        "afterArrival": {
+          "rank1202": {
+            "ok": true,
+            "got": true,
+            "nodeId": 1202,
+            "count": 1,
+            "entries": [
+              {
+                "playerName": "青龙1部.?????185",
+                "attackValue": 10000,
+                "rank": 1
+              }
+            ]
+          },
+          "rank999999": {
+            "ok": true,
+            "got": true,
+            "nodeId": 999999,
+            "count": 0,
+            "entries": []
+          },
+          "rank1101": {
+            "ok": true,
+            "got": true,
+            "nodeId": 1101,
+            "count": 0,
+            "entries": []
+          },
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "troops": 190000,
+            "dailyTroops": 10000,
+            "seasonTroops": 10000,
+            "serverReady": true,
+            "baseInfosEvents": 2
+          },
+          "expectedPlayerName": "青龙1部.?????185"
+        },
+        "clientConsume": {
+          "cSelf": "#17ea30",
+          "cSelfPrefix": "#17ea30",
+          "cOther": "#f21818",
+          "cPlain": "#f21818",
+          "expectC20": "#17ea30",
+          "expectC49": "#f21818",
+          "expectC67": "#3fb3e8",
+          "render": {
+            "mode": "fallback",
+            "err": "Cannot read properties of undefined (reading '1')",
+            "stack": "TypeError: Cannot read properties of undefined (reading '1')\n    at r.hasEventListener (http://127.0.0.1:9420/h32/297/lib.min.js:2:2207)\n    at e.dispatchPropertyEvent (http://127.0.0.1:9420/h32/297/lib.min.js:20:25812)\n    at e.set [as data] (http://127.0.0.1:9420/h32/1460/main.min.js:2:669292)\n    at renderRank (<anonymous>:96:19)\n    at <anonymous>:175:18",
+            "rankLabel": "",
+            "rankImg": "htby_rank1",
+            "nameText": "青龙1部.?????185",
+            "valueText": "10000",
+            "color": "#17ea30"
+          }
+        },
+        "regressionOrders": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1202,
+          "count": 1,
+          "entries": [
+            {
+              "attackTime": 1796875226,
+              "playerName": "青龙1部.?????185",
+              "moraleValue": 100,
+              "troops": 10000
+            }
+          ]
+        },
+        "panelOpen": {
+          "openCalled": true,
+          "err": null,
+          "rankDelta": 0,
+          "waitedMs": 4571,
+          "mapCountAfterOpen": 1,
+          "map0": {
+            "playerName": "青龙1部.?????185",
+            "attackValue": 10000,
+            "rank": 1
+          },
+          "note": "openWin(ImperialOccupyRankPanel) 无异常但 4s 内未观察到其 open 自动触发 C147/23 回包（面板异步打开/前置条件）；榜单数据由原生 sys.sendCityAttackValues() + postCityAttackValues 观察者实测。"
+        },
+        "finalRank": {
+          "count": 1,
+          "entries": [
+            {
+              "playerName": "青龙1部.?????185",
+              "attackValue": 10000,
+              "rank": 1
+            }
+          ]
+        }
+      },
+      "events": {
+        "cityAttackValueEvents": 8,
+        "attackOrderEvents": 1,
+        "dispatchSuccess": 1,
+        "baseInfoEvents": 2,
+        "cityInfoEvents": 0
+      },
+      "clientJson": "phaseA-client.json",
+      "screenshot": "phaseA-client.png"
+    },
+    "B": {
+      "ok": true,
+      "total": 9,
+      "passed": 9,
+      "failed": [],
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "serverPid": 25956,
+      "startedAt": "2026-12-21 00:54:41 +08:00",
+      "checks": {
+        "muted": true,
+        "reloginSeasonCamp": true,
+        "reloginRankCount1": true,
+        "reloginRankPlayerNameCampPrefix": true,
+        "reloginInvalidNodesEmpty": true,
+        "reloginColor": true,
+        "reloginRender": true,
+        "panelOpenNoException": true,
+        "panelDataWhenTriggered": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "actorId": 1,
+        "roleName": "?????185",
+        "roleProbe": {
+          "Actor": {
+            "actorID": 1,
+            "myName": "?????185",
+            "name": "e"
+          },
+          "roleBrief": {
+            "job": 3,
+            "sex": 0
+          }
+        },
+        "sysId": 147,
+        "hasPanel": true,
+        "hasPanelOpen": true,
+        "hasPanelSkinChanged": true,
+        "hasItem": true,
+        "hasItemMethods": true,
+        "hasEntry": true,
+        "colors": {
+          "C20": "#17ea30",
+          "C49": "#f21818",
+          "C67": "#3fb3e8"
+        },
+        "serverTimeS": 1796875211
+      },
+      "cfg": {
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "initShield": 130000,
+          "openAtkCityDay": 4,
+          "canOccupy": 1
+        },
+        "costTroops": 2000,
+        "troopsDelay": 20,
+        "campName1": "青龙1部",
+        "allyCampId": 0
+      },
+      "steps": {
+        "reloginBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 190000,
+          "dailyTroops": 10000,
+          "seasonTroops": 10000,
+          "serverReady": true,
+          "baseInfosEvents": 1
+        },
+        "reloginInitial": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1202,
+          "count": 1,
+          "entries": [
+            {
+              "playerName": "青龙1部.?????185",
+              "attackValue": 10000,
+              "rank": 1
+            }
+          ]
+        },
+        "reloginUnknown": {
+          "ok": true,
+          "got": true,
+          "nodeId": 999999,
+          "count": 0,
+          "entries": []
+        },
+        "relogin1101": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1101,
+          "count": 0,
+          "entries": []
+        },
+        "expectedPlayerName": "青龙1部.?????185",
+        "clientConsume": {
+          "cSelf": "#17ea30",
+          "cOther": "#f21818",
+          "expectC20": "#17ea30",
+          "expectC49": "#f21818",
+          "render": {
+            "mode": "fallback",
+            "err": "Cannot read properties of undefined (reading '1')",
+            "stack": "TypeError: Cannot read properties of undefined (reading '1')\n    at r.hasEventListener (http://127.0.0.1:9420/h32/297/lib.min.js:2:2207)\n    at e.dispatchPropertyEvent (http://127.0.0.1:9420/h32/297/lib.min.js:20:25812)\n    at e.set [as data] (http://127.0.0.1:9420/h32/1460/main.min.js:2:669292)\n    at renderRank (<anonymous>:96:19)\n    at <anonymous>:225:18",
+            "rankLabel": "",
+            "rankImg": "htby_rank1",
+            "nameText": "青龙1部.?????185",
+            "valueText": "10000",
+            "color": "#17ea30"
+          }
+        },
+        "panelOpen": {
+          "openCalled": true,
+          "err": null,
+          "rankDelta": 0,
+          "waitedMs": 4576,
+          "mapCountAfterOpen": 1,
+          "note": "openWin(ImperialOccupyRankPanel) 无异常但 4s 内未观察到其 open 自动触发 C147/23 回包（面板异步打开/前置条件）；榜单数据由原生 sys.sendCityAttackValues() + postCityAttackValues 观察者实测。"
+        },
+        "finalRank": {
+          "count": 1,
+          "entries": [
+            {
+              "playerName": "青龙1部.?????185",
+              "attackValue": 10000,
+              "rank": 1
+            }
+          ]
+        }
+      },
+      "events": {
+        "cityAttackValueEvents": 3,
+        "attackOrderEvents": 0,
+        "dispatchSuccess": 0,
+        "baseInfoEvents": 1,
+        "cityInfoEvents": 0
+      },
+      "clientJson": "phaseB-client.json",
+      "screenshot": "phaseB-client.png"
+    },
+    "C": {
+      "ok": true,
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "serverPid": 23176,
+      "startedAt": "2026-12-21 00:55:43 +08:00",
+      "checks": {
+        "muted": true,
+        "offseasonBaseNotReady": true,
+        "offseasonRankEmpty": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "actorId": 1,
+        "roleName": "?????185",
+        "roleProbe": {
+          "Actor": {
+            "actorID": 1,
+            "myName": "?????185",
+            "name": "e"
+          },
+          "roleBrief": {
+            "job": 3,
+            "sex": 0
+          }
+        },
+        "sysId": 147,
+        "hasPanel": true,
+        "hasPanelOpen": true,
+        "hasPanelSkinChanged": true,
+        "hasItem": true,
+        "hasItemMethods": true,
+        "hasEntry": true,
+        "colors": {
+          "C20": "#17ea30",
+          "C49": "#f21818",
+          "C67": "#3fb3e8"
+        },
+        "serverTimeS": 1797480018
+      },
+      "cfg": {
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "initShield": 130000,
+          "openAtkCityDay": 4,
+          "canOccupy": 1
+        },
+        "costTroops": 2000,
+        "troopsDelay": 20,
+        "campName1": "青龙0部",
+        "allyCampId": 0
+      },
+      "steps": {
+        "offseasonBase": {
+          "seasonId": 0,
+          "lastState": 0,
+          "campId": 0,
+          "zoneId": 0,
+          "position": 0,
+          "troops": 0,
+          "dailyTroops": 0,
+          "seasonTroops": 0,
+          "serverReady": false,
+          "baseInfosEvents": 1
+        },
+        "offseasonInitial": {
+          "ok": true,
+          "got": true,
+          "nodeId": 1202,
+          "count": 0,
+          "entries": []
+        },
+        "offseasonUnknown": {
+          "ok": true,
+          "got": true,
+          "nodeId": 999999,
+          "count": 0,
+          "entries": []
+        },
+        "finalRank": {
+          "count": 0,
+          "entries": []
+        }
+      },
+      "events": {
+        "cityAttackValueEvents": 2,
+        "attackOrderEvents": 0,
+        "dispatchSuccess": 0,
+        "baseInfoEvents": 1,
+        "cityInfoEvents": 0
+      },
+      "clientJson": "phaseC-client.json",
+      "screenshot": "phaseC-client.png"
+    }
+  },
+  "crossPhase": {
+    "aRankEntries": [
+      {
+        "playerName": "青龙1部.?????185",
+        "attackValue": 10000,
+        "rank": 1
+      }
+    ],
+    "bRankEntries": [
+      {
+        "playerName": "青龙1部.?????185",
+        "attackValue": 10000,
+        "rank": 1
+      }
+    ],
+    "cRankCount": 0,
+    "aExpectedPlayerName": "青龙1部.?????185",
+    "aColorEvidence": {
+      "cSelf": "#17ea30",
+      "cSelfPrefix": "#17ea30",
+      "cOther": "#f21818",
+      "cPlain": "#f21818",
+      "expectC20": "#17ea30",
+      "expectC49": "#f21818",
+      "expectC67": "#3fb3e8",
+      "render": {
+        "mode": "fallback",
+        "err": "Cannot read properties of undefined (reading '1')",
+        "stack": "TypeError: Cannot read properties of undefined (reading '1')\n    at r.hasEventListener (http://127.0.0.1:9420/h32/297/lib.min.js:2:2207)\n    at e.dispatchPropertyEvent (http://127.0.0.1:9420/h32/297/lib.min.js:20:25812)\n    at e.set [as data] (http://127.0.0.1:9420/h32/1460/main.min.js:2:669292)\n    at renderRank (<anonymous>:96:19)\n    at <anonymous>:175:18",
+        "rankLabel": "",
+        "rankImg": "htby_rank1",
+        "nameText": "青龙1部.?????185",
+        "valueText": "10000",
+        "color": "#17ea30"
+      }
+    },
+    "bColorEvidence": {
+      "cSelf": "#17ea30",
+      "cOther": "#f21818",
+      "expectC20": "#17ea30",
+      "expectC49": "#f21818",
+      "render": {
+        "mode": "fallback",
+        "err": "Cannot read properties of undefined (reading '1')",
+        "stack": "TypeError: Cannot read properties of undefined (reading '1')\n    at r.hasEventListener (http://127.0.0.1:9420/h32/297/lib.min.js:2:2207)\n    at e.dispatchPropertyEvent (http://127.0.0.1:9420/h32/297/lib.min.js:20:25812)\n    at e.set [as data] (http://127.0.0.1:9420/h32/1460/main.min.js:2:669292)\n    at renderRank (<anonymous>:96:19)\n    at <anonymous>:225:18",
+        "rankLabel": "",
+        "rankImg": "htby_rank1",
+        "nameText": "青龙1部.?????185",
+        "valueText": "10000",
+        "color": "#17ea30"
+      }
+    },
+    "note": "Phase A 到达后 147/23 返回 1 条 {playerName:\"青龙1部.\"+角色名, attackValue:10000, rank:1}，客户端 getColor 对己方前缀 #17ea30(C20)、对 朱雀1部.角色名 #f21818(C49)、对无前缀角色名 #f21818(C49)（证明服务端前缀必要）；Phase B 重登恢复同 1 条（字段/顺序/rank 一致）；Phase C 赛季外返回空列表（仅当前赛季过滤），公共实体 Attackers 仍保留 1 条（DB 审计 confirm）"
+  },
+  "dbAudit": {
+    "phaseA": {
+      "label": "phaseA-final",
+      "rows": 5,
+      "sumLen": 315164,
+      "id1": {
+        "stateLen": 103118,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 190000,
+          "DailyTroops": 10000,
+          "SeasonTroops": 10000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 1,
+          "lastDispatchOperation": "imperium-dispatch:dacfb6a1199e490a822b2eceef146f16"
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {
+          "r110-imperium-attackrank-marker": 1
+        }
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t4",
+        "dispatches": "1",
+        "pending": "0",
+        "cities": "",
+        "defenders": "0",
+        "attackers": "1",
+        "attackerRows": "1202|1|?????185|10000",
+        "zonedLogsCount": "0",
+        "zoneLogRows": "",
+        "dispatchRows": "1202|1|?????185|10000|5|1796875226|1796875246"
+      },
+      "sqlMarkers": {
+        "r110Marker": 1,
+        "dispatchTable": "1"
+      }
+    },
+    "phaseB": {
+      "label": "phaseB-final",
+      "rows": 5,
+      "sumLen": 315164,
+      "id1": {
+        "stateLen": 103118,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 190000,
+          "DailyTroops": 10000,
+          "SeasonTroops": 10000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 1,
+          "lastDispatchOperation": "imperium-dispatch:dacfb6a1199e490a822b2eceef146f16"
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {
+          "r110-imperium-attackrank-marker": 1
+        }
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t4",
+        "dispatches": "1",
+        "pending": "0",
+        "cities": "",
+        "defenders": "0",
+        "attackers": "1",
+        "attackerRows": "1202|1|?????185|10000",
+        "zonedLogsCount": "0",
+        "zoneLogRows": "",
+        "dispatchRows": "1202|1|?????185|10000|5|1796875226|1796875246"
+      },
+      "sqlMarkers": {
+        "r110Marker": 1,
+        "dispatchTable": "1"
+      }
+    },
+    "phaseC": {
+      "label": "phaseC-final",
+      "rows": 5,
+      "sumLen": 315163,
+      "id1": {
+        "stateLen": 103117,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 190000,
+          "DailyTroops": 10000,
+          "SeasonTroops": 10000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 1,
+          "lastDispatchOperation": "imperium-dispatch:dacfb6a1199e490a822b2eceef146f16"
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {
+          "r110-imperium-attackrank-marker": 1
+        }
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t4",
+        "dispatches": "1",
+        "pending": "0",
+        "cities": "",
+        "defenders": "0",
+        "attackers": "1",
+        "attackerRows": "1202|1|?????185|10000",
+        "zonedLogsCount": "0",
+        "zoneLogRows": "",
+        "dispatchRows": "1202|1|?????185|10000|5|1796875226|1796875246"
+      },
+      "sqlMarkers": {
+        "r110Marker": 1,
+        "dispatchTable": "1"
+      }
+    },
+    "restoreBaseline": {
+      "label": "restore-baseline",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1": {
+        "stateLen": 63983,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {}
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t1",
+        "dispatches": "0",
+        "pending": "0",
+        "cities": "",
+        "defenders": "0",
+        "attackers": "0",
+        "attackerRows": "",
+        "zonedLogsCount": "0",
+        "zoneLogRows": "",
+        "dispatchRows": ""
+      },
+      "sqlMarkers": {
+        "r110Marker": 0,
+        "dispatchTable": "1"
+      }
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1": {
+        "stateLen": 63983,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {}
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t1",
+        "dispatches": "0",
+        "pending": "0",
+        "cities": "",
+        "defenders": "0",
+        "attackers": "0",
+        "attackerRows": "",
+        "zonedLogsCount": "0",
+        "zoneLogRows": "",
+        "dispatchRows": ""
+      },
+      "sqlMarkers": {
+        "r110Marker": 0,
+        "dispatchTable": "1"
+      }
+    },
+    "restoreFinalDb": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1": {
+        "stateLen": 64041,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332
+      },
+      "testMarkers": "TestMarkers\t0\t0\t0\t0",
+      "publicTables": "PublicTables\t0",
+      "publicCommit": "PublicCommit\t0"
+    }
+  },
+  "limitations": [
+    "仅实测单角色 testuser01（camp1 青龙1部）单条目个人攻城值榜；多条不同 attackValue 排序/同值 ActorId 升序仍沿用 BuildCityAttackValues 既有排序（本轮未改动），未构造多角色样本",
+    "不同阵营前缀（campId→ImperiumCampHelper.CampName）与 campId<=0 回退角色名仅代码核对/复用 147/24 既有 PlayerName 逻辑；客户端 getColor 对 朱雀1部.角色名 返回 C49 已函数实测，未做双角色跨阵营派兵实测",
+    "本轮派兵 1202×5=10000 兵力 < initShield 130000，未触发占城；147/23 在未占城、到达结算后即返回真实个人攻城值，占城后同一数据路径不变（round 109 已在占城后测得 147/23，本轮仅改 PlayerName 拼接）",
+    "openWin(ImperialOccupyRankPanel) 冒烟无异常但 4s 内未观察到其 open 主动触发 C147/23 回包（rankDelta=0，面板异步打开/前置条件）；榜单数据由原生 sys.sendCityAttackValues()+postCityAttackValues 观察者实测",
+    "renderRank 通过 Object.create(ImperialOccupyRankItem.prototype) 设置 item.data 触发 Egret 基类 data setter（dispatchPropertyEvent→hasEventListener TypeError，与 r109 fake item 同类），记录 stack 后改用客户端同源公式（rankLabel/rankImg/nameText/valueText/getColor）校验；未做真实鼠标点击",
+    "getColor fake this 需显式绑定 getColoredName 原型方法（首跑因 fake this 缺 getColoredName 返回 ERR，修正后通过）",
+    "Phase A 第一跑 12/19：等待到达按会话起点+21.6s 而非派兵完成+22.5s，请求早于 EndTime（CreatedAt+20s）导致 147/23 空结果（随后 DB 审计确认到达结算写入 Attackers=1）；修正等待与 colorOf fake 后重跑 A 19/19",
+    "未登录线上 9377/未写线上驱动日志；未跑其它玩法全量回归"
+  ],
+  "evidence": {
+    "dir": "analysis/9377/imperium-attackrank-r110-20261221/",
+    "files": [
+      "baseline-db.txt",
+      "baseline-roleinfo.sql",
+      "build.log",
+      "build.exit",
+      "config.ini.bak",
+      "fixture-A.json",
+      "fixture-B.json",
+      "fixture-C.json",
+      "phaseA-client.json/.png",
+      "phaseB-client.json/.png",
+      "phaseC-client.json/.png",
+      "phaseA-run.log",
+      "phaseB-run.log",
+      "phaseC-run.log",
+      "dbcheck-phaseA-final.json",
+      "dbcheck-phaseB-final.json",
+      "dbcheck-phaseC-final.json",
+      "dbcheck-restore-baseline.json",
+      "dbcheck-post-formal-start.json",
+      "restore-final-db.txt",
+      "status-api-final.json",
+      "formal-server-pid.txt",
+      "formal-server-started-at.txt",
+      "formal-server-wrapper-pid.txt",
+      "phaseA-server-pid.txt",
+      "phaseB-server-pid.txt",
+      "phaseC-server-pid.txt",
+      "scripts/*"
+    ],
+    "verification": "analysis/9377/imperium-attackrank-r110-verification-20261221.json"
+  },
+  "cleanupAndServer": {
+    "testServerPids": [
+      23048,
+      25956,
+      23176
+    ],
+    "configRestored": true,
+    "configSameAsBackup": true,
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "tempCleaned": true,
+    "r110EdgeResidual": 0,
+    "ports9420_9510Listening": false,
+    "formalServerPid": 13032,
+    "formalServerWrapperPid": 10088,
+    "formalServerStartedAt": "2026-12-21 00:56:41 +08:00",
+    "httpRoot": {
+      "status": 200,
+      "bytes": 978
+    },
+    "statusApi": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 53720
+      }
+    },
+    "imperiumStatusContainsNewCode": {
+      "new147_23AlignedText": true,
+      "oldPendingTextRemoved": true,
+      "campPrefixIn147_23": true
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 111）"
+  }
+}

@@ -1,0 +1,239 @@
+{
+  "round": 221,
+  "checkedAt": "2026-12-24 06:00 +08:00",
+  "ok": true,
+  "title": "948 魂兽领域第一批（useType=87 兽魂/兽骨）：BagType=15 专用容器 + 槽位 1090..1271 穿脱 C127/12 bag=15 + 登录 S55/1 + 战位解锁 C55/1→S55/2（1/2 免费、6 灵符8880000、7..26 拓展卡710005 + prePos；3/4/5 法象境界条件保留拒绝）",
+  "evidenceDir": "D:/Tianzun/analysis/9377/beast-area-r221-20261224",
+  "setup": {
+    "purpose": "按看板 0) T15 其余项 useType 剩余优先 87 兽魂与兽骨：主包 ItemUseType.beastAreaEquip=87，910801 BeastAreaCC(sysId=55) 消费 S55/1/2/4、发送 C55/1 战位解锁；装备穿脱走 EquipCC C127/12（bag=BagType.BeastArea=15）。本地原无 BeastArea 实现，BagHelper/EquipHelper 不支持 bag=15 与 1090..1271，OpenSystemConfig[948] 未在 GameplaySystemHelper.required 中评估（PersonalOpenDay 7 天 < openday=10）。本轮落地装备穿脱闭环 + 登录快照 + 战位解锁（升级/突破/上阵/技能/求助/属性后续轮次）。",
+    "baseline": {
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "accounts": "1:testuser01/3:3820568/4:testuser02/6:testuser03",
+      "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    },
+    "fixtureNote": "OpenSystemConfig[948].openday=10，Id1/Id3 建角仅 6~7 天；fixture A/B 临时将 Id1/Id3 CreatedAt 设为 15 天前以模拟开服≥10天账号（restore 用 baseline SQL 还原）。"
+  },
+  "sourceChanges": {
+    "Game/BeastArea/beast-area.proto": "新增 C55/1 c2sWarPosOpen{warPos=1}、S55/1 s2cBeastAreaData{beastArea=1,warPos=2}、S55/2 s2cWarPosInfo{warPos=1}、beastAreaInfoProto{id=1,isWar=2}、beastAreaWarPosProto{pos=1,lv=2,bLv=3,id=4}（字段号取自 mod-425935.js）",
+    "Game/BeastArea/BeastAreaStateInfo.cs": "新增 RoleGameState.BeastArea：Dictionary<int,BeastAreaWarPosInfo> WarPos（Pos/Lv/BLv/AreaId）+ Clone",
+    "Game/BeastArea/BeastAreaHelper.cs": "新增 SystemId=948/BagType=15/FirstEquipPos=1090/EquipPosCount=182；IsEquipSlot/IsEquipItem(useType=87)/IsOpen/Snapshot(S55/1)/OpenWarPos(C55/1：开放/区间/重复/prePos/cond/cost)",
+    "Game/BeastArea/BeastAreaHandler.cs": "新增 RegisterBeastAreaHandlers(C55/1→S55/2+日志 r221 C55/1)、SendBeastAreaStateAsync(登录 S55/1)",
+    "Game/Item/BagHelper.cs": "Add/Validate 白名单加 15；bagType==1 且 IsBeastAreaItem 自动改道 15；bagType==15 仅兽魂兽骨；新增 IsBeastAreaItem",
+    "Game/Equip/EquipHelper.cs": "SupportedPositions 加 Enumerable.Range(1090,182)；Change 支持 bag=15 与非兽魂槽互斥、槽 1090..1271 需系统 948；卸下 ReturnToInventory 回 15（满格回滚不落主背包）",
+    "Game/Equip/EquipHandler.cs": "C127/12 允许 bag=15（要求槽位 1090..1271）",
+    "Game/Item/ItemHandler.cs": "SendInventoryAsync 登录下发列表加 15",
+    "Game/GameplaySystemHelper.cs": "required 加 948（否则 Refresh 不评估 948）",
+    "Game/Role/RoleHelper.cs": "InitializeGameAsync 登录调用 SendBeastAreaStateAsync（SendWarSoulStateAsync 后）",
+    "Network/PacketHandlerHelper.cs": "RegisterHandlers 调 RegisterBeastAreaHandlers",
+    "Models/RoleGameState.cs": "新增 public BeastAreaStateInfo BeastArea；Clone 含 BeastArea.Clone()",
+    "WebGame.Server.csproj": "注册 Game\\BeastArea\\beast-area.proto 生成与编译"
+  },
+  "changesSummary": "948 魂兽领域首批：专用容器 BagType=15 + 182 槽位（26 领域×7 部位）+ C127/12 bag=15 穿脱/卸下回 15 + 登录 S55/1 快照 + C55/1 战位解锁（1/2 无条件、6 灵符 8880000、7..26 拓展卡 710005×1 且 prePos 前置；3/4/5 法象境界 cond 未满足拒绝）；同步 Status 无新增 API（仍 37）。",
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exit": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:57.28（首次） / 00:00:58.23（GameplaySystemHelper+948 补丁后 build2.log）"
+  },
+  "phaseAssertions": {
+    "A": "39/39",
+    "B": "14/14",
+    "C": "13/13"
+  },
+  "aggregate": {
+    "ok": true,
+    "passed": 51,
+    "total": 51,
+    "failures": []
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01/Id1",
+      "passed": 39,
+      "total": 39,
+      "muted": true,
+      "warPos": [
+        1,
+        2,
+        6,
+        7,
+        8,
+        9
+      ],
+      "slots": {
+        "1090": 0,
+        "1091": 0,
+        "1097": 0
+      },
+      "bagEnd": [
+        "700000:b15/s-1/i2/x1",
+        "700001:b15/s-1/i1/x1",
+        "700005:b15/s-1/i3/x1",
+        "700100:b15/s-1/i4/x1"
+      ],
+      "money": {
+        "1": 60000,
+        "33": 94000
+      },
+      "itemCount": 36,
+      "open948": true
+    },
+    "B": {
+      "account": "testuser02/Id3",
+      "passed": 14,
+      "total": 14,
+      "muted": true,
+      "warPos": [
+        1,
+        2,
+        7
+      ],
+      "slots": {
+        "1090": 700000,
+        "1091": 700001,
+        "1097": 0
+      },
+      "items": [
+        {
+          "itemId": 700000,
+          "uid": 12582934,
+          "bag": 15,
+          "index": -1,
+          "slot": 1090,
+          "count": 1
+        },
+        {
+          "itemId": 700001,
+          "uid": 12582935,
+          "bag": 15,
+          "index": -1,
+          "slot": 1091,
+          "count": 1
+        }
+      ],
+      "itemCount": 16,
+      "open948": true
+    },
+    "C": {
+      "account": "testuser02/Id3 restart persisted",
+      "passed": 13,
+      "total": 13,
+      "muted": true,
+      "warPos": [
+        1,
+        2,
+        7
+      ],
+      "slots": {
+        "1090": 700000,
+        "1091": 700001,
+        "1097": 0
+      },
+      "items": [
+        {
+          "itemId": 700000,
+          "uid": 12582934,
+          "bag": 15,
+          "index": -1,
+          "slot": 1090,
+          "count": 1
+        },
+        {
+          "itemId": 700001,
+          "uid": 12582935,
+          "bag": 15,
+          "index": -1,
+          "slot": 1091,
+          "count": 1
+        }
+      ],
+      "itemCount": 16
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "lines": 9,
+    "checks": {
+      "r221_total_9": true,
+      "r221_A_actor1_6": true,
+      "r221_B_actor3_3": true,
+      "r221_all_tagged": true,
+      "r221_actor1_6_actor3_3": true
+    },
+    "file": "server-log-r221.txt"
+  },
+  "api": {
+    "rootStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37
+  },
+  "restore": {
+    "rows": 3,
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "accountsSame": true,
+    "id1StateSameAsPrepare": true,
+    "id3StateSameAsPrepare": true,
+    "configPort": 18080,
+    "configSameAsPrepare": true,
+    "publicTablesGuild": 0,
+    "publicTablesSilentFirst": 0,
+    "publicCommit": 0,
+    "droppedTables": 10,
+    "beastAreaWarPosId1": [],
+    "beastAreaWarPosId3": [],
+    "r221Markers": []
+  },
+  "postFormal": {
+    "rows": 3,
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "id1": {
+      "position": "7003/50003/330/327",
+      "level": 1000,
+      "itemCount": 32,
+      "warPos": [],
+      "stateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163"
+    },
+    "id3": {
+      "position": "7003/50003/328/335",
+      "level": 141,
+      "itemCount": 14,
+      "warPos": [],
+      "stateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+    },
+    "id5": {
+      "position": "7003/50003/330/332",
+      "level": 1,
+      "itemCount": 28
+    }
+  },
+  "formalServer": {
+    "pid": 444,
+    "wrapperPid": 7304,
+    "startedAt": "2026-12-24 05:58:49 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "listeners": "18080(444)/3306(11156)；9420/9510/9237 无监听；无残留无头 Edge；TEMP r221 已清理"
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针（线上只读 Edge 9237 与驱动日志未触碰）。",
+    "C55/2 战位升级、C55/3 突破、C55/5 上阵、C55/6 选技能、C55/7 求助、S55/4 他人查看、S55/5 与 C55/4 未实现；本轮仅解锁与登录快照。",
+    "BeastArea 领域专属属性（BeastAreaEquipAttrConfig/BeastAreaAttrConfig/BeastAreaLvConfig/BeastAreaBreakthroughConfig）与领域技能（AreaSkill/initSkill 140001000）未计入角色属性或技能；装备仅走 EquipConfig 基础/专属属性（实测客户端 getAtt(2) 穿戴+9664769、卸下恢复基准 3034866）。",
+    "战位 3/4/5 的法象境界条件（type40/type2=146,id=1，Counters level-system:146:1）未实现成长入口，实测按未满足拒绝并提示 condDesc；6 灵符与 7..26 拓展卡费用/前置已实测。",
+    "测试账号 PersonalOpenDay 仅 6~7 天 < openday=10，夹具临时改 CreatedAt 15 天前；正式 baseline CreatedAt 未改。",
+    "未做真实鼠标点击/截图；使用静音无头 Edge 协议（C127/12、C55/1）+客户端回收/装备状态读取 + DB 校验。",
+    "A 阶段负向断言（错槽/错容器/非兽魂槽/重复解锁/法象条件/前置/道具不足）以状态无变化为准，提示文本通过 UserTips hook 记录。",
+    "装备属性/回收/自动回收（RecurseCC 自动回收 bag15）与 BeastAreaConfig.belongJob 职业限制、装备品阶比较（getCanWearItems）未接入；本轮直接穿戴不校验职业（领域 1 全职业）。"
+  ],
+  "nextRoundPriority": "2) T15 其余项（r221 已完成 useType=87 兽魂/兽骨基础：BagType=15+1090..1271 穿脱+S55/1+C55/1 解锁；剩余 BeastArea C55/2 升级、C55/3 突破、C55/5 上阵、C55/6 技能、C55/7 求助、领域属性/技能生效与 3/4/5 法象境界条件；useType 剩余 54 墓碑BOSS召唤/92 不灭战魂/73 国战武将/24 神祇部件/20 技能觉醒）→ 0) 今日开服第6天剩余（SilentFb 剩余/740 真实1v1/871 图鉴面板真实点击/718 沉默深渊）→ T08b 210011 → T11 行会剩余 → T16 全量点击抓包 → T12/T13 → 霸主神装257 → 127/12 → 特权其余 → 怪物/BOSS按天活动 → 皇图128/126。"
+}

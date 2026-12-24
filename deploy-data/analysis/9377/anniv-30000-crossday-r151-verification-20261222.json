@@ -1,0 +1,757 @@
+{
+  "schemaVersion": 1,
+  "round": 151,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 09:32 +08:00",
+  "endedAt": "2026-12-22 09:52 +08:00",
+  "target": "T15 岁典夺宝 30000 剩余深入项 — ReliveSysFbBase.reward 16 项每日首杀奖池发放时机（统一业务日 + 跨日重置实测）+ 第三组 273005-273008 中央广场锚点复核 + 清场重建 epoch 复核",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 16/16、Phase B 12/12 共 28/28 全绿；两阶段 muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404；同日首杀发放整份 16 项池（8 类池物品入包：500009×10 等）且同日第二杀仅模板 award；跨日（业务日推进到 20261223 重启）首杀再次发放整份 16 项池；DB B-final Counters 同时保留两日 kill/pool 计数与两条 Claims；restore baseline Rows=5/SUM=276029/Id1=64041/CreatedAt=1797504144/货币 60000+74000/RulesSame=true；正式服务 PID 21460（wrapper 21676）18080 HTTP 200 root 978B、25/25 status API 200、relive-sys-fb status 4173B；无残留。",
+  "selectionReason": "看板/state 下一轮首位列 T15 岁典夺宝剩余深入项，同时明确 BOSS 刷新、开放窗口、击杀发奖、离场清理重建、强制离场、登录归一化已于 r31–39 完成不可重复。审阅现有实现后发现真实一致性缺口：开放窗口/fbTime/每日限次统一使用 ReliveSysFbHelper.Now()（支持测试时刻覆盖），但每日首杀奖池与击杀计数各自直接读取真实 UTC+8 日期，既无法验证跨日重置，也存在跨零点两次取日不一致风险。因此统一业务日时钟、增加仅测试进程日期偏移，并实测同日首杀一次/同日第二杀不重复/跨日重置再次发放，同时用同一批静音无头会话复核第三组 273005-273008 中央广场锚点与清场重建（reenter epoch=2 新句柄）。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击/未写线上；复用本地 1460 decoded-config 与 1460/9377 同版本客户端主包证据）",
+    "evidence": [
+      "本地 analysis/9377/decoded-config/tables/ReliveSysFbBase.json（SHA256 0F0BA423640A1D50DE997A725C26ADF633C48ACC14EA90C092BDF067B02A1ACF）：fbId/sceneId=30000、openTime 16:00-16:30/21:00-21:30、fbTime=1800、bossInfos 三组共 8 只（第一组 273001 坐标[123,150]；第二组 273002[56,84]/273003[187,212]/273004[177,89]；第三组 273005/273008/273007/273006 无 boosScenePos）、reward 16 项（382108..、382077..、500012/500011/500010/500009×10/500004/500005/201000×50/202000×50 等）。",
+      "本地 MonstersConfig[273001..273008]：273001 万寿大金龟 type=10 award 10 项（含 500010×200）；273002-273004 award 同型；273005-273008 type=11 award 7 项；ReliveSysFbBase.reward 仅作为主 BOSS 每日首杀额外奖池。",
+      "客户端主包 captures-9377-compare/objects/2d/2d0e0a34...js：OSATarget36Panel.updateCondDesc 使用 GameServer.serverTime 与 openTime；OSATarget36BossPanel4 使用 OSATarget36BossItem3/4 仅调用 iFb.getEntityNum(fbId,sceneId,bossId) 读取实体数，不读取 boosScenePos；NavBackEarthFbView.updateView 仅渲染 bossInfos[0]/[1]；ActivityType36CC.getActFbOpen 读取 DailyLimitActivity 43 号。",
+      "此前 r31–39 已完整性证据：analysis/9377/anniv-30000-forced-leave/reward-pool/concurrency/client-ui/native-protocol/boss-push-tombstone/daily-limit-panel/tombstone-hud-verification-20261218.json（本轮未重复实现已完成的 BOSS 刷新/开放窗口/离场强离/登录归一化）。"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/ReliveSysFbHelper.cs：新增 DateOffsetEnvironment=\"WEBGAME_RELIVE_SYS_FB_DATE_OFFSET_DAYS\"（仅测试进程，-3650..3650 天，正式不设置）、DateOffsetDays()、BusinessDay(DateTimeOffset now)（UTC+8 yyyyMMdd）；Now() 在统一时刻覆盖（固定/动态推进）后叠加测试日期偏移，保持正式路径与真实时间一致；ApplyKillReward 增加 businessDay 参数，每日首杀键 relive-sys-fb:{day}:273001 与击杀业务日使用同一时钟；Status 增加 dateOffsetDays/businessDay 与 rewardPool.dailyReset 说明。",
+    "src/WebGame.Server/Game/Activity/FireAnniversaryHandler.cs：ApplyFireAnniversaryMonsterKill 统一以 BusinessDay(ReliveSysFbHelper.Now()) 计算一次业务日，同一次击杀的 fire-anniversary:kill 计数、日志/诊断计数与 ApplyKillReward 每日首杀键共用该业务日，避免跨零点两次取日不一致；删除未再使用的 System.Globalization using。"
+  ],
+  "config": {
+    "testOnlyEnvironment": "WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE=16:05（开窗）；Phase B 另加 WEBGAME_RELIVE_SYS_FB_DATE_OFFSET_DAYS=1（业务日推进到 2026-12-23）；正式服务不设置任何 override",
+    "temporaryFixtureOnlyDuringTest": {
+      "ReliveSysFbBase": "273001 boosScenePos [123,150]→[42,204]（贴近出生点便于自动寻敌；测试后从备份恢复，SHA256 0F0BA423... 一致）",
+      "MonstersConfig": "273001 attrs type2 900000000→10、type149 100000→1（测试后恢复，SHA256 45592EE6... 一致）",
+      "localGameRulesBin": "bin/Data/local-game-rules.json baseAttributes[4..9]=10000000（测试后恢复，SHA256 A4928653... 与 src 版本一致）",
+      "portConfig": "临时 config.ini Port=9420（测试后恢复 Port=18080，SHA256 22985C22... 与备份一致）"
+    }
+  },
+  "build": {
+    "at": "2026-12-22 09:36 +08:00 前后（源码修改后完整构建）",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:51.02",
+    "log": "build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 16,
+      "total": 16,
+      "failures": [],
+      "checks": {
+        "status_business_day": true,
+        "status_open_window_1605": true,
+        "spawn_count_8_unique_walkable": true,
+        "third_group_4_local_anchor": true,
+        "first_group_config_coords": true,
+        "reward_pool_16_grand_boss": true,
+        "status_includes_business_clock_fields": true,
+        "same_day_first_kill_counter_1": true,
+        "same_day_first_kill_pool_1": true,
+        "first_kill_pool_only_delta": true,
+        "first_kill_award_delta": true,
+        "first_kill_273001_dead": true,
+        "same_day_second_kill_counter_2": true,
+        "same_day_second_kill_pool_still_1": true,
+        "second_kill_pool_only_delta_zero": true,
+        "second_kill_award_delta": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\anniv-30000-crossday-r151-20261222\\phaseA-client.png",
+      "dataSummary": {
+        "status": {
+          "realNow": "2026-12-22 09:43:44 +08:00",
+          "effectiveNow": "2026-12-22 16:05:00 +08:00",
+          "dateOffsetDays": 0,
+          "businessDay": "20261222",
+          "isOpen": true,
+          "fbTimeSeconds": 1800,
+          "spawnCount": 8,
+          "spawns": [
+            {
+              "monsterId": 273001,
+              "x": 42,
+              "y": 204,
+              "source": "ReliveSysFbBase/bossInfos/0/0",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273002,
+              "x": 56,
+              "y": 84,
+              "source": "ReliveSysFbBase/bossInfos/1/0",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273003,
+              "x": 187,
+              "y": 212,
+              "source": "ReliveSysFbBase/bossInfos/1/1",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273004,
+              "x": 177,
+              "y": 89,
+              "source": "ReliveSysFbBase/bossInfos/1/2",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273005,
+              "x": 125,
+              "y": 147,
+              "source": "ReliveSysFbBase/bossInfos/2/0/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            },
+            {
+              "monsterId": 273008,
+              "x": 139,
+              "y": 137,
+              "source": "ReliveSysFbBase/bossInfos/2/1/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            },
+            {
+              "monsterId": 273007,
+              "x": 111,
+              "y": 137,
+              "source": "ReliveSysFbBase/bossInfos/2/2/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            },
+            {
+              "monsterId": 273006,
+              "x": 139,
+              "y": 157,
+              "source": "ReliveSysFbBase/bossInfos/2/3/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            }
+          ],
+          "rewardPool": {
+            "monsterId": 273001,
+            "timing": "每日每角色首次击杀万寿大金龟（273001）时与 MonstersConfig.award 一并发放",
+            "dailyReset": "UTC+8 每日 00:00，业务日与开放窗口共用 ReliveSysFbHelper.Now() 时钟",
+            "claimPrefix": "relive-sys-fb:{yyyyMMdd}:273001",
+            "rewardCount": 16,
+            "mailFallback": true
+          }
+        },
+        "firstKill": {
+          "elapsedMs": 9259,
+          "poolOnlyDelta": {
+            "380475": 1,
+            "381616": 1,
+            "382373": 1,
+            "500004": 1,
+            "500005": 1,
+            "500009": 10,
+            "500011": 1,
+            "500012": 1
+          },
+          "awardOnlyDelta": {
+            "270323": 1,
+            "271311": 1,
+            "320235": 1,
+            "500010": 201
+          },
+          "runtime": {
+            "kills": {
+              "fire-anniversary:kill:20261222:273001": 1
+            },
+            "rewardPoolGrants": {
+              "fire-anniversary:pool:20261222:273001": 1
+            }
+          }
+        },
+        "secondKill": {
+          "elapsedMs": 1668,
+          "poolOnlyDelta": {
+            "380475": 0,
+            "381616": 0,
+            "382373": 0,
+            "500004": 0,
+            "500005": 0,
+            "500009": 0,
+            "500011": 0,
+            "500012": 0
+          },
+          "awardOnlyDelta": {
+            "270323": 1,
+            "271311": 1,
+            "320235": 1,
+            "500010": 200
+          },
+          "runtime": {
+            "kills": {
+              "fire-anniversary:kill:20261222:273001": 2
+            },
+            "rewardPoolGrants": {
+              "fire-anniversary:pool:20261222:273001": 1
+            }
+          }
+        },
+        "reenter": {
+          "epoch": 2,
+          "handles": [
+            1000000000009,
+            1000000000010,
+            1000000000011,
+            1000000000012,
+            1000000000013,
+            1000000000014,
+            1000000000015,
+            1000000000016
+          ]
+        },
+        "finalMap": {
+          "fubenID": 50003,
+          "mapID": 7003,
+          "fbType": 20,
+          "muted": true
+        }
+      },
+      "desc": "Phase A（testuser01，测试服务 PID 12504，override=16:05，业务日 20261222）：/api/relive-sys-fb/status 显示 effectiveNow=16:05、dateOffsetDays=0、businessDay=20261222、isOpen=true、fbTimeSeconds=1800、8 BOSS 全 walkable/坐标唯一（前 4 只 config-boosScenePos，第三组 273005/273008/273007/273006 均为 local-central-plaza，地图中心 125,147 锚点偏移为 125,147 / 139,137 / 111,137 / 139,157）、rewardCount=16/monsterId=273001/mailFallback=true。进入 30000/30000 自动寻敌击杀 273001 首杀（9.259s）：runtime kills[20261222]=1、rewardPoolGrants[20261222]=1；客户端背包增量 380475/381616/382373/500004/500005/500011/500012 各 +1、500009 +10（整份 16 项池）+ 模板 award 270323/271311/320235 各 +1、500010 +201、自动使用 281116、自动穿戴相关 382077/382108/382109 各 +2、201000/202000 各 +50。发送原生 1/68 回城 50003/7003（activeCount=0），再次进入 30000 重建 epoch=2、8 只 BOSS 句柄换新 1000000000009..016，再击杀 273001（1.668s）：kills[20261222]=2、rewardPoolGrants[20261222] 仍 1，池独有 8 类物品增量全 0，仅模板 award（270323/271311/320235 +1、500010 +200）；服务端日志仅 09:43:59 一条“岁典夺宝奖池”日志，第二杀 09:44:12 仅击杀日志。"
+    },
+    "B": {
+      "ok": true,
+      "passed": 12,
+      "total": 12,
+      "failures": [],
+      "checks": {
+        "status_business_day": true,
+        "status_open_window_1605": true,
+        "spawn_count_8_unique_walkable": true,
+        "third_group_4_local_anchor": true,
+        "first_group_config_coords": true,
+        "reward_pool_16_grand_boss": true,
+        "status_includes_business_clock_fields": true,
+        "cross_day_first_kill_counter_1": true,
+        "cross_day_pool_1": true,
+        "cross_day_pool_only_delta": true,
+        "cross_day_award_delta": true,
+        "cross_day_status_date_offset_1": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\anniv-30000-crossday-r151-20261222\\phaseB-client.png",
+      "dataSummary": {
+        "status": {
+          "realNow": "2026-12-22 09:45:08 +08:00",
+          "effectiveNow": "2026-12-23 16:05:00 +08:00",
+          "dateOffsetDays": 1,
+          "businessDay": "20261223",
+          "isOpen": true,
+          "fbTimeSeconds": 1800,
+          "spawnCount": 8,
+          "spawns": [
+            {
+              "monsterId": 273001,
+              "x": 42,
+              "y": 204,
+              "source": "ReliveSysFbBase/bossInfos/0/0",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273002,
+              "x": 56,
+              "y": 84,
+              "source": "ReliveSysFbBase/bossInfos/1/0",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273003,
+              "x": 187,
+              "y": 212,
+              "source": "ReliveSysFbBase/bossInfos/1/1",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273004,
+              "x": 177,
+              "y": 89,
+              "source": "ReliveSysFbBase/bossInfos/1/2",
+              "sourceKind": "client-config-coordinate",
+              "hasConfigPosition": true,
+              "anchor": "config-boosScenePos",
+              "walkable": true
+            },
+            {
+              "monsterId": 273005,
+              "x": 125,
+              "y": 147,
+              "source": "ReliveSysFbBase/bossInfos/2/0/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            },
+            {
+              "monsterId": 273008,
+              "x": 139,
+              "y": 137,
+              "source": "ReliveSysFbBase/bossInfos/2/1/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            },
+            {
+              "monsterId": 273007,
+              "x": 111,
+              "y": 137,
+              "source": "ReliveSysFbBase/bossInfos/2/2/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            },
+            {
+              "monsterId": 273006,
+              "x": 139,
+              "y": 157,
+              "source": "ReliveSysFbBase/bossInfos/2/3/local-central-plaza",
+              "sourceKind": "client-config-local-central-plaza",
+              "hasConfigPosition": false,
+              "anchor": "local-central-plaza",
+              "walkable": true
+            }
+          ],
+          "rewardPool": {
+            "monsterId": 273001,
+            "timing": "每日每角色首次击杀万寿大金龟（273001）时与 MonstersConfig.award 一并发放",
+            "dailyReset": "UTC+8 每日 00:00，业务日与开放窗口共用 ReliveSysFbHelper.Now() 时钟",
+            "claimPrefix": "relive-sys-fb:{yyyyMMdd}:273001",
+            "rewardCount": 16,
+            "mailFallback": true
+          }
+        },
+        "crossDayKill": {
+          "elapsedMs": 2833,
+          "poolOnlyDelta": {
+            "380475": 1,
+            "381616": 1,
+            "382373": 1,
+            "500004": 1,
+            "500005": 1,
+            "500009": 10,
+            "500011": 1,
+            "500012": 1
+          },
+          "awardOnlyDelta": {
+            "270323": 1,
+            "271311": 1,
+            "320235": 1,
+            "500010": 201
+          },
+          "runtime": {
+            "kills": {
+              "fire-anniversary:kill:20261223:273001": 1
+            },
+            "rewardPoolGrants": {
+              "fire-anniversary:pool:20261223:273001": 1
+            }
+          }
+        },
+        "finalMap": {
+          "fubenID": 50003,
+          "mapID": 7003,
+          "fbType": 20,
+          "muted": true
+        }
+      },
+      "desc": "Phase B（testuser01，测试服务 PID 1468，重启保留 A 存档，override=16:05 + WEBGAME_RELIVE_SYS_FB_DATE_OFFSET_DAYS=1，业务日 20261223）：status effectiveNow=2026-12-23 16:05、dateOffsetDays=1、businessDay=20261223、isOpen=true、8 BOSS 锚点与 A 一致。进入 30000 后击杀 273001（2.833s）：runtime kills[20261223]=1、rewardPoolGrants[20261223]=1；客户端背包再次获得整份 16 项池（380475/381616/382373/500004/500005/500011/500012 各 +1、500009 +10）及模板 award（270323/271311/320235 +1、500010 +201）。服务端日志 09:45:13 再次出现“岁典夺宝奖池：角色1 每日首杀万寿大金龟，发放 ReliveSysFbBase.reward 16 项奖励。”；DB B-final 同时保留 20261222 与 20261223 的 kill/pool 计数及两条 Claims。"
+    }
+  },
+  "db": {
+    "pre": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1Position": "7003/50003/330/332",
+      "reliveCounters": {},
+      "reliveClaims": [],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "poolItems": {
+        "i201000": 5,
+        "i202000": 5,
+        "i380475": 0,
+        "i381616": 0,
+        "i382373": 0,
+        "i500004": 0,
+        "i500005": 0,
+        "i500009": 1104,
+        "i500011": 0,
+        "i500012": 0,
+        "i270323": 0,
+        "i500010": 0
+      }
+    },
+    "A": {
+      "rows": 5,
+      "sumLen": 321103,
+      "id1StateLen": 109115,
+      "id1Level": 1040,
+      "id1Position": "7003/50003/327/332",
+      "reliveCounters": {
+        "fire-anniversary:kill:20261222:273001": 2,
+        "fire-anniversary:pool:20261222:273001": 1
+      },
+      "reliveClaims": [
+        "relive-sys-fb:20261222:273001"
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "poolItems": {
+        "i201000": 55,
+        "i202000": 55,
+        "i380475": 1,
+        "i381616": 1,
+        "i382373": 1,
+        "i500004": 1,
+        "i500005": 1,
+        "i500009": 1114,
+        "i500011": 1,
+        "i500012": 1,
+        "i270323": 2,
+        "i500010": 401
+      }
+    },
+    "B": {
+      "rows": 5,
+      "sumLen": 324081,
+      "id1StateLen": 112093,
+      "id1Level": 1060,
+      "id1Position": "7003/50003/327/332",
+      "reliveCounters": {
+        "fire-anniversary:kill:20261222:273001": 2,
+        "fire-anniversary:pool:20261222:273001": 1,
+        "fire-anniversary:kill:20261223:273001": 1,
+        "fire-anniversary:pool:20261223:273001": 1
+      },
+      "reliveClaims": [
+        "relive-sys-fb:20261222:273001",
+        "relive-sys-fb:20261223:273001"
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "poolItems": {
+        "i201000": 105,
+        "i202000": 105,
+        "i380475": 2,
+        "i381616": 2,
+        "i382373": 2,
+        "i500004": 2,
+        "i500005": 2,
+        "i500009": 1124,
+        "i500011": 2,
+        "i500012": 2,
+        "i270323": 3,
+        "i500010": 602
+      }
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1Position": "7003/50003/330/332",
+      "reliveCounters": {},
+      "reliveClaims": [],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "poolItems": {
+        "i201000": 5,
+        "i202000": 5,
+        "i380475": 0,
+        "i381616": 0,
+        "i382373": 0,
+        "i500004": 0,
+        "i500005": 0,
+        "i500009": 1104,
+        "i500011": 0,
+        "i500012": 0,
+        "i270323": 0,
+        "i500010": 0
+      }
+    },
+    "restore": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Map=7003/50003/330/332",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1ReliveCounters={}",
+      "Id1ClaimsRelive=[]",
+      "RulesSame=true",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ReliveConfigSha256=0F0BA423640A1D50DE997A725C26ADF633C48ACC14EA90C092BDF067B02A1ACF",
+      "MonstersConfigSha256=45592EE69FC80BC62487C8950984DF0736059564C1FC4662363D83095E8C9518"
+    ]
+  },
+  "statusApi": {
+    "root": {
+      "bytes": 978,
+      "status": 200
+    },
+    "apiCount": 25,
+    "all200": true,
+    "reliveStatus": {
+      "status": 200,
+      "bytes": 3691,
+      "dateOffsetDays": 0,
+      "businessDay": "20261222",
+      "effectiveNow": "2026-12-22 09:45:52 +08:00",
+      "isOpen": false,
+      "fbTimeSeconds": 1800,
+      "spawnCount": 8,
+      "rewardCount": 16,
+      "dailyReset": "UTC+8 每日 00:00，业务日与开放窗口共用 ReliveSysFbHelper.Now() 时钟"
+    },
+    "apis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4173,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 22516,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    }
+  },
+  "server": {
+    "formalPid": 21460,
+    "formalWrapper": 21676,
+    "startedAt": "2026-12-22 09:45:40 +08:00 wrapper=21676 return=0",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "mysql3306": 15804,
+    "headlessEdgeResidue": 0,
+    "tempCleaned": true,
+    "configPortRestored": 18080
+  },
+  "limitations": [
+    "未登录线上 9377 抓包：本轮对齐依据为本地 1460 decoded-config（ReliveSysFbBase/MonstersConfig）与客户端主包 2d0e0a34 模块；未对原服每日首杀 00:00 重置时刻/奖励邮件文案抓包核验。",
+    "跨日通过仅测试进程环境变量 WEBGAME_RELIVE_SYS_FB_DATE_OFFSET_DAYS=1 + 重启测试服务验证，而非真实等待到次日；正式服务不设置该变量（dateOffsetDays=0/businessDay=20261222）。",
+    "为让主 BOSS 在测试内可快速击杀，临时调整测试配置（273001 坐标 [42,204]、HP 10/防御 1、bin 规则 baseAttributes[4..9]=10000000），测试后已从备份恢复并校验 SHA256 与 src 规则一致。",
+    "仅实测 testuser01 ActorId=1；未在本轮重测双账号并发重置（r35 已验证 epoch 原子重建；本轮 A 通过离场后重入观察到 epoch=1→2 与句柄换新 1000000000009..016）。",
+    "仅实测主 BOSS 273001 每日首杀池发放与跨日重置，以及 8 只 BOSS 坐标 walkable/unique 与第三组锚点；未再次实测 273002-273008 逐只击杀奖励（模板 award 由既有逻辑处理）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；测试临时改动均已恢复。"
+  ],
+  "evidenceDir": "analysis/9377/anniv-30000-crossday-r151-20261222/",
+  "evidenceFiles": [
+    "baseline-roleinfo.sql",
+    "build.log",
+    "config-backup",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-post-formal-start.json",
+    "dbcheck-pre.json",
+    "formal-server-pid.txt",
+    "formal-server-started-at.txt",
+    "formal-server-wrapper-pid.txt",
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseA-log-offset.txt",
+    "phaseA-server-log.txt",
+    "phaseA-server-pid.txt",
+    "phaseA-server-started-at.txt",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "phaseB-log-offset.txt",
+    "phaseB-server-log.txt",
+    "phaseB-server-pid.txt",
+    "phaseB-server-started-at.txt",
+    "prepare.json",
+    "restore-final-db.txt",
+    "run-all-raw.log",
+    "scripts",
+    "status-api-final.json",
+    "status-api-relive-body.json"
+  ],
+  "nextRoundPriority": [
+    "1) 第 5 天线上解锁活动与本地对齐复核（线上 openDayAddOne=5、93 个开放活动，r137–143 已实现全部新增，仅复核今日入口/关闭边界/onTime 活动提示/财神日签 899/3285/3284/182 切换；只读）",
+    "2) T15 其余项（80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升 剩余确认）",
+    "3) T11 行会扩展后续剩余（r150 C37/9+10、r149 C37/22、r148 C37/26、r147 C37/31、r146 C37/14、r145 C37/9 已完成勿重复；剩余行会任务 C37/19/20/21、S37/32 累计捐献奖励领取无客户端入口、管理记录未接入事件 type6/9/10/12-16、行会战/商店/图腾/红包/跨服/PK）",
+    "4) T08b 剩余（260001/270000 已完成；210011 悬赏列表已对齐但 HuntTask 三表缺失保持阻塞，勿重复 r131）",
+    "5) T16 全量点击抓包对照",
+    "6) T12/T13 剩余细节",
+    "7) 霸主神装257 剩余（cond=12 治疗龙珠/subCond=7 麻痹&复活龙戒保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；其余黑盒/边界）",
+    "8) 127/12 剩余细节、特权其余（503 已过期、192 开服第27~34天活动）、怪物/BOSS按天活动、皇图128/126"
+  ]
+}

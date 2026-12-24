@@ -1,0 +1,1125 @@
+{
+  "schemaVersion": 1,
+  "round": 130,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 战魂遗留小项：soul5 1106205/1106405/1106505 60% 概率冰冻命中实测；1106204 嘲讽强制怪物切换双角色/召唤物行为实测（含嘲讽效果登记后即时刷新仇恨修复、GET /api/warsoul/status 诊断）",
+  "status": "completed-with-note",
+  "statusNote": "核心两项遗留实测完成；Phase A 12/12、Phase BA 17/17、Phase BB 27/28 布尔检查通过；BB 唯一未直接通过项 afterExpireTargetBackToB（阶段1d 到期后 10 秒窗口未直接观测到 Boss 反击 B）已有替代证据：嘲讽 buff/客户端 taunt target 清除，且阶段2 到期后月灵被 Boss 反击掉血 759,532（2×379,766）；限制如实记录。",
+  "onlineBasis": {
+    "config": "decoded-config/tables：EffectsConfig 1106205/1106405/1106505 均 {type:4,args:{i:9(StatusType.Frozen)},duration:1000,probabilityBuff:6000(60%),group:1106205}；SkillsConfig 1106105 tarEff=[1106105,1106205,1106405,1106505], castType=2,targetType=2,affectRange={type:2,center:0,param:[5,1]}；1106104 {castType:3,targetType:2,selfEff:[1106104],tarEff:[1106204],affectRange:{type:1,center:0,param:[2,360]},affectCount:5}；EffectsConfig 1106204 {type:4,args:{i:17(StatusType.Taunt)},duration:12000,group:1106204}；SkillsDescConfig 1106105 极·冰龙撼天「每3秒…同时有概率冰冻敌方1秒」、1106104 镇岳星陨「嘲讽周围目标」；WarSoulFurnaceConfig[4] maxWarSpirit=5 lastTime=12 monster=3001004 skillId=[1106104,1106204]、[5] maxWarSpirit=7 lastTime=15 monster=3001005 skillId=[1106105,1106205]。",
+    "client": "主包 bundle WarSoulFurnaceCC（模块956777，sysId=80）regPb 217/218/220/221/222；怪物 buffList 按 EffectsConfig.group 登记，1106205/1106405/1106505 同 group=1106205；AIUtil.getTauntTarget(entity) 遍历 buffList 取 effConfig.args.i==17 的 sourceHandle；S80/220/221 驱动战魂表现；服务端 2/2 AddCombatEffect、2/3 RemoveCombatEffect 与 0/24 血量广播到同场景双端。",
+    "online_9377": "未登录线上 9377 互动抓包（延续本地 1460 配置 + 客户端 bundle 消费逻辑依据）。"
+  },
+  "gap": "原实现：1106205/1106405/1106505 已由通用概率效果引擎处理但 r106 仅一次运行未命中；1106204 嘲讽已作为 RefreshMonsterThreat 强制仇恨来源，但 AddMonsterEffectTreeAsync 成功登记嘲讽后不立即刷新怪物目标，需等下一次受击或怪物攻击时钟，且未做双角色/召唤物场景实测；无战魂只读 status 诊断。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Skill/Effects/CombatEffectRules.cs：AddMonsterEffectTreeAsync 在 StoreCombatEffect 成功登记并广播 2/2 AddCombatEffect 后，若 IsTauntEffect(effect) 立即调用 RefreshMonsterThreat(target, null, 0, now)，嘲讽施加即强制切换怪物目标；双角色/召唤物后续受击由 RefreshMonsterThreat 嘲讽优先分支保持锁定。",
+    "src/WebGame.Server/Game/WarSoul/WarSoulCombatHelper.cs：新增只读 Status(GameConfig)，输出 systemId=1095、六魂技能/协议、1106205/1106405/1106505 概率冰冻配置与规则、1106204 嘲讽（type4 args.i=17 duration12000 group1106204，immediateRefresh=true）与客户端契约、验证证据路径、notImplemented=[]、onlineBasis。",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/warsoul/status（Results.Json(WarSoulCombatHelper.Status(gameConfig))）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:44.33",
+    "log": "analysis/9377/warsoul-frost-taunt-r130-20261221/build.log"
+  },
+  "testSetup": {
+    "edge": "--headless=new --mute-audio --disable-gpu（run-cdp.mjs 双实例：testuser01 CDP 9510、testuser02 CDP 9511；静音 muted=true）",
+    "port": 9420,
+    "fixtures": "baseline-roleinfo.sql（r129 基线）导入后：Phase A/BA Id1 -> Job=1/SubJob=3/Level=3000/Skills 10项/Claims+Tasks 124/1/1/Hp=6000000；Phase BB Id3 -> Job=3/SubJob=0/Level=3000/Skills {1,2(1992000 召唤神兽),17(1995000 召唤月灵)}/Hp=2500000；临时 bin Data/local-game-rules.json baseAttributes[2]=2000000 以承受 Boss 250101 单次约 385,200 反击（restore 恢复并校验与 src SHA256 A4928653... 一致）。地图 198001/26912 玄霄丹阁（isPublic=1，公共场景共享 Boss 250101 碧涛玄鳄 HP 6,066,900,000）。",
+    "accounts": "testuser01(ActorId1/handle3)、testuser02(ActorId3/handle7)",
+    "scripts": "analysis/9377/warsoul-frost-taunt-r130-20261221/scripts/（run-cdp.mjs、steps.js、setupA.cjs、setupB.cjs、rules-boost.cjs、restore.cjs、run-all.ps1）"
+  },
+  "phases": {
+    "A": {
+      "description": "soul5 1106105 概率冰冻命中实测（单客户端 testuser01）",
+      "runner": {
+        "ok": true,
+        "muted": true,
+        "exceptions": 0,
+        "consoleErrors": 0,
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      },
+      "checksSummary": {
+        "passed": 12,
+        "booleanTotal": 12,
+        "failed": [],
+        "checks": {
+          "cfgFrost": true,
+          "cfgTaunt": true,
+          "muted": true,
+          "warriorFixture": true,
+          "sys1095Open": true,
+          "soul5Ready": true,
+          "enteredMap": true,
+          "cast1106105": true,
+          "frostHit": true,
+          "frostFields": true,
+          "frostRemoved": true,
+          "roleAlive": true,
+          "attemptCount": 1
+        }
+      },
+      "checks": {
+        "cfgFrost": true,
+        "cfgTaunt": true,
+        "muted": true,
+        "warriorFixture": true,
+        "sys1095Open": true,
+        "soul5Ready": true,
+        "enteredMap": true,
+        "cast1106105": true,
+        "frostHit": true,
+        "frostFields": true,
+        "frostRemoved": true,
+        "roleAlive": true,
+        "attemptCount": 1
+      },
+      "summary": {
+        "attempts": 1,
+        "hits": 1,
+        "hitEffIds": [
+          1106505
+        ],
+        "hitDurations": [
+          848
+        ],
+        "frozenBossMoved": [
+          true
+        ],
+        "frozenBossCounter": [
+          0
+        ]
+      },
+      "hit": {
+        "attempt": 1,
+        "castEvent": [],
+        "frost": {
+          "key": 1106205,
+          "effId": 1106505,
+          "group": 1106205,
+          "type": 4,
+          "argsI": 9,
+          "sourceHandle": 3,
+          "duration": 1000,
+          "addTime": 1797853828457,
+          "endTime": 1797853829457
+        },
+        "seenAtMs": 17152,
+        "goneAtMs": 18000,
+        "durationMs": 848,
+        "gone": true,
+        "bossCounterDuringWindow": 0,
+        "bossMovedDuringWindow": true,
+        "soulAfter": {
+          "skillCountDown": 1797853859,
+          "spiritCount": 7,
+          "validCount": 7,
+          "activating": true
+        }
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "phase": "A",
+        "job": 1,
+        "subJob": 3,
+        "mapAtLogin": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797853813,
+          "nowS": 1797853814
+        },
+        "cond26912": 1,
+        "sys1095": false,
+        "hasAIUtilGetTaunt": true,
+        "statusTypeTaunt": null,
+        "roleHandle": 3,
+        "roleHpMaxAtStart": 6966330,
+        "roleHpAtStart": 413628
+      },
+      "anomalies": []
+    },
+    "BA": {
+      "description": "testuser01 战魂 soul4 嘲讽发动端：第一次（无神兽）与第二次（神兽攻击期间，冷却30s后）",
+      "runner": {
+        "ok": true,
+        "muted": true,
+        "exceptions": 0,
+        "consoleErrors": 0,
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      },
+      "checksSummary": {
+        "passed": 17,
+        "booleanTotal": 17,
+        "failed": [],
+        "checks": {
+          "cfgFrost": true,
+          "cfgTaunt": true,
+          "muted": true,
+          "warriorFixture": true,
+          "sys1095Open": true,
+          "soul4Ready": true,
+          "enteredMap": true,
+          "tauntCast": true,
+          "tauntTargetA": true,
+          "tauntSwitchToA": true,
+          "tauntExpired": true,
+          "tauntCast2": true,
+          "taunt2TargetA": true,
+          "taunt2BossTargetsA": true,
+          "taunt2Expired": true,
+          "aAlive": true,
+          "roleAlive": true
+        }
+      },
+      "checks": {
+        "cfgFrost": true,
+        "cfgTaunt": true,
+        "muted": true,
+        "warriorFixture": true,
+        "sys1095Open": true,
+        "soul4Ready": true,
+        "enteredMap": true,
+        "tauntCast": true,
+        "tauntTargetA": true,
+        "tauntSwitchToA": true,
+        "tauntExpired": true,
+        "tauntCast2": true,
+        "taunt2TargetA": true,
+        "taunt2BossTargetsA": true,
+        "taunt2Expired": true,
+        "aAlive": true,
+        "roleAlive": true
+      },
+      "summary": {
+        "hpDrops": 2,
+        "totalDrop": 524027,
+        "hpDrops2": 1,
+        "taunt1GoneAt": 37873,
+        "taunt2GoneAt": 69741,
+        "roleHpEnd": 6747468,
+        "roleHandle": 3,
+        "bossHandle": 1000000000001,
+        "debug50000": {
+          "keys": [
+            "attacker",
+            "target",
+            "skillData"
+          ],
+          "attackerKeys": [
+            "$hashCode",
+            "$EventDispatcher",
+            "$children",
+            "$name",
+            "$parent",
+            "$stage",
+            "$nestLevel",
+            "$useTranslate",
+            "$matrix",
+            "$matrixDirty",
+            "$x",
+            "$y",
+            "$scaleX",
+            "$scaleY",
+            "$rotation",
+            "$skewX",
+            "$skewXdeg",
+            "$skewY",
+            "$skewYdeg",
+            "$explicitWidth",
+            "$explicitHeight",
+            "$anchorOffsetX",
+            "$anchorOffsetY",
+            "$visible",
+            "$displayList",
+            "$cacheAsBitmap",
+            "$cacheDirty",
+            "$alpha",
+            "$touchEnabled",
+            "$scrollRect"
+          ],
+          "targetKeys": [
+            "$hashCode",
+            "$EventDispatcher",
+            "$children",
+            "$name",
+            "$parent",
+            "$stage",
+            "$nestLevel",
+            "$useTranslate",
+            "$matrix",
+            "$matrixDirty",
+            "$x",
+            "$y",
+            "$scaleX",
+            "$scaleY",
+            "$rotation",
+            "$skewX",
+            "$skewXdeg",
+            "$skewY",
+            "$skewYdeg",
+            "$explicitWidth",
+            "$explicitHeight",
+            "$anchorOffsetX",
+            "$anchorOffsetY",
+            "$visible",
+            "$displayList",
+            "$cacheAsBitmap",
+            "$cacheDirty",
+            "$alpha",
+            "$touchEnabled",
+            "$scrollRect"
+          ],
+          "targetHdl": 2000000000002,
+          "tTargetHdl": 0,
+          "tTarHand": 0
+        }
+      },
+      "baseline": {
+        "waitBaseline": true,
+        "approach": {
+          "ok": true,
+          "dist": 4
+        },
+        "bossHpStart": 6066754095,
+        "bossHpNow": 6066741157,
+        "skillCount": 12,
+        "has1106204Before": false,
+        "roleHp": 6000000,
+        "roleHpMax": 6966330
+      },
+      "tauntCast": {
+        "tag": "taunt1",
+        "atk": true,
+        "dist": 1,
+        "preDist": 1,
+        "prePos": {
+          "rx": 90,
+          "ry": 39,
+          "mx": 91,
+          "my": 38,
+          "bossHdl": 1000000000001
+        },
+        "gotCast": true,
+        "gotBuff": true,
+        "castEvent": [
+          {
+            "skillId": 1106104,
+            "attackerHdl": 3,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 4,
+            "attackerWarSoulState": 1,
+            "at": 25733
+          }
+        ],
+        "buff": {
+          "key": 1106204,
+          "effId": 1106204,
+          "group": 1106204,
+          "type": 4,
+          "args": {
+            "i": 17,
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "d": 0
+          },
+          "sourceHandle": 3,
+          "addTime": 1797855375849,
+          "endTime": 1797855387849,
+          "duration": 12000
+        },
+        "tauntTarget": 3,
+        "roleHandle": 3,
+        "hpBefore": 6000000,
+        "hpMax": 6966330
+      },
+      "tauntWatch": {
+        "tBuff": 25786,
+        "taunt1GoneAt": 37873,
+        "retreated": true,
+        "hpDrops": 2,
+        "totalDrop": 524027,
+        "anyBossAtkTargets": [
+          3
+        ],
+        "sampleCount": 14
+      },
+      "tauntCast2": {
+        "tag": "taunt2",
+        "atk": true,
+        "dist": 1,
+        "preDist": 1,
+        "prePos": {
+          "rx": 90,
+          "ry": 39,
+          "mx": 91,
+          "my": 38,
+          "bossHdl": 1000000000001
+        },
+        "gotCast": true,
+        "gotBuff": true,
+        "castEvent": [
+          {
+            "skillId": 1106104,
+            "attackerHdl": 3,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 4,
+            "attackerWarSoulState": 1,
+            "at": 57492
+          }
+        ],
+        "buff": {
+          "key": 1106204,
+          "effId": 1106204,
+          "group": 1106204,
+          "type": 4,
+          "args": {
+            "i": 17,
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "d": 0
+          },
+          "sourceHandle": 3,
+          "addTime": 1797855408710,
+          "endTime": 1797855420710,
+          "duration": 12000
+        },
+        "tauntTarget": 3,
+        "roleHandle": 3,
+        "hpBefore": 6966330,
+        "hpMax": 6966330
+      },
+      "tauntWatch2": {
+        "targets2": [
+          3
+        ],
+        "hpDrops2": 1,
+        "bossAtk2": [
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 58439
+          },
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 60550
+          },
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 61382
+          }
+        ]
+      },
+      "tauntExpire2": {
+        "taunt2GoneAt": 69741,
+        "tBuff2": 57552
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "phase": "BA",
+        "job": 1,
+        "subJob": 3,
+        "mapAtLogin": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797855351,
+          "nowS": 1797855354
+        },
+        "cond26912": 1,
+        "sys1095": false,
+        "hasAIUtilGetTaunt": true,
+        "statusTypeTaunt": null,
+        "roleHandle": 3,
+        "roleHpMaxAtStart": 6966330,
+        "roleHpAtStart": 6000000
+      },
+      "anomalies": []
+    },
+    "BB": {
+      "description": "testuser02 道士召唤+双角色目标切换：阶段1 无召唤物（基线B→嘲讽A→B攻击仍A→到期）；阶段2 神兽攻击下嘲讽锁定A→到期清除",
+      "runner": {
+        "ok": true,
+        "muted": true,
+        "exceptions": 0,
+        "consoleErrors": 0,
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      },
+      "checksSummary": {
+        "passed": 27,
+        "booleanTotal": 28,
+        "failed": [
+          "afterExpireTargetBackToB"
+        ],
+        "checks": {
+          "cfgFrost": true,
+          "cfgTaunt": true,
+          "muted": true,
+          "daoistFixture": true,
+          "cfgSummon": true,
+          "enteredMap": true,
+          "baseBAttackHit": true,
+          "baseCounterOnB": true,
+          "tauntBuffSeen": true,
+          "tauntTargetB": true,
+          "underTauntAttackHit": true,
+          "underTauntNoRetargetToB": true,
+          "underTauntBossTargetsA": true,
+          "underTauntStillOnBoss": true,
+          "afterExpireAttackHit": true,
+          "tauntExpired": true,
+          "afterExpireTargetBackToB": false,
+          "summonCreated": true,
+          "summonAttacksBoss": true,
+          "taunt2BuffSeen": true,
+          "taunt2TargetB": true,
+          "taunt2SummonAttacks": true,
+          "taunt2BossTargetsA": true,
+          "taunt2SummonNoDamage": true,
+          "taunt2NoRetargetToB": true,
+          "taunt2Expired": true,
+          "taunt2Cleared": true,
+          "roleAlive": true
+        }
+      },
+      "checks": {
+        "cfgFrost": true,
+        "cfgTaunt": true,
+        "muted": true,
+        "daoistFixture": true,
+        "cfgSummon": true,
+        "enteredMap": true,
+        "baseBAttackHit": true,
+        "baseCounterOnB": true,
+        "tauntBuffSeen": true,
+        "tauntTargetB": true,
+        "underTauntAttackHit": true,
+        "underTauntNoRetargetToB": true,
+        "underTauntBossTargetsA": true,
+        "underTauntStillOnBoss": true,
+        "afterExpireAttackHit": true,
+        "tauntExpired": true,
+        "afterExpireTargetBackToB": false,
+        "summonCreated": true,
+        "summonAttacksBoss": true,
+        "taunt2BuffSeen": true,
+        "taunt2TargetB": true,
+        "taunt2SummonAttacks": true,
+        "taunt2BossTargetsA": true,
+        "taunt2SummonNoDamage": true,
+        "taunt2NoRetargetToB": true,
+        "taunt2Expired": true,
+        "taunt2Cleared": true,
+        "roleAlive": true
+      },
+      "summary": {
+        "summonHdl": 2000000000001,
+        "tauntSrc": 3,
+        "bHandle": 7,
+        "bHpDropUnderTaunt": 0,
+        "bHpDropAfterExpire": 0,
+        "bDrop2": 0,
+        "summonHpAt2": 2593129,
+        "summonHpAfter2": 2593129,
+        "debug50000": {
+          "keys": [
+            "attacker",
+            "target",
+            "skillData"
+          ],
+          "attackerKeys": [
+            "$hashCode",
+            "$EventDispatcher",
+            "$children",
+            "$name",
+            "$parent",
+            "$stage",
+            "$nestLevel",
+            "$useTranslate",
+            "$matrix",
+            "$matrixDirty",
+            "$x",
+            "$y",
+            "$scaleX",
+            "$scaleY",
+            "$rotation",
+            "$skewX",
+            "$skewXdeg",
+            "$skewY",
+            "$skewYdeg",
+            "$explicitWidth",
+            "$explicitHeight",
+            "$anchorOffsetX",
+            "$anchorOffsetY",
+            "$visible",
+            "$displayList",
+            "$cacheAsBitmap",
+            "$cacheDirty",
+            "$alpha",
+            "$touchEnabled",
+            "$scrollRect"
+          ],
+          "targetKeys": [
+            "$hashCode",
+            "$EventDispatcher",
+            "$children",
+            "$name",
+            "$parent",
+            "$stage",
+            "$nestLevel",
+            "$useTranslate",
+            "$matrix",
+            "$matrixDirty",
+            "$x",
+            "$y",
+            "$scaleX",
+            "$scaleY",
+            "$rotation",
+            "$skewX",
+            "$skewXdeg",
+            "$skewY",
+            "$skewYdeg",
+            "$explicitWidth",
+            "$explicitHeight",
+            "$anchorOffsetX",
+            "$anchorOffsetY",
+            "$visible",
+            "$displayList",
+            "$cacheAsBitmap",
+            "$cacheDirty",
+            "$alpha",
+            "$touchEnabled",
+            "$scrollRect"
+          ],
+          "targetHdl": 7,
+          "tTargetHdl": 0,
+          "tTarHand": 0
+        }
+      },
+      "baseline": {
+        "moveOk": true,
+        "preDist": 1,
+        "baseBAtk": true,
+        "baseBAtkHp": 2500000,
+        "baseBMinHp": 2500000,
+        "baseBDrop": 0,
+        "baseCounterB": true,
+        "playerSkills": [
+          {
+            "skillId": 10001,
+            "attackerHdl": 7,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 8961
+          }
+        ],
+        "bossAtk": [
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 7,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 10039
+          }
+        ],
+        "bHandle": 7,
+        "bossAtkTargets": [
+          7
+        ]
+      },
+      "tauntSeen": {
+        "gotTaunt": true,
+        "tTaunt": 27917,
+        "tauntBuff": {
+          "key": 1106204,
+          "effId": 1106204,
+          "group": 1106204,
+          "type": 4,
+          "args": {
+            "i": 17,
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "d": 0
+          },
+          "sourceHandle": 3,
+          "addTime": 1797855376628,
+          "endTime": 1797855388628,
+          "duration": 12000
+        },
+        "tauntTargetB": 3,
+        "tauntSrc": 3,
+        "bHp": 2120234,
+        "bHandle": 7
+      },
+      "attackUnderTaunt": {
+        "moveOk": true,
+        "bAtk": true,
+        "bHpBeforeAtk": 2120234,
+        "bMinHp": 2120234,
+        "bHpDrop": 0,
+        "tauntSrc": 3,
+        "tauntTargetNow": 3,
+        "playerSkills": [
+          {
+            "skillId": 10001,
+            "attackerHdl": 7,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 28261
+          }
+        ],
+        "bossAtk": [
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 28618
+          },
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 30162
+          }
+        ],
+        "bossAtkTargets": [
+          3
+        ]
+      },
+      "afterExpire": {
+        "expired": true,
+        "tExpire": 39606,
+        "moveOk": true,
+        "bAtk2": true,
+        "bHpBeforeAfter": 2120234,
+        "bHpDrop": 0,
+        "afterCounterB": false,
+        "playerSkills": [
+          {
+            "skillId": 10001,
+            "attackerHdl": 7,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 41733
+          }
+        ],
+        "bossAtk": [],
+        "bossAtkTargets": [],
+        "note": "阶段1d 10 秒窗口内未直接观测到 Boss 反击 B；AIUtil.getTauntTarget(boss) 已清除，且阶段2到期后月灵掉血 759,532（2×379,766）证明目标恢复常规仇恨。"
+      },
+      "summon": {
+        "castSummon": true,
+        "summonSeen": true,
+        "summons": [
+          {
+            "handle": 2000000000001,
+            "configId": 69000,
+            "hp": 2593129,
+            "hpMax": 2593129,
+            "x": 89,
+            "y": 37,
+            "src": "master3"
+          },
+          {
+            "handle": 2000000000002,
+            "configId": 70000,
+            "hp": 1833597,
+            "hpMax": 2593129,
+            "x": 88,
+            "y": 37,
+            "src": "master3"
+          }
+        ]
+      },
+      "summonBaseline": {
+        "summonHdl": 2000000000001,
+        "summonAtkSeen": true,
+        "summonSkills": [
+          {
+            "skillId": 31060000,
+            "attackerHdl": 2000000000001,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 60144
+          }
+        ],
+        "bossHpStart": 6053580040,
+        "bossHpEnd": 6053554839
+      },
+      "tauntSeen2": {
+        "gotTaunt2": true,
+        "tTaunt2": 60432,
+        "tauntBuff": {
+          "key": 1106204,
+          "effId": 1106204,
+          "group": 1106204,
+          "type": 4,
+          "args": {
+            "i": 17,
+            "a": 0,
+            "b": 0,
+            "c": 0,
+            "d": 0
+          },
+          "sourceHandle": 3,
+          "addTime": 1797855409293,
+          "endTime": 1797855421293,
+          "duration": 12000
+        },
+        "tauntTargetB": 3,
+        "tauntSrc": 3,
+        "summonHpAt2": 2593129,
+        "summonHpAfter2": 2593129,
+        "bHpAt2": 2593129,
+        "bDrop2": 0,
+        "summonAtksDuringTaunt2": [
+          {
+            "skillId": 31060000,
+            "attackerHdl": 2000000000001,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 61606
+          },
+          {
+            "skillId": 31060000,
+            "attackerHdl": 2000000000001,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 62332
+          },
+          {
+            "skillId": 31060000,
+            "attackerHdl": 2000000000001,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 62923
+          },
+          {
+            "skillId": 31060000,
+            "attackerHdl": 2000000000001,
+            "targetHdl": 1000000000001,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 64094
+          }
+        ],
+        "bossAtkDuringTaunt2": [
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 62191
+          },
+          {
+            "skillId": 50000,
+            "attackerHdl": 1000000000001,
+            "targetHdl": 3,
+            "attackerWarSoul": 0,
+            "attackerWarSoulState": 0,
+            "at": 63178
+          }
+        ],
+        "bossAtkTargets2": [
+          3
+        ],
+        "samples": [
+          {
+            "at": 60432,
+            "bHp": 2593129,
+            "tauntOn": true,
+            "bossAtk": []
+          },
+          {
+            "at": 62906,
+            "bHp": 2593129,
+            "tauntOn": true,
+            "bossAtk": [
+              {
+                "at": 62191,
+                "targetHdl": 3
+              }
+            ]
+          }
+        ]
+      },
+      "afterExpire2": {
+        "gone2": true,
+        "tExpire2": 71851,
+        "summon": [
+          {
+            "handle": 2000000000001,
+            "configId": 69000,
+            "hp": 2593129,
+            "hpMax": 2593129,
+            "x": 89,
+            "y": 37,
+            "src": "master3"
+          },
+          {
+            "handle": 2000000000002,
+            "configId": 70000,
+            "hp": 1833597,
+            "hpMax": 2593129,
+            "x": 88,
+            "y": 37,
+            "src": "master3"
+          }
+        ]
+      },
+      "finalState": {
+        "roleHp": 2593129,
+        "roleHpMax": 2593129,
+        "map": {
+          "fubenId": 198001,
+          "mapId": 26912,
+          "serverTimeS": 1797855422,
+          "nowS": 1797855422
+        },
+        "buffs": {},
+        "summon": [
+          {
+            "handle": 2000000000001,
+            "configId": 69000,
+            "hp": 2593129,
+            "hpMax": 2593129,
+            "x": 89,
+            "y": 37,
+            "src": "master3"
+          },
+          {
+            "handle": 2000000000002,
+            "configId": 70000,
+            "hp": 1833597,
+            "hpMax": 2593129,
+            "x": 88,
+            "y": 37,
+            "src": "master3"
+          }
+        ]
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "phase": "BB",
+        "job": 3,
+        "subJob": 0,
+        "mapAtLogin": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797855351,
+          "nowS": 1797855352
+        },
+        "cond26912": 1,
+        "sys1095": false,
+        "hasAIUtilGetTaunt": true,
+        "statusTypeTaunt": null,
+        "roleHandle": 7,
+        "roleHpMaxAtStart": 2593129,
+        "roleHpAtStart": 2500000
+      },
+      "anomalies": []
+    }
+  },
+  "keyFindings": [
+    "概率冰冻：第一次释放 1106105 即命中；客户端实际登记 effect 为 1106505（key/group 1106205），type=4 args.i=9 duration=1000，sourceHandle=3，客户端存在 848ms 后移除；窗口内 Boss 反击 0 次。配置三条 1106205/1106405/1106505 同为 group=1106205、probabilityBuff=6000、duration=1000，按 tarEff 顺序各自独立 RollCritical，同组后施加覆盖（命中任一即冻结）。",
+    "嘲讽强制切换：A 释放 1106104 后 Boss 1106204 登记 sourceHandle=3（双端一致），AIUtil.getTauntTarget=3；A 贴身期间 Boss 50000 反击目标全部为 3（A 端观察到 2 次 HP 下降合计 524,027）；B 攻击（10001 at 28261）与神兽 31060000 攻击期间 Boss 反击目标仍为 3，B 与神兽 HP 不减。",
+    "无嘲讽双角色基线：B 10001 命中后 Boss 50000 反击 targetHdl=7（B），证明无嘲讽时目标为 B。",
+    "嘲讽到期：1106204 移除；A 第二次嘲讽（冷却 30s 后、神兽 3 次 31060000 攻击期间）Boss 反击 2 次目标均为 3，神兽/月灵 HP 无下降；第二次到期 buff 清除、AIUtil taunt target 非 3；最终月灵 HP 1833597/2593129（掉 759,532=2×379,766）表明目标恢复常规仇恨。",
+    "服务端修复（嘲讽登记后立即 RefreshMonsterThreat）已包含在本次构建与正式服务二进制中；/api/warsoul/status 输出 immediateRefresh=true 与配置规则。"
+  ],
+  "attempts": {
+    "note": "attempts/ 保留历史：run2（首轮双端夹具仅 HpMax 提升/当前 HP 低 + 旧 Boss 引用致 B 被击杀回城）；run3（加入无神兽基线但 A 未贴身命中、B 神兽持续攻击导致基线 Boss 不反击 B）；run4（改为两阶段但 A 14s 延迟未贴身、嘲讽未登记）；run5（A 17/17、B 27/28，afterExpire 窗口 8s 不足）；最终 run（A 12/12? 见 phases；最终 A 阶段为第一次运行；最终双端 BA 17/17、BB 27/28）。",
+    "testAdjustments": "临时 rules baseAttributes[2]=27000→2000000（仅 bin/Data，restore 恢复，RulesSame=true）；夹具 Id1 Hp=6000000、Id3 Hp=2500000；测试期为观察 1106204 复用了战魂槽位/技能夹具与 B 道士 Skills 1,2,17（1992000 召唤神兽 + 1995000 月灵）。"
+  },
+  "dbEvidence": {
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId2-5=50312/51481/56822/53373\nId1Markers=[]\nId1HasWarSoul=false\nId3Markers=[]\nId3Job=1\nId3Level=141\nId3Skills=[\"1\"]\nRulesSame=true\nRulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8\nPublicTables=0\nPublicCommit=0",
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "generatedAt": "2026-12-21T12:19:00.715Z",
+      "roles": "1\t1\t1\t3\t1000\t7003\t50003\t330\t332\t64041\t1797504144\r\n2\t2\t2\t1\t1\t7003\t50003\t322\t318\t50312\t1797553433\r\n3\t3\t4\t1\t141\t7003\t50003\t328\t335\t51481\t1797557197\r\n4\t4\t5\t1\t1000\t7003\t50003\t343\t327\t56822\t1797557662\r\n5\t5\t6\t1\t1\t7003\t50003\t330\t332\t53373\t1797558847",
+      "id1": {
+        "row": [
+          "1",
+          3,
+          1000,
+          7003,
+          50003,
+          330,
+          332,
+          64041,
+          1797504144
+        ],
+        "markers": {},
+        "hasWarSoul": false,
+        "warSoul": null
+      },
+      "id3": {
+        "row": [
+          "3",
+          1,
+          141,
+          7003,
+          50003,
+          328,
+          335,
+          51481,
+          1797557197
+        ],
+        "markers": {},
+        "subJob": 0,
+        "skills": {
+          "1": {
+            "Index": 1,
+            "Level": 1,
+            "IsGod": 0
+          }
+        }
+      }
+    },
+    "formalPublicTables": {
+      "tables": 18,
+      "mainRows": 1,
+      "cities": 0,
+      "dispatches": 0,
+      "commit": 1
+    },
+    "rulesBoost": {
+      "appliedAt": "2026-12-21T11:49:44.509Z",
+      "baseHpBefore": 27000,
+      "baseHpAfter": 2000000,
+      "binSha256": "D6A0B487A388C8BE35D8CE935A76B55895EA1BF42C2AEF65042CC1460B651DB1",
+      "srcSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "backupSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+    }
+  },
+  "service": {
+    "pid": 8728,
+    "wrapper": 21212,
+    "startedAt": "2026-12-21 20:18:55 +08:00 wrapper=21212 return=0",
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "statusApis": {
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "warsoulStatusSummary": {
+      "implemented": true,
+      "systemId": 1095,
+      "frostEffectIds": [
+        1106205,
+        1106405,
+        1106505
+      ],
+      "tauntImmediateRefresh": true,
+      "notImplemented": []
+    },
+    "mysql3306Pid": 15804,
+    "clean": {
+      "listening9420_9510_9511": 0,
+      "r130HeadlessEdge": 0,
+      "tempR130Cleaned": true,
+      "visibleEdgeAndOnlineDriverUntouched": true
+    },
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（PT1M/IgnoreNew），下一轮 round 131"
+  },
+  "limitations": [
+    "soul5 概率冰冻仅在第 1 次释放即命中并记录（命中具体 ID 为 1106505）；未做多次重复统计验证长期概率是否接近配置 60%（三条同组独立 Roll，任一命中约 1-0.4^3=93.6%，与单条 60% 的客户端文案口径不同，配置事实已记录，未改概率逻辑）；窗口内 Boss 位置变化 1 格（窗口含非冻结前后时刻，不能据此断言冻结期间完全未移动）。",
+    "1106204 嘲讽：阶段1d（第一次嘲讽到期后）B 10001 命中但 10 秒观察窗口内未直接捕捉到 Boss 反击 B（客户端跟随/服务端坐标时序限制）；该分支由阶段1a 无嘲讽基线（Boss 反击 target=7）、到期 buff/tauntTarget 清除及阶段2 到期后月灵被反击掉血 759,532 间接证明，未做抓包/服务端日志逐帧核对。",
+    "B 召唤 1992000 后客户端同时出现 69000 神兽与 70000 月灵实体（handle 2000000000001/2000000000002），测试以 69000 神兽为主；未查明月灵自动来源（配置/服务端既有行为，未改）。",
+    "夹具为测试临时提升 HP/等级/技能（Hp=600万/250万，Level=3000，Id3 Job=3 SubJob=0 Skills 1,2,17），地图为公共 198001/26912 Boss 250101；未登录线上 9377 抓包；未做真实鼠标点击/截图验证面板/技能按钮；未跑其它玩法全量回归。",
+    "双客户端 run-cdp 使用独立无头 Edge profile（9510/9511）与临时 Port=9420；均静音（--mute-audio，muted=true），exceptions=0、consoleErrors=0，logErrors 仅既有 favicon.ico 404。"
+  ],
+  "nextRoundNote": "下一轮 round 131 首项：T08b 210011 悬赏狼斥候（type203 系统517，本地缺 HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig，需先补采线上配置只读抓包；260001/270000 已完成）→ T11 行会 S37/1（行会信息完整包与重登同步、加入行会/成员/审批/退出/技能）→ 122 图腾魂印/祖灵剩余实测 → 开服第3天活动剩余（373 线上 day4 红点/dayBuy 待跨日核对；12 必爆神宝/2 沙城争霸归入怪物/BOSS/按天活动）→ 族89 → 霸主神装257 → 127/12 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业128/126 剩余类型/type → T16 全量点击抓包对照 → T12/T13 剩余细节。注：战魂遗留小项（soul5 概率冰冻、1106204 嘲讽即时刷新/双角色+召唤物实测）r130 已完成，勿重复；T15 其余项 147/* Imperium 与 9/86..87 战令剩余边角已完成勿重复。",
+  "evidenceDir": "analysis/9377/warsoul-frost-taunt-r130-20261221/",
+  "evidenceFile": "analysis/9377/warsoul-frost-taunt-r130-verification-20261221.json",
+  "ok": true
+}

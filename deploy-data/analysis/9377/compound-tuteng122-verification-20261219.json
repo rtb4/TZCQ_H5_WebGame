@@ -1,0 +1,2315 @@
+{
+  "schemaVersion": 1,
+  "round": 77,
+  "date": "2026-12-19",
+  "target": "ComposeConfig[122] 图腾魂印 11 条接入（ComposeTabConfig[0] 合成）+ 皇图霸业 1104 条件核对/开放 + 修复客户端登录 roleLv/roleZsLv 未同步（SubRoleState zsLv 硬编码0 + EnterScene 0/4 后补发 0/7）",
+  "configBasis": {
+    "composeTab0": {
+      "id": 0,
+      "name": "合成",
+      "compTypes": [
+        30,
+        5,
+        6,
+        36,
+        37,
+        48,
+        68,
+        31,
+        32,
+        35,
+        54,
+        71,
+        90,
+        102,
+        122
+      ]
+    },
+    "compose122": {
+      "isJob": 0,
+      "type": 1,
+      "id": 122,
+      "rpShow": 0,
+      "sysId": 1104,
+      "role": [
+        0,
+        1
+      ],
+      "secTab": [
+        "红色主印",
+        "金色魂印",
+        "魂印材料"
+      ],
+      "unlockCond": [
+        {
+          "value": 10000,
+          "type": 1
+        },
+        {
+          "value": 60,
+          "type": 2
+        }
+      ],
+      "firstTab": "图腾魂印"
+    },
+    "openSystem1104": {
+      "funName": "皇图霸业",
+      "openlevel": 10000,
+      "openday": 90,
+      "openzs": 100,
+      "propLimitInfo": [
+        {
+          "id": 165,
+          "type": ">=",
+          "value": 15
+        }
+      ],
+      "opencheck": 0,
+      "than": 0,
+      "note": "纠正此前看板/state 误记 openday=60，实际配置为 90；1104 不在 server-calendar-rules systemIds，按个人开服日"
+    },
+    "rowsSummary": "ItemComposeCostConfig[122] 3页11条，每条仅 tab/thirdTab/index/comType/giveItem/currency/costItem/isRed 八字段，isRed=1，无随机/概率/失败/补材/投资/限购/选材/条件/货币2/day 字段。1/1 150910×10+灵符(type0,id33)200000→150401 [传说]主魂印·生；1/2→150402 [传说]主魂印·死；2/1 150401×3+150908×2+灵符1000000→150501 [远古]主魂印·生；2/2 150402×3+150908×2+灵符1000000→150502 [远古]主魂印·死；2/3..2/8 150403..150408×3+150908×1+灵符500000→150503..150508 [远古]辅魂印·灵/识/命/运/魂/魄；3/1 150911×5+灵符500000→150908 [远古]混沌神珀。",
+    "itemCheck": "150401..150408 与 150501..150508 均在 ItemConfig(itemRank 4/5、descIndex 581..588) 与 EquipConfig(装备类每实例1件)，ItemDescConfig[581..588].type=0 pos 非空；150908/150910/150911 普通可堆叠 ItemConfig overlayCount=9999 descIndex=100 无 EquipConfig；缺失0。",
+    "clientConsumption": "getTypeListDataArr(0,0) 按 role + isMeetTypeShowCon(unlockCond)=iActor.isSatisfyLv(10000,60)（roleLv>=10000 && roleZsLv>=60）；getTypeSubDataArr(0,0) 还需 isSysOpen(sysId=1104) + getSubListDataArr 非空 + unlockCond；getSubListDataArr(122,0,0) 3 组 2/8/1；isMeetGoodShow 逐条通过。"
+  },
+  "rootCauseFound": "登录后客户端 iActor.roleLv=0/roleZsLv=0：SubRoleData.parser(0/2) 尾部 4 int 读 lv/exp/zsLv/zsExp，服务端 SubRoleState 曾将 zsLv 硬编码 0；且 0/4 EntityState 属性按类型排序时 14(level)/33(zsLevel) 早于 isMy，handleLevel/handleZsLevel 被 this.isMy 跳过，postLevelChange 未更新 roleLv/roleZsLv。修复前 Phase B 采样见 diagB-env-client.json（actorFields.roleLv=0, _level=10000；role.lv=10000；getProp(14)=10000；getProp(33)=0；meetUnlock=false；typeList0_0=[]）。",
+  "fix": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs: Types 新增 122 及注释；复用通用合并逻辑与 CompoundHandler 协议",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs: SubRoleState 尾部 zsLv 改为 RebirthLevel+ExtraRebirthLevel；新增 LoginLevelState(role)（S0/7 四字段）",
+    "src/WebGame.Server/Game/Map/MapHandler.cs: EnterSceneAsync 在 0/4 EntityState(role) 后补发一次 S0/7 LoginLevelState(role)",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md: 追加第77轮章节与剩余17族"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "note": "两次构建：首次 86.85s（加 Types 122），修复 roleLv 后 89.54s（SubRoleState/LoginLevelState/MapHandler）；build.log 为末次日志"
+  },
+  "phases": {
+    "A": {
+      "pid": 24400,
+      "fixture": {
+        "label": "compound-tuteng122-phaseA",
+        "phase": "A",
+        "createdAtBefore": 1797504144,
+        "createdAtAfter": 1797510229,
+        "personalDayTarget": 3,
+        "extraLevel": 0,
+        "extraRebirth": 0,
+        "land": 1,
+        "nextItemUid": 4194378,
+        "injectedCount": 27,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 10000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194351,
+            "id": 150910,
+            "count": 20,
+            "index": 19
+          },
+          {
+            "uid": 4194352,
+            "id": 150911,
+            "count": 5,
+            "index": 20
+          },
+          {
+            "uid": 4194353,
+            "id": 150908,
+            "count": 10,
+            "index": 21
+          },
+          {
+            "uid": 4194354,
+            "id": 150401,
+            "count": 1,
+            "index": 22
+          },
+          {
+            "uid": 4194355,
+            "id": 150401,
+            "count": 1,
+            "index": 23
+          },
+          {
+            "uid": 4194356,
+            "id": 150401,
+            "count": 1,
+            "index": 24
+          },
+          {
+            "uid": 4194357,
+            "id": 150402,
+            "count": 1,
+            "index": 25
+          },
+          {
+            "uid": 4194358,
+            "id": 150402,
+            "count": 1,
+            "index": 26
+          },
+          {
+            "uid": 4194359,
+            "id": 150402,
+            "count": 1,
+            "index": 27
+          },
+          {
+            "uid": 4194360,
+            "id": 150403,
+            "count": 1,
+            "index": 28
+          },
+          {
+            "uid": 4194361,
+            "id": 150403,
+            "count": 1,
+            "index": 29
+          },
+          {
+            "uid": 4194362,
+            "id": 150403,
+            "count": 1,
+            "index": 30
+          },
+          {
+            "uid": 4194363,
+            "id": 150404,
+            "count": 1,
+            "index": 31
+          },
+          {
+            "uid": 4194364,
+            "id": 150404,
+            "count": 1,
+            "index": 32
+          },
+          {
+            "uid": 4194365,
+            "id": 150404,
+            "count": 1,
+            "index": 33
+          },
+          {
+            "uid": 4194366,
+            "id": 150405,
+            "count": 1,
+            "index": 34
+          },
+          {
+            "uid": 4194367,
+            "id": 150405,
+            "count": 1,
+            "index": 35
+          },
+          {
+            "uid": 4194368,
+            "id": 150405,
+            "count": 1,
+            "index": 36
+          },
+          {
+            "uid": 4194369,
+            "id": 150406,
+            "count": 1,
+            "index": 37
+          },
+          {
+            "uid": 4194370,
+            "id": 150406,
+            "count": 1,
+            "index": 38
+          },
+          {
+            "uid": 4194371,
+            "id": 150406,
+            "count": 1,
+            "index": 39
+          },
+          {
+            "uid": 4194372,
+            "id": 150407,
+            "count": 1,
+            "index": 40
+          },
+          {
+            "uid": 4194373,
+            "id": 150407,
+            "count": 1,
+            "index": 41
+          },
+          {
+            "uid": 4194374,
+            "id": 150407,
+            "count": 1,
+            "index": 42
+          },
+          {
+            "uid": 4194375,
+            "id": 150408,
+            "count": 1,
+            "index": 43
+          },
+          {
+            "uid": 4194376,
+            "id": 150408,
+            "count": 1,
+            "index": 44
+          },
+          {
+            "uid": 4194377,
+            "id": 150408,
+            "count": 1,
+            "index": 45
+          }
+        ],
+        "compoundCountersBefore": [],
+        "stateLenAfter": 68497
+      },
+      "ok": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "cfgOk": true,
+        "sys1104Closed": true,
+        "unlockNotMet": true,
+        "typeListNo122": true,
+        "typeSubNo122": true,
+        "initialShape": true,
+        "A1_reject": true,
+        "A2_reject": true,
+        "A3_reject": true,
+        "A4_reject": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "isSysOpen1104": false,
+        "tab0": {
+          "id": 0,
+          "name": "合成",
+          "compTypes": [
+            30,
+            5,
+            6,
+            36,
+            37,
+            48,
+            68,
+            31,
+            32,
+            35,
+            54,
+            71,
+            90,
+            102,
+            122
+          ]
+        },
+        "compose122": {
+          "isJob": 0,
+          "type": 1,
+          "id": 122,
+          "rpShow": 0,
+          "sysId": 1104,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "红色主印",
+            "金色魂印",
+            "魂印材料"
+          ],
+          "unlockCond": [
+            {
+              "value": 10000,
+              "type": 1
+            },
+            {
+              "value": 60,
+              "type": 2
+            }
+          ],
+          "firstTab": "图腾魂印"
+        },
+        "openSystem1104": null,
+        "meetShowUnlock122": false,
+        "typeList0_0": [],
+        "typeSub0_0": [],
+        "subList122": [],
+        "meetGood122": [
+          {
+            "k": "1-1",
+            "v": false
+          },
+          {
+            "k": "1-2",
+            "v": false
+          },
+          {
+            "k": "2-1",
+            "v": false
+          },
+          {
+            "k": "2-2",
+            "v": false
+          },
+          {
+            "k": "2-3",
+            "v": false
+          },
+          {
+            "k": "2-4",
+            "v": false
+          },
+          {
+            "k": "2-5",
+            "v": false
+          },
+          {
+            "k": "2-6",
+            "v": false
+          },
+          {
+            "k": "2-7",
+            "v": false
+          },
+          {
+            "k": "2-8",
+            "v": false
+          },
+          {
+            "k": "3-1",
+            "v": false
+          }
+        ]
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9410/favicon.ico"
+      ],
+      "cfgCheck": {
+        "ok": true,
+        "total": 11,
+        "tabCounts": {
+          "1": 2,
+          "2": 8,
+          "3": 1
+        },
+        "fields": {
+          "tab": 11,
+          "thirdTab": 11,
+          "index": 11,
+          "comType": 11,
+          "giveItem": 11,
+          "currency": 11,
+          "costItem": 11,
+          "isRed": 11
+        },
+        "bad": [],
+        "badCount": 0,
+        "itemBad": [],
+        "itemBadCount": 0,
+        "spotBad": [],
+        "tabOk": true,
+        "compOk": true,
+        "sysOk": true
+      },
+      "rejects": [
+        {
+          "key": "A1_122_1_1_closed_reject",
+          "rejected": true,
+          "elapsedMs": 2013
+        },
+        {
+          "key": "A2_122_2_1_closed_reject",
+          "rejected": true,
+          "elapsedMs": 2018
+        },
+        {
+          "key": "A3_122_3_1_closed_reject",
+          "rejected": true,
+          "elapsedMs": 2012
+        },
+        {
+          "key": "A4_122_1_3_invalid_index_reject",
+          "rejected": true,
+          "elapsedMs": 2016
+        }
+      ]
+    },
+    "B": {
+      "pidFixed": 11604,
+      "pidBeforeFix": 20568,
+      "fixNote": "首轮 PID 20568 暴露 iActor.roleLv=0（diagB-env-client.json）；服务端修复 roleZsLv 下发与 0/7 同步后重跑 PID 11604 通过",
+      "fixture": {
+        "label": "compound-tuteng122-phaseB",
+        "phase": "B",
+        "createdAtBefore": 1797504144,
+        "createdAtAfter": 1789994148,
+        "personalDayTarget": 90,
+        "extraLevel": 9000,
+        "extraRebirth": 0,
+        "land": 15,
+        "nextItemUid": 4194378,
+        "injectedCount": 27,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 10000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194351,
+            "id": 150910,
+            "count": 20,
+            "index": 19
+          },
+          {
+            "uid": 4194352,
+            "id": 150911,
+            "count": 5,
+            "index": 20
+          },
+          {
+            "uid": 4194353,
+            "id": 150908,
+            "count": 10,
+            "index": 21
+          },
+          {
+            "uid": 4194354,
+            "id": 150401,
+            "count": 1,
+            "index": 22
+          },
+          {
+            "uid": 4194355,
+            "id": 150401,
+            "count": 1,
+            "index": 23
+          },
+          {
+            "uid": 4194356,
+            "id": 150401,
+            "count": 1,
+            "index": 24
+          },
+          {
+            "uid": 4194357,
+            "id": 150402,
+            "count": 1,
+            "index": 25
+          },
+          {
+            "uid": 4194358,
+            "id": 150402,
+            "count": 1,
+            "index": 26
+          },
+          {
+            "uid": 4194359,
+            "id": 150402,
+            "count": 1,
+            "index": 27
+          },
+          {
+            "uid": 4194360,
+            "id": 150403,
+            "count": 1,
+            "index": 28
+          },
+          {
+            "uid": 4194361,
+            "id": 150403,
+            "count": 1,
+            "index": 29
+          },
+          {
+            "uid": 4194362,
+            "id": 150403,
+            "count": 1,
+            "index": 30
+          },
+          {
+            "uid": 4194363,
+            "id": 150404,
+            "count": 1,
+            "index": 31
+          },
+          {
+            "uid": 4194364,
+            "id": 150404,
+            "count": 1,
+            "index": 32
+          },
+          {
+            "uid": 4194365,
+            "id": 150404,
+            "count": 1,
+            "index": 33
+          },
+          {
+            "uid": 4194366,
+            "id": 150405,
+            "count": 1,
+            "index": 34
+          },
+          {
+            "uid": 4194367,
+            "id": 150405,
+            "count": 1,
+            "index": 35
+          },
+          {
+            "uid": 4194368,
+            "id": 150405,
+            "count": 1,
+            "index": 36
+          },
+          {
+            "uid": 4194369,
+            "id": 150406,
+            "count": 1,
+            "index": 37
+          },
+          {
+            "uid": 4194370,
+            "id": 150406,
+            "count": 1,
+            "index": 38
+          },
+          {
+            "uid": 4194371,
+            "id": 150406,
+            "count": 1,
+            "index": 39
+          },
+          {
+            "uid": 4194372,
+            "id": 150407,
+            "count": 1,
+            "index": 40
+          },
+          {
+            "uid": 4194373,
+            "id": 150407,
+            "count": 1,
+            "index": 41
+          },
+          {
+            "uid": 4194374,
+            "id": 150407,
+            "count": 1,
+            "index": 42
+          },
+          {
+            "uid": 4194375,
+            "id": 150408,
+            "count": 1,
+            "index": 43
+          },
+          {
+            "uid": 4194376,
+            "id": 150408,
+            "count": 1,
+            "index": 44
+          },
+          {
+            "uid": 4194377,
+            "id": 150408,
+            "count": 1,
+            "index": 45
+          }
+        ],
+        "compoundCountersBefore": [],
+        "stateLenAfter": 68501
+      },
+      "ok": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay90": true,
+        "sys1104Closed": true,
+        "unlockMet": true,
+        "typeListHas122": true,
+        "typeSubNo122": true,
+        "subListCounts": true,
+        "meetGoodAll": true,
+        "initialShape": true,
+        "B1_reject": true,
+        "B2_reject": true,
+        "B3_reject": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": false,
+        "compose122": {
+          "isJob": 0,
+          "type": 1,
+          "id": 122,
+          "rpShow": 0,
+          "sysId": 1104,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "红色主印",
+            "金色魂印",
+            "魂印材料"
+          ],
+          "unlockCond": [
+            {
+              "value": 10000,
+              "type": 1
+            },
+            {
+              "value": 60,
+              "type": 2
+            }
+          ],
+          "firstTab": "图腾魂印"
+        },
+        "openSystem1104": null,
+        "meetShowUnlock122": true,
+        "typeList0_0": [
+          30,
+          5,
+          6,
+          36,
+          37,
+          48,
+          68,
+          31,
+          32,
+          35,
+          54,
+          71,
+          90,
+          102,
+          122
+        ],
+        "typeSub0_0": [
+          30,
+          6,
+          36,
+          37,
+          48,
+          31,
+          32,
+          35,
+          54,
+          71,
+          102
+        ],
+        "subList122": [
+          {
+            "subType": 1,
+            "count": 2,
+            "subName": "红色主印"
+          },
+          {
+            "subType": 2,
+            "count": 8,
+            "subName": "金色魂印"
+          },
+          {
+            "subType": 3,
+            "count": 1,
+            "subName": "魂印材料"
+          }
+        ],
+        "meetGood122": [
+          {
+            "k": "1-1",
+            "v": true
+          },
+          {
+            "k": "1-2",
+            "v": true
+          },
+          {
+            "k": "2-1",
+            "v": true
+          },
+          {
+            "k": "2-2",
+            "v": true
+          },
+          {
+            "k": "2-3",
+            "v": true
+          },
+          {
+            "k": "2-4",
+            "v": true
+          },
+          {
+            "k": "2-5",
+            "v": true
+          },
+          {
+            "k": "2-6",
+            "v": true
+          },
+          {
+            "k": "2-7",
+            "v": true
+          },
+          {
+            "k": "2-8",
+            "v": true
+          },
+          {
+            "k": "3-1",
+            "v": true
+          }
+        ],
+        "displayLevelProbe": {
+          "actorRoleLv": 10000,
+          "actorRoleZsLv": 0,
+          "actorLevel": 0,
+          "actorExtraLevel": 0,
+          "subZsLevel": 0,
+          "roleLv": 10000,
+          "roleZsLv": 0
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9410/favicon.ico"
+      ],
+      "diagBeforeFix": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": false,
+        "isSysOpen497": true,
+        "actorKeys": [
+          "_level",
+          "_extraLevel",
+          "powerRank",
+          "offline",
+          "roleLv",
+          "roleZsLv",
+          "serverMaxLv",
+          "serverMaxZs",
+          "sysId",
+          "_myName",
+          "_exp",
+          "createTime",
+          "_job"
+        ],
+        "actorFields": {
+          "roleLv": 0,
+          "roleZsLv": 0,
+          "_level": 10000,
+          "_extraLevel": 9000
+        },
+        "subRolesProps": {
+          "zsLevel": 0,
+          "mainLandLv": 15,
+          "job": 3,
+          "subJob": 0
+        },
+        "roleKeys": [
+          "attrData",
+          "attrExData",
+          "zhuangbei",
+          "rune",
+          "thirteenEquipLv",
+          "subJob",
+          "changeAttrArr",
+          "changeTime",
+          "isMy",
+          "isFirstGet",
+          "titleId",
+          "index",
+          "job",
+          "sex",
+          "power",
+          "lv",
+          "exp",
+          "zsLv",
+          "zsExp",
+          "pkValue",
+          "pkTimestamp"
+        ],
+        "roleFields": {
+          "lv": 10000,
+          "exp": 0,
+          "job": 3
+        },
+        "mainExists": true,
+        "dataProps": {
+          "p14": 10000,
+          "p33": 0,
+          "p165": 15,
+          "p29": 3,
+          "keys": [
+            "subType",
+            "orderScale",
+            "attrData",
+            "attrExData",
+            "enProp",
+            "avatars",
+            "buffData",
+            "hideElementsInFb",
+            "type",
+            "$$_laterFns",
+            "entity"
+          ]
+        },
+        "dataEnProp": {
+          "k14": 10000,
+          "k33": 0,
+          "k165": 15,
+          "nKeys": 70
+        },
+        "compose122": {
+          "isJob": 0,
+          "type": 1,
+          "id": 122,
+          "rpShow": 0,
+          "sysId": 1104,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "红色主印",
+            "金色魂印",
+            "魂印材料"
+          ],
+          "unlockCond": [
+            {
+              "value": 10000,
+              "type": 1
+            },
+            {
+              "value": 60,
+              "type": 2
+            }
+          ],
+          "firstTab": "图腾魂印"
+        },
+        "meetUnlock": false,
+        "typeList0_0": [],
+        "typeSub0_0": [],
+        "subList122": [],
+        "meetGood122": [
+          {
+            "k": "1-1",
+            "v": false
+          },
+          {
+            "k": "1-2",
+            "v": false
+          },
+          {
+            "k": "2-1",
+            "v": false
+          },
+          {
+            "k": "2-2",
+            "v": false
+          },
+          {
+            "k": "2-3",
+            "v": false
+          },
+          {
+            "k": "2-4",
+            "v": false
+          },
+          {
+            "k": "2-5",
+            "v": false
+          },
+          {
+            "k": "2-6",
+            "v": false
+          },
+          {
+            "k": "2-7",
+            "v": false
+          },
+          {
+            "k": "2-8",
+            "v": false
+          },
+          {
+            "k": "3-1",
+            "v": false
+          }
+        ],
+        "actorSatisfy10000": false,
+        "gameServerKeys": [
+          "checkOpenDayAddOne",
+          "checkOpenDay",
+          "checkOpenDayRange",
+          "serverOpenDay",
+          "serverOpenTime",
+          "isOpenLF"
+        ]
+      },
+      "rejects": [
+        {
+          "key": "B1_122_1_1_sys1104_closed_reject",
+          "rejected": true,
+          "elapsedMs": 2053
+        },
+        {
+          "key": "B2_122_3_1_sys1104_closed_reject",
+          "rejected": true,
+          "elapsedMs": 2160
+        },
+        {
+          "key": "B3_122_2_1_sys1104_closed_reject",
+          "rejected": true,
+          "elapsedMs": 2114
+        }
+      ]
+    },
+    "C": {
+      "pid": 22300,
+      "fixture": {
+        "label": "compound-tuteng122-phaseC",
+        "phase": "C",
+        "createdAtBefore": 1797504144,
+        "createdAtAfter": 1789994412,
+        "personalDayTarget": 90,
+        "extraLevel": 9000,
+        "extraRebirth": 100,
+        "land": 15,
+        "nextItemUid": 4194378,
+        "injectedCount": 27,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 10000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194351,
+            "id": 150910,
+            "count": 20,
+            "index": 19
+          },
+          {
+            "uid": 4194352,
+            "id": 150911,
+            "count": 5,
+            "index": 20
+          },
+          {
+            "uid": 4194353,
+            "id": 150908,
+            "count": 10,
+            "index": 21
+          },
+          {
+            "uid": 4194354,
+            "id": 150401,
+            "count": 1,
+            "index": 22
+          },
+          {
+            "uid": 4194355,
+            "id": 150401,
+            "count": 1,
+            "index": 23
+          },
+          {
+            "uid": 4194356,
+            "id": 150401,
+            "count": 1,
+            "index": 24
+          },
+          {
+            "uid": 4194357,
+            "id": 150402,
+            "count": 1,
+            "index": 25
+          },
+          {
+            "uid": 4194358,
+            "id": 150402,
+            "count": 1,
+            "index": 26
+          },
+          {
+            "uid": 4194359,
+            "id": 150402,
+            "count": 1,
+            "index": 27
+          },
+          {
+            "uid": 4194360,
+            "id": 150403,
+            "count": 1,
+            "index": 28
+          },
+          {
+            "uid": 4194361,
+            "id": 150403,
+            "count": 1,
+            "index": 29
+          },
+          {
+            "uid": 4194362,
+            "id": 150403,
+            "count": 1,
+            "index": 30
+          },
+          {
+            "uid": 4194363,
+            "id": 150404,
+            "count": 1,
+            "index": 31
+          },
+          {
+            "uid": 4194364,
+            "id": 150404,
+            "count": 1,
+            "index": 32
+          },
+          {
+            "uid": 4194365,
+            "id": 150404,
+            "count": 1,
+            "index": 33
+          },
+          {
+            "uid": 4194366,
+            "id": 150405,
+            "count": 1,
+            "index": 34
+          },
+          {
+            "uid": 4194367,
+            "id": 150405,
+            "count": 1,
+            "index": 35
+          },
+          {
+            "uid": 4194368,
+            "id": 150405,
+            "count": 1,
+            "index": 36
+          },
+          {
+            "uid": 4194369,
+            "id": 150406,
+            "count": 1,
+            "index": 37
+          },
+          {
+            "uid": 4194370,
+            "id": 150406,
+            "count": 1,
+            "index": 38
+          },
+          {
+            "uid": 4194371,
+            "id": 150406,
+            "count": 1,
+            "index": 39
+          },
+          {
+            "uid": 4194372,
+            "id": 150407,
+            "count": 1,
+            "index": 40
+          },
+          {
+            "uid": 4194373,
+            "id": 150407,
+            "count": 1,
+            "index": 41
+          },
+          {
+            "uid": 4194374,
+            "id": 150407,
+            "count": 1,
+            "index": 42
+          },
+          {
+            "uid": 4194375,
+            "id": 150408,
+            "count": 1,
+            "index": 43
+          },
+          {
+            "uid": 4194376,
+            "id": 150408,
+            "count": 1,
+            "index": 44
+          },
+          {
+            "uid": 4194377,
+            "id": 150408,
+            "count": 1,
+            "index": 45
+          }
+        ],
+        "compoundCountersBefore": [],
+        "stateLenAfter": 68503
+      },
+      "ok": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay90": true,
+        "sys1104Open": true,
+        "unlockMet": true,
+        "typeListHas122": true,
+        "typeSubHas122": true,
+        "typeSub122Detail": true,
+        "cfgOk": true,
+        "initialShape": true,
+        "C1": true,
+        "C2": true,
+        "C3": true,
+        "C4": true,
+        "C5": true,
+        "C6": true,
+        "C7": true,
+        "C8": true,
+        "C9": true,
+        "C10": true,
+        "C11": true,
+        "querySame": true,
+        "C12_reject": true,
+        "C13_reject": true,
+        "C14_reject": true,
+        "C15_reject": true,
+        "C16_reject": true,
+        "C17_reject": true,
+        "C18_reject": true,
+        "prodUids": true,
+        "finalShape": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "tab0": {
+          "id": 0,
+          "name": "合成",
+          "compTypes": [
+            30,
+            5,
+            6,
+            36,
+            37,
+            48,
+            68,
+            31,
+            32,
+            35,
+            54,
+            71,
+            90,
+            102,
+            122
+          ]
+        },
+        "compose122": {
+          "isJob": 0,
+          "type": 1,
+          "id": 122,
+          "rpShow": 0,
+          "sysId": 1104,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "红色主印",
+            "金色魂印",
+            "魂印材料"
+          ],
+          "unlockCond": [
+            {
+              "value": 10000,
+              "type": 1
+            },
+            {
+              "value": 60,
+              "type": 2
+            }
+          ],
+          "firstTab": "图腾魂印"
+        },
+        "openSystem1104": null,
+        "meetShowUnlock122": true,
+        "typeList0_0": [
+          30,
+          5,
+          6,
+          36,
+          37,
+          48,
+          68,
+          31,
+          32,
+          35,
+          54,
+          71,
+          90,
+          102,
+          122
+        ],
+        "typeSub0_0": [
+          30,
+          5,
+          6,
+          36,
+          37,
+          48,
+          31,
+          32,
+          35,
+          54,
+          71,
+          102,
+          122
+        ],
+        "typeSub122Detail": {
+          "typeId": 122,
+          "tabName": "图腾魂印",
+          "subs": [
+            {
+              "subType": 1,
+              "count": 2,
+              "subName": "红色主印"
+            },
+            {
+              "subType": 2,
+              "count": 8,
+              "subName": "金色魂印"
+            },
+            {
+              "subType": 3,
+              "count": 1,
+              "subName": "魂印材料"
+            }
+          ]
+        },
+        "subList122": [
+          {
+            "subType": 1,
+            "count": 2,
+            "subName": "红色主印"
+          },
+          {
+            "subType": 2,
+            "count": 8,
+            "subName": "金色魂印"
+          },
+          {
+            "subType": 3,
+            "count": 1,
+            "subName": "魂印材料"
+          }
+        ],
+        "meetGood122": [
+          {
+            "k": "1-1",
+            "v": true
+          },
+          {
+            "k": "1-2",
+            "v": true
+          },
+          {
+            "k": "2-1",
+            "v": true
+          },
+          {
+            "k": "2-2",
+            "v": true
+          },
+          {
+            "k": "2-3",
+            "v": true
+          },
+          {
+            "k": "2-4",
+            "v": true
+          },
+          {
+            "k": "2-5",
+            "v": true
+          },
+          {
+            "k": "2-6",
+            "v": true
+          },
+          {
+            "k": "2-7",
+            "v": true
+          },
+          {
+            "k": "2-8",
+            "v": true
+          },
+          {
+            "k": "3-1",
+            "v": true
+          }
+        ],
+        "displayLevelProbe": {
+          "actorRoleLv": 10000,
+          "actorRoleZsLv": 100,
+          "actorLevel": 0,
+          "actorExtraLevel": 0,
+          "subZsLevel": 100,
+          "roleLv": 10000,
+          "roleZsLv": 100
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9410/favicon.ico"
+      ],
+      "cfgCheck": {
+        "ok": true,
+        "total": 11,
+        "tabCounts": {
+          "1": 2,
+          "2": 8,
+          "3": 1
+        },
+        "fields": {
+          "tab": 11,
+          "thirdTab": 11,
+          "index": 11,
+          "comType": 11,
+          "giveItem": 11,
+          "currency": 11,
+          "costItem": 11,
+          "isRed": 11
+        },
+        "bad": [],
+        "badCount": 0,
+        "itemBad": [],
+        "itemBadCount": 0,
+        "spotBad": [],
+        "tabOk": true,
+        "compOk": true,
+        "sysOk": true
+      },
+      "successes": [
+        {
+          "key": "C1_1_1",
+          "elapsedMs": 1040,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C2_1_2",
+          "elapsedMs": 1055,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C3_2_1",
+          "elapsedMs": 1192,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C4_2_2",
+          "elapsedMs": 1200,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C5_2_3",
+          "elapsedMs": 1021,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C6_2_4",
+          "elapsedMs": 1045,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C7_2_5",
+          "elapsedMs": 1034,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C8_2_6",
+          "elapsedMs": 1033,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C9_2_7",
+          "elapsedMs": 1015,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C10_2_8",
+          "elapsedMs": 1038,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        },
+        {
+          "key": "C11_3_1",
+          "elapsedMs": 1036,
+          "diffOk": true,
+          "badBag": [],
+          "badProc": [],
+          "moneyOk": true
+        }
+      ],
+      "rejects": [
+        {
+          "key": "C12_1_1_exhausted_reject",
+          "rejected": true,
+          "elapsedMs": 2005
+        },
+        {
+          "key": "C13_1_2_exhausted_reject",
+          "rejected": true,
+          "elapsedMs": 2011
+        },
+        {
+          "key": "C14_2_2_short_150402_reject",
+          "rejected": true,
+          "elapsedMs": 2016
+        },
+        {
+          "key": "C15_3_1_exhausted_reject",
+          "rejected": true,
+          "elapsedMs": 2017
+        },
+        {
+          "key": "C16_1_3_invalid_index_reject",
+          "rejected": true,
+          "elapsedMs": 2029
+        },
+        {
+          "key": "C17_2_9_invalid_index_reject",
+          "rejected": true,
+          "elapsedMs": 2040
+        },
+        {
+          "key": "C18_4_1_invalid_tab_reject",
+          "rejected": true,
+          "elapsedMs": 2010
+        }
+      ],
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 4100000
+        },
+        "bag": {
+          "150401": 1,
+          "150402": 1,
+          "150403": 0,
+          "150404": 0,
+          "150405": 0,
+          "150406": 0,
+          "150407": 0,
+          "150408": 0,
+          "150501": 1,
+          "150502": 1,
+          "150503": 1,
+          "150504": 1,
+          "150505": 1,
+          "150506": 1,
+          "150507": 1,
+          "150508": 1,
+          "150908": 1,
+          "150910": 0,
+          "150911": 0
+        },
+        "process": {
+          "122-1-1": 1,
+          "122-1-2": 1,
+          "122-2-1": 1,
+          "122-2-2": 1,
+          "122-2-3": 1,
+          "122-2-4": 1,
+          "122-2-5": 1,
+          "122-2-6": 1,
+          "122-2-7": 1,
+          "122-2-8": 1,
+          "122-3-1": 1
+        },
+        "fail": {
+          "122-1-1": 0,
+          "122-1-2": 0,
+          "122-2-1": 0,
+          "122-2-2": 0,
+          "122-2-3": 0,
+          "122-2-4": 0,
+          "122-2-5": 0,
+          "122-2-6": 0,
+          "122-2-7": 0,
+          "122-2-8": 0,
+          "122-3-1": 0
+        }
+      }
+    },
+    "D": {
+      "pid": 21916,
+      "fixture": "保留 Phase C DB 重登（不重置）",
+      "ok": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay90": true,
+        "sys1104Open": true,
+        "typeListHas122": true,
+        "typeSubHas122": true,
+        "typeSub122Detail": true,
+        "processPersisted": true,
+        "bagPersisted": true,
+        "prodUidsPersisted": true,
+        "failCleared": true,
+        "querySame": true,
+        "D1_reject": true,
+        "D2_reject": true,
+        "D3_reject": true,
+        "finalExact": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 90,
+        "isSysOpen1104": true,
+        "compose122": {
+          "isJob": 0,
+          "type": 1,
+          "id": 122,
+          "rpShow": 0,
+          "sysId": 1104,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "红色主印",
+            "金色魂印",
+            "魂印材料"
+          ],
+          "unlockCond": [
+            {
+              "value": 10000,
+              "type": 1
+            },
+            {
+              "value": 60,
+              "type": 2
+            }
+          ],
+          "firstTab": "图腾魂印"
+        },
+        "typeList0_0": [
+          30,
+          5,
+          6,
+          36,
+          37,
+          48,
+          68,
+          31,
+          32,
+          35,
+          54,
+          71,
+          90,
+          102,
+          122
+        ],
+        "typeSub0_0": [
+          30,
+          5,
+          6,
+          36,
+          37,
+          48,
+          31,
+          32,
+          35,
+          54,
+          71,
+          102,
+          122
+        ],
+        "typeSub122Detail": {
+          "typeId": 122,
+          "tabName": "图腾魂印",
+          "subs": [
+            {
+              "subType": 1,
+              "count": 2,
+              "subName": "红色主印"
+            },
+            {
+              "subType": 2,
+              "count": 8,
+              "subName": "金色魂印"
+            },
+            {
+              "subType": 3,
+              "count": 1,
+              "subName": "魂印材料"
+            }
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9410/favicon.ico"
+      ],
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 4100000
+        },
+        "bag": {
+          "150401": 1,
+          "150402": 1,
+          "150403": 0,
+          "150404": 0,
+          "150405": 0,
+          "150406": 0,
+          "150407": 0,
+          "150408": 0,
+          "150501": 1,
+          "150502": 1,
+          "150503": 1,
+          "150504": 1,
+          "150505": 1,
+          "150506": 1,
+          "150507": 1,
+          "150508": 1,
+          "150908": 1,
+          "150910": 0,
+          "150911": 0
+        },
+        "process": {
+          "122-1-1": 1,
+          "122-1-2": 1,
+          "122-2-1": 1,
+          "122-2-2": 1,
+          "122-2-3": 1,
+          "122-2-4": 1,
+          "122-2-5": 1,
+          "122-2-6": 1,
+          "122-2-7": 1,
+          "122-2-8": 1,
+          "122-3-1": 1
+        },
+        "fail": {
+          "122-1-1": 0,
+          "122-1-2": 0,
+          "122-2-1": 0,
+          "122-2-2": 0,
+          "122-2-3": 0,
+          "122-2-4": 0,
+          "122-2-5": 0,
+          "122-2-6": 0,
+          "122-2-7": 0,
+          "122-2-8": 0,
+          "122-3-1": 0
+        }
+      }
+    }
+  },
+  "dbchecks": {
+    "phaseA": {
+      "stateLen": 101409,
+      "personalDay": 3,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "compound122Counters": [],
+      "itemCount": 59,
+      "nextItemUid": 4194378,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 10000000
+        }
+      ]
+    },
+    "phaseB": {
+      "stateLen": 102335,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirthLevel": 0,
+      "land": 15,
+      "openSystemsCount": 104,
+      "has1104": false,
+      "compound122Counters": [],
+      "itemCount": 59,
+      "nextItemUid": 4194378,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 10000000
+        }
+      ]
+    },
+    "phaseC": {
+      "stateLen": 100284,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirthLevel": 100,
+      "land": 15,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "compound122Counters": [
+        [
+          "compound:122:1:1:attempts",
+          1
+        ],
+        [
+          "compound:122:1:1:count",
+          1
+        ],
+        [
+          "compound:122:1:2:attempts",
+          1
+        ],
+        [
+          "compound:122:1:2:count",
+          1
+        ],
+        [
+          "compound:122:2:1:attempts",
+          1
+        ],
+        [
+          "compound:122:2:1:count",
+          1
+        ],
+        [
+          "compound:122:2:2:attempts",
+          1
+        ],
+        [
+          "compound:122:2:2:count",
+          1
+        ],
+        [
+          "compound:122:2:3:attempts",
+          1
+        ],
+        [
+          "compound:122:2:3:count",
+          1
+        ],
+        [
+          "compound:122:2:4:attempts",
+          1
+        ],
+        [
+          "compound:122:2:4:count",
+          1
+        ],
+        [
+          "compound:122:2:5:attempts",
+          1
+        ],
+        [
+          "compound:122:2:5:count",
+          1
+        ],
+        [
+          "compound:122:2:6:attempts",
+          1
+        ],
+        [
+          "compound:122:2:6:count",
+          1
+        ],
+        [
+          "compound:122:2:7:attempts",
+          1
+        ],
+        [
+          "compound:122:2:7:count",
+          1
+        ],
+        [
+          "compound:122:2:8:attempts",
+          1
+        ],
+        [
+          "compound:122:2:8:count",
+          1
+        ],
+        [
+          "compound:122:3:1:attempts",
+          1
+        ],
+        [
+          "compound:122:3:1:count",
+          1
+        ]
+      ],
+      "items": [
+        {
+          "itemId": 150402,
+          "count": 1,
+          "uid": 4194359,
+          "index": 27,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 150401,
+          "count": 1,
+          "uid": 4194378,
+          "index": 46,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150501,
+          "count": 1,
+          "uid": 4194380,
+          "index": 22,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150502,
+          "count": 1,
+          "uid": 4194381,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150503,
+          "count": 1,
+          "uid": 4194382,
+          "index": 23,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150504,
+          "count": 1,
+          "uid": 4194383,
+          "index": 24,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150505,
+          "count": 1,
+          "uid": 4194384,
+          "index": 25,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150506,
+          "count": 1,
+          "uid": 4194385,
+          "index": 26,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150507,
+          "count": 1,
+          "uid": 4194386,
+          "index": 28,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150508,
+          "count": 1,
+          "uid": 4194387,
+          "index": 21,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150908,
+          "count": 1,
+          "uid": 4194388,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        }
+      ],
+      "itemCount": 43,
+      "nextItemUid": 4194389,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 4100000
+        }
+      ]
+    },
+    "phaseD": {
+      "stateLen": 100284,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirthLevel": 100,
+      "land": 15,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "compound122Counters": [
+        [
+          "compound:122:1:1:attempts",
+          1
+        ],
+        [
+          "compound:122:1:1:count",
+          1
+        ],
+        [
+          "compound:122:1:2:attempts",
+          1
+        ],
+        [
+          "compound:122:1:2:count",
+          1
+        ],
+        [
+          "compound:122:2:1:attempts",
+          1
+        ],
+        [
+          "compound:122:2:1:count",
+          1
+        ],
+        [
+          "compound:122:2:2:attempts",
+          1
+        ],
+        [
+          "compound:122:2:2:count",
+          1
+        ],
+        [
+          "compound:122:2:3:attempts",
+          1
+        ],
+        [
+          "compound:122:2:3:count",
+          1
+        ],
+        [
+          "compound:122:2:4:attempts",
+          1
+        ],
+        [
+          "compound:122:2:4:count",
+          1
+        ],
+        [
+          "compound:122:2:5:attempts",
+          1
+        ],
+        [
+          "compound:122:2:5:count",
+          1
+        ],
+        [
+          "compound:122:2:6:attempts",
+          1
+        ],
+        [
+          "compound:122:2:6:count",
+          1
+        ],
+        [
+          "compound:122:2:7:attempts",
+          1
+        ],
+        [
+          "compound:122:2:7:count",
+          1
+        ],
+        [
+          "compound:122:2:8:attempts",
+          1
+        ],
+        [
+          "compound:122:2:8:count",
+          1
+        ],
+        [
+          "compound:122:3:1:attempts",
+          1
+        ],
+        [
+          "compound:122:3:1:count",
+          1
+        ]
+      ],
+      "items": [
+        {
+          "itemId": 150402,
+          "count": 1,
+          "uid": 4194359,
+          "index": 27,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 150401,
+          "count": 1,
+          "uid": 4194378,
+          "index": 46,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150501,
+          "count": 1,
+          "uid": 4194380,
+          "index": 22,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150502,
+          "count": 1,
+          "uid": 4194381,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150503,
+          "count": 1,
+          "uid": 4194382,
+          "index": 23,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150504,
+          "count": 1,
+          "uid": 4194383,
+          "index": 24,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150505,
+          "count": 1,
+          "uid": 4194384,
+          "index": 25,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150506,
+          "count": 1,
+          "uid": 4194385,
+          "index": 26,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150507,
+          "count": 1,
+          "uid": 4194386,
+          "index": 28,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150508,
+          "count": 1,
+          "uid": 4194387,
+          "index": 21,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150908,
+          "count": 1,
+          "uid": 4194388,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        }
+      ],
+      "itemCount": 43,
+      "nextItemUid": 4194389,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 4100000
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "personalDay": 3,
+      "extraLevel": 0,
+      "extraRebirthLevel": 0,
+      "land": 1,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "compound122Counters": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "restore": {
+    "baselineSqlBytes": 313756,
+    "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0",
+    "configIni": "Port=18080 restored"
+  },
+  "serverFinal": {
+    "root": 200,
+    "pid": 1776,
+    "startedAt": "2026-12-19 20:42:40 +08:00",
+    "apis": {
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "length": 47745
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "length": 2248
+      },
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "length": 1317
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "length": 946
+      }
+    },
+    "mysql3306Pid": 20796,
+    "port9410Listeners": 0,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running (PT1M/IgnoreNew; watchdog.log 20:12:02 启动 round 77; next round 78)"
+  },
+  "limitations": [
+    "122 的 11 条均已实测成功一次、7 条拒绝无副作用，但未做原生“合成/图腾魂印”面板人工点击截图、批量合成(count>1)、连续多次与成本装备/材料位于乾坤袋(BagType=8)或已穿戴的边界",
+    "未实测产物魂印装备穿戴到 ItemDescConfig pos(150101..151008) 槽位的开放/穿戴逻辑",
+    "未测试等级10000但转生<60 的客户端 isMeetTypeShowCon 中间态",
+    "S0/7 登录等级同步修复未逐项回归其它依赖客户端 iActor.roleLv/roleZsLv 的入口（本轮仅验证 122 unlockCond 与 1104 roleZsLv/客户端门槛；服务端 1104 openzs 原已由 OpenSystem 评估）",
+    "1104 皇图霸业实际玩法入口未点开验证（仅系统开放与合成 122 解锁条件实测）",
+    "族 89 12 条 cond 含 type18/type70 入口与语义仍待核对",
+    "剩余 ComposeConfig 17 族：26 大陆探索专用 136 条（51 物品 ID 缺失暂缓）、非 ComposeTabConfig 16 族 475 条（13,52,62,63,64,65,66,67,108,115,116,117,118,119,120,121）",
+    "线上账号 3820568/3820567 未操作；特权其余项、怪物刷新、BOSS刷新位置/时间、按天活动剩余(3284/32/1321/1602/19)、T15岁典夺宝剩余/T15其余/皇图霸业147剩余/126剩余/T08b/T11/T16/T12/T13 保留"
+  ],
+  "evidenceDir": "analysis/9377/compound-tuteng122-20261219/",
+  "evidenceFile": "analysis/9377/compound-tuteng122-verification-20261219.json"
+}

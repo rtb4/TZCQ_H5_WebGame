@@ -1,0 +1,5 @@
+﻿Round 180 attempt 1 (startup failure, fixed in test fixture only; source build was already OK):
+- fixture A injected one item entry {ItemId:200060, Count:6}; ItemConfig[200060] has no overlayCount and is equipment-table item => BagHelper.Overlay=1.
+- start-test.ps1 timed out on 9420; bin Log_20261223.txt showed GameRepository.ReadRole -> BagHelper.Validate InvalidDataException during ranking preload (item Count 6 > Overlay 1).
+- Test process PID 25524 (failed startup, not listening) was killed; fixture changed to inject N independent entries Count=1 each.
+- No source change after initial successful build.

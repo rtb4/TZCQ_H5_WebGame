@@ -1,0 +1,130 @@
+{
+ "time": "2026-12-20T06:13:01.382Z",
+ "jobKeys": [
+  "taskId",
+  "taskType",
+  "titleStr",
+  "str",
+  "tagName",
+  "tagNameArr",
+  "state",
+  "part"
+ ],
+ "job": {
+  "taskId": 31,
+  "state": 1,
+  "str": "领取奖励",
+  "titleStr": "觉醒试炼",
+  "part": 0,
+  "taskType": 27
+ },
+ "cfg": {
+  "id": 31,
+  "chapter": 9,
+  "name": "觉醒试炼",
+  "descLeft": [
+   [
+    [
+     {
+      "str": "达到70转"
+     }
+    ]
+   ]
+  ],
+  "descRight": [
+   [
+    [
+     {
+      "str": "佩戴18级火龙之心"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "str": "达到6000级"
+     },
+     {
+      "str": "达到60转"
+     }
+    ],
+    [
+     {
+      "str": "穿戴任意1件五行灵珠"
+     }
+    ]
+   ]
+  ],
+  "sceneIdLeft": 400030,
+  "targetScene": [
+   {
+    "fbId": 400030,
+    "sceneId": 400030
+   }
+  ],
+  "support": 3
+ },
+ "proto": [
+  "postNewGodTaskInfo",
+  "postBigReward",
+  "sendTaskReward",
+  "sendSmallChapterReward",
+  "postTaskInfo",
+  "autoGetReward",
+  "autoGetSmallAndBigReward",
+  "sendBigChapterReward",
+  "sendOpenLoongView",
+  "sendSuperVip",
+  "sendFinishByCost",
+  "postTaskSave",
+  "postSmallIndex",
+  "sendTaskSave",
+  "sendGetTaskSave",
+  "getCurCfg",
+  "jumpToCurMainTask",
+  "isChangeJobPanelUnlocked",
+  "guideFirstNewbieTask",
+  "getSupportMainPanel",
+  "getJobTaskData",
+  "checkCanGetSmallChapter",
+  "checkCanGetBigSupport",
+  "postGetSmallChapterReward",
+  "getGodsTransformTaskLand",
+  "getTaskData",
+  "getGodsTransformNotYetCurSceneIdArr",
+  "getGodsTransformNotYetSceneIdArr",
+  "getOnHookMapTaskCfg",
+  "getGodsTransformChapter",
+  "getTaskCondStr",
+  "getGuideByState",
+  "isFinishTask",
+  "isCanEnterTaskMap",
+  "getTaskReward",
+  "getJobMergeData",
+  "getJobMergeLevelArr",
+  "postMergeTab",
+  "getMergeListData",
+  "getFirstMerge",
+  "getMergeObj",
+  "getJumpIndex"
+ ],
+ "smallGetStateArr": "[1,2,3,4,5,6,7,8]",
+ "bigGetStateArr": "[1,2]",
+ "jobTaskData": "undefined",
+ "curCfg": "undefined",
+ "currSupport": "undefined",
+ "autoGetSmallAndBigRewardCode": "function(){var t,e,i=this.getCurCfg();if(i){var o=i.support,n=i.chapter;!(null===(t=v.MainTaskConfig.chapters[n].reward)||void 0===t?void 0:t.length)&&this.checkCanGetSmallChapter(n)?this.sendSmallChapterReward(n):!(null===(e=v.MainTaskConfig.supports[o].reward)||void 0===e?void 0:e.length)&&this.checkCanGetBigSupport(o)&&this.sendBigChapterReward(o)}}",
+ "sendTaskRewardCode": "function(t){this.sendInts(69,t)}",
+ "sendSmallChapterRewardCode": "function(t){this.sendInts(70,t)}",
+ "sendBigChapterRewardCode": "function(t){this.sendInts(75,t)}",
+ "getJobTaskDataCode": "function(){var t;if(!(0,d.isSysOpen)(u.SystemType.jobChange))return null;if((0,d.getSys)(\"ChangeJobCC\").isUnFinishTalkJobNpc())return null;var e=this.getCurCfg();if(!e)return null;if((null===(t=e.taskCond)||void 0===t?void 0:t.length)>0&&!g.iFnc.getPassCondIndex(e.taskCond))return null;var i=this.getTaskData(e.id),o=v.MainTaskConfig.chapters[e.chapter],n=v.MainTaskConfig.supports[e.support],s=\"\",a=i.state==h.TaskState.canGet,r=i.state==h.TaskState.yetGet,l=i.state;if(o.openSys&&!(0,d.isSysOpen)(o.openSys))s=\"敬请期待\",l=h.TaskState.ing;else if(r&&(this.checkCanGetSmallChapter(e.chapter)||this.checkCanGetBigSupport(e.support)))s=\"领取奖励\",l=h.TaskState.canGet;else if(r&&this.smallGetStateArr.indexOf",
+ "role": {
+  "lv": 7000,
+  "zs": 70,
+  "zsCanUp": false
+ },
+ "map": {
+  "name": "神殿遗迹",
+  "id": 400030
+ }
+}

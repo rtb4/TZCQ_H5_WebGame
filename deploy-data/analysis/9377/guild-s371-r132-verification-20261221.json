@@ -1,0 +1,1854 @@
+{
+  "schemaVersion": 1,
+  "round": 132,
+  "date": "2026-12-21",
+  "target": "T11 行会 S37/1：行会信息完整包与重登同步、行会列表/创建、申请/审批加入、成员列表、退出/移出、技能信息/学习、建筑升级、我的行会信息、GET /api/guild/status",
+  "status": "completed-core-with-skill-building-success-path-not-runtime-tested",
+  "statusNote": "A/B1/B2/B3/C/D 共 53/53 全绿（A 27/27、B1 4/4、B2 5/5、B3 8/8、C 3/3、D 6/6）；S37/1 完整包、重登同步、创建、列表/搜索、申请/审批、加入后同步、退出、技能信息与拒绝路径、建筑升级资金不足拒绝、C37/25 我的行会信息、C37/27 空聊天列表、GET /api/guild/status 均实测通过；技能学习/建筑升级成功路径代码已实现但本轮未实测（贡献/资金注入无法绕过 PublicStateStore GraphHash 校验，捐献 C37/13 未实现），如实记录。",
+  "onlineBasis": {
+    "config": "本地 1460 decoded-config：GuildConfig（maxMember[120..720]/posCounts/applyLvArr[60,70,80,90]/commonSkillNames[固本,刃意,铁壁]/commonSkillLevels[50,100,150,200,250,300]/rLoginLv=2000）、GuildCreateConfig（1:level1/award0/itemCost300003×1；2:level2/vipLv4/award5000/itemCost5×1）、GuildLevelConfig（建筑1..4升级资金 upFund）、GuildCommonSkillConfig（3 技能各 300 级，costItem 货币1×10000，contribute 60+）",
+    "bundle": "客户端主包 Guild 数据类（模块 72250，sysId=PackageID.Guild）：regNetMsg(1 postGuildInfo,2 postMembers,3 postGuildList,4 postCreate,6 postJoinGuild,7 postApplyInfos,8 postProcessJoin,9 doChangeOffice,11 postQuit,12 doUpdateGuildInfo,13 postMoney,14 postChangeNotice,15 postSkillInfo,16 postLearnSkill,17 postUpBuilding,25 postMyGuildInfo,27 postAllMsg)；SubRole.parser（模块264674）；GuildMemberInfo.parser（155310）；GuildListInfo.parser（857393）；GuildOffice（601085：MEMBER0..BANGZHU6）；initLogin 发送 C37/1、C37/25、C37/7、C37/27；postGuildInfo 内自动 sendMembers(C37/2) 与 sendSkillInfo(C37/15)",
+    "onlineCapture": "本轮未重新登录线上 9377 抓包；依据本地 1460 配置与主包客户端消费逻辑（与既往轮次一致）"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildPublicInfo.cs（新增）：GuildPublicInfo 公共实体（Guilds/Members/Applies/Skills 四张 ListSafe 子表）与记录类型（含申请记录 Lv/ZsLevel/LocationFbId/JobInherit/AscensionLv）",
+    "src/WebGame.Server/Game/Guild/GuildPublicState.cs（新增）：PublicStateStore<GuildPublicInfo> + Gate；RelationOf/SnapshotOfActor/GuildList/CreateGuild/ApplyJoin(等级>=AttrLimit)/ProcessApply/Leave(帮主转让或解散)/Kick/SetSkillLevel/UpgradeBuilding/ContributionOf；ToEntity/FromEntity/Validate；每次修改重建新图并发布指针",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs（新增）：Initialize/PublicState、配置读取（TryCreateRow/MaxMember/DefaultApplyLimit/BuildingUpFund/BuildingMaxLevel/CommonSkillCap/TrySkillRow）、S37/1/2/3/7/15/25 编码、Status 只读诊断",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs（重写）：注册并实现 C37/1,2,3,4,5,6,7,8,11,15,16,17,25,27；SyncRoleGuildAsync 以公共成员表为准同步角色 GuildId/GuildName 并刷新任务 230081；在线会话推送 S37/12(2/5)、S37/11；S37/4 后补发 S37/25",
+    "src/WebGame.Server/Mysql/PublicStateRepository.cs：EnsurePublicStateTables 追加 EnsureEntityTable<GuildPublicInfo>",
+    "src/WebGame.Server/Network/NetworkEngine.cs：构造函数追加 GuildHelper.Initialize(config, settings.ServerId)",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/guild/status",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "firstAttempt": "失败 3 个 CS0266（ReadGuildDouble 返回 double 赋给 long），已改为 ReadGuildId 返回 long 并校验非负整数",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:54.93",
+    "log": "D:/Tianzun/analysis/9377/guild-s371-r132-20261221/build.log"
+  },
+  "testSetup": {
+    "edge": "--headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720（CDP 9510/9511，独立临时 profile TEMP/opencode/r132，结束后清理）",
+    "port": 9420,
+    "accounts": "testuser01（Id=1/ActorId=1/AccountId=1，1000级道士）、testuser02（Id=3/ActorId=3/AccountId=4，252级战士）",
+    "fixtures": "baseline-roleinfo.sql 恢复后仅清理 GuildPublicInfo 公共表/commit，patch Id1 marker r132-guild-marker=1，并清 Id1/Id3 存档 GuildId/GuildName=0；后续阶段不重新注入（B1→B2→B3 同一数据库链）；未修改 local-game-rules.json",
+    "scripts": "analysis/9377/guild-s371-r132-20261221/scripts/（run-all.ps1、run-cdp.mjs、steps.js、fixture.cjs、audit.cjs、restore.cjs、config-port.mjs、start-test.ps1、stop-test.ps1）",
+    "attempts": "attempt1 留档：A 25/27 仅测试断言 g.isSearch===true（客户端为数字 1，实际服务端搜索返回正确）与 B2 断言误用旧夹具等级 141/职业3（baseline 实际 252/1）；C 阶段夹具直接 UPDATE 公共表导致 PublicStateStore GraphHash 校验失败（“公共实体 GuildPublicInfo 发布凭据不匹配”）。修正测试断言并改为 C=testuser02 退出后重登、D=testuser01 重登后完整重跑 A/B1/B2/B3/C/D 全部通过。"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": "27/27",
+      "passed": 27,
+      "total": 27,
+      "failures": [],
+      "checksMap": {
+        "A_initial_no_guild": true,
+        "A_initial_guild_list_empty": true,
+        "A_created_ok": true,
+        "A_created_guild_id_name": true,
+        "A_created_level_buildings": true,
+        "A_created_money_notice": true,
+        "A_created_limit_flags": true,
+        "A_created_president_role": true,
+        "A_created_member_leader": true,
+        "A_created_skills_zero": true,
+        "A_created_myoffice_leader": true,
+        "A_create_no_resource_cost": true,
+        "A_list_one_row": true,
+        "A_list_fields": true,
+        "A_list_not_search": true,
+        "A_list_search_hit": true,
+        "A_list_search_miss": true,
+        "A_apply_list_empty": true,
+        "A_learn_rejected_contribution": true,
+        "A_learn_level_unchanged": true,
+        "A_build_rejected_money": true,
+        "A_build_level_unchanged": true,
+        "A_final_still_guild": true,
+        "A_final_no_extra_resource": true,
+        "A_api_200": true,
+        "A_api_implemented_37": true,
+        "A_api_notImplemented_has_donate": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\guild-s371-r132-20261221\\phaseA-client.png",
+      "keyData": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "buildings": [],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 99999,
+          "flagIndex": 0,
+          "colorIndex": 0,
+          "logoIndex": 0,
+          "president": "",
+          "role": null,
+          "members": [],
+          "skills": [],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "created": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 0,
+              "lv": 1000,
+              "power": 0
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "listAll": [
+          {
+            "guildID": 1,
+            "guildName": "测试行会",
+            "guildLevel": 1,
+            "commentLv": 1,
+            "guildMember": 1,
+            "limitLv": 60,
+            "isAuto": 1,
+            "flagIndex": 1,
+            "colorIndex": 2,
+            "logoIndex": 3,
+            "power": 0,
+            "isOnline": 1,
+            "job": 3
+          }
+        ],
+        "listSearch": {
+          "rows": [
+            {
+              "guildID": 1,
+              "guildName": "测试行会",
+              "guildLevel": 1,
+              "commentLv": 1,
+              "guildMember": 1,
+              "limitLv": 60,
+              "isAuto": 1,
+              "flagIndex": 1,
+              "colorIndex": 2,
+              "logoIndex": 3,
+              "power": 0,
+              "isOnline": 1,
+              "job": 3
+            }
+          ],
+          "isSearch": true
+        },
+        "listSearchMiss": {
+          "rows": [],
+          "isSearch": true
+        },
+        "learnRejectTips": [
+          "行会贡献不足。"
+        ],
+        "buildRejectTips": [
+          "行会资金不足。"
+        ],
+        "afterApply": null,
+        "afterApprove": null,
+        "joined": null,
+        "afterQuit": null,
+        "quitTips": null,
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 0,
+              "lv": 1000,
+              "power": 0
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "guildList": [],
+          "isSearch": true,
+          "hasApply": false
+        },
+        "res0": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "resFinal": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "api": {
+          "status": 200,
+          "bytes": 4917,
+          "implemented": true,
+          "systemId": 37,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              11,
+              15,
+              16,
+              17,
+              25,
+              27
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              11,
+              12,
+              15,
+              16,
+              17,
+              25,
+              27
+            ]
+          },
+          "notImplemented": [
+            "行会捐献 C37/13（GuildDonateConfig 灵符88888/金币5000 与每日次数、S37/13 money、S37/31/32 捐献次数位图）",
+            "职位变更 C37/9、禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）",
+            "行会建筑升级/技能学习已实现但测试依赖夹具注入行会资金与成员贡献（捐献未接入）"
+          ],
+          "rules": {
+            "create": "GuildCreateConfig[selectLevel] 校验等级/名称/旗帜；初始管理大厅=level、其余建筑=1、资金=award、3 条 0 级技能；帮主 Office=6；不扣创建道具 300003（本地既有规则）",
+            "guildInfo": "S37/1 完整包：hasGuild+guildID+guildName+4 建筑等级+money+notice+isAuto/attrLimit+fire+changeNameNum+flagState+3 旗帜+帮主名+SubRole；随后客户端自动发 C37/2/C37/15",
+            "apply": "C37/6 校验未入会/行会存在/等级>=attrLimit/未重复申请/申请上限20；回 S37/6(double guildId) 并通知在线帮主 S37/12(5)",
+            "approve": "C37/8 仅 Office>=5；result=1 同意（校验成员上限 maxMember[guildLevel-1]）加入成员并通知申请人在线会话 S37/12(2)，result=0 拒绝；回 S37/8(double roleId,int result)",
+            "leave": "C37/5 退出行会：帮主退出时转让给职位最高/最早加入成员或解散；回 S37/11(double selfActorId)，通知其余在线成员 S37/12(2)",
+            "kick": "C37/11 仅 Office>=5，不能移出帮主或自己；被踢在线成员收 S37/11(double actorId)",
+            "skill": "C37/16(unsignedShort index) 校验练功房上限 commonSkillLevels[studyLevel-1] 与贡献/货币消耗，扣货币后升级；回 S37/16(int index,int level)",
+            "building": "C37/17(byte building) 仅 Office>=5；管理大厅上限 GuildLevelConfig[1] 最高级，其他建筑不能超过管理大厅；扣行会资金；回 S37/17(byte building,byte level)",
+            "roleSync": "C37/1 以公共成员表为准：加入后写回角色 GuildId/GuildName 并刷新任务 230081；退出/被踢后清 0"
+          },
+          "clientContract": {
+            "dataClass": "Guild（主包模块 72250，sysId=PackageID.Guild）",
+            "postGuildInfo": "readByte==1 → readDouble guildID + readString guildName + readUnsignedByte 建筑数 + 建筑等级 + readInt money + readString notice + doAddGuildLimit(isAuto/attrLimit) + sendMembers(C37/2) + sendSkillInfo(C37/15) + postUpdateFire(int[2]) + readInt changeNameNum + readByte flagState + readInts(3) flags + readString guildPresident + SubRole.parser",
+            "postMembers": "readInt count + GuildMemberInfo（roleID double/name/power double/office/job/sex/vip/monthCard/贡献3/downTime/等级5）",
+            "postGuildList": "readInt count + GuildListInfo（guildID double/guildLevel byte/commentLv byte/guildMember int/name/president/5 ints/3 flags/createTime int/4 ints power+online+job+jobInherit）+ readByte isSearch",
+            "postProcessJoin": "readDouble roleId + readInt result；1=同意，0=拒绝",
+            "postQuit": "readDouble actorId，等于自己时 clearInfo",
+            "postSkillInfo": "readInt count + count×readInt level + readUnsignedByte n + n×(readUnsignedByte s + s×readInts(2))",
+            "postMyGuildInfo": "readInt myCon + readInt myTotalCon + readInt myOffice",
+            "initLogin": "sendGuildInfo(C37/1)+sendMyGuildInfo(C37/25)+sendApplyInfos(C37/7)+sendAllMsg(C37/27)"
+          }
+        },
+        "tipsAll": [
+          "该客户端设置尚未接通。",
+          "行会创建成功",
+          "该客户端设置尚未接通。",
+          "行会贡献不足。",
+          "行会资金不足。"
+        ]
+      }
+    },
+    "B1": {
+      "ok": true,
+      "checks": "4/4",
+      "passed": 4,
+      "total": 4,
+      "failures": [],
+      "checksMap": {
+        "B1_initial_no_guild": true,
+        "B1_list_sees_guild": true,
+        "B1_apply_sent": true,
+        "B1_still_no_guild": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\guild-s371-r132-20261221\\phaseB1-client.png",
+      "keyData": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "buildings": [],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 99999,
+          "flagIndex": 0,
+          "colorIndex": 0,
+          "logoIndex": 0,
+          "president": "",
+          "role": null,
+          "members": [],
+          "skills": [],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "created": null,
+        "listAll": null,
+        "listSearch": null,
+        "listSearchMiss": null,
+        "learnRejectTips": null,
+        "buildRejectTips": null,
+        "afterApply": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "buildings": [],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 99999,
+          "flagIndex": 0,
+          "colorIndex": 0,
+          "logoIndex": 0,
+          "president": "",
+          "role": null,
+          "members": [],
+          "skills": [],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "guildList": [
+            {
+              "guildID": 1,
+              "guildName": "测试行会",
+              "guildLevel": 1,
+              "commentLv": 1,
+              "guildMember": 1,
+              "limitLv": 60,
+              "isAuto": 1,
+              "flagIndex": 1,
+              "colorIndex": 2,
+              "logoIndex": 3,
+              "power": 0,
+              "isOnline": 1,
+              "job": 3
+            }
+          ],
+          "isSearch": false,
+          "hasApply": true
+        },
+        "afterApprove": null,
+        "joined": null,
+        "afterQuit": null,
+        "quitTips": null,
+        "final": null,
+        "res0": null,
+        "resFinal": null,
+        "api": null,
+        "tipsAll": [
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "该客户端设置尚未接通。",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ]
+      }
+    },
+    "B2": {
+      "ok": true,
+      "checks": "5/5",
+      "passed": 5,
+      "total": 5,
+      "failures": [],
+      "checksMap": {
+        "B2_initial_leader": true,
+        "B2_members_two": true,
+        "B2_member3_fields": true,
+        "B2_member1_still_leader": true,
+        "B2_apply_list_empty_after": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\guild-s371-r132-20261221\\phaseB2-client.png",
+      "keyData": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 0,
+              "lv": 1000,
+              "power": 0
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": true
+        },
+        "created": null,
+        "listAll": null,
+        "listSearch": null,
+        "listSearchMiss": null,
+        "learnRejectTips": null,
+        "buildRejectTips": null,
+        "afterApply": null,
+        "afterApprove": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 0,
+              "lv": 1000,
+              "power": 0
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 3600,
+              "lv": 252,
+              "power": 0
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "joined": null,
+        "afterQuit": null,
+        "quitTips": null,
+        "final": null,
+        "res0": null,
+        "resFinal": null,
+        "api": null,
+        "tipsAll": [
+          "该客户端设置尚未接通。",
+          "该客户端设置尚未接通。"
+        ]
+      }
+    },
+    "B3": {
+      "ok": true,
+      "checks": "8/8",
+      "passed": 8,
+      "total": 8,
+      "failures": [],
+      "checksMap": {
+        "B3_login_synced_guild": true,
+        "B3_members_two": true,
+        "B3_member3_self_online": true,
+        "B3_member1_leader_offline": true,
+        "B3_skills_three_zero": true,
+        "B3_myoffice_member": true,
+        "B3_quit_cleared_client": true,
+        "B3_quit_no_error_tip": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\guild-s371-r132-20261221\\phaseB3-client.png",
+      "keyData": {
+        "initial": null,
+        "created": null,
+        "listAll": null,
+        "listSearch": null,
+        "listSearchMiss": null,
+        "learnRejectTips": null,
+        "buildRejectTips": null,
+        "afterApply": null,
+        "afterApprove": null,
+        "joined": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 3600,
+              "lv": 1000,
+              "power": 0
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 0,
+              "lv": 252,
+              "power": 0
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "afterQuit": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "quitTips": [
+          "<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ],
+        "final": null,
+        "res0": null,
+        "resFinal": null,
+        "api": null,
+        "tipsAll": [
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "该客户端设置尚未接通。",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "该客户端设置尚未接通。",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ]
+      }
+    },
+    "C": {
+      "ok": true,
+      "checks": "3/3",
+      "passed": 3,
+      "total": 3,
+      "failures": [],
+      "checksMap": {
+        "C_relogin_no_guild": true,
+        "C_relogin_list_member1": true,
+        "C_relogin_myoffice0": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\guild-s371-r132-20261221\\phaseC-client.png",
+      "keyData": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "buildings": [],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 99999,
+          "flagIndex": 0,
+          "colorIndex": 0,
+          "logoIndex": 0,
+          "president": "",
+          "role": null,
+          "members": [],
+          "skills": [],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 0,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "created": null,
+        "listAll": null,
+        "listSearch": null,
+        "listSearchMiss": null,
+        "learnRejectTips": null,
+        "buildRejectTips": null,
+        "afterApply": null,
+        "afterApprove": null,
+        "joined": null,
+        "afterQuit": null,
+        "quitTips": null,
+        "final": null,
+        "res0": null,
+        "resFinal": null,
+        "api": null,
+        "tipsAll": [
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "该客户端设置尚未接通。",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ]
+      }
+    },
+    "D": {
+      "ok": true,
+      "checks": "6/6",
+      "passed": 6,
+      "total": 6,
+      "failures": [],
+      "checksMap": {
+        "D_relogin_guild": true,
+        "D_relogin_buildings_money": true,
+        "D_relogin_skill_zero": true,
+        "D_relogin_members_leader": true,
+        "D_relogin_myoffice": true,
+        "D_relogin_flags": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\guild-s371-r132-20261221\\phaseD-client.png",
+      "keyData": {
+        "initial": null,
+        "created": null,
+        "listAll": null,
+        "listSearch": null,
+        "listSearchMiss": null,
+        "learnRejectTips": null,
+        "buildRejectTips": null,
+        "afterApply": null,
+        "afterApprove": null,
+        "joined": null,
+        "afterQuit": null,
+        "quitTips": null,
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "notice": "",
+          "isAuto": 1,
+          "attrLimit": 60,
+          "flagIndex": 1,
+          "colorIndex": 2,
+          "logoIndex": 3,
+          "president": "?????185",
+          "role": {
+            "job": 3,
+            "sex": 0,
+            "wingLevel": -1
+          },
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "contribution": 0,
+              "cur": 0,
+              "downTime": 0,
+              "lv": 1000,
+              "power": 0
+            }
+          ],
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "myCon": 0,
+          "myTotalCon": 0,
+          "myOffice": 6,
+          "guildList": [],
+          "isSearch": false,
+          "hasApply": false
+        },
+        "res0": null,
+        "resFinal": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "api": null,
+        "tipsAll": [
+          "该客户端设置尚未接通。"
+        ]
+      }
+    }
+  },
+  "dbEvidence": {
+    "AFinal": {
+      "label": "A-final",
+      "rows": 5,
+      "sumLen": 315011,
+      "id1StateLen": 103052,
+      "id3StateLen": 51452,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": null,
+      "id1Counters": {
+        "r132-guild-marker": 1
+      },
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|1000|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "B1Final": {
+      "label": "B1-final",
+      "rows": 5,
+      "sumLen": 361487,
+      "id1StateLen": 103052,
+      "id3StateLen": 97928,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id1Counters": {
+        "r132-guild-marker": 1
+      },
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "1",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|1000|0",
+      "applyRows": "1|3|4|閸曞洤锛?787|1|0|252",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "B2Final": {
+      "label": "B2-final",
+      "rows": 5,
+      "sumLen": 361490,
+      "id1StateLen": 103055,
+      "id3StateLen": 97928,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id1Counters": {
+        "r132-guild-marker": 1
+      },
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|1000|0\r\n1|3|4|閸曞洤锛?787|0|1|0|0|252|3600",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "B3Final": {
+      "label": "B3-final",
+      "rows": 5,
+      "sumLen": 361493,
+      "id1StateLen": 103055,
+      "id3StateLen": 97931,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id1Counters": {
+        "r132-guild-marker": 1
+      },
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|1000|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "CFinal": {
+      "label": "C-final",
+      "rows": 5,
+      "sumLen": 361493,
+      "id1StateLen": 103055,
+      "id3StateLen": 97931,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id1Counters": {
+        "r132-guild-marker": 1
+      },
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|1000|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "DFinal": {
+      "label": "D-final",
+      "rows": 5,
+      "sumLen": 361493,
+      "id1StateLen": 103055,
+      "id3StateLen": 97931,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "测试行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 0,
+          "State": 0,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id1Counters": {
+        "r132-guild-marker": 1
+      },
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|1000|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": null,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "id1Task230081": {
+        "key": "AchievementTaskConfig/81",
+        "task": {
+          "Family": "achievement",
+          "Key": "AchievementTaskConfig/81",
+          "Id": 230081,
+          "Progress": 1,
+          "State": 1,
+          "DayStamp": 0
+        },
+        "claimed": false
+      },
+      "id3Task230081": null,
+      "id1Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "applyRows": "",
+      "skillRows": "",
+      "guildCommit": 1
+    },
+    "restoreFinal": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Guild=1|?????????",
+      "Id3Guild=undefined|",
+      "Id1Markers=[]",
+      "Id3Markers=[]",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables=0",
+      "PublicCommit=0"
+    ]
+  },
+  "keyFindings": [
+    "A：testuser01 初始 guildID=0；sendCreate(1,\"测试行会\",1,2,3) 后 S37/1 完整包到达：guildID=1、guildName=测试行会、guildLv=1、建筑[1,1,1,1]、money=0、notice=\"\"、isAuto=1、attrLimit=60、flag[1,2,3]、president=角色名、SubRole job=3/sex=0/wingLevel=-1；S37/2 成员 1 人 roleID=1/office=6/job=3/lv=1000/downTime=0；S37/15 技能 3 条全 0；S37/25 myOffice=6/myCon=0；资源前后一致（货币1=60000、货币33=74000、10572=0、201000=5、202000=5，不扣 300003）；DB Id1 GuildId=1/GuildName=测试行会、任务 230081 State=1/Progress=1；公共表 guilds=1/members=1/applies=0/skills=3。",
+    "A 列表/搜索：C37/3 空库返回 0 行 isSearch=0；创建后全量 1 行（guildID=1/guildLevel=1/guildMember=1/limitLv=60/flag 1,2,3/isOnline=1/job=3）；搜索“测试”返回 1 行 isSearch=1；搜索“不存在”返回 0 行 isSearch=1。",
+    "A 拒绝路径：sendLearnSkill(1) 被拒 tips「行会贡献不足。」技能保持 0；sendUpBuilding(1) 被拒 tips「行会资金不足。」建筑保持[1,1,1,1]；GET /api/guild/status 200（测试页与正式 6056B）：implemented=true/systemId=37/protocols/notImplemented 5 项。",
+    "B1（testuser02）：初始无行会；C37/3 看到 1 行；C37/6 sendJoin(1) 回 S37/6 hasApply=true，角色仍无行会；DB Applies 1 行（GuildId=1/ActorId=3/AccountId=4/Name/Job=1/Sex=0/Lv=252）。",
+    "B2（testuser01）：sendProcessJoin(3,1) 同意后 S37/2 成员 2 人：roleID=1 office=6 downTime=0，roleID=3 office=0 job=1 lv=252 downTime=3600；申请列表清空；DB Members 2 行、Applies 0 行。",
+    "B3（testuser02）：重登 C37/1 返回 hasGuild=1 完整包，客户端 guildID=1/guildName=测试行会/members 2 人/skills 3 条，S37/25 myOffice=0/myCon=0；C37/5 sendQuitGuild 后 S37/11 到达，客户端 guildID=0/guildName=\"\"/members 空；DB 退出后 Members 1 行（仅 Id1）、Id3 GuildId=0/GuildName=\"\"（登录同步写 1 后退出清 0）。",
+    "C（testuser02 重登）：无行会状态保持（guildID=0/members 0/myOffice=0）；行会列表 1 行 guildMember=1；DB Id3 GuildId=0、Members 1 行。",
+    "D（testuser01 重登）：C37/1 完整包保持 guildID=1/guildName=测试行会/建筑[1,1,1,1]/money=0/flag[1,2,3]/attrLimit=60/members 1（roleID=1 office=6 downTime=0）/skills 3×0/myOffice=6/myCon=0；DB Id1 GuildId=1、公共表一致。",
+    "正式服务启动后公共实体重建：5 张 GuildPublicInfo 表（guildpublicinfo、_guilds/_members/_applies/_skills）空图 commit=1；baseline 恢复一致（RowsCnt=5/SUM=276029/Id1=64041/RulesSame=true/SHA A4928653...）。"
+  ],
+  "service": {
+    "pid": 24692,
+    "wrapperPid": 12068,
+    "startedAt": "2026-12-21 21:33:41 +08:00 wrapper=12068 return=0",
+    "url": "http://127.0.0.1:18080/",
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "statusApis": {
+      "guild": {
+        "status": 200,
+        "bytes": 6056
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "guildStatusSummary": {
+      "implemented": true,
+      "systemId": 37,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          11,
+          15,
+          16,
+          17,
+          25,
+          27
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          11,
+          12,
+          15,
+          16,
+          17,
+          25,
+          27
+        ]
+      },
+      "notImplemented": [
+        "行会捐献 C37/13（GuildDonateConfig 灵符88888/金币5000 与每日次数、S37/13 money、S37/31/32 捐献次数位图）",
+        "职位变更 C37/9、禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）",
+        "行会建筑升级/技能学习已实现但测试依赖夹具注入行会资金与成员贡献（捐献未接入）"
+      ]
+    },
+    "mysql3306": "LISTEN PID 15804（沿用）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/enabled（PT1M/IgnoreNew），下一轮 round 133"
+  },
+  "limitations": "① 技能学习/建筑升级成功路径未实测：学习需成员贡献≥60、建筑升级需行会资金（1→2 需 200000），本轮未实现行会捐献 C37/13，且直接 UPDATE 公共表会破坏 PublicStateStore GraphHash 校验（attempt1 已实证“公共实体 GuildPublicInfo 发布凭据不匹配”），因此仅实测拒绝路径（贡献不足/资金不足），成功升级代码保留未虚报。② 未实测在线申请人实时收 S37/12(2) 的流程：B1 结束后 testuser02 离线，B2 审批同意后由 B3 重登 C37/1 完成同步（在线通知代码已实现并用于拒绝/申请列表刷新通知）。③ 未实测 C37/9 职位变更、C37/10 禅让、C37/11 踢人（代码已实现，无独立阶段）、C37/13 捐献、C37/14 公告、C37/16 成功学习、C37/17 成功升级、行会聊天 C37/26/27 有消息路径。④ 成员 power 与 VIP/月卡固定 0，离线成员 downTime 固定 3600（仅在线 0 真实）；SubRole 外观字段固定 0（wingLevel=-1）。⑤ 未真实鼠标点击行会面板/按钮，仅原生客户端数据类方法（sendCreate/sendGuildList/sendGuildList(search)/sendJoin/sendProcessJoin/sendMembers/sendGuildInfo/sendSkillInfo/sendMyGuildInfo/sendApplyInfos/sendLearnSkill/sendUpBuilding/sendQuitGuild）与页面状态/截图。⑥ 仅本地 testuser01/testuser02 两账号；未登录线上 9377 抓包；未对线上做任何操作。⑦ restore 恢复的 r131 baseline 中 Id1 StateJson 自带 GuildId=1/GuildName（乱码，r131 baseline 既有状态），公共 GuildPublicInfo 表已 drop 为空，正式服务启动后重建空图 commit=1；下次 Id1 C37/1 将按公共成员表为空同步清 0（本轮未在正式服务登录 Id1 修改 baseline）。⑧ 未跑其它玩法全量回归；无后台/无头 Edge 残留。",
+  "nextRoundNote": "下一轮 round 133 首项：122 图腾魂印完整 Primordial 剩余实测项 → 开服第3天活动剩余（373 线上 day4 红点/dayBuy 待跨日核对；12 必爆神宝 BOSS/2 沙城争霸归入怪物/BOSS/按天活动）→ 族89 → 霸主神装257 → 127/12 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业128/126 剩余类型/type → T16 全量点击抓包对照 → T12/T13 剩余细节。注：T11 行会 S37/1 核心本轮已完成（完整包/重登同步/创建/列表搜索/申请审批/加入同步/退出/技能信息/建筑拒绝/status API），行会捐献 C37/13 与技能/建筑成功升级实测、职位/公告/踢人等扩展留给后续；T08b 210011 列表对齐 r131 已完成；战魂遗留 r130 已完成；147/* Imperium 与 9/86..87 战令边角已完成勿重复。"
+}

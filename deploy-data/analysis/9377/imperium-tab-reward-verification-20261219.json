@@ -1,0 +1,121 @@
+{
+  "round": 51,
+  "date": "2026-12-19",
+  "title": "T15 皇图霸业 147/30 页签奖励领取（C147/30→S147/30，7 页签按 ImperiumTabConfig.rewards 真实发奖并持久化 tabRewardFlag 位图）+ 150912 征兵令 useType=96/useArg=2000 兵力道具（静音无头三阶段实测）",
+  "onlineBasis": [
+    "固定客户端主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js：客户端协议表 C2S 147/30 c2sImperiumGetTabReward{required int32 tabId=1}，S2C 147/30 s2cImperiumGetTabReward{required bool success=1; required int32 errorCode=2; required int32 tabId=3; required int32 tabRewardFlag=4}（主包 offset 15455939/15454777，decode 校验全部 4 个 required 字段）。",
+    "ImperialSys（offset 8345741 模块）：regPb(30, postGetTabReward)；sendGetTabReward(tabId){sendPb(30,{tabId})}；postGetTabReward(t){t.success && (this.tabRewardFlag=t.tabRewardFlag)}；isTabRewardClaimed(t)=bitIsOne(tabRewardFlag,t)=(tabRewardFlag>>t)&1；hasUnclaimedTabReward 要求 isOpen() && isServerOpenNotCheckTime()（campId&&zoneId&&lastState==1&&serverReady）且 ImperiumTabConfig 有 rewards 页签未领取。postBaseInfo 写 this.tabRewardFlag=t.tabRewardFlag||0（S147/1 field18）。",
+    "ImperialHelpWin/ImperialTabPagePanel（offset 8480396/8477461）：observe(postGetTabReward, onClaimResult)，onClaimTap 发 sendGetTabReward(cfg.id) 并置 pendingClaimTabId；handleClaimResult 在 isTabRewardClaimed(pendingClaimTabId) 时 playRewardFly，updateView 令 rewardItem.visible = rewards.length>0 && !isTabRewardClaimed(cfg.id)。",
+    "ImperiumTabConfig（analysis/9377/decoded-config/tables）：共 7 个页签（1..7）。页签 1 rewards=[{id:150912,type:1,count:1}]；页签 2..7 rewards=[{id:33,type:0,count:10000}]（灵符）；位图 bit=1<<id：1→2、2→4、3→8、4→16、5→32、6→64、7→128，全部领取 tabRewardFlag=254。",
+    "ItemConfig：150912 征兵令 useType=96, useArg=2000（无 autoUse，desc 说明“使用后立即获得2000兵力”，仅限皇图霸业使用），ImperiumBaseConfig.conscriptionItemId=150912；150913 兵力 useType=96, useArg=1, autoUse=2（获得后自动使用）；两者共用 type=96 兵力道具分支，按 useArg×count 增加赛季兵力。",
+    "未实现赛季阵营分配 campId/zoneId：客户端 hasUnclaimedTabReward 与主界面页签红点/入口可见性仍受 isServerOpenNotCheckTime() 前置条件限制，本轮不伪造阵营；直接打开原生页签面板或调用客户端原生 sendGetTabReward 的 147/30 领取、真实发奖与位图持久化闭环可用。"
+  ],
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/imperium.proto：新增 ImperiumGetTabRewardRequest{required int32 tabId=1} 与 ImperiumGetTabRewardResponse{required bool success=1; required int32 errorCode=2; required int32 tabId=3; required int32 tabRewardFlag=4}，字段号与客户端 protobuf 编解码一致。",
+    "src/WebGame.Server/Game/Imperium/ImperiumTabRewardHelper.cs（新增）：TabRewardMessage=30、错误码 0=成功/1=未开放或赛季外或赛季未同步/2=页签无效或无奖励/3=已领取/4=提交失败；Read、FlagBit(1<<tabId,仅1..30)、TryRewards（读取 ImperiumTabConfig[tabId].rewards 并校验 id 一致、奖励数组非空且 type∈{0,1}、id>0、count>0）、ErrorCode（只读校验）、Claim（RequireOpen 后按 RewardHelper.Apply 真实发奖并写 role.Game.ImperiumTabRewardFlag=flag|bit，失败整批回滚）、Validate（保存/加载校验位图不得为负且只能包含配置页签位）、Status（协议/错误码/7 页签配置与 blockers 诊断）。",
+    "src/WebGame.Server/Models/RoleGameState.cs：新增 ImperiumTabRewardFlag（int，bit=1<<tabId）并随 Clone 深拷贝。",
+    "src/WebGame.Server/Mysql/GameRepository.cs：保存与加载校验两处追加 ImperiumTabRewardHelper.Validate(role, _config)。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：注册 C147/30（Protobuf 严格校验 rejectUnknownFields）；新增 HandleImperiumTabRewardAsync（先按权威角色 ErrorCode 只读校验失败回 S147/30 success=false；通过则 CommitGameplayAsync 调 Claim 提交，成功后写“皇图霸业页签奖励”日志、回 S147/30(success=true,errorCode=0,tabId,tabRewardFlag) 并重发 S147/1 同步 field18；并发 GameplayException 重算错误码，失败不发奖不改位图）与 SendImperiumTabRewardResultAsync；SendImperiumBaseInfoAsync 的 TabRewardFlag 由固定 0 改为读取角色真实位图。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status 增加 tabReward=ImperiumTabRewardHelper.Status(config)，note 更新 147/30 与 150912 已接入及剩余未实现项。",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs：Status.protocol 增加 tabReward 说明；notImplemented 更新去掉已完成项。",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs：新增 ConscriptionItemId(config) 读取 ImperiumBaseConfig.conscriptionItemId（1460=150912）；Status 增加 conscriptionItemId 字段并更新兵力道具 rule（150913 useArg=1 + 150912 useArg=2000 共用 type=96 分支）。",
+    "src/WebGame.Server/Game/Item/ItemUseHelper.cs：type=96 分支由仅 150913 扩展为 150913 或配置 conscriptionItemId(150912)，其余 type=96 道具仍拒绝并保留；UseImperiumTroops 校验已知道具、useArg>0（150913 必须=1），按 useArg×count 调 ImperiumTroopsHelper.AddTroops（受赛季开放/阵营无要求/兵力存储上限约束，超上限整批拒绝并保留物品）。"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告（未修改任何游戏配置、decoded-config、WebRoot）",
+  "testEnvironment": "静音无头 Edge --headless=new --mute-audio --disable-gpu --remote-debugging-port=9296/9297/9298（每阶段独立临时 profile，window.__localAudioMuted=true）；页面 /api/login 登录 testuser01/test123456（ActorId=1），等待 iConf.$initFinish=true 且 iConf.CrossEntranceBaseConfig/iConf.ImperiumBaseConfig 就绪后调用 RoleMgr.ins().sendEnterGame(1)。测前导出 5 行 UTF-8 mysqldump 基线（316277 bytes），仅注入 Id=1 表字段 CreatedAt=1789012800 与 StateJson ExtraLevel=9000/ExtraRebirthLevel=100/Counters[\"mainland:land\"]=15；未修改任何配置。",
+  "phases": {
+    "stageA1": {
+      "name": "赛季2第6天：原生页签面板领取+全部 7 页签+150912 使用+重复/无效请求",
+      "testServerPid": 8828,
+      "testServerEnv": "WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00",
+      "apiStatus": "analysis/9377/imperium-tab-reward-status-season2-20261219.json：now=2026-12-10 12:00:00 +08:00,overrideActive=true,isOpen=true,activeSeasonId=2,tabReward.implemented=true,tabCount=7,conscriptionItemId=150912",
+      "baseline": "muted=true,hasBaseInfo=true,seasonId=2,seasonDay=6,isOpen=true,lastState=1,serverReady=true,campId=0,zoneId=0,troops=0,troopsMax=10000,dailyTroops=0,seasonTroops=0,tabRewardFlag=0,claimed=[],tabConfigIds=[1..7],hasUnclaimedTabReward=false",
+      "panel": "openWin(\"ImperialHelpWin\") 原生打开：opened=true,maxPage=7,cfgCount=7,curPage=1,cfgId=1,pageCfgId=1,rewardVisible=true,redVisible=true,pendingClaimTabId=0",
+      "claim1": "原生 pagePanel.onClaimTap()（native-onClaimTap）领取页签1：tabRewardFlag 0→2,isTabRewardClaimed(1)=true,claimed=[1],panelRewardVisible=false,pendingClaimTabId=0（证明 S147/30 回包 4 字段解码正常并经 postGetTabReward 刷新原生面板）",
+      "use150912": "页签1奖励入包后 UserBag.ins().getItemById(150912).count=1；调用原生 UserBag.ins().sendInts(8,150912,1,0) 使用后主动 sendBaseInfo()：ImperialSys.troops 0→2000,troopsMax=10000,bag150912=null（S147/29 增量与 S147/1 真实兵力）",
+      "negative": "已领页签1、无效页签0/8/99 的 C147/30 请求均无副作用：flag 保持2,claimed=[1],troops=2000",
+      "claims2to7": "依次 sendGetTabReward(2..7)：tabRewardFlag 6→14→30→62→126→254，每次 isTabRewardClaimed(id)=true 且 claimed=[1..id]；领完后再请求7与0位图保持254",
+      "final": "troops=2000,troopsMax=10000,dailyTroops=0,seasonTroops=0,tabRewardFlag=254,claimed=[1,2,3,4,5,6,7],hasUnclaimedTabReward=false",
+      "errors": "exceptions=3 均为静音无头既有音频 NotAllowedError: play() failed because the user didn't interact with the document first.（无其他异常）；consoleErrors=[]；logErrors 仅 favicon.ico 404；probeErrors 仅音频 rejection；全程 muted=true"
+    },
+    "databaseAfterA1": "关闭 Edge 后 DB Id=1 StateLen=65497：ImperiumTabRewardFlag=254（字段持久化），ImperiumTroops={SeasonId:2,Troops:2000,DailyTroops:0,SeasonTroops:0,DailyStamp:20261210,LastDispatchOperation:\"\",Dispatches:[]}，Currencies 33=134000（基线74000+页签2..7各10000共+60000），Items=32（150912 领取1件后已使用，无剩余），NextItemUid=4194352（基线4194351+1=领取150912时分配），ExtraLevel/ExtraRebirthLevel=9000/100，mainland:land=15；服务端 Log_20261219.txt 新增 7 条“皇图霸业页签奖励：角色1 领取页签 N 奖励，tabRewardFlag=...”",
+    "stageA2": {
+      "name": "新 profile 重登持久化与重复领取拒绝",
+      "testServerPid": 8828,
+      "baseline": "重登进入后直接恢复 tabRewardFlag=254,claimed=[1..7],troops=2000,seasonId=2,seasonDay=6,isOpen=true,lastState=1,serverReady=true（ImperiumSys.initLogin 的 C147/1 与存档恢复）",
+      "claimAgain": "sendGetTabReward(1) 被拒后 flag 保持254,claimed=[1..7],troops=2000；主动 sendBaseInfo() 后 S147/1 field18 下发 tabRewardFlag=254、troops=2000",
+      "errors": "exceptions=2 仅既有音频 NotAllowedError；consoleErrors=[]；logErrors 仅 favicon.ico 404；muted=true"
+    },
+    "stageB": {
+      "name": "无 override 真实时间赛季外拒绝 147/30 且不发奖",
+      "testServerPid": 24120,
+      "testServerEnv": "WEBGAME_AUTOSTART=1（无 override，真实时间 2026-12-19 05:43:51 +08:00）",
+      "apiStatus": "analysis/9377/imperium-tab-reward-status-offseason-20261219.json：now=2026-12-19 05:43:51 +08:00,overrideActive=false,isOpen=false,activeSeasonId=0,tabReward.implemented=true,tabCount=7",
+      "baseline": "hasBaseInfo=true,seasonId=0,seasonDay=0,isOpen=false,lastState=0,serverReady=false,campId=0,zoneId=0,troops=0,tabRewardFlag=0,claimed=[]",
+      "attempts": "sendGetTabReward(1) 与 (2) 后 flag 保持0,claimed=[],troops=0,seasonId=0,lastState=0,serverReady=false",
+      "database": "关闭 Edge 后 DB Id=1 StateLen=64690：ImperiumTabRewardFlag=0，ImperiumTroops={SeasonId:0,Troops:0,DailyTroops:0,SeasonTroops:0,DailyStamp:0,LastDispatchOperation:\"\",Dispatches:[]}（不建虚构赛季），Currencies 33=74000（未增加），无150912，Items=32，NextItemUid=4194351；服务端日志“皇图霸业页签奖励”仍仅阶段 A 的 7 条，无新增（失败请求未发奖未写奖励日志）",
+      "errors": "exceptions=3 仅既有音频 NotAllowedError；consoleErrors=[]；logErrors 仅 favicon.ico 404；muted=true"
+    }
+  },
+  "restore": "测试服务 PID 8828/24120 均 CloseMainWindow/taskkill /PID（无 /F）优雅停止；reset-to-baseline.cjs 恢复测前 5 行 UTF-8 mysqldump 基线；verify-restore.cjs 校验 baselineMatch=true：rows=5,SUM(CHAR_LENGTH)=276029,Id1 1000/7003/50003/330/332/CreatedAt1797504144/len64041,Id2-5 len 50312/51481/56822/53373,无 ImperiumTabRewardFlag 键,无 ImperiumTroops,无150912,ExtraLevel=0/ExtraRebirthLevel=0,mainland:land=1,33=74000,Items=32,NextItemUid=4194351；未修改任何游戏配置/decoded-config/WebRoot；临时 t51 目录（脚本/profile/备份）已清理，测试无头 Edge 残留 0，未触碰用户可见 Edge 与 MySQL 3306。",
+  "finalServer": {
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，无 override、脱离 shell）ReturnValue=0 wrapperPid=15912",
+    "pid": 12460,
+    "startedAt": "2026-12-19 05:45:10 +08:00",
+    "listeningAt": "2026-12-19 05:45:25 +08:00",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-19 05:45:26 +08:00,overrideActive=false,overrideValue=null,isOpen=false,activeSeasonId=0,tabReward.implemented=true,tabCount=7,conscriptionItemId=150912,tabs=[id1 bit2 150912x1,id2..7 bit4..128 33x10000]",
+    "statusFile": "analysis/9377/imperium-tab-reward-status-final-20261219.json",
+    "mysql3306": "LISTEN PID 20796",
+    "logCheck": "正式服务自 05:45:10 起 14 行，无 Exception/Error，末行 [05:45:25] 服务已启动：http://127.0.0.1:18080",
+    "finalDbCheck": {
+      "checkedAt": "2026-12-18T21:45:58.623Z",
+      "rows": 5,
+      "sumStateLen": 276029,
+      "stateLens": {
+        "1": 64041,
+        "2": 50312,
+        "3": 51481,
+        "4": 56822,
+        "5": 53373
+      },
+      "id1": {
+        "level": "1000",
+        "mapId": "7003",
+        "instanceId": "50003",
+        "x": "330",
+        "y": "332",
+        "createdAt": "1797504144",
+        "stateLen": 64041
+      },
+      "anyImperiumTabRewardFlagKey": false,
+      "anyImperiumTroops": false,
+      "any150912": false,
+      "id1Extra": "0/0",
+      "id1Mainland": 1,
+      "id1Cur33": 74000,
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194351,
+      "baselineMatch": true
+    }
+  },
+  "evidenceFiles": {
+    "verification": "analysis/9377/imperium-tab-reward-verification-20261219.json",
+    "rawPhaseA1": "analysis/9377/imperium-tab-reward-raw-phase-a1-20261219.json",
+    "rawPhaseA2": "analysis/9377/imperium-tab-reward-raw-phase-a2-20261219.json",
+    "rawPhaseB": "analysis/9377/imperium-tab-reward-raw-phase-b-20261219.json",
+    "rawDbPhaseB": "analysis/9377/imperium-tab-reward-raw-db-phase-b-20261219.json",
+    "rawRestoreCheck": "analysis/9377/imperium-tab-reward-raw-restore-check-20261219.json",
+    "rawFinalDbCheck": "analysis/9377/imperium-tab-reward-raw-final-db-check-20261219.json",
+    "statusSeason2": "analysis/9377/imperium-tab-reward-status-season2-20261219.json",
+    "statusOffseason": "analysis/9377/imperium-tab-reward-status-offseason-20261219.json",
+    "statusFinal": "analysis/9377/imperium-tab-reward-status-final-20261219.json"
+  },
+  "limitations": "未实现赛季阵营分配 campId/zoneId：客户端 hasUnclaimedTabReward 与页签红点/主界面入口仍受 isServerOpenNotCheckTime()（campId&&zoneId）前置条件限制；本轮直接打开原生页签面板（openWin('ImperialHelpWin')）验证 onClaimTap→C147/30→S147/30→postGetTabReward 面板刷新/飞奖与真实发奖、位图持久化，不伪造阵营。147/* 其余：147/2 派兵到达后的攻城值/守军结算与城池归属变化、驻军/守将/护盾；147/26 真实阵营统计、147/23/24 真实数据、147/16 真实日志、147/28 posSync、147/19/21 排行、147/22 占领历史、147/18 经验奖励（无经验来源）、147/11/13/15 物权奖励领取、147/3..6/9 联盟操作、ImperiumBattlePassBaseConfig.mail=889 补发邮件仍待补；126 其余 10 种 type 40 条（含 reset=2 24 条）与 3367 缺配置、T15 其余项（80/223..230、战魂、新职业/技能/属性/BUFF/道具、转生/盘古/飞升、172 火龙之心 366 页签）、T08b（260001/210011/270000）、T11（S37/1 等）、T16、T12/T13 剩余未变。",
+  "formalLog": {
+    "totalLines": 1938,
+    "formalLines": 14,
+    "formalErrors": 0,
+    "lastLine": "[05:45:25] 服务已启动：http://127.0.0.1:18080"
+  }
+}

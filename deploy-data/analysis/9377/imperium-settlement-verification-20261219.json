@@ -1,0 +1,559 @@
+{
+  "round": 56,
+  "date": "2026-12-19",
+  "topic": "T15 皇图霸业 147/* 派兵到达结算 + 城池攻占归属 + 自动守将 + 147/22/23/26 真实数据（静音无头三阶段+赛季外实测）",
+  "onlineBasis": {
+    "client": "ImperialCityDispatchItem.updateContent: 派兵列表显示「预计将获得 {troops} 攻城值」；ImperialSys.getDefenseSiegeValue: 有主城守方=守方阵营攻击值(campAllianceAttackList)，无主=initShield；getOccupyPercent/updateOccupyConditionText: 任意进攻方联盟攻城值>防守方攻城值；isBattleReady: 赛季最后 openFinalAtkDay 天为决战阶段",
+    "help": "HelpInfoConfig 286 攻城进度（无归属=本联盟攻城值/初始攻城值；敌对=本联盟攻城值/守方攻城值）、287 守将说明（成功攻占城池后攻城值最高的勇士自动成为守将；守将生命值越高进攻方士气越低）、288 士气说明",
+    "config": "ImperiumBaseConfig: troopsDelay=20、costTroops=2000、limitTroops=10000、openFinalAtkDay(ImperiumSeasonConfig)=2；ImperiumMapConfig: 1201 落霞城 nodeType=3 canOccupy=1 initShield=130000 openAtkCityDay=4，无主；1701 等和平城 initShield=70000 最低但专属阵营",
+    "protocols": "147/22 c2sImperiumOccupyHistory{nodeId}->s2cImperiumOccupyHistory{records: occupyTime,nodeId,campName}；147/23 c2sImperiumCityAttackValues{nodeId}->s2cImperiumCityAttackValues{values: playerName,attackValue}；147/26 c2sImperiumCityCampAttackStats{nodeId}->s2cImperiumCityCampAttackStats{stats: campName,attackValue,isOwner,campId,connected}（主包 offset 15438415..15452000）"
+  },
+  "implemented": [
+    "到达结算：派兵记录 EndTime<=业务当前时间 后由 ImperiumSettlementHelper.Advance 逐条结算（OperationKey 写入 Settled 去重）；单条贡献攻城值=Troops（costTroops×次数）累加到该camp与个人",
+    "守方/占领：守方值=有主城守方阵营累计攻值，无主=initShield；任一非守方阵营累计>守方即立即占领（多阵营取最高，同值campId升序）；归属记录 Cities(SeasonId,NodeId,OwnerCampId,OccupyTime,UpdatedAt) 并写 History；已有攻值保留可反复争夺；轩辕皇城(nodeType=1)非决战阶段（最后 openFinalAtkDay 天外）仅累积不改归属",
+    "自动守将：占领方在该城个人累计攻城值最高者（同值 ActorId 升序，已是别城守将者顺延）自动写入 Defenders（ServerId/Name/Job/Sex/Hp/AppointedAt 来自全服真实角色快照）；旧主守将随归属变更移除",
+    "147/17/27 城市快照：ownerCampId/occupyTime/allianceId(有主=owner)/campAllianceAttackList(各阵营累计攻值) 来自真实归属与攻城值；defender* 来自 Defenders；147/8/9 任命/罢免城池归属判定改为 ResolveOwnerCampId（占领记录优先，回退 initialCampId）",
+    "147/22 占领历史 / 147/23 个人攻城值榜 / 147/26 阵营攻城统计返回公共实体真实数据（赛季外/无数据空列表）；147/24 攻击令与 147/16 日志保持空列表",
+    "赛季切换清理旧赛季 Cities/Attackers/History/Settled；每次请求惰性推进结算并保存公共实体，占领时记录日志并广播 S147/25(nodeId)",
+    "测试用时间覆盖支持末尾 + 动态推进（WEBGAME_IMPERIUM_TIME_OVERRIDE=yyyy-MM-ddTHH:mm:ss+，仅测试环境变量）"
+  ],
+  "files": [
+    "src/WebGame.Server/Game/Imperium/ImperiumSettlementHelper.cs（新增）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs（Cities/Attackers/History/Settled 子表实体）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs（子表读写/校验/裁剪）",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs（真实归属/攻城值/allianceId/campAllianceAttackList 与 Status）",
+    "src/WebGame.Server/Game/Imperium/ImperiumAppointHelper.cs（ResolveOwnerCampId 结合攻占归属）",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs（Status 到达结算说明）",
+    "src/WebGame.Server/Game/Imperium/imperium.proto（147/22/23/26 消息定义，自动生成 Generated/Imperium.cs）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（C147/22/23/26 注册、AdvanceImperiumSnapshotAsync 推进结算/广播、147/17/27 透传）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs（Now 动态 + 覆盖、Status.settlement、note）"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告",
+  "testEnvironment": "Microsoft Edge --headless=new --mute-audio --disable-gpu，独立临时 profile，window.__localAudioMuted=true；testuser01/test123456 ActorId=1 camp1 青龙1部，testuser02/test123456 ActorId=3 camp3 白虎1部；测前 5 行 UTF-8 mysqldump 基线 316405 bytes（rows=5/SUM=276029/Id1 StateLen=64041/CreatedAt=1797504144）；临时配置 ImperiumBaseConfig.json 仅改 limitTroops 10000->200000、troopsDelay 20->40（测后按备份恢复 SHA256=B4BB836DABE173828892248F3F94D37D6DE570AA636F31A0E1341BB0DD682DF0）；注入 Id=1 CreatedAt=1789012800 ExtraLevel=9000 ExtraRebirthLevel=100 mainland:land=15 ImperiumTroops{SeasonId:2,Troops:200000,...YesterdayTroops:2000,YesterdayStamp:20261209} ImperiumCamp{2,1,1}；Id=3 CreatedAt=1789012800 ExtraLevel=10000 ExtraRebirthLevel=100 mainland:land=15 ImperiumTroops{SeasonId:2,Troops:300000,...} ImperiumCamp{2,1,3}",
+  "phase1_camp1_capture": {
+    "testServicePid": 3536,
+    "timeOverride": "2026-12-10T12:00:00+",
+    "initial": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "serverReady": true,
+      "lastState": 1,
+      "isOpen": true,
+      "seasonDay": 6,
+      "campId": 1,
+      "zoneId": 1,
+      "campName": "青龙1部",
+      "position": 2,
+      "troops": 200000,
+      "troopsMax": 10000,
+      "dailyTroops": 0,
+      "seasonTroops": 0
+    },
+    "beforeArrivalInitial1201": {
+      "city": {
+        "nodeId": 1201,
+        "ownerCampId": 0,
+        "initShield": 130000,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "defenderJob": 0,
+        "defenderSex": 0,
+        "defenderBonusPct": 0,
+        "occupantName": "",
+        "occupyTime": 0,
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 0,
+        "campAllianceAttackList": [],
+        "dispatchList": []
+      },
+      "stats": [],
+      "attackValues": [],
+      "history": []
+    },
+    "beforeArrival": {
+      "ownerCampId": 0,
+      "occupyTime": 0,
+      "attackList": [],
+      "dispatchListCount": 15,
+      "firstDispatch": {
+        "campId": 1,
+        "aid": 1,
+        "name": "?????185",
+        "troops": 10000,
+        "dispatchTimes": 5,
+        "endTime": 1796875277
+      }
+    },
+    "settlementElapsedMs": 51784,
+    "settlementCity": {
+      "nodeId": 1201,
+      "ownerCampId": 1,
+      "initShield": 130000,
+      "defenderAid": 1,
+      "defenderSid": 1,
+      "defenderHp": 413628,
+      "defenderJob": 3,
+      "defenderSex": 0,
+      "defenderBonusPct": 0,
+      "occupantName": "?????185",
+      "occupyTime": 1796875304,
+      "disconnectTime": 0,
+      "belongAddTime": 0,
+      "allianceId": 1,
+      "campAllianceAttackList": [
+        {
+          "allianceId": 1,
+          "attackValue": 200000
+        }
+      ],
+      "dispatchList": []
+    },
+    "stats": [
+      {
+        "campId": 1,
+        "campName": "青龙1部",
+        "attackValue": 200000,
+        "isOwner": 1,
+        "connected": 1
+      }
+    ],
+    "attackValues": [
+      {
+        "rank": 1,
+        "playerName": "?????185",
+        "attackValue": 200000
+      }
+    ],
+    "history": [
+      {
+        "occupyTime": 1796875304,
+        "nodeId": 1201,
+        "campName": "青龙1部"
+      }
+    ],
+    "afterSettlementBase": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "serverReady": true,
+      "lastState": 1,
+      "isOpen": true,
+      "seasonDay": 6,
+      "campId": 1,
+      "zoneId": 1,
+      "campName": "青龙1部",
+      "position": 1,
+      "troops": 0,
+      "troopsMax": 10000,
+      "dailyTroops": 200000,
+      "seasonTroops": 200000
+    },
+    "repeatIdempotent": true,
+    "exceptions": 3,
+    "consoleErrors": 0,
+    "wsFrames": {
+      "received": 1024,
+      "sent": 554
+    },
+    "logErrors": 1,
+    "note": "派兵请求在浏览器首次资源加载期间发送，实际成功派兵 20 次共消耗 200000 兵力（多于脚本目标 140000），到达后累计攻城值 200000>initShield 130000 触发立即占领；beforeArrival 捕捉到未到期派兵列表（15 条可见时）"
+  },
+  "phase2_camp3_capture": {
+    "testServicePid": 22560,
+    "timeOverride": "2026-12-10T12:00:00+（服务重启后从 12:00:00 重新动态推进）",
+    "initial": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "serverReady": true,
+      "lastState": 1,
+      "isOpen": true,
+      "seasonDay": 6,
+      "campId": 3,
+      "zoneId": 1,
+      "campName": "白虎1部",
+      "position": 0,
+      "troops": 300000,
+      "troopsMax": 10000,
+      "dailyTroops": 0,
+      "seasonTroops": 0
+    },
+    "beforeDispatchOwner": 1,
+    "beforeDispatchDefender": 1,
+    "settlementElapsedMs": 58260,
+    "settlementCity": {
+      "nodeId": 1201,
+      "ownerCampId": 3,
+      "initShield": 130000,
+      "defenderAid": 3,
+      "defenderSid": 1,
+      "defenderHp": 268329,
+      "defenderJob": 1,
+      "defenderSex": 0,
+      "defenderBonusPct": 0,
+      "occupantName": "閸曞洤锛?787",
+      "occupyTime": 1796875309,
+      "disconnectTime": 0,
+      "belongAddTime": 0,
+      "allianceId": 3,
+      "campAllianceAttackList": [
+        {
+          "allianceId": 1,
+          "attackValue": 200000
+        },
+        {
+          "allianceId": 3,
+          "attackValue": 220000
+        }
+      ],
+      "dispatchList": []
+    },
+    "stats": [
+      {
+        "campId": 3,
+        "campName": "白虎1部",
+        "attackValue": 220000,
+        "isOwner": 1,
+        "connected": 1
+      },
+      {
+        "campId": 1,
+        "campName": "青龙1部",
+        "attackValue": 200000,
+        "isOwner": 0,
+        "connected": 1
+      }
+    ],
+    "attackValues": [
+      {
+        "rank": 1,
+        "playerName": "閸曞洤锛?787",
+        "attackValue": 220000
+      },
+      {
+        "rank": 2,
+        "playerName": "?????185",
+        "attackValue": 200000
+      }
+    ],
+    "history": [
+      {
+        "occupyTime": 1796875309,
+        "nodeId": 1201,
+        "campName": "白虎1部"
+      },
+      {
+        "occupyTime": 1796875304,
+        "nodeId": 1201,
+        "campName": "青龙1部"
+      }
+    ],
+    "afterSettlementBase": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "serverReady": true,
+      "lastState": 1,
+      "isOpen": true,
+      "seasonDay": 6,
+      "campId": 3,
+      "zoneId": 1,
+      "campName": "白虎1部",
+      "position": 1,
+      "troops": 80000,
+      "troopsMax": 10000,
+      "dailyTroops": 220000,
+      "seasonTroops": 220000
+    },
+    "exceptions": 3,
+    "consoleErrors": 0,
+    "wsFrames": {
+      "received": 1465,
+      "sent": 757
+    },
+    "logErrors": 1,
+    "note": "camp3 派兵 22 次共 220000 攻值 > 守方 camp1 200000 后占领：owner 1->3、自动守将 Id=3(Hp=268329,Job=1)、allianceId=3、两阵营攻值 [1:200000,3:220000]、stats 2 条有序、个人榜 rank1=3(220000)/rank2=1(200000)、history 2 条（camp3 最新在前）；重启后业务时钟回退使已结算旧记录短暂重现于 dispatchList（Settled 去重不重复结算），属测试时钟回拨现象"
+  },
+  "phase3_relogin_persist": {
+    "login": {
+      "ok": true,
+      "account": "testuser01"
+    },
+    "initial": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 2,
+      "serverReady": true,
+      "lastState": 1,
+      "isOpen": true,
+      "seasonDay": 6,
+      "campId": 1,
+      "zoneId": 1,
+      "campName": "青龙1部",
+      "position": 1,
+      "troops": 0,
+      "troopsMax": 10000,
+      "dailyTroops": 200000,
+      "seasonTroops": 200000
+    },
+    "persisted": {
+      "city": {
+        "nodeId": 1201,
+        "ownerCampId": 3,
+        "initShield": 130000,
+        "defenderAid": 3,
+        "defenderSid": 1,
+        "defenderHp": 268329,
+        "defenderJob": 1,
+        "defenderSex": 0,
+        "defenderBonusPct": 0,
+        "occupantName": "閸曞洤锛?787",
+        "occupyTime": 1796875309,
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 3,
+        "campAllianceAttackList": [
+          {
+            "allianceId": 1,
+            "attackValue": 200000
+          },
+          {
+            "allianceId": 3,
+            "attackValue": 220000
+          }
+        ],
+        "dispatchList": []
+      },
+      "stats": [
+        {
+          "campId": 3,
+          "campName": "白虎1部",
+          "attackValue": 220000,
+          "isOwner": 1,
+          "connected": 1
+        },
+        {
+          "campId": 1,
+          "campName": "青龙1部",
+          "attackValue": 200000,
+          "isOwner": 0,
+          "connected": 1
+        }
+      ],
+      "attackValues": [
+        {
+          "rank": 1,
+          "playerName": "閸曞洤锛?787",
+          "attackValue": 220000
+        },
+        {
+          "rank": 2,
+          "playerName": "?????185",
+          "attackValue": 200000
+        }
+      ],
+      "history": [
+        {
+          "occupyTime": 1796875309,
+          "nodeId": 1201,
+          "campName": "白虎1部"
+        },
+        {
+          "occupyTime": 1796875304,
+          "nodeId": 1201,
+          "campName": "青龙1部"
+        }
+      ]
+    },
+    "persisted1801": {
+      "city": {
+        "nodeId": 1801,
+        "ownerCampId": 1,
+        "initShield": 0,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "defenderJob": 0,
+        "defenderSex": 0,
+        "defenderBonusPct": 0,
+        "occupantName": "",
+        "occupyTime": 0,
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 1,
+        "campAllianceAttackList": [],
+        "dispatchList": []
+      },
+      "stats": [],
+      "attackValues": [],
+      "history": []
+    },
+    "exceptions": 3,
+    "consoleErrors": 0,
+    "wsFrames": {
+      "received": 820,
+      "sent": 426
+    },
+    "note": "新 profile 重登 testuser01 恢复 1201 owner=3/守将3/攻值1:200000,3:220000/历史2条，1801 保持配置初始 owner=1 allianceId=1 defenderAid=0"
+  },
+  "offseason_capture": {
+    "testServicePid": 17564,
+    "now": "2026-12-19 08:37:29 +08:00",
+    "initial": {
+      "muted": true,
+      "hasBaseInfo": true,
+      "seasonId": 0,
+      "serverReady": false,
+      "lastState": 0,
+      "isOpen": false,
+      "seasonDay": 0,
+      "campId": 0,
+      "zoneId": 0,
+      "campName": "",
+      "position": 0,
+      "troops": 0,
+      "troopsMax": 10000,
+      "dailyTroops": 0,
+      "seasonTroops": 0
+    },
+    "city1201": {
+      "city": {
+        "nodeId": 1201,
+        "ownerCampId": 0,
+        "initShield": 130000,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "defenderJob": 0,
+        "defenderSex": 0,
+        "defenderBonusPct": 0,
+        "occupantName": "",
+        "occupyTime": 0,
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 0,
+        "campAllianceAttackList": [],
+        "dispatchList": []
+      },
+      "stats": [],
+      "attackValues": [],
+      "history": []
+    },
+    "city1801": {
+      "city": {
+        "nodeId": 1801,
+        "ownerCampId": 1,
+        "initShield": 0,
+        "defenderAid": 0,
+        "defenderSid": 0,
+        "defenderHp": 0,
+        "defenderJob": 0,
+        "defenderSex": 0,
+        "defenderBonusPct": 0,
+        "occupantName": "",
+        "occupyTime": 0,
+        "disconnectTime": 0,
+        "belongAddTime": 0,
+        "allianceId": 1,
+        "campAllianceAttackList": [],
+        "dispatchList": []
+      },
+      "stats": [],
+      "attackValues": [],
+      "history": []
+    },
+    "exceptions": 3,
+    "consoleErrors": 0,
+    "wsFrames": {
+      "received": 799,
+      "sent": 405
+    },
+    "note": "赛季外不展示旧赛季占领/攻值/历史/守将，城市回退配置 initialCampId（1201 owner=0/1801 owner=1）；旧赛季公共记录保留在 DB 不泄漏"
+  },
+  "databaseAfter": {
+    "capturedAt": "2026-12-19T00:39:17.815Z",
+    "commit": "22|ImperiumPublicInfo|126",
+    "tables": {
+      "imperiumpublicinfo": "1",
+      "imperiumpublicinfo_dispatches": "42",
+      "imperiumpublicinfo_pending": "0",
+      "imperiumpublicinfo_defenders": "1",
+      "imperiumpublicinfo_cities": "1",
+      "imperiumpublicinfo_attackers": "2",
+      "imperiumpublicinfo_history": "2",
+      "imperiumpublicinfo_settled": "42"
+    },
+    "rows": {
+      "cities": "2|1201|3|1796875309|1796875309",
+      "attackers": "2|1201|1|1|?????185|200000\r\n2|1201|3|3|閸曞洤锛?787|220000",
+      "history": "2|1201|1|青龙1部|1796875304\r\n2|1201|3|白虎1部|1796875309",
+      "defenders": "2|1201|3|1|閸曞洤锛?787|1|0|268329|1796875309",
+      "settledCount": "42",
+      "dispatchSample": "imperium-dispatch:7e573dce5e064098b0e16dd92f0a9a07|1201|1|1|10000|5|1796875277\r\nimperium-dispatch:5ec3c6e72b414d1c8d74ea2d2c8b2d43|1201|1|1|10000|5|1796875279\r\nimperium-dispatch:56a950d97b1f4ce991691814aa17ffb0|1201|1|1|10000|5|1796875281",
+      "role": "1|1789012800|69383|65017|68966\r\n2|1797553433|50312|0|0\r\n3|1789012800|65949|61269|65582\r\n4|1797557662|56822|0|0\r\n5|1797558847|53373|0|0"
+    }
+  },
+  "restore": {
+    "capturedAt": "2026-12-19T00:39:28.232Z",
+    "rows": "5",
+    "sumLen": "276029",
+    "roles": "1|1797504144|1000|7003|50003|330|332|64041\r\n2|1797553433|1|7003|50003|322|318|50312\r\n3|1797557197|141|7003|50003|328|335|51481\r\n4|1797557662|1000|7003|50003|343|327|56822\r\n5|1797558847|1|7003|50003|330|332|53373",
+    "residualLocate": "imperiumCamp=0,imperiumTroops=0,extraLevel9000=0,extraLevel10000=0,attackers=0,commit=0",
+    "sqlBytes": 316405,
+    "configSha256": "B4BB836DABE173828892248F3F94D37D6DE570AA636F31A0E1341BB0DD682DF0",
+    "baselineMatch": true
+  },
+  "finalServer": {
+    "pid": 21324,
+    "wrapperPid": 24464,
+    "startedAt": "2026-12-19 08:39:39 +08:00",
+    "listeningAt": "2026-12-19 08:39:54 +08:00",
+    "http": 200,
+    "statusApi": null,
+    "logLinesAfterStart": "only [08:39:54] 服务已启动：http://127.0.0.1:18080; errors=0",
+    "mysql3306": "LISTEN PID 19556/20796（runtime mysql-8.4.3）"
+  },
+  "finalDbCheck": {
+    "capturedAt": "2026-12-19T00:40:50.450Z",
+    "roleRows": "5",
+    "sumLen": "276029",
+    "roles": "1|1797504144|64041\r\n2|1797553433|50312\r\n3|1797557197|51481\r\n4|1797557662|56822\r\n5|1797558847|53373",
+    "residual": "imperiumCamp=0,imperiumTroops=0,extraLevel9000=0,extraLevel10000=0",
+    "publicTables": {
+      "imperiumpublicinfo": 1,
+      "imperiumpublicinfo_dispatches": 0,
+      "imperiumpublicinfo_pending": 0,
+      "imperiumpublicinfo_defenders": 0,
+      "imperiumpublicinfo_cities": 0,
+      "imperiumpublicinfo_attackers": 0,
+      "imperiumpublicinfo_history": 0,
+      "imperiumpublicinfo_settled": 0
+    },
+    "commit": "23|ImperiumPublicInfo|1|6a6b6611bbc44d8ea9ad10a10242e798",
+    "baselineMatch": true,
+    "configSha256": "B4BB836DABE173828892248F3F94D37D6DE570AA636F31A0E1341BB0DD682DF0"
+  },
+  "limitations": [
+    "未实现士气加成（defenderBonusPct/attackBonus/生命值对比公式，保持 0）、归属加成（belongAdd/belongAddTime=0）、断路保护（cityBreakDelay/disconnectTime=0）",
+    "轩辕皇城(nodeType=1) 非决战阶段每日 24 点结算未实现：仅累积攻值不改归属；决战阶段（赛季最后 openFinalAtkDay=2 天）与普通城池一致即时占领（本轮未单独实测）",
+    "未实现 147/16 真实日志（空列表）、147/24 攻击令（空列表）、147/10..15 首占/每日/农田奖励领取；联盟结盟 147/3..6/9 与藩王/副指挥未实现",
+    "攻城值仅按到达记录 Troops 累计（客户端提示「预计将获得 N 攻城值」与 Help 287/286 依据）；若线上服务端对兵力乘士气系数再计攻值，本轮未还原该系数，文档已如实标注",
+    "测试使用临时配置 limitTroops=200000/troopsDelay=40 与 DB 注入（测后已恢复备份并校验 SHA/基线一致）；客户端 troopsMax 显示仍取前端打包值 10000",
+    "业务时钟在测试服务重启后重置导致已结算派兵记录因 EndTime>now 短暂再次出现在 dispatchList（Settled 去重不重复结算，不影响归属/攻值/奖励）"
+  ],
+  "evidenceFiles": [
+    "analysis/9377/imperium-settlement-verification-20261219.json",
+    "analysis/9377/imperium-settlement-raw-phase1-20261219.json",
+    "analysis/9377/imperium-settlement-raw-phase2-20261219.json",
+    "analysis/9377/imperium-settlement-raw-phase3-20261219.json",
+    "analysis/9377/imperium-settlement-raw-offseason-20261219.json",
+    "analysis/9377/imperium-settlement-raw-db-after-20261219.json",
+    "analysis/9377/imperium-settlement-raw-restore-check-20261219.json",
+    "analysis/9377/imperium-settlement-raw-test-server-log-20261219.txt",
+    "analysis/9377/imperium-settlement-status-final-20261219.json",
+    "analysis/9377/imperium-settlement-raw-final-db-check-20261219.json"
+  ]
+}

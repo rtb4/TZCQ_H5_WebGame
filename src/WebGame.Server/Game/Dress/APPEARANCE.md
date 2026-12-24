@@ -76,3 +76,38 @@
 6. 验证装备套装来源、无来源项目被拒绝、收集成长首次激活只计一次，以及未确认表现位置不会错套为其他外观。
 7. 九五至尊分别通过两条途径获取10800，核对共享一次限制；契约动画使用后只产出10801，激活433后核对属性仅贡献一次，重登及穿脱不重复增加。
 8. 未完成九五至尊任一合成时，已有其他坐骑可激活但不能幻化；任一途径完成后所有已激活坐骑均可正常穿脱，重登保留骑乘解锁。
+
+## 龙御八荒（装扮530）激活被拒 —— 「该装扮需要通过配置指定的玩法获取」
+
+2026-12-20 01:35 / pid 24728
+
+### 现象
+龙装页集齐十四件后弹出「喜获得」窗（属性展示 + 集齐全套 14/14），点激活直接报「该装扮需要通过配置指定的玩法获取。」
+
+### 根因
+`ZhuangBanId[530]` 没有 `cost` 也没有 `equipSuit`，`DressHelper.Activate` 走到 `RequireEquipmentSuit` 必然抛这句兜底文案。
+真实来源写在 `EquipBaseConfig`：
+- `baHuangWear: 530`（八荒神装的装扮）
+- `baHuangPos: [0..9,117,118,119,120]`（十四部位）
+- `baHuangTitle: 375`、`baHuangTitleIdArr: [570]`、`isOpen: 0`、`openDay: 11`、`openMainland: 15`
+客户端 `DragonEquipSystem.getTypeProgress(3)` 的进度口径就是这十四部位上 `superiorEquipId > 0` 的件数，集齐才开 `DragonEquipBaHuangActWin` 并发标准装扮激活请求。
+
+### 改法
+`Game\Dress\DressHelper.cs`
+- 新增 `BaHuangCollected(role, config)` / `BaHuangPositions(config)`，与客户端同口径统计十四部位已铸龙件数。
+- 新增 `RequireBaHuangSuit`：装扮编号等于 `baHuangWear` 时改用龙装进度校验，不足回「八荒神装尚未集齐（n/14）」，集齐放行；非该装扮返回 false 交回原 `equipSuit` 校验。
+- `Activate` 里 `cost is null` 分支先走 `RequireBaHuangSuit`。
+
+`Game\Activity\ActivityHelper.cs` + `ActivityHandler.cs`（顺手把集齐全套的奖励接上）
+- `SupportedIds` 加 570；`Refresh` 新增 `RefreshBaHuang`，`Progress["570:index"] = min(target, 十四部位件数)`。
+- `IsOpen(570)`：系统602已开即可（原表排到个人开服第35天，与龙装功能 openDay 11 同口径不等排期）；`Times(570)` 返回登录起常开。
+- `ClaimTarget` 允许 570，领的是 `ActivityType7Config/570` 的 reward：380322 称号「真龍之主」/382501 头像框/382601 聊天框。
+- `ActivityHandler` 的 type7 正文分支加 570（否则新增活动在状态编码处抛「活动缺少明确的状态编码分支」）。
+
+### 实测
+- 角色 6「逍遥」数据库实况：十四部位 `SuperiorEquipId` = 633001/633011/…/634031，`collected = 14/14`，系统 602 已开。
+- 编译 0 错误；18082 唯一监听 pid 24728；启动与登录日志无「活动缺少明确的状态编码分支」。
+- 客户端侧 `DragonEquipSystem.getTypeProgress(3)` 需要重新登录后才带上 supId（当前页面是改动前的旧会话，读到 0/14）。
+
+### 待观察
+- 激活后不再自动领奖励，称号/头像框/聊天框走 570 的领取按钮；若希望激活即一并发放，说一句即可改为同事务直发。

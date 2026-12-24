@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "round": 96,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 祖灵问卜（SmallFunc80 / C80/226）logType=2 全服记录跨角色聚合",
+  "summary": "round 96 按看板/state currentWork.nextPriority 与 nextRoundTargets 执行：首位“开服第3天活动剩余”中 373 线上 day4 抓包仍受线上 9377 今日 openDayAddOne=3（只读不篡改线上时间）阻塞；type8 跨日 nowDay=3/4/第7天窗口关闭与 373 第11天关闭/混合购买本地实测留后续。按替代交付规则选择 nextRoundTargets 第2位“122 图腾魂印完整 Primordial 剩余 — 祖灵问卜后续”中明确真实缺口“全服记录仅保存在当前角色存档，未跨角色聚合”并完成修复与三阶段静音无头验收（修复前探测 gapObserved=true：testuser02 seed 未出现在 testuser01 的 logType=2；修复后 Phase A 15/15、Phase B 10/10、Phase C 6/6，共 31 项全绿；构建 0 错误 10 既有警告 104.42s / dotnet 00:01:43.74）。",
+  "firstPriorityStatus": {
+    "topPriority": "开服第3天活动剩余（373 线上 day4 红点/dayBuy 核对；type8 跨日 nowDay=3/4 与第7天窗口关闭；373 第11天窗口关闭/混合购买）",
+    "blocker": "线上 9377 只读快照仍为 openDayAddOne=3（2026-12-20），373 第4天起开放，不可篡改线上时间；故 day4 线上抓包核对仍阻塞。",
+    "localPending": [
+      "type8 跨日 nowDay=3/4 与第7天窗口关闭本地实测",
+      "373 第11天窗口关闭与先买部分付费档后买合集（混合购买）本地实测"
+    ],
+    "alternativeDelivered": "122 Primordial 祖灵问卜全服记录跨角色聚合修复与静音无头验收"
+  },
+  "gapAnalysis": {
+    "clientConfig": "PrimordialBaseConfig.drawCost=150905×1、maxBagCount=100；C80/226 c2sPrimordialDrawRecord.logType 1=个人记录、2=全服记录；客户端 PrimordialTotemSys.sendRecordInfo(logType) → recordMap[logType]，PrimordialLogWin 展示；r86 证据模块 753308/376283/607161 与 proto 80/223..227。",
+    "oldGap": "PrimordialDrawHelper.Logs(role, logType) 对 logType=2 直接返回当前角色 state.ServerLogs；每次 Draw 写入本角色 PersonalLogs 与 ServerLogs 各一条，导致“全服记录”只包含当前角色自身问卜，未聚合其他角色。",
+    "prefixEvidence": "fixture A：testuser01(Id1) 开 1104 + 150905×5 + 旧存档无 PrimordialDraw；testuser02(Id2) 预置 ServerLogs seed（Time=now-3600, ActorName=Id2 RoleInfo.Name, reward 150204×1）并写 marker。testuser01 抽 1 次（150106×1）后 record1/record2 均只有自身 1 条，seedLogs=[]，crossActorSeen=false（gapObserved=true）。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Primordial/PrimordialDrawHelper.cs：新增 RequireRecordAccess(role, logType)（1104 开放 + logType 1/2 校验）；新增 AggregateServerLogs(role, logType, serverRoles)：按 ActorId 去重合并全部角色 Game.PrimordialDraw.ServerLogs，当前会话角色以 State(role).ServerLogs 覆盖持久化快照，OrderBy(Time).ThenBy(ActorName, Ordinal).TakeLast(MaxLogCount=100) 返回 Clone 副本；Logs 保留 logType=1 个人记录路径并复用 RequireRecordAccess",
+    "src/WebGame.Server/Game/Primordial/PrimordialDrawHandler.cs：QueryPrimordialDrawRecordAsync 先调用 RequireRecordAccess 校验（未开 1104/非法类型不触发跨角色读取）；logType==2 时 await ReadRankingRolesAsync()（GameRepository.GetRankingRoles + roles.MergeRanking 在线缓存合并）后调用 AggregateServerLogs；logType==1 维持 Logs 原路径",
+    "src/WebGame.Server/Game/Primordial/PROTOCOL.md：更新记录口径与第86轮限制说明，追加“第96轮修复（全服记录跨角色聚合）”小节",
+    "未改游戏配置/decoded-config/WebRoot/协议生成类型；每角色 ServerLogs 存档继续保留用于跨角色聚合与旧存档兼容"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 104.42,
+    "dotnetElapsed": "00:01:43.74",
+    "log": "build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456（Id1 ActorId1）",
+    "crossActorFixture": "Id2（testuser02 角色，ActorName 取 RoleInfo.Name 原值）预置 ServerLogs seed 150204×1, Time=now-3600 + Counters[primordial-serverlog-r96]=1",
+    "id1Fixture": "CreatedAt=now-89*86400（day90）/ExtraLevel=9000/ExtraRebirthLevel=100/Counters[mainland:land]=15/Counters[primordial-serverlog-r96]=1/bag1 150905×5 (uid 4194351..4194355)/不写 PrimordialDraw（旧存档兼容）",
+    "cdpPort": 9510,
+    "testServerPort": 9420,
+    "profile": "TEMP/opencode/r96-profile-9510（测试后已清理）",
+    "note": "baseline-roleinfo.sql 中 RoleInfo.Name 为历史遗留乱码（Id1=?????185、Id2=UTF-8 二次编码字符串），断言按奖励 150204×1 与非自身 actorName 识别跨角色 seed，不依赖 RoleInfo.Name 中文；测后按原 baseline 恢复，未在本轮修改角色名。"
+  },
+  "prefixProbe": {
+    "ok": true,
+    "stepsOk": false,
+    "error": null,
+    "checks": {
+      "muted": true,
+      "open1104": true,
+      "drewOne": true,
+      "record1SelfOnly": true,
+      "record2PresentOnlySelf": true,
+      "crossActorSeen": false
+    },
+    "analysis": null,
+    "checksPassed": 5,
+    "checksTotal": 6,
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+    ],
+    "serverPid": 17900,
+    "clientJson": "phaseA-prefix-client.json",
+    "screenshot": "phaseA-prefix-client.png",
+    "gapObserved": true,
+    "afterDraw": {
+      "c905": 4,
+      "rewards": [
+        {
+          "type": 1,
+          "id": 150106,
+          "count": 1
+        }
+      ],
+      "record1Len": 1,
+      "record2Len": 1,
+      "seedLogs": [],
+      "crossActorSeen": false
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "open1104": true,
+        "infoArrived": true,
+        "loginNoDrawErrorTips": true,
+        "threeDrawsOk": true,
+        "c905Consumed3": true,
+        "record1SelfOnly": true,
+        "record2CrossActor4": true,
+        "record2ContainsSeedActor": true,
+        "record2TimesAscending": true,
+        "record2ShapeOk": true,
+        "record2SelfRewardsMatchDraws": true,
+        "recordType3Rejected": true,
+        "panelNoAnomaly": true,
+        "noAnomalies": true
+      },
+      "analysis": {
+        "selfName": "?????185",
+        "selfCount": 3,
+        "otherCount": 1,
+        "otherSeedOk": true,
+        "timesAscending": true,
+        "r2Len": 4
+      },
+      "checksPassed": 15,
+      "checksTotal": 15,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "serverPid": 23460,
+      "clientJson": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "loads": {
+        "1": {
+          "ok": true,
+          "before905": 5,
+          "after905": 4,
+          "added": {
+            "type": 1,
+            "id": 150106,
+            "count": 1
+          }
+        },
+        "2": {
+          "ok": true,
+          "before905": 4,
+          "after905": 3,
+          "added": {
+            "type": 1,
+            "id": 150106,
+            "count": 1
+          }
+        },
+        "3": {
+          "ok": true,
+          "before905": 3,
+          "after905": 2,
+          "added": {
+            "type": 1,
+            "id": 150105,
+            "count": 1
+          }
+        }
+      },
+      "record1Len": 3,
+      "record2Len": 4,
+      "record2": [
+        {
+          "time": 1797750639,
+          "actorName": "閻戠喖娲﹀ù顔炬晸",
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150204,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "time": 1797754339,
+          "actorName": "?????185",
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150106,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "time": 1797754340,
+          "actorName": "?????185",
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150106,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "time": 1797754341,
+          "actorName": "?????185",
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150105,
+              "count": 1
+            }
+          ]
+        }
+      ],
+      "recordType3": {
+        "tips": [
+          "showCenterTips:记录类型无效。"
+        ],
+        "map3": null
+      },
+      "final": {
+        "poolId": 1,
+        "c905": 2,
+        "rewardsLen": 3,
+        "record1Len": 3,
+        "record2Len": 4
+      }
+    },
+    "B": {
+      "ok": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "open1104": true,
+        "reloginRewardsPersisted": true,
+        "record1PersistedSelf3": true,
+        "record2PersistedCross4": true,
+        "record2SeedActorPersisted": true,
+        "record2TimesAscending": true,
+        "recordType3Rejected": true,
+        "panelNoAnomaly": true,
+        "noAnomalies": true
+      },
+      "analysis": {
+        "selfName": "?????185",
+        "selfCount": 3,
+        "otherCount": 1,
+        "seedOk": true,
+        "r2Len": 4
+      },
+      "checksPassed": 10,
+      "checksTotal": 10,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "serverPid": 17752,
+      "clientJson": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "initial": {
+        "poolId": 1,
+        "c905": 2,
+        "rewardsLen": 3
+      },
+      "record1Len": 3,
+      "record2Len": 4,
+      "recordType3": {
+        "tips": [
+          "showCenterTips:记录类型无效。"
+        ],
+        "map3": null
+      },
+      "final": {
+        "poolId": 1,
+        "c905": 2,
+        "rewardsLen": 3,
+        "record1Len": 3,
+        "record2Len": 4
+      }
+    },
+    "C": {
+      "ok": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "no1104": true,
+        "record1Rejected": true,
+        "record2Rejected": true,
+        "noLeakedRecords": true,
+        "noAnomalies": true
+      },
+      "analysis": null,
+      "checksPassed": 6,
+      "checksTotal": 6,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "serverPid": 4512,
+      "clientJson": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "env": {
+        "muted": true,
+        "isSysOpen1104": false,
+        "infoArrived": true,
+        "roleName": ""
+      },
+      "initial": {
+        "poolId": 1,
+        "record1": null,
+        "record2": null,
+        "recordKeys": []
+      },
+      "reject1": {
+        "tips": [
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+        ],
+        "record1": null
+      },
+      "reject2": {
+        "tips": [
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+        ],
+        "record2": null
+      }
+    }
+  },
+  "phaseTotals": {
+    "passed": 31,
+    "total": 31
+  },
+  "databaseAudit": {
+    "phaseA": {
+      "marker1": 1,
+      "c150905": 2,
+      "primordialDrawPresent": true,
+      "serverLogs": 3,
+      "personalLogs": 3,
+      "id2Marker": 1,
+      "id2ServerLogs": 1,
+      "markers": {
+        "id1Has150905": true,
+        "id1HasR96Marker": true,
+        "id1HasPrimordialDraw": true,
+        "id2HasR96Marker": true,
+        "id2ServerLogsCount": 1
+      }
+    },
+    "phaseB": {
+      "marker1": 1,
+      "c150905": 2,
+      "primordialDrawPresent": true,
+      "serverLogs": 3,
+      "personalLogs": 3,
+      "id2ServerLogs": 1,
+      "markers": {
+        "id1Has150905": true,
+        "id1HasR96Marker": true,
+        "id1HasPrimordialDraw": true,
+        "id2HasR96Marker": true,
+        "id2ServerLogsCount": 1
+      }
+    },
+    "phaseC": {
+      "marker1": null,
+      "c150905": 0,
+      "primordialDrawPresent": true,
+      "openSystemsCount": 56,
+      "serverLogs": 0,
+      "id2ServerLogs": 1
+    },
+    "restore": "RowsCnt 5 276029; Id1 64041 1797504144 1000 3 1 1; Id2-5 50312/51481/56822/53373; TestMarkers 0 0 0",
+    "postRestoreBaseline": {
+      "marker1": null,
+      "c150905": 0,
+      "primordialDrawPresent": false,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "serverLogs": null,
+      "itemCount": 32,
+      "markers": {
+        "id1Has150905": false,
+        "id1HasR96Marker": false,
+        "id1HasPrimordialDraw": false,
+        "id2HasR96Marker": false,
+        "id2ServerLogsCount": 0
+      }
+    }
+  },
+  "server": {
+    "pid": 9996,
+    "startedAt": "2026-12-20 16:17:48 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 sameAsBak=True）",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "http200": true,
+    "statusApi": {
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 47745,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog 就绪（每 1 分钟、IgnoreNew，下一轮 round 97）"
+  },
+  "cleanup": {
+    "testServerPids": [
+      3880,
+      17900,
+      23460,
+      17752,
+      4512
+    ],
+    "tempProfileRemoved": "TEMP/opencode/r96 与 r96-profile-9510 已删除",
+    "listeners9420_9510": "无 LISTENING（仅 TIME_WAIT）；18080 LISTENING PID 9996；3306 LISTENING PID 15804",
+    "headlessEdgeResidual": 0,
+    "tempScriptsRemoved": true
+  },
+  "limitations": [
+    "仅实测 testuser01（Id1）实时抽奖 + testuser02（Id2）预置 ServerLogs seed；未登录 testuser02 实际抽奖（跨角色聚合路径等价）。",
+    "未构造跨角色 >100 条记录的截断样本（代码 OrderBy/TakeLast(100)；单角色 100 条上限沿用 r86 实测）。",
+    "未实测“在线未落库角色”的快照合并（ReadRankingRolesAsync/roles.MergeRanking 与当前角色内存覆盖均按代码核对；测试抽奖已随事务落库）。",
+    "未处理登录既有“该客户端设置尚未接通。”/“已完成自动治疗”提示；baseline RoleInfo.Name 历史乱码保持原样未在本轮修复。",
+    "首位目标“开服第3天活动剩余”中 type8 跨日 nowDay=3/4 与第7天窗口关闭、373 第11天窗口关闭/混合购买本地实测仍未做，留 nextRoundTargets；373 线上 day4 抓包仍受线上今日 day3 阻塞。",
+    "祖灵问卜自动进阶/回退（HelpInfoConfig[279] 无概率配置字段）未实现；池2/3 未另做实抽；122 其余（245..255 其余成长类型全量、38 件魂印逐件穿戴、241 强化满级拒绝、130..132 其余档位与 5 图腾全槽位）与族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13 保留。"
+  ],
+  "ok": true,
+  "evidenceDir": "analysis/9377/primordial-serverlog-r96-20261220/",
+  "evidenceFile": "analysis/9377/primordial-serverlog-r96-verification-20261220.json"
+}

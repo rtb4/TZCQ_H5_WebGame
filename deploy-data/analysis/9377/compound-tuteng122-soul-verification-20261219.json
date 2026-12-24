@@ -1,0 +1,299 @@
+{
+  "schemaVersion": 1,
+  "round": 81,
+  "date": "2026-12-19/20",
+  "target": "122 图腾魂印补充验证 — PrimordialSoul(bagType=20) 容器 + 80 魂印槽位穿戴/属性 + 122 批量/已穿戴边界/等级10000转生<60 中间态",
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 88.56,
+    "log": "analysis/9377/compound-tuteng122-soul-20261219/build.log"
+  },
+  "changes": [
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs：新增 PrimordialSoulPositions(150101..151008 共80槽) 并入 SupportedPositions；Change 允许 bag=20 且魂印槽仅接受 bag=20、普通槽拒绝 bag=20；卸下/替换回魂印容器 ReturnToInventory 20",
+    "src/WebGame.Server/Game/Item/BagHelper.cs：新增 IsPrimordialSoulItem(ItemConfig.bagType=20)；Add/AddInstance 自动路由 bag20；RemoveById 与 Validate 支持 bag20 并校验仅魂印装备可入",
+    "src/WebGame.Server/Game/Item/RewardHelper.cs：Consume 校验包含 bag20 内魂印材料",
+    "src/WebGame.Server/Game/Item/ItemHandler.cs：3/1 查询容器白名单加 20；登录 SendInventoryAsync 全量同步 bag 20",
+    "src/WebGame.Server/Game/Equip/EquipHandler.cs：127/12 ChangeEquipmentAsync 允许 bag=20 且仅限魂印槽位",
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：MergeEquipment 背包主材查找纳入 bag20（为未来 isWear 魂印配方留路径；122 当前无 isWear 走 Consume+RewardHelper.Add 自动入 bag20）"
+  ],
+  "configuredFacts": {
+    "equipTypeSlots": "EquipTypeConfig 150101..151008 80槽（10组×8属性，PrimordialConfig[1..5] 前5组 posType）",
+    "itemBag20": "42件魂印装备（150103..150608，rank1..6）；122产物150401..150408/150501..150508 bagType=20",
+    "desc": "ItemDescConfig[581..588] equipType=40(tutengEquip) pos各含10个同属性槽位",
+    "container": "BagCapacityConfig[20].baseSize=1000；客户端 BagType.PrimordialSoul=20",
+    "clientFlow": "PrimordialWearPanel.refreshBagList 读取 UserBag.itemDataDict[20] equipType==40；wearItemAtPos 调 EquipTypeAttrSystem.sendChangeEquip(role,pos,uid,20)；takeOffEquip 传 uid=0,bag=20"
+  },
+  "clientFinding": "客户端 ItemDescConfig[0].autowear=5（descIndex=1 武器1000041/1000541）登录数秒后自动换装武器槽0；本轮测试在内存抑制 autowear（同 round 80 方法），排除属性对照污染；非服务端缺陷。",
+  "phases": {
+    "A": {
+      "pid": 23520,
+      "cdp": 9486,
+      "profile": "r81-profile-A3",
+      "ok": true,
+      "checks": "26/26",
+      "exceptions": [],
+      "consoleErrors": [],
+      "screenshot": "phaseA-client.png",
+      "summary": "day90/ExtraLevel9000(10000级)/ExtraRebirth100/land15/1104开放；bag20登录27件(150402x6)；C1 1/1→150401入bag20(新uid4194381,主包0)；C2 1/2→150402=7；C3b 2/2→150502入bag20(u4194383)；C3 2/1→150501入bag20(u4194384,消耗150401x3剩1=新件4194381)；C4 3/1→150908+1(合计17,新堆叠uid4194385 bindtrue)；E1 穿150501→槽150101 成功(ret true,openState true,属性diff 280=+60,000,000/276=+800/2=+116,109,986/4..9>=+600k/54,55,56,57,60=+12000)；E2 raw 150402→150103拒；E3 raw bag1→150102拒；E4 raw bag20→槽0拒；E5 穿150502→槽150102成功(281=+60M/292=+800/2>=+36M)；E6 卸150502(bag20)回原uid/bag20、属性回E1后基线；E7 卸150501回原uid/bag20、属性回initial基线，再重穿两件；final stateLen=102819"
+    },
+    "B": {
+      "pid": 2220,
+      "cdp": 9487,
+      "profile": "r81-profile-B2",
+      "ok": true,
+      "checks": "13/13",
+      "exceptions": [],
+      "consoleErrors": [],
+      "screenshot": "phaseB-client.png",
+      "summary": "重登持久化:槽150101=150501/槽150102=150502、bag20 150401=1/150402=4、150910=100/150908=17/150911=0、灵符7,100,000；B1 122/1/1 count=2批量成功(process 1→3,新150401 u4194386/4194387入bag20,150910 100→80,灵符-400,000)；B2 穿2件150402到150202/150302后bag20仅2件,122/2/2被拒(无副作用,已穿戴保留,属性不变)；卸下两件回bag20原容器(4件)；B3 122/2/2成功(process 2,150502入bag20 u4194388,150402 4→1,150908 17→15,灵符6,700,000→5,700,000)；B5 raw bag20→槽0、raw bag1→槽150101均拒无副作用；final stateLen=102815"
+    },
+    "C": {
+      "pid": 9452,
+      "cdp": 9489,
+      "profile": "r81-profile-C2",
+      "ok": true,
+      "checks": "11/11",
+      "exceptions": [],
+      "consoleErrors": [],
+      "screenshot": "phaseC-client.png",
+      "summary": "中间态 ExtraLevel=9000(显示10000)/ExtraRebirth=0/land15/day91: iActor.roleLv=10000、roleZsLv=0、subRole.lv=10000/zsLv=0(S0/7同步)、isSysOpen(1104)=false、getTypeListDataArr(0,0)含122、getTypeSubDataArr(0,0)不含122；槽150101/150102与bag20数据重登持久保持(150401=3/150402=1/150502=1,150910=80/150908=15,灵符5,700,000)；提交122/3/1与122/1/1均拒且before==after"
+    }
+  },
+  "database": {
+    "phaseAFinal": {
+      "stateLen": 102819,
+      "createdAt": 1790006214,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirth": 100,
+      "land": 15,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "compound122Counters": [
+        [
+          "compound:122:1:1:attempts",
+          1
+        ],
+        [
+          "compound:122:1:1:count",
+          1
+        ],
+        [
+          "compound:122:1:2:attempts",
+          1
+        ],
+        [
+          "compound:122:1:2:count",
+          1
+        ],
+        [
+          "compound:122:2:1:attempts",
+          1
+        ],
+        [
+          "compound:122:2:1:count",
+          1
+        ],
+        [
+          "compound:122:2:2:attempts",
+          1
+        ],
+        [
+          "compound:122:2:2:count",
+          1
+        ],
+        [
+          "compound:122:3:1:attempts",
+          1
+        ],
+        [
+          "compound:122:3:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 7100000
+        }
+      ],
+      "itemCount": 60,
+      "nextItemUid": 4194386,
+      "watched": [
+        "150910:4194351x100 bag1 idx19 slot-1",
+        "150908:4194352x16 bag1 idx20 slot-1",
+        "150402:4194360x1 bag20 idx7 slot-1",
+        "150402:4194361x1 bag20 idx8 slot-1",
+        "150402:4194362x1 bag20 idx9 slot-1",
+        "150403:4194363x1 bag20 idx10 slot-1",
+        "150403:4194364x1 bag20 idx11 slot-1",
+        "150403:4194365x1 bag20 idx12 slot-1",
+        "150404:4194366x1 bag20 idx13 slot-1",
+        "150404:4194367x1 bag20 idx14 slot-1",
+        "150404:4194368x1 bag20 idx15 slot-1",
+        "150405:4194369x1 bag20 idx16 slot-1",
+        "150405:4194370x1 bag20 idx17 slot-1",
+        "150405:4194371x1 bag20 idx18 slot-1",
+        "150406:4194372x1 bag20 idx19 slot-1",
+        "150406:4194373x1 bag20 idx20 slot-1",
+        "150406:4194374x1 bag20 idx21 slot-1",
+        "150407:4194375x1 bag20 idx22 slot-1",
+        "150407:4194376x1 bag20 idx23 slot-1",
+        "150407:4194377x1 bag20 idx24 slot-1",
+        "150408:4194378x1 bag20 idx25 slot-1",
+        "150408:4194379x1 bag20 idx26 slot-1",
+        "150408:4194380x1 bag20 idx27 slot-1",
+        "150401:4194381x1 bag20 idx28 slot-1",
+        "150402:4194382x1 bag20 idx29 slot-1",
+        "150502:4194383x1 bag20 idx-1 slot150102",
+        "150501:4194384x1 bag20 idx-1 slot150101",
+        "150908:4194385x1 bag1 idx21 slot-1"
+      ]
+    },
+    "phaseBFinal": {
+      "stateLen": 102815,
+      "createdAt": 1790006298,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirth": 100,
+      "land": 15,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "compound122Counters": [
+        [
+          "compound:122:1:1:attempts",
+          3
+        ],
+        [
+          "compound:122:1:1:count",
+          3
+        ],
+        [
+          "compound:122:1:2:attempts",
+          1
+        ],
+        [
+          "compound:122:1:2:count",
+          1
+        ],
+        [
+          "compound:122:2:1:attempts",
+          1
+        ],
+        [
+          "compound:122:2:1:count",
+          1
+        ],
+        [
+          "compound:122:2:2:attempts",
+          2
+        ],
+        [
+          "compound:122:2:2:count",
+          2
+        ],
+        [
+          "compound:122:3:1:attempts",
+          1
+        ],
+        [
+          "compound:122:3:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 5700000
+        }
+      ],
+      "itemCount": 60,
+      "nextItemUid": 4194389,
+      "watched": [
+        "150910:4194351x80 bag1 idx19 slot-1",
+        "150908:4194352x14 bag1 idx20 slot-1",
+        "150403:4194363x1 bag20 idx10 slot-1",
+        "150403:4194364x1 bag20 idx11 slot-1",
+        "150403:4194365x1 bag20 idx12 slot-1",
+        "150404:4194366x1 bag20 idx13 slot-1",
+        "150404:4194367x1 bag20 idx14 slot-1",
+        "150404:4194368x1 bag20 idx15 slot-1",
+        "150405:4194369x1 bag20 idx16 slot-1",
+        "150405:4194370x1 bag20 idx17 slot-1",
+        "150405:4194371x1 bag20 idx18 slot-1",
+        "150406:4194372x1 bag20 idx19 slot-1",
+        "150406:4194373x1 bag20 idx20 slot-1",
+        "150406:4194374x1 bag20 idx21 slot-1",
+        "150407:4194375x1 bag20 idx22 slot-1",
+        "150407:4194376x1 bag20 idx23 slot-1",
+        "150407:4194377x1 bag20 idx24 slot-1",
+        "150408:4194378x1 bag20 idx25 slot-1",
+        "150408:4194379x1 bag20 idx26 slot-1",
+        "150408:4194380x1 bag20 idx27 slot-1",
+        "150401:4194381x1 bag20 idx28 slot-1",
+        "150402:4194382x1 bag20 idx29 slot-1",
+        "150502:4194383x1 bag20 idx-1 slot150102",
+        "150501:4194384x1 bag20 idx-1 slot150101",
+        "150908:4194385x1 bag1 idx21 slot-1",
+        "150401:4194386x1 bag20 idx1 slot-1",
+        "150401:4194387x1 bag20 idx2 slot-1",
+        "150502:4194388x1 bag20 idx3 slot-1"
+      ]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "personalDay": 4,
+      "extraLevel": 0,
+      "extraRebirth": 0,
+      "land": 1,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "compound122Counters": [],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "watched": []
+    }
+  },
+  "restore": "baseline-roleinfo.sql(313756B) 导入；RowsCnt=5/SUM=276029/Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3/TestMarkers=0/0/0/0/0/0(含 BagType20 标记0)；bin config.ini 恢复 Port=18080；TEMP r81 与 r81-profile-* 已清理；r81 无头 Edge 残留0；9414 无监听",
+  "serverFinal": {
+    "pid": 22936,
+    "startedAt": "2026-12-20 00:02:01 +08:00",
+    "root": 200,
+    "apis": {
+      "privilegeGift": 1317,
+      "aiAssist": 2248,
+      "dailyRechargeTask": 946,
+      "imperiumBattlePass": 47745
+    },
+    "mysql3306": "PID 20796（LISTEN）",
+    "port9414Listen": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running"
+  },
+  "limitations": [
+    "原生“合成/图腾魂印”面板点击截图未做；完整 Primordial 图腾系统未实现（LevelTypeAttr 240 图腾解封/强化/升阶/血祭/通灵/抽奖 C80/196 C80/197、回收、商店、PrimordialPowerSuitConfig suitType128..132 套装与 showEffAttr/effAttr 187/188 消费）；当前客户端面板未解封时点击不可穿戴，本轮用原生 EquipTypeAttrSystem.sendChangeEquip(bag=20) 完成协议层穿戴",
+    "仅实测 150501/150502 穿戴与卸下及 150401/150402 边界；其余 38 件魂印装备(150103..150608)未逐件穿戴；150501..150508 的 showEffAttr(187=500/188=500) 未生效（服务端仅消费 EquipConfig.baseAttr + ItemConfig.attrs/addAttr）",
+    "未测魂印专属回收/兑换/抽奖/强化消耗(150902/150903/150904/150905/150906/150907/150909)与 122 第3页材料(150908/150910/150911)之外材料；未测乾坤袋(8)/主包中魂印装备被 3/3 误同步或丢弃/赠送/邮件等容器边界",
+    "Phase A 中途修正多次脚本断言（autowear 自动换装武器槽0、150502 未产出、C3/C3b 顺序），Phase B 首轮断言 process 基数错误，Phase C 首轮跨日 openDay=91；均已留档并在最终轮次全绿",
+    "T15 岁典夺宝剩余深入项/T15其余/皇图霸业147剩余/126剩余/T08b/T11/T16/T12/T13/按天活动剩余(3284/32/1321/1602/19)/特权/怪物刷新/BOSS刷新位置时间/族89兽祖神试完整系统保留"
+  ]
+}

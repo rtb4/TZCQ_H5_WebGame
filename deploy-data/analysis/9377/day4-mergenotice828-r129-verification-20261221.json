@@ -1,0 +1,1022 @@
+{
+  "schemaVersion": 1,
+  "round": 129,
+  "date": "2026-12-21",
+  "target": "第4天活动剩余 — 合服预告 828（type71）服务端接入（入口/S25-7 getState/C25-2 按天领取/回执/幂等/未开放与过期拒绝）+ 373 特权专场与 day4 线上当日缺失复核说明",
+  "status": "completed",
+  "onlineBasis": "本地 1460 配置：ActivityConfig[828]={pageSkin:ActType71Skin,openLevel:602,Id:828,timeType:0,activityType:71,desc:\"\",hfTimes:0,startTime:\"3-0:0\",tabName:\"合服预告\",endTime:\"5-0:0\"}；ActivityBtnConfig[828]={activityHide:0,type:71,id:828,activityType:0,sort:1,tableName:\"合服预告\",light:1,title:\"hfact_bg_jpg\",classify:150}；ActivityBtnClassConfig[150]={panelSkin:ActPanelSkin10,name:\"合服预告\",classify:150}；ActivityType71Config[828] 两档：day1={Id:828,day:1,timeStr:\"即将合服\",rewards:[{type:0,id:33(灵符 MoneyConfig[33]),count:50000},{type:1,id:10572,count:10},{type:1,id:201000,count:10},{type:1,id:202000,count:10}]}、day2={同 rewards,无 timeStr}；MoneyConfig[33]=灵符。客户端主包 bundle：模块 49901 ActivityType71Data（init/update readInt→getState；getCurDay=ceil((serverTimeS-startTime)/86400)；canReward=!getState）、模块 759665 OSATarget71Panel（updateData 取 ActivityType71Config[activityID][getCurDay] 展示 rewards，getBtn.visible=!getState；onGetBtn→iActivity.sendReward(cfg.Id,cfg.day)；setTime 显示 [1].timeStr）、模块 877846 ActivityType71CC（空壳，仅注册 type=t71/dataCls）、Activity.handleAwardLogic type71 走默认 int id + short index；S25/2 doAwardChange 读 bool+int id→ActivityType71Data.update 读 int getState。线上 9377 只读证据（未本轮重新登录线上）：captures-9377-compare/online-ascended-20261219/online-day4-20261221.json（2026-12-21 10:02 +08 第4天 openDayAddOne=4）act828 exists=false/open=false、openIds 不含 828、act373 exists=false/open=false（openCount=88，day4 新增 182/578/1302，下线 1187/1188/1189；373 本地 r89 已支持、线上当日缺失仍未解释）。",
+  "gap": "本轮前本地无 Type71Helper / 828 不在 ActivityHelper.SupportedIds，S25/7 无 activityType 71 读写分支、C25/2 无合服预告按天领取分支、无 act71 状态持久化与 /api/merge-notice/status 诊断；day4 中 828 合服预告入口在本地不可见不可点。373 本地已实现（r89）但线上当日 activityData 缺失仍未重新线上复核。",
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Activity/Type71Helper.cs：ActivityId=828；IsSupported；GetState（角色 Counters act71:state:828，0/1）；StoredDay/StoredRewardTime；CurDay(now,start)=max(1,ceil(|now-start|/86400)) 对齐客户端 getCurDay；DayRows 读取 ActivityType71Config[828] 带 rewards 天档；WriteState 输出 getState int；Claim 校验 IsSupported→IsOpen→未领取→day==当前活动天且配置存在→RewardHelper.Apply 发奖→写 Counters act71:state/day/rewardtime:828→日志「合服预告领取：…」；Status 只读诊断含 config/button(activityHide=0/classify=150/ActPanelSkin10)/days/rules/clientContract/onlineBasis。",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 追加 828（注释：合服预告 type71，3-0:0~5-0:0 个人开服第3~4天，openLevel=602，classify=150/sort=1/activityHide=0；ActivityType71Config[828] day1/day2 固定奖励；S25/7 单 int getState）；Times/IsOpen 复用 timeType=0 个人日历与 OpenSystems 602 检查。",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs：C25/2 HandleActivityTargetRewardAsync 新增 Type71Helper.IsSupported 分支（要求 6 字节：int 828 + short day；异常记录「合服预告领奖被拒绝：角色X，活动828，天数N，原因：…」；回执 S25/2=byte(1)+int(828)+int(getState) 以匹配 ActivityBCC.doAwardChange→ActivityType71Data.update readInt；随后 SendActivityAsync 重推 S25/7 同步 getState 与按钮）；SendActivityAsync 新增 activityType=71 分支（调用 Type71Helper.WriteState）。",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/merge-notice/status（Results.Json(Type71Helper.Status(gameConfig))）。",
+    "src/WebGame.Server/Game/Activity/Type69Helper.cs：Status.day4Alignment.note 文案同步（828 合服预告已于 r129 接入，3-0:0~5-0:0 个人第3~4天，本地配置完整；线上当日因无合服计划未下发）。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。",
+    "证据与文档：analysis/9377/day4-mergenotice828-r129-verification-20261221.json；analysis/9377/day4-mergenotice828-r129-20261221/（scripts/*、baseline-roleinfo.sql、config.ini.bak、build.log、phaseA-D-client.json/.png、phaseA-D-server-log.txt、phaseA-D-server-pid/started-at.txt、fixture-A-D.json、dbcheck-A-D-final.json、dbcheck-post-formal-start.json、restore-final-db.txt、status-api-final.json、run-all-raw.log、attempt1/、formal-server-pid/wrapper/started-at.txt）；REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:49.50",
+    "log": "analysis/9377/day4-mergenotice828-r129-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu（run-cdp.mjs）",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r129/r129-profile-9510（每阶段重建，最终已清理）",
+    "fixtures": "fixture.cjs 每阶段恢复 baseline-roleinfo.sql（5 行）后仅 patch Id1 CreatedAt 到指定 origin 并写入 marker r129-mergenotice-marker=1、清理 act71:*/r129-*；未改 local-game-rules.json。",
+    "accounts": "testuser01(Id1/ActorId1)",
+    "origins": {
+      "A": "2026-12-18T00:30:00+08:00（今天个人第4天；828 窗口 12-21 00:00~12-23 00:00；活动第1天 getCurDay=1）",
+      "B": "2026-12-17T00:30:00+08:00（今天个人第5天；828 窗口 12-20 00:00~12-22 00:00；活动第2天 getCurDay=2）",
+      "C": "2026-12-20T00:30:00+08:00（今天个人第2天；828 窗口 12-23 00:00 未开始）",
+      "D": "2026-12-15T00:30:00+08:00（今天个人第7天；828 窗口 12-18 00:00~12-20 00:00 已结束）"
+    }
+  },
+  "phases": {
+    "A": {
+      "checks": "27/27",
+      "ok": true,
+      "failures": [],
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1797852009920,
+        "actorId": 0,
+        "hasActivity71DataClass": true,
+        "hasOSATarget71PanelClass": true,
+        "hasActivity71CC": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "clsOk": true,
+        "d1Ok": true,
+        "d2Ok": true
+      },
+      "clientKey": {
+        "snapInitial": {
+          "has": true,
+          "inList": true,
+          "cls": "e",
+          "clsOk": true,
+          "id": 828,
+          "startTime": 1797782400,
+          "endTime": 1797955200,
+          "state": 0,
+          "stateRaw": 0,
+          "isOpen": true,
+          "openAct": true,
+          "curDay": 1,
+          "canReward": true,
+          "condHide": false
+        },
+        "resInitial": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "afterWrongDay": {
+          "snap": {
+            "has": true,
+            "inList": true,
+            "cls": "e",
+            "clsOk": true,
+            "id": 828,
+            "startTime": 1797782400,
+            "endTime": 1797955200,
+            "state": 0,
+            "stateRaw": 0,
+            "isOpen": true,
+            "openAct": true,
+            "curDay": 1,
+            "canReward": true,
+            "condHide": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "tips": [
+            "合服预告领奖天数无效。"
+          ]
+        },
+        "afterClaimDay1": {
+          "claimed": true,
+          "snap": {
+            "has": true,
+            "inList": true,
+            "cls": "e",
+            "clsOk": true,
+            "id": 828,
+            "startTime": 1797782400,
+            "endTime": 1797955200,
+            "state": 1,
+            "stateRaw": 1,
+            "isOpen": true,
+            "openAct": true,
+            "curDay": 1,
+            "canReward": false,
+            "condHide": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          },
+          "delta": {
+            "currency33": 50000,
+            "i10572": 10,
+            "i201000": 10,
+            "i202000": 10
+          },
+          "expected": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          }
+        },
+        "afterClaimDay2": null,
+        "afterDupClaim": {
+          "snap": {
+            "has": true,
+            "inList": true,
+            "cls": "e",
+            "clsOk": true,
+            "id": 828,
+            "startTime": 1797782400,
+            "endTime": 1797955200,
+            "state": 1,
+            "stateRaw": 1,
+            "isOpen": true,
+            "openAct": true,
+            "curDay": 1,
+            "canReward": false,
+            "condHide": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          },
+          "tips": [
+            "合服预告奖励已经领取。"
+          ]
+        },
+        "afterClaimBeforeOpen": null,
+        "afterClaimAfterEnd": null,
+        "day4": {
+          "rows": {
+            "182": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            },
+            "373": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            },
+            "578": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            },
+            "828": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": true,
+              "isOpen": true
+            },
+            "1187": {
+              "inList": false,
+              "hasData": false,
+              "openAct": false,
+              "cls": "",
+              "clsOk": false,
+              "isOpen": false
+            },
+            "1188": {
+              "inList": false,
+              "hasData": false,
+              "openAct": false,
+              "cls": "",
+              "clsOk": false,
+              "isOpen": false
+            },
+            "1189": {
+              "inList": false,
+              "hasData": false,
+              "openAct": false,
+              "cls": "",
+              "clsOk": false,
+              "isOpen": false
+            },
+            "1302": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            }
+          },
+          "day4List": [
+            16,
+            5,
+            7,
+            8,
+            17,
+            12,
+            25,
+            6,
+            1,
+            26,
+            9,
+            19,
+            35,
+            36
+          ],
+          "day4Has2": false,
+          "actIdListCount": 52
+        },
+        "summary": {
+          "total": 27,
+          "passed": 27,
+          "resStart": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "resEnd": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          }
+        }
+      }
+    },
+    "B": {
+      "checks": "18/18",
+      "ok": true,
+      "failures": [],
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "serverTime": 1797852123281,
+        "actorId": 0,
+        "hasActivity71DataClass": true,
+        "hasOSATarget71PanelClass": true,
+        "hasActivity71CC": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "clsOk": true,
+        "d1Ok": true,
+        "d2Ok": true
+      },
+      "clientKey": {
+        "snapInitial": {
+          "has": true,
+          "inList": true,
+          "cls": "e",
+          "clsOk": true,
+          "id": 828,
+          "startTime": 1797696000,
+          "endTime": 1797868800,
+          "state": 0,
+          "stateRaw": 0,
+          "isOpen": true,
+          "openAct": true,
+          "curDay": 2,
+          "canReward": true,
+          "condHide": false
+        },
+        "resInitial": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "afterWrongDay": {
+          "snap": {
+            "has": true,
+            "inList": true,
+            "cls": "e",
+            "clsOk": true,
+            "id": 828,
+            "startTime": 1797696000,
+            "endTime": 1797868800,
+            "state": 0,
+            "stateRaw": 0,
+            "isOpen": true,
+            "openAct": true,
+            "curDay": 2,
+            "canReward": true,
+            "condHide": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "tips": [
+            "合服预告领奖天数无效。"
+          ]
+        },
+        "afterClaimDay1": null,
+        "afterClaimDay2": {
+          "claimed": true,
+          "snap": {
+            "has": true,
+            "inList": true,
+            "cls": "e",
+            "clsOk": true,
+            "id": 828,
+            "startTime": 1797696000,
+            "endTime": 1797868800,
+            "state": 1,
+            "stateRaw": 1,
+            "isOpen": true,
+            "openAct": true,
+            "curDay": 2,
+            "canReward": false,
+            "condHide": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          },
+          "delta": {
+            "currency33": 50000,
+            "i10572": 10,
+            "i201000": 10,
+            "i202000": 10
+          },
+          "expected": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          }
+        },
+        "afterDupClaim": {
+          "snap": {
+            "has": true,
+            "inList": true,
+            "cls": "e",
+            "clsOk": true,
+            "id": 828,
+            "startTime": 1797696000,
+            "endTime": 1797868800,
+            "state": 1,
+            "stateRaw": 1,
+            "isOpen": true,
+            "openAct": true,
+            "curDay": 2,
+            "canReward": false,
+            "condHide": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          },
+          "tips": [
+            "合服预告奖励已经领取。"
+          ]
+        },
+        "afterClaimBeforeOpen": null,
+        "afterClaimAfterEnd": null,
+        "day4": {
+          "rows": {
+            "182": {
+              "inList": true,
+              "hasData": true,
+              "openAct": false,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            },
+            "373": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            },
+            "578": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            },
+            "828": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": true,
+              "isOpen": true
+            },
+            "1187": {
+              "inList": false,
+              "hasData": false,
+              "openAct": false,
+              "cls": "",
+              "clsOk": false,
+              "isOpen": false
+            },
+            "1188": {
+              "inList": false,
+              "hasData": false,
+              "openAct": false,
+              "cls": "",
+              "clsOk": false,
+              "isOpen": false
+            },
+            "1189": {
+              "inList": false,
+              "hasData": false,
+              "openAct": false,
+              "cls": "",
+              "clsOk": false,
+              "isOpen": false
+            },
+            "1302": {
+              "inList": true,
+              "hasData": true,
+              "openAct": true,
+              "cls": "e",
+              "clsOk": false,
+              "isOpen": true
+            }
+          },
+          "day4List": [
+            16,
+            5,
+            7,
+            8,
+            17,
+            12,
+            25,
+            6,
+            1,
+            26,
+            9,
+            19,
+            35,
+            36
+          ],
+          "day4Has2": false,
+          "actIdListCount": 52
+        },
+        "summary": {
+          "total": 18,
+          "passed": 18,
+          "resStart": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "resEnd": {
+            "currency1": 60000,
+            "currency33": 124000,
+            "i10572": 10,
+            "i201000": 15,
+            "i202000": 15
+          }
+        }
+      }
+    },
+    "C": {
+      "checks": "6/6",
+      "ok": true,
+      "failures": [],
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 2,
+        "serverTime": 1797852231518,
+        "actorId": 0,
+        "hasActivity71DataClass": true,
+        "hasOSATarget71PanelClass": true,
+        "hasActivity71CC": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "clsOk": true,
+        "d1Ok": true,
+        "d2Ok": true
+      },
+      "clientKey": {
+        "snapInitial": {
+          "has": false,
+          "inList": false,
+          "openAct": false
+        },
+        "resInitial": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "afterWrongDay": null,
+        "afterClaimDay1": null,
+        "afterClaimDay2": null,
+        "afterDupClaim": null,
+        "afterClaimBeforeOpen": {
+          "snap": {
+            "has": false,
+            "inList": false,
+            "openAct": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "tips": [
+            "合服预告尚未开放或已经结束。"
+          ]
+        },
+        "afterClaimAfterEnd": null,
+        "day4": null,
+        "summary": {
+          "total": 6,
+          "passed": 6,
+          "resStart": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "resEnd": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          }
+        }
+      }
+    },
+    "D": {
+      "checks": "6/6",
+      "ok": true,
+      "failures": [],
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 7,
+        "serverTime": 1797852337111,
+        "actorId": 0,
+        "hasActivity71DataClass": true,
+        "hasOSATarget71PanelClass": true,
+        "hasActivity71CC": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "clsOk": true,
+        "d1Ok": true,
+        "d2Ok": true
+      },
+      "clientKey": {
+        "snapInitial": {
+          "has": false,
+          "inList": false,
+          "openAct": false
+        },
+        "resInitial": {
+          "currency1": 60000,
+          "currency33": 74000,
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "afterWrongDay": null,
+        "afterClaimDay1": null,
+        "afterClaimDay2": null,
+        "afterDupClaim": null,
+        "afterClaimBeforeOpen": null,
+        "afterClaimAfterEnd": {
+          "snap": {
+            "has": false,
+            "inList": false,
+            "openAct": false
+          },
+          "res": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "tips": [
+            "合服预告尚未开放或已经结束。"
+          ]
+        },
+        "day4": null,
+        "summary": {
+          "total": 6,
+          "passed": 6,
+          "resStart": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          },
+          "resEnd": {
+            "currency1": 60000,
+            "currency33": 74000,
+            "i10572": 0,
+            "i201000": 5,
+            "i202000": 5
+          }
+        }
+      }
+    }
+  },
+  "fixtures": {
+    "A": {
+      "label": "A",
+      "phase": "A",
+      "createdAt": 1797525000,
+      "originShanghai": "2026-12-18",
+      "nowUnix": 1797851911,
+      "todayShanghai": "2026-12-21",
+      "personalOpenDay": 4,
+      "actStart": 1797782400,
+      "actEnd": 1797955200,
+      "curDay": 1,
+      "isOpenWindow": true,
+      "currency1": 60000,
+      "currency33": 74000,
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "rows": 5,
+      "sumLen": 275999,
+      "id1StateLen": 64011,
+      "id1CreatedAtCol": 1797525000,
+      "openSystemsCount": 54,
+      "has602": true,
+      "counters": {
+        "r129-mergenotice-marker": 1
+      }
+    },
+    "B": {
+      "label": "B",
+      "phase": "B",
+      "createdAt": 1797438600,
+      "originShanghai": "2026-12-17",
+      "nowUnix": 1797852028,
+      "todayShanghai": "2026-12-21",
+      "personalOpenDay": 5,
+      "actStart": 1797696000,
+      "actEnd": 1797868800,
+      "curDay": 2,
+      "isOpenWindow": true,
+      "currency1": 60000,
+      "currency33": 74000,
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "rows": 5,
+      "sumLen": 275999,
+      "id1StateLen": 64011,
+      "id1CreatedAtCol": 1797438600,
+      "openSystemsCount": 54,
+      "has602": true,
+      "counters": {
+        "r129-mergenotice-marker": 1
+      }
+    },
+    "C": {
+      "label": "C",
+      "phase": "C",
+      "createdAt": 1797697800,
+      "originShanghai": "2026-12-20",
+      "nowUnix": 1797852140,
+      "todayShanghai": "2026-12-21",
+      "personalOpenDay": 2,
+      "actStart": 1797955200,
+      "actEnd": 1798128000,
+      "curDay": 2,
+      "isOpenWindow": false,
+      "currency1": 60000,
+      "currency33": 74000,
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "rows": 5,
+      "sumLen": 275999,
+      "id1StateLen": 64011,
+      "id1CreatedAtCol": 1797697800,
+      "openSystemsCount": 54,
+      "has602": true,
+      "counters": {
+        "r129-mergenotice-marker": 1
+      }
+    },
+    "D": {
+      "label": "D",
+      "phase": "D",
+      "createdAt": 1797265800,
+      "originShanghai": "2026-12-15",
+      "nowUnix": 1797852245,
+      "todayShanghai": "2026-12-21",
+      "personalOpenDay": 7,
+      "actStart": 1797523200,
+      "actEnd": 1797696000,
+      "curDay": 4,
+      "isOpenWindow": false,
+      "currency1": 60000,
+      "currency33": 74000,
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "rows": 5,
+      "sumLen": 275999,
+      "id1StateLen": 64011,
+      "id1CreatedAtCol": 1797265800,
+      "openSystemsCount": 54,
+      "has602": true,
+      "counters": {
+        "r129-mergenotice-marker": 1
+      }
+    }
+  },
+  "clientTotals": {
+    "passed": 57,
+    "total": 57,
+    "allGreen": true,
+    "phases": {
+      "A": "27/27",
+      "B": "18/18",
+      "C": "6/6",
+      "D": "6/6"
+    },
+    "muted": true,
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrorsNote": "仅既有 favicon.ico 404（http://127.0.0.1:9420/favicon.ico）"
+  },
+  "dbEvidence": {
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId2-5=50312/51481/56822/53373\nId1Act71=[]\nId1Currency1=60000\nId1Currency33=74000\nId1Items={\"i10572\":0,\"i201000\":5,\"i202000\":5}\nId3Markers=[]\nPublicTables=0\nPublicCommit=0",
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "currency1": 60000,
+      "currency33": 74000,
+      "items": {
+        "i10572": 0,
+        "i201000": 5,
+        "i202000": 5
+      },
+      "act71Counters": {},
+      "r129Counters": {},
+      "publicTables": 18,
+      "publicTableList": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_breaks,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_finalpersonalrewards,imperiumpublicinfo_finalrankrewards,imperiumpublicinfo_finalrewards,imperiumpublicinfo_finalsettles,imperiumpublicinfo_finalultimaterewards,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "publicCommit": 1
+    },
+    "phaseDbs": {
+      "A": {
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 124000
+          }
+        ],
+        "items": {
+          "i10572": 10,
+          "i201000": 15,
+          "i202000": 15
+        },
+        "act71Counters": {
+          "act71:state:828": 1,
+          "act71:day:828": 1,
+          "act71:rewardtime:828": 1797852012
+        },
+        "createdAt": 1797525000
+      },
+      "B": {
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 124000
+          }
+        ],
+        "items": {
+          "i10572": 10,
+          "i201000": 15,
+          "i202000": 15
+        },
+        "act71Counters": {
+          "act71:state:828": 1,
+          "act71:day:828": 2,
+          "act71:rewardtime:828": 1797852125
+        },
+        "createdAt": 1797438600
+      },
+      "C": {
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "items": {
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "act71Counters": {},
+        "createdAt": 1797697800
+      },
+      "D": {
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "items": {
+          "i10572": 0,
+          "i201000": 5,
+          "i202000": 5
+        },
+        "act71Counters": {},
+        "createdAt": 1797265800
+      }
+    }
+  },
+  "service": {
+    "pid": 25908,
+    "wrapper": 25936,
+    "httpRoot": {
+      "status": 200,
+      "bytes": 978
+    },
+    "startedAt": "2026-12-21 19:26:02 +08:00 wrapper=25936 return=0",
+    "statusApis": {
+      "merge-notice": "200 / 2942B",
+      "zhaocaibao": "200 / 5196B",
+      "imperial-chat": "200 / 8733B",
+      "imperium-battle-pass": "200 / 108385B",
+      "imperium-final-reward": "200 / 19069B",
+      "imperium-morale": "200 / 2100B",
+      "imperium-belong": "200 / 3251B",
+      "imperium-break": "200 / 4384B",
+      "imperium-troops": "200 / 12325B",
+      "privilege-gift": "200 / 1317B",
+      "ai-assist": "200 / 2248B",
+      "daily-recharge-task": "200 / 946B"
+    },
+    "mergeNoticeApiSummary": {
+      "implemented": true,
+      "activityId": 828,
+      "activityType": 71,
+      "dayCount": 2,
+      "startTime": "3-0:0",
+      "endTime": "5-0:0",
+      "openLevel": 602,
+      "btnType": 71,
+      "btnClassify": 150,
+      "panelSkin": "ActPanelSkin10",
+      "activityHide": 0,
+      "sort": 1,
+      "ruleKeys": [
+        "open",
+        "claim",
+        "idempotent",
+        "dayMapping"
+      ],
+      "clientContractKeys": [
+        "dataCls",
+        "panel",
+        "serverToClient",
+        "entry"
+      ]
+    }
+  },
+  "attempts": {
+    "note": "attempt1（留档 attempt1/）：A 25/27、B 17/18 失败仅测试断言 `cls === \"ActivityType71Data\"`（bundle 压缩后 constructor.name 为 \"e\"，同阶段 `clsOk` instanceof ActivityType71Data 已为 true 且领取/拒绝/资源/DB/日志全部正确）；C 6/6、D 6/6 已全绿；修正测试断言后完整重跑 A 27/27、B 18/18、C 6/6、D 6/6 共 57/57 全绿（最终正式服务为本次重跑后 WMI 启动 PID 25908）。"
+  },
+  "limitations": "仅本地 testuser01(ActorId1)；未真实鼠标点击 OSATarget71Panel 面板（验证类存在、S25/7 数据类 ActivityType71Data 实例、getState/getCurDay/canReward 与原生 Activity.ins().sendReward(828,day) 协议、S25/2/S25/7 重推、资源与 DB 持久化）；未登录线上 9377 互动抓包（线上 day4 抓包 act828 exists=false/open=false，本地依据 1460 配置+主包 bundle 模块 49901/759665/877846 实现）；ActivityConfig[828].hfTimes=0 未发现客户端 bundle 消费逻辑，本轮未实现合服次数动态展示；未构造第2天领取后跨日面板行为（getState 单值由客户端设计，领取后整活动期按钮隐藏）；未测 ActivityType71Config 配置缺失/非法分支（仅代码防御）；未复核线上 373 特权专场当日缺失的新抓包（本地 r89 已支持，线上 day4 activityData 缺失待跨日或实际触发后核对）；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归；无后台/并发残留（9420/9510 无监听、r129 无头 Edge 残留 0、TEMP/opencode/r129 已清理）。",
+  "nextRoundNote": "下一轮 round 130 首项：战魂遗留小项（soul5 1106205/1106405/1106505 60% 冰冻命中实测；1106204 嘲讽强制怪物切换双角色/召唤物行为实测）→ T08b 210011 悬赏狼斥候（缺 HuntTask 三表需先补采）→ T11 行会 S37/1（行会信息完整包与重登同步、加入行会/成员/审批/退出/技能）→ 122 图腾魂印/祖灵剩余实测 → 开服第3天活动剩余 → 族89 → 霸主神装257 → 127/12 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业128/126 剩余类型/type → T16 全量点击抓包对照 → T12/T13 剩余细节。注：828 合服预告 type71 r129 已完成；373 特权专场本地 r89 已完成、线上当日缺失仍待跨日核对；T15 其余项 147/* Imperium 与 9/86..87 战令剩余边角已完成勿重复。"
+}

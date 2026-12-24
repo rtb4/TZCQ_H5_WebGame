@@ -1,0 +1,423 @@
+{
+  "round": 170,
+  "ok": true,
+  "startedAt": "2026-12-22T15:11:57.532Z",
+  "checks": {
+    "role1_ready_muted_items_currencies_db_client_sync": true,
+    "role1_01_43104_x1_success": true,
+    "role1_02_43104_x2_success": true,
+    "role1_03_43104_x1_success": true,
+    "role1_04_43022_x1_reject": true,
+    "role1_05_43027_x1_reject": true,
+    "role1_06_100010_x1_reject": true,
+    "role1_07_400011_x1_reject": true,
+    "role1_08_10404_x1_reject": true,
+    "role1_09_100017_x1_success": true,
+    "role1_final_tests_rewards_currencies_db_client_sync": true,
+    "api_twoItemBundle_status_and_previous_unchanged": true,
+    "no_client_errors": true
+  },
+  "failures": [],
+  "data": {
+    "role1": {
+      "role": {
+        "job": 3,
+        "subJob": 0,
+        "muted": true
+      },
+      "readyCurrencies": {
+        "1": 60000,
+        "2": 0,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "readyItems": {
+        "10404": 1,
+        "43022": 1,
+        "43027": 1,
+        "43104": 4,
+        "100010": 1,
+        "100017": 1,
+        "400011": 1
+      },
+      "readyRewardsNonZero": {},
+      "trackedCount": 11,
+      "rewardIdCount": 4,
+      "tipsLen": 1
+    },
+    "role1Steps": [
+      {
+        "expect": "success",
+        "kind": "success",
+        "name": "role1_01_43104_x1_success",
+        "itemId": 43104,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 4,
+        "shopAfter": 3,
+        "shopDelta": -1,
+        "expectedItems": {
+          "13441": 20,
+          "13442": 30
+        },
+        "fixedOk": true,
+        "clientMatch": true,
+        "frames": {
+          "sent": 1,
+          "recv": 4
+        },
+        "tipOk": true,
+        "newTips": [
+          "<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">刻印石宝袋</font><font color =\"16767295\"> x 1</font>",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">剑甲刻印石</font> <font color =\"16767295\"> x 20</font>",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">首饰刻印石</font> <font color =\"16657709\"> x 30</font>"
+        ],
+        "label": "43104 刻印石宝袋 x1 -> 13441x20 + 13442x30"
+      },
+      {
+        "expect": "success",
+        "kind": "success",
+        "name": "role1_02_43104_x2_success",
+        "itemId": 43104,
+        "count": 2,
+        "ok": true,
+        "shopBefore": 3,
+        "shopAfter": 1,
+        "shopDelta": -2,
+        "expectedItems": {
+          "13441": 40,
+          "13442": 60
+        },
+        "fixedOk": true,
+        "clientMatch": true,
+        "frames": {
+          "sent": 1,
+          "recv": 4
+        },
+        "tipOk": true,
+        "newTips": [
+          "<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">刻印石宝袋</font><font color =\"16767295\"> x 2</font>",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">剑甲刻印石</font><font color =\"16767295\"> x 40</font>",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">首饰刻印石</font><font color =\"16657709\"> x 60</font>"
+        ],
+        "label": "43104 刻印石宝袋 x2 -> 13441x40 + 13442x60"
+      },
+      {
+        "expect": "success",
+        "kind": "success",
+        "name": "role1_03_43104_x1_success",
+        "itemId": 43104,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 0,
+        "shopDelta": -1,
+        "expectedItems": {
+          "13441": 20,
+          "13442": 30
+        },
+        "fixedOk": true,
+        "clientMatch": true,
+        "frames": {
+          "sent": 1,
+          "recv": 4
+        },
+        "tipOk": true,
+        "newTips": [
+          "<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">刻印石宝袋</font> ",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">剑甲刻印石</font><font color =\"16767295\"> x 20</font>",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">首饰刻印石</font><font color =\"16657709\"> x 30</font>"
+        ],
+        "label": "43104 刻印石宝袋 x1 (last) -> 13441x20 + 13442x30"
+      },
+      {
+        "expect": "reject",
+        "kind": "reject",
+        "itemId": 43022,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 1,
+        "shopKept": true,
+        "rewardsSame": true,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "newTips": [
+          "该礼包的随机分支已预留：随机礼包缺少可核对的完整候选或概率。物品已保留。",
+          "已完成自动治疗"
+        ],
+        "name": "role1_04_43022_x1_reject",
+        "label": null
+      },
+      {
+        "expect": "reject",
+        "kind": "reject",
+        "itemId": 43027,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 1,
+        "shopKept": true,
+        "rewardsSame": true,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "newTips": [
+          "该礼包的随机分支已预留：随机礼包缺少可核对的完整候选或概率。物品已保留。"
+        ],
+        "name": "role1_05_43027_x1_reject",
+        "label": null
+      },
+      {
+        "expect": "reject",
+        "kind": "reject",
+        "itemId": 100010,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 1,
+        "shopKept": true,
+        "rewardsSame": true,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "newTips": [
+          "该礼包的随机分支已预留：礼包说明中的概率条目数与预览候选数不同。物品已保留。"
+        ],
+        "name": "role1_06_100010_x1_reject",
+        "label": null
+      },
+      {
+        "expect": "reject",
+        "kind": "reject",
+        "itemId": 400011,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 1,
+        "shopKept": true,
+        "rewardsSame": true,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "newTips": [
+          "该礼包的随机分支已预留：随机礼包缺少可核对的完整候选或概率。物品已保留。"
+        ],
+        "name": "role1_07_400011_x1_reject",
+        "label": null
+      },
+      {
+        "expect": "reject",
+        "kind": "reject",
+        "itemId": 10404,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 1,
+        "shopKept": true,
+        "rewardsSame": true,
+        "currenciesSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "newTips": [
+          "翻翻乐宝箱配置无效。"
+        ],
+        "name": "role1_08_10404_x1_reject",
+        "label": null
+      },
+      {
+        "expect": "success",
+        "kind": "success",
+        "name": "role1_09_100017_x1_success",
+        "itemId": 100017,
+        "count": 1,
+        "ok": true,
+        "shopBefore": 1,
+        "shopAfter": 0,
+        "shopDelta": -1,
+        "expectedItems": {
+          "381514": 1,
+          "381515": 1
+        },
+        "fixedOk": true,
+        "clientMatch": true,
+        "frames": {
+          "sent": 1,
+          "recv": 4
+        },
+        "tipOk": false,
+        "newTips": [
+          "<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">专属定制宝箱①</font> ",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">墨玉仙凤·头像框（永久）</font> ",
+          "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">墨玉仙凤·聊天框（永久）</font> "
+        ],
+        "label": "100017 专属定制宝箱① x1 -> 381514x1 + 381515x1 (allPreview regression)"
+      }
+    ],
+    "role1Final": {
+      "testItems": {
+        "10404": 1,
+        "43022": 1,
+        "43027": 1,
+        "43104": 0,
+        "100010": 1,
+        "100017": 0,
+        "400011": 1
+      },
+      "expectedTestItems": {
+        "10404": 1,
+        "43022": 1,
+        "43027": 1,
+        "43104": 0,
+        "100010": 1,
+        "100017": 0,
+        "400011": 1
+      },
+      "rewardsNonZero": {
+        "13441": 80,
+        "13442": 120,
+        "381514": 1,
+        "381515": 1
+      },
+      "expectedRewardsNonZero": {
+        "13441": 80,
+        "13442": 120,
+        "381514": 1,
+        "381515": 1
+      },
+      "currencies": {
+        "1": 60000,
+        "2": 0,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "expectedCurrencies": {
+        "1": 60000,
+        "2": 0,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "clientMatchesDb": true,
+      "tipsTail": [
+        "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">首饰刻印石</font><font color =\"16657709\"> x 30</font>",
+        "该礼包的随机分支已预留：随机礼包缺少可核对的完整候选或概率。物品已保留。",
+        "已完成自动治疗",
+        "该礼包的随机分支已预留：随机礼包缺少可核对的完整候选或概率。物品已保留。",
+        "该礼包的随机分支已预留：礼包说明中的概率条目数与预览候选数不同。物品已保留。",
+        "该礼包的随机分支已预留：随机礼包缺少可核对的完整候选或概率。物品已保留。",
+        "翻翻乐宝箱配置无效。",
+        "<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">专属定制宝箱①</font> ",
+        "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">墨玉仙凤·头像框（永久）</font> ",
+        "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">墨玉仙凤·聊天框（永久）</font> "
+      ]
+    },
+    "statusApi": {
+      "httpStatus": 200,
+      "bytes": 167057,
+      "twoItemBundle": {
+        "matchedCount": 1,
+        "rejectedCount": 0,
+        "tbOracleOk": true,
+        "tbOk": true,
+        "matchedIds": [
+          43104
+        ],
+        "row43104": {
+          "itemId": 43104,
+          "name": "刻印石宝袋",
+          "copyA": "剑甲刻印石",
+          "qtyA": "20",
+          "copyB": "首饰刻印石",
+          "qtyB": "30",
+          "rewards": [
+            {
+              "type": 1,
+              "id": 13441,
+              "count": 20,
+              "name": "剑甲刻印石"
+            },
+            {
+              "type": 1,
+              "id": 13442,
+              "count": 30,
+              "name": "首饰刻印石"
+            }
+          ],
+          "desc": "使用后可获得20个剑甲刻印石和30个首饰刻印石："
+        },
+        "rejectedSample": []
+      },
+      "prevOk": true,
+      "previous": {
+        "fixedTextMatchedCount": 143,
+        "fixedTextRejectedLeadCount": 45,
+        "allPreview": {
+          "matchedCount": 7,
+          "rejectedCount": 30
+        },
+        "truthBox": {
+          "matchedCount": 45,
+          "rejectedCount": 0
+        },
+        "probabilityBox": {
+          "matchedCount": 3,
+          "notCoveredCount": 29
+        },
+        "groupedRandom": {
+          "matchedCount": 1,
+          "rejectedCount": 8
+        },
+        "pairFixed": {
+          "matchedCount": 6,
+          "rejectedCount": 0
+        },
+        "tieredRune": {
+          "matchedCount": 4,
+          "rejectedCount": 5
+        },
+        "fixedList": {
+          "matchedCount": 2,
+          "rejectedCount": 0
+        },
+        "randomRule": {
+          "matchedCount": 55
+        },
+        "optionalGift": {
+          "totalUseType7": 662,
+          "configuredCount": 654,
+          "missingConfigCount": 8,
+          "branchJobMatchedCount": 9
+        }
+      }
+    }
+  },
+  "exceptions": [],
+  "consoleErrors": [],
+  "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+  ],
+  "endedAt": "2026-12-22T15:12:30.435Z"
+}

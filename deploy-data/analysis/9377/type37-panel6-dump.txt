@@ -1,0 +1,28 @@
+
+
+########## OSATarget37Panel6 @2427529 ##########
+id=242545:(t,e,i)=>{ len=1114
+242545:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Panel6=void 0;
+var n=i(829151),s=i(771981),a=i(534742),r=i(202729),l=i(182364),p=function(t){function e(){return null!==t&&t.apply(this,arguments)||this}return o(e,t),e.prototype.skinChanged=function(){t.prototype.skinChanged.call(this),this.list.itemRenderer=l.OSATarget37Item6,this.list2.itemRenderer=l.OSATarget37Item6},e.prototype.getSkinFun=function(){return"OSATarget37Panel6Skin"},e.prototype.showAwardResult=function(){this.showBase(),0!==this.state&&(0,s.playEff)(this.lotteryEffGroup,"cjdh_eff",1,this.onEffComplete.bind(this))},e.prototype.playEff2=function(){this.onEffComplete()},e.prototype.onEffComplete=function(){var t,e=null===(t=n.iConf.ActivityType37Config[this.activityID][1])||void 0===t?void 0:t.info;
+if(e){var i=e[this.actData.getIndex-1].item,o=r.RewardData.create(i.id,i.count,i.type);
+(0,a.openWin)("BoxAwardWin",[o]),this.state=0,this.lotteryBtn.enabled=!0}},e}(i(445816).OSATarget37Panel4);
+e.OSATarget37Panel6=p,window.OSATarget37Panel6=p,__reflect(p.prototype,"OSATarget37Panel6")}
+
+
+########## OSATarget37Panel6ResultWin @2428644 ##########
+id=414822:(t,e,i)=>{ len=442
+414822:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Panel6ResultWin=void 0;
+var n=i(534742),s=function(t){function e(){var e=t.call(this)||this;
+return e.skinName="OSATarget37Panel6ResultSkin",e}return o(e,t),e}(i(801369).OSATarget37Panel4ResultWin);
+e.OSATarget37Panel6ResultWin=s,window.OSATarget37Panel6ResultWin=s,__reflect(s.prototype,"OSATarget37Panel6ResultWin"),(0,n.regPopupView)(s)}
+
+
+########## OSATarget37Item6 @2394845 ##########
+id=182364:(t,e,i)=>{ len=670
+182364:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Item6=void 0;
+var n=i(691826),s=i(829151),a=function(t){function e(){return null!==t&&t.apply(this,arguments)||this}return o(e,t),e.prototype.dataChanged=function(){var t=this.data,e=t.actId,i=t.item,o=t.index,a=n.iActivity.getActData(e);
+this.item.data=i,this.item.setBgVisible(!1),this.nameImg.source=s.iConf.ItemConfig[i.id].picName,a&&(this.getImg.visible=a.hasGetIndexs.indexOf(o)>=0,this.notImg&&(this.notImg.visible=!this.getImg.visible))},e}(i(983854).OSATarget37Item4);
+e.OSATarget37Item6=a,window.OSATarget37Item6=a,__reflect(a.prototype,"OSATarget37Item6")}

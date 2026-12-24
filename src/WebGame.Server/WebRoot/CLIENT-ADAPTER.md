@@ -74,3 +74,120 @@
 
 本次只做静态源码与配置审查；未启动客户端或服务器、未执行项目编译或测试，
 实际UI布局、协议交互和存档失败场景仍由用户验收。
+
+## 活动日历与限时活动条
+
+- `CustomWinConf[404]` 是“开服/跨服活动”窗口，3 号页签 `CalendarTipsPanel`（限时活动）、
+  4 号页签 `CalendarShowPanel`（活动日历）。窗口入口是 `MainIconConf[252]`，sysId 694；
+  4 号页签另有 `limitSysId 773`。两者由服务端 `GameplaySystemHelper` 按配置门槛开放。
+- `MainIconConf[232]` 的 `windowType [358,1]` 在本版配置里没有对应窗口行（`CustomWinConf` 缺 358），
+  属客户端残留配置，脚本不为其补窗口、也不开启 sysId 619。
+- 右侧限时活动条由 `MainUI.updateCalendar` 读取 `CalendarCC.curActInfoArr`。适配脚本保留服务的
+  次数/周开关/显示日与月度赛程判定，只把 `isSysOpen(sysId)` 这一道门放宽为按日程展示；
+  自动弹窗仍走原 `checkBackInfo`，未开放活动不会弹提示。
+
+## 合成/镶嵌预检回传（compound-diag-adapter.js）
+
+- 合成的“点了没反应”发生在客户端本地预检：`SimpleCompoundPanel.onBtnCompound` 在
+  `getCanCompoundNum` 返回 0 或背包无空格时静默返回，一个字节都不会发给服务端，
+  服务端日志里连“尚未实现”都不会出现，只能靠页面回传判定过程。
+- 适配脚本包装所有名字含 `Compound`/`Merge` 的原型方法：点击入口
+  （`onBtnCompound`/`onTapCompound`/`onBth`/`onTapMerge`/`onBtnExchange`/`onBtnOk`）、
+  `sendCompoundData`、以及点击路径的 `getCanCompoundNum(..., notify=true)`，
+  连同 `error`/`unhandledrejection` 一起 POST 到 `/api/client-diag`。
+- 服务端把正文写成日志行 `客户端预检：...`，与 `请求被拒绝/请求处理失败` 同一份日志，
+  就能区分“客户端没发”和“发了被拒”。
+- 该通道只写日志、不改角色状态；`/api/client-diag` 只拒绝显式跨源请求。
+
+## 剑气长城进入回传（sword-wall-adapter.js）
+
+- 剑气长城没有“点进入就发 1/68”的直连按钮：`SwordWallCampTabItem.onTap` 先算
+  `iFnc.getPassCondIndex(scene)`，返回 0 时只在本地弹 `MainTaskJumpTipWin`；
+  `sendEnterFb` 内部还会用同一判定再拦一次。两处都在客户端，服务端日志只有空白。
+- 适配脚本包装该 `onTap`：把场景号、副本号、条件组与点击来源回传 `/api/client-diag`；
+  本地预检通过时保持原生流程，返回 0 时临时放开该场景的 `getPassCondIndex` 后
+  调用原生 `sendEnterFb`，由服务端 `SwordWallHelper.ValidateEntry` 复验资格。
+  放开只在该次点击后 3 秒内有效，随后恢复，避免界面长期误显示为已解锁。
+- 大卡片 `SwordWallItem.onTouchTap` 只记录点击目标与 `isLock`，不改行为；
+  未解锁时原生会隐藏 `btnChallenge`，用于确认用户点的到底是哪个按钮。
+- 服务端 `EnterMapAsync` 对剑气长城记录 `剑气长城进入请求 1/68`，
+  `TryEnterSwordWallMapAsync` 记录进入完成或“已在该图重发场景快照”（旧实现此处静默 return，
+  客户端收不到任何回包，表现为点进入没反应）。
+
+## 装备部位缺配置不再抛异常（client-adapter.js）
+
+- 报障现象：点背包里的「[天之四灵]东木の青龙·6阶」等装备，弹出
+  `Uncaught TypeError: Cannot read properties of undefined (reading 'name')`，
+  出错函数 `ItemUseCC.dealSpTypeUse`。
+- 定位：`dealSpTypeUse` 的 `TYPE_0`（装备）分支在“部位未解锁”时直接读
+  `iConf.EquipTypeConfig[部位].name`；`xianHuanCard(50)`/`equipCard(53)` 分支读
+  `iConf.EquipTypeConfig[useArg.pos].name`。而固定配置 `EquipTypeConfig` 的键只有
+  0~14、117~121、132~146、227~238、287、368、616~620、928~937、1001~1028、
+  1601~1659、9900~9905、150101~151008，**没有 15~116 这一整段**。
+- 实际道具：210106/210206/210306/210406/210506/210606（四灵/四瑞，`pos` 101~106）、
+  270153~270155（仙环直升卡，`pos` 243）、270187~270189（麒麟臂直升卡，`pos` 369），
+  这三组部位号在 `EquipTypeConfig` 里都不存在。角色6 背包当前持有 210206/210406/210606 各 1 件。
+- 处理：适配器在 `ItemUseCC.comUse` 和 `ItemUseCC.dealSpTypeUse` 两层前置判断，
+  只要道具要穿戴的部位在 `EquipTypeConfig` 里没有配置，就提示
+  “装备部位N（道具名）在当前客户端配置里不存在，本版无法穿戴，道具已保留”并返回 false，
+  **不发任何请求、不扣道具**。这是防崩，不是把该装备当已穿戴。
+- 未做：真正让这三组部位可穿戴，需要补 `EquipTypeConfig[15~116/243/369]` 行、给这些部位
+  下发 `127/11` 开启状态，并确认客户端有对应格子可显示；当前版本没有这些格子。
+
+## 新增适配脚本必须同步白名单
+
+`/local/{file}` 是**固定文件名白名单**，未列出的文件直接 404。新增脚本只写
+`WebRoot/xxx-adapter.js` 并在 `boot.js` 里 `loadGameScript` 是不够的，还要在
+`WebService/WebServiceEngine.cs` 的 `MapGet("/local/{file}")` 分支里加上文件名，
+否则页面报“缺少或无法加载资源：/local/xxx-adapter.js”。由于 `boot.js` 的加载链是
+`await` 串行且末尾才 `egret.runEgret()`，任一脚本 404 都会让整个游戏停在启动页。
+
+## 2026-12-19 补：type3「开服天数」按全服天数判定
+
+- `boot.js` 新增 `window.localServerOpenDay`（来自 `/api/client-settings` 的 `serverOpenDay`，即 `GameConfig.ServerOpenDay`）。
+- `ensureWuxingCondPatch` 里的 `MapEnterCondData.checkCond` 补丁扩展为：五行地狱/混沌之地仍直接放行 type3；
+  **其余场景**的 type3 一律用 `localServerOpenDay >= condition.value`，不再走 `GameServer.checkOpenDayAddOne`
+  （那个值来自 0/23 下发的个人开服日，与服务端 `GameplayConditionHelper` 的口径不一致）。
+- 影响面：所有带「开服N天」条件的面板/场景预检都改成全服口径；服务端本来就是全服口径，因此只消除
+  「服务端放行、客户端隐藏」的不一致，不新开门。
+- 验证：`node --check` 通过；页面刷新后 `/api/client-settings` 带 `serverOpenDay=26`。
+
+## 2026-12-19 补：神兽装备十二槽（101~112）放开穿戴
+
+- 事实更正：`EquipTypeBaseConfig.petEquipPosArr = [101..112]`，这十二个部位是**神兽装备槽**，
+  210106夫诸/210206青龙/210306朱雀/210406白虎/210506玄武/210606貔貅 的 `ItemDescConfig.pos`
+  正落在其中，`EquipConfig` 带完整 `baseAttr`。`EquipTypeConfig` 没有这十二行，所以双击必崩。
+- 适配层 `ensurePetEquipSlots()`：给 `iConf.EquipTypeConfig` 补 101~112 合成行
+  （`name` 青龙/朱雀/白虎/玄武/貔貅/夫诸/神兽装备N、`defaultImg=equip_shadow0`、
+  `attackedDropWear=0`，不带 cost/taskLimit/fnopenLimit）。在装载时与 `missingEquipPos` 入口各调一次。
+- 服务端 `EquipHelper`：`SupportedPositions` 加入 101~112；新增 `SlotConfig()` 对这十二槽返回合成行，
+  `Change()` 与 `AutoEquipPosition()` 都改走它，`127/11` 因此把这十二槽标成已开放。
+- **能力上限（必须知道）**：本版客户端没有神兽装备界面（`宠物`/`神兽装备` 关键字在主包里一处都没有），
+  所以穿上后 **属性参与结算、但界面上看不到格子，也没有卸下入口**。这不是遗漏，是客户端没有该 UI。
+- 验证：`node --check` 通过；编译 0 错误；18082 监听 pid 28416。
+
+## 2020 时光甄选「强行全开」第二轮修正（2026-12-19）
+
+第一轮把 `ActivityType43Config[2020]` 每行的 `showC` 置成 `[]`，实机货架仍为空——原因有两个：
+
+1. **空数组不等于无条件**。`OSATarget43Panel.getCanShowGoods` 的判据是
+   `!a.showC || 0!==iFnc.getPassCondIndex(a.showC)`；`getPassCondIndex` 对数组走
+   `getEnterCondList` 循环后 **无命中就返回 0**，空数组照样被判成“条件不满足”。
+2. **重试被提前终止**。旧 `patch()` 只要 `ActivityConfig[85]` 存在就 `return true`，
+   而 `ActivityType43Config` 是懒加载表（首次打开面板才装载、还可能整体替换对象），
+   于是清 `showC` 的那一步根本没跑，定时器也随即停掉。
+
+本轮改法（纯客户端，`WebRoot/client-adapter.js` 末尾「火龙一条链」IIFE）：
+
+- `dropShowCond(row)`：直接 `delete row.showC`（不可配置时退成 `null`），不再写 `[]`。
+- `clearShowCond()`：仅在真的拿到 `ActivityType43Config` 时返回 true，供闸门判断。
+- `hookPanel()`：包一层 `OSATarget43Panel.prototype.getCanShowGoods`，
+  `this.activityID` 命中 `FORCE_SHOW_IDS` 时，调用原函数期间临时摘掉该宝库各行的 `showC`，
+  `finally` 再补回——派发表、页签、其它宝库都不受影响。
+- `pass()` 要求「档期改完 + showC 摘掉 + 面板挂钩」三件事都成立才停快速重试（500ms×1200 次）；
+  另留 5s 一次的慢速守卫，守 10 分钟，防懒加载把表换回原样。
+
+服务端不需要再改：`FireDragonChainHelper.ForcedOpenBanks=[2020]` 已跳过 `showC` 校验，
+定时器由 `ServerDayOpenTo=90` 起算（全服第 26 天 → 面板显示剩 64 天，与实机一致）。
+
+**验证**：`node --check` 通过；运行目录副本 167999B；F5 刷新即生效（无需重启服务）。

@@ -1,0 +1,144 @@
+{
+  "at": "2026-12-18T23:54:09.920Z",
+  "indexHttp": 200,
+  "status": {
+    "now": "2026-12-19 07:54:09 +08:00",
+    "overrideActive": false,
+    "isOpen": false,
+    "activeSeasonId": 0,
+    "appointImplemented": true,
+    "appointProtocol": {
+      "assignDefender": "C147/8 c2sImperiumAssignDefender(nodeId,targetAid) -> 无独立下行包，成功后广播 S147/25(nodeId) 并更新 S147/27 城市快照",
+      "dismissDefender": "C147/9 c2sImperiumDismissDefender(nodeId) -> 无独立下行包，成功后广播 S147/25(nodeId) 并更新 S147/27 城市快照",
+      "posSync": "S147/28 s2cImperiumPosSync(pos,name)（客户端 postAppointNotice -> ImperialAppointNoticeWin 显示 ImperiumBaseConfig.appointNoticeStrArr[pos]；新会话首次 C147/1 与派兵导致本人职位变化时推送）"
+    },
+    "appointPositionEnum": {
+      "normal": 0,
+      "king": 1,
+      "commander": 2,
+      "vassalKing": 3,
+      "viceCommander": 4
+    },
+    "appointNotImplemented": "藩王/副指挥（依赖 147/3..6/9 联盟结盟）；攻城值/守军结算与玩家占领（当前己方占领仅取出生点 initialCampId）",
+    "ranksMemberRule": "无联盟（S147/7 selfAllianceCode=0），返回当前角色所在阵营的全部真实角色（含自己与离线角色）；pos=ImperiumAppointHelper.ComputePositions 真实职位（当前未结盟仅国王1/总指挥2，藩王3/副指挥4需联盟不产生）；defenderNodeId=147/8 真实任命守将城池（未任命为0）；allianceId/headFrameId/urlIdx=0 表示本地无结盟/头像框真实数据，不伪造",
+    "mapNotImplemented": [
+      "派兵到达后的攻城值/守军结算与城池归属变更/驻军/护盾/攻城倒计时（派兵行军记录仅展示 endTime 前真实派兵；防守方部队/护盾未结算）",
+      "联盟申请/同意/拒绝/视图行/结盟关系与宗主藩国数据（147/3..6/9 联盟操作，当前 147/7 selfAllianceCode=0、147/20 allianceId=0）；藩王(pos=3)/副指挥(pos=4) 依赖藩国关系未产生",
+      "147/23 个人攻城值榜、147/24 派兵记录、147/26 阵营攻城统计真实数据（依赖派兵到达后的攻城值结算，当前保持空列表）",
+      "147/22 占领历史；147/18 悬赏经验奖励、147/30 页签奖励、147/19/20/21 真实排行/成员、147/28 国王/总指挥职位公告、147/8/9 守将任命/罢免已接入",
+      "147/10/11 首占奖励真实领取、147/12/13 每日奖励真实领取、147/14/15 农田奖励真实领取（无真实占领与农田归属）",
+      "玩家占领后的连通范围扩张、土地/城池真实排行数据"
+    ],
+    "mapProtocolKeys": [
+      "mapInfoRequest",
+      "mapInfoResponse",
+      "cityInfoRequest",
+      "cityInfoResponse",
+      "allianceView",
+      "firstOccupyList",
+      "dailyRewardList",
+      "farmRewardList",
+      "allianceMemberList",
+      "troopsRank",
+      "battlePassRank",
+      "zoneLogList",
+      "takeReward",
+      "cityAttackValues",
+      "attackOrder",
+      "cityCampAttackStats",
+      "dispatchNotice",
+      "tabReward",
+      "campAssignment",
+      "assignDefender",
+      "dismissDefender",
+      "posSync"
+    ]
+  },
+  "db": {
+    "rows": [
+      {
+        "Id": 1,
+        "StateLen": 64041,
+        "CreatedAt": 1797504144,
+        "Level": 1000,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 330,
+        "Y": 332,
+        "Name": "?????185"
+      },
+      {
+        "Id": 2,
+        "StateLen": 50312,
+        "CreatedAt": 1797553433,
+        "Level": 1,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 322,
+        "Y": 318,
+        "Name": "閻戠喖娲﹀ù顔炬晸"
+      },
+      {
+        "Id": 3,
+        "StateLen": 51481,
+        "CreatedAt": 1797557197,
+        "Level": 141,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 328,
+        "Y": 335,
+        "Name": "閸曞洤锛?787"
+      },
+      {
+        "Id": 4,
+        "StateLen": 56822,
+        "CreatedAt": 1797557662,
+        "Level": 1000,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 343,
+        "Y": 327,
+        "Name": "濞搭喚鏁撻懟銉︹叺"
+      },
+      {
+        "Id": 5,
+        "StateLen": 53373,
+        "CreatedAt": 1797558847,
+        "Level": 1,
+        "MapId": 7003,
+        "InstanceId": 50003,
+        "X": 330,
+        "Y": 332,
+        "Name": "閸曞洤锛?711"
+      }
+    ],
+    "sum": {
+      "count": 5,
+      "stateLength": 276029
+    },
+    "residue": {
+      "imperiumCamp": 0,
+      "imperiumTroops": 0,
+      "yesterdayTroops": 0,
+      "offline17": 0
+    },
+    "baselineMatch": true,
+    "publicTables": [
+      "imperiumpublicinfo",
+      "imperiumpublicinfo_defenders",
+      "imperiumpublicinfo_dispatches",
+      "imperiumpublicinfo_pending"
+    ],
+    "publicTableCounts": {
+      "imperiumpublicinfo": 1,
+      "imperiumpublicinfo_defenders": 0,
+      "imperiumpublicinfo_dispatches": 0,
+      "imperiumpublicinfo_pending": 0
+    },
+    "imperiumCommit": "1\t1"
+  },
+  "startupLogLines": [
+    "[07:53:46] 服务已启动：http://127.0.0.1:18080"
+  ],
+  "startupLogErrors": 0
+}

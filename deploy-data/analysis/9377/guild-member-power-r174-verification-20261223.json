@@ -1,0 +1,529 @@
+{
+  "schemaVersion": 1,
+  "round": 174,
+  "date": "2026-12-23",
+  "target": "T11 行会扩展剩余 — 行会成员/申请列表真实战力（Power/Attack）与在线角色快照同步（RoleAttrHelper.GetPower 同源客户端 iSubRoles.getAtk；创建/申请/审批/上线/断线/C37-2/C37-7/C37-10 刷新并落库；VIP/月卡无真实系统保持 0 不伪造；静音无头 Edge Phase A 10/10 + Phase B 8/8 全绿）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "静音无头 Edge 两阶段全绿：Phase A 10/10（testuser01 创建行会 Power=96862=客户端 iSubRoles.getAtk；testuser02 申请并审批后 p1/p2 的 C37/2 成员列表 actor1 Power=96862/actor3 Power=4124/Lv=141，vipLevel/monthCard=0，在线 downTime=0）；Phase B 8/8（fixture Id3 Level+100 后重启：P3 4124→4454，p2 在线 C37/2 自身 Power=4454/Lv=241，p1 查看成员列表 actor3 Power=4454/Lv=241 与 p2 当前 getAtk 一致；p2 断线后保留 Power=4454 且 downTime=1797958779）；DB 停服审计 A-final members [1=96862;3=4124]、B-final [1=96862;3=4454]；exceptions=[] consoleErrors=[] 仅既有 favicon 404；restore baseline 一致（rows=6/sum=418917/Id1=103156/Id3=51481/Id6=103773/Id3Level=141/Id1StateSha256、Id3StateSha256 与 prepare 一致/PublicTables=0/PublicCommit=0）；正式服务 WMI PID 26180（wrapper 1300，2026-12-23 01:00:07 +08:00 wrapper=1300 http200=True）18080 HTTP 200 root 978B、27/27 status API 200（guild 40859B 含 storage.memberStats）。",
+  "selectionReason": "礼包/宝箱审计缺口剩余项（43022-43025 保底+5%概率 A/B 权重、43026 useType=48 8 项无概率、219000/219007 30/70 组内权重、451068-451072/500000-500012/271901/271902/271906/271909 无概率、274601 缺 preview、10152/30021-30023/214505/219001/219002 证据不足）均缺少可核对概率/分组权重/候选数据，按不猜测原则保持拒绝；按 nextPriority 规则改做可独立验证的替代子项 T11 行会剩余明确缺口：成员战力 Power 与申请 Attack 当前硬编码 0。另用只读 CDP 9237 探针（仅 Runtime.evaluate 无点击无写入）核实线上 9377 当前 openDayAddOne=6、actIdList 不含固定日期配置 3434-3440（线上未推送开放），故不臆造该批活动对齐。",
+  "onlineBasis": {
+    "at": "本轮未写线上、未点击线上、未触碰线上驱动 v5.4/自动挂机日志；仅只读 CDP 9237 Runtime.evaluate 查询 GameServer/Activity/ActivityConfig（保存 r174-online-probe* 摘要于 /tmp 仅本轮分析，不写入线上）。",
+    "localConfig": "GuildConfig/EquipConfig/ItemConfig/MoneyConfig（ItemConfig sha256=B79E15B7...）；RoleAttrHelper.GetPower=职业攻击上限（战士属性5/法师属性7/道士属性9，对应客户端 SubRoles.getAtk/MiscConfig.roleAtk）；LoginHandler.QueryList actor.power 同源；GuildMemberInfo(模块155310) 读取 power double/vipLevel/monthCard/lv/zsLevel/locationFbId/jobInherit；GuildApplyInfo 读取 attack double/vipLevel/job/sex/name；Guild(模块72250) postMembers/postApplyInfos/postGuildInfo/doUpdateGuildInfo(C37/12 kind2→sendGuildInfo, kind3→sendMembers, kind5→sendApplyInfos)。",
+    "onlineProbe": "线上 9377 只读探针（CDP 9237，2026-12-23 00:24 +08）：GameServer.openDayAddOne=6, serverOpenDay=5, serverTime=1797956651631；Activity.ins().actIdList 不含 3434-3440（配置存在于 iConf.ActivityConfig 但服务端未推送），故 3434-3440 固定日期活动不作为线上已开放项对齐。"
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Guild/GuildPublicState.cs：CreateGuild 成员 Power=RoleAttrHelper.GetPower(creator)；ApplyJoin 申请 Attack=RoleAttrHelper.GetPower(applicant)；新增 GuildActorStats 与 SyncActorStats(guildId, stats, onlineActorIds, nowUnix)：在 Gate 内按在线角色快照更新成员 Power/Lv/ZsLevel/LocationFbId/JobInherit/Job/Sex 与在线申请 Attack/Lv/ZsLevel/LocationFbId/JobInherit/Job/Sex，并按在线集合归一化 DownTime（在线0/离线旧值写 nowUnix），仅变化时保存；MemberStatsMatch/ApplyStatsMatch 差分。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：NormalizeGuildPresenceAsync 改为 CollectOnlineGuildStats（遍历在线会话取角色真实快照，当前角色兜底）→ store.SyncActorStats；QueryGuildApplyAsync 读取前同样 Normalize；新增 CollectOnlineGuildStats/BuildGuildActorStats（Power=RoleAttrHelper.GetPower、Lv=Level+ExtraLevel、ZsLevel=RebirthLevel+ExtraRebirthLevel、LocationFbId=MapId、JobInherit=SubJob、Job/Sex）；SyncGuildMemberPresenceAsync 上线/断线时取 roles.Get(session) 快照走 SyncActorStats（缓存不可用退回 SetPresence）。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：Status.storage 新增 memberStats 规则；notImplemented 更新为 Power/Attack 已接入真实战力、VIP/月卡无真实系统保持0；verification 指向 r174 证据。",
+    "修改 src/WebGame.Server/Game/Guild/GuildPublicInfo.cs：Power/Attack/VipLevel/MonthCard 字段注释更新（r174 真实战力来源与 VIP/月卡保持0说明）。",
+    "未修改 GET /api/guild/status 路由（响应随 Status 更新）、配置/decoded-config/WebRoot/proto/Generated/DB schema。"
+  ],
+  "build": {
+    "at": "2026-12-23 00:33 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:17.96",
+    "log": "build.log",
+    "preBuildStop": "优雅关闭上一正式服务 PID 13472（CloseMainWindow closed=True exited=True）"
+  },
+  "verification": {
+    "ok": true,
+    "phaseA": {
+      "passed": 10,
+      "total": 10,
+      "failures": [],
+      "checks": {
+        "A_env_muted_p1_ready": true,
+        "A_create_member1_real_power": true,
+        "A_create_vip_monthcard_zero_not_faked": true,
+        "A_env_muted_p2_ready": true,
+        "A_apply_sent": true,
+        "A_approve_p1_members_real_power": true,
+        "A_approve_p1_member3_identity": true,
+        "A_approve_p2_members_real_power": true,
+        "A_members_online_downtime_zero": true,
+        "A_member_vip_monthcard_zero": true
+      },
+      "powers": {
+        "P1": 96862,
+        "P3": 4124,
+        "P3final": 4124,
+        "p2RoleLv": 141,
+        "p2RoleJob": 1
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "pA: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ]
+    },
+    "phaseB": {
+      "passed": 8,
+      "total": 8,
+      "failures": [],
+      "checks": {
+        "B_env_muted_p2_ready": true,
+        "B_p2_power_increased_after_level_change": true,
+        "B_p2_online_member_power_refreshed": true,
+        "B_env_muted_p1_ready": true,
+        "B_p1_sees_own_real_power": true,
+        "B_p1_sees_p2_updated_power": true,
+        "B_p1_sees_p2_updated_lv": true,
+        "B_offline_p2_keeps_power_and_downTime": true
+      },
+      "powers": {
+        "P1b": 96862,
+        "P3b": 4454,
+        "p2OfflinePower": 4454
+      },
+      "phaseB_p1": {
+        "guildID": 1,
+        "guildName": "战力测试行会",
+        "myOffice": 6,
+        "hasApply": false,
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "power": 96862,
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "vipLevel": 0,
+            "monthCard": 0,
+            "lv": 1000,
+            "zsLevel": 0,
+            "locationFbId": 7003,
+            "jobInherit": 0,
+            "downTime": 0
+          },
+          {
+            "roleID": 3,
+            "name": "閸曞洤锛?787",
+            "power": 4454,
+            "office": 0,
+            "job": 1,
+            "sex": 0,
+            "vipLevel": 0,
+            "monthCard": 0,
+            "lv": 241,
+            "zsLevel": 0,
+            "locationFbId": 7003,
+            "jobInherit": 0,
+            "downTime": 0
+          }
+        ],
+        "myAtk": 96862,
+        "roleLv": 1000,
+        "roleJob": 3,
+        "autoFight": false,
+        "guildPresident": "?????185"
+      },
+      "phaseB_p2": {
+        "guildID": 1,
+        "guildName": "战力测试行会",
+        "myOffice": 0,
+        "hasApply": false,
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "power": 96862,
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "vipLevel": 0,
+            "monthCard": 0,
+            "lv": 1000,
+            "zsLevel": 0,
+            "locationFbId": 7003,
+            "jobInherit": 0,
+            "downTime": 1797958726
+          },
+          {
+            "roleID": 3,
+            "name": "閸曞洤锛?787",
+            "power": 4454,
+            "office": 0,
+            "job": 1,
+            "sex": 0,
+            "vipLevel": 0,
+            "monthCard": 0,
+            "lv": 241,
+            "zsLevel": 0,
+            "locationFbId": 7003,
+            "jobInherit": 0,
+            "downTime": 0
+          }
+        ],
+        "myAtk": 4454,
+        "roleLv": 241,
+        "roleJob": 1,
+        "autoFight": false,
+        "guildPresident": "?????185"
+      },
+      "afterP2Offline": {
+        "guildID": 1,
+        "guildName": "战力测试行会",
+        "myOffice": 6,
+        "hasApply": false,
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "power": 96862,
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "vipLevel": 0,
+            "monthCard": 0,
+            "lv": 1000,
+            "zsLevel": 0,
+            "locationFbId": 7003,
+            "jobInherit": 0,
+            "downTime": 0
+          },
+          {
+            "roleID": 3,
+            "name": "閸曞洤锛?787",
+            "power": 4454,
+            "office": 0,
+            "job": 1,
+            "sex": 0,
+            "vipLevel": 0,
+            "monthCard": 0,
+            "lv": 241,
+            "zsLevel": 0,
+            "locationFbId": 7003,
+            "jobInherit": 0,
+            "downTime": 1797958779
+          }
+        ],
+        "myAtk": 96862,
+        "roleLv": 1000,
+        "roleJob": 3,
+        "autoFight": false,
+        "guildPresident": "?????185"
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "pB: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ]
+    },
+    "dbAudits": {
+      "preA": {
+        "label": "pre-A",
+        "rows": 6,
+        "sumLen": 418895,
+        "idLens": "1:103120/2:50312/3:51495/4:56822/5:53373/6:103773",
+        "id1CreatedAt": 1797504144,
+        "id1Level": 1000,
+        "id3Level": 141,
+        "id1Job": 3,
+        "id3Job": 1,
+        "id1Position": "7003/50003/330/327",
+        "id1Currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "id3Currencies": [],
+        "id1GuildId": 0,
+        "id1GuildName": "",
+        "id3GuildId": 0,
+        "id3GuildName": "",
+        "id1Counters": {
+          "r174-power-marker": 1
+        },
+        "id3Counters": {
+          "r174-power-marker": 3,
+          "r174-open685-removed": 1
+        },
+        "id1StateSha256": "936BF6C637BCBDA0E72A7DFA01B29137516931D72E288C2DB44DD163618F59AD",
+        "id3StateSha256": "78751744BC036D9113122BA37FDE82C9C3D3AA6C9409E3A36B3908D32EB0E604",
+        "guildTables": 0,
+        "guilds": "",
+        "members": "",
+        "memberRows": 0,
+        "memberPowerByActor": "",
+        "applies": "",
+        "applyRows": 0,
+        "applyAttackByActor": "",
+        "commit": "0"
+      },
+      "aFinal": {
+        "label": "A-final",
+        "rows": 6,
+        "sumLen": 465623,
+        "idLens": "1:103270/2:50312/3:98073/4:56822/5:53373/6:103773",
+        "id1CreatedAt": 1797504144,
+        "id1Level": 1000,
+        "id3Level": 141,
+        "id1Job": 3,
+        "id3Job": 1,
+        "id1Position": "7003/50003/330/327",
+        "id1Currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "id3Currencies": [],
+        "id1GuildId": 1,
+        "id1GuildName": "战力测试行会",
+        "id3GuildId": 1,
+        "id3GuildName": "战力测试行会",
+        "id1Counters": {
+          "r174-power-marker": 1,
+          "guild-treasury:fare-job": 6,
+          "guild-treasury:fare-job-day": 20261223
+        },
+        "id3Counters": {
+          "r174-power-marker": 3,
+          "r174-open685-removed": 1,
+          "guild-treasury:fare-job": 0,
+          "guild-treasury:fare-job-day": 20261223
+        },
+        "id1StateSha256": "B9BC19EC4DF847C13BF3E813031696C4016908F042BB5C67A6741F4FAA3EC1B3",
+        "id3StateSha256": "48551E58FAFBF4FB2ECBE351B8B870C00EF6C9867942CBAC1CD230A3B36E16A5",
+        "guildTables": 1,
+        "guilds": "1|战力测试行会|2|5000",
+        "members": "1|?????185|96862|6|3|0|0|0|1000|0|7003|0|1797958726;3|閸曞洤锛?787|4124|0|1|0|0|0|141|0|7003|0|1797958726",
+        "memberRows": 2,
+        "memberPowerByActor": "1=96862;3=4124",
+        "applies": "NULL",
+        "applyRows": 0,
+        "applyAttackByActor": "NULL",
+        "commit": "1"
+      },
+      "preB": {
+        "label": "pre-B",
+        "rows": 6,
+        "sumLen": 465623,
+        "idLens": "1:103270/2:50312/3:98073/4:56822/5:53373/6:103773",
+        "id1CreatedAt": 1797504144,
+        "id1Level": 1000,
+        "id3Level": 241,
+        "id1Job": 3,
+        "id3Job": 1,
+        "id1Position": "7003/50003/330/327",
+        "id1Currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "id3Currencies": [],
+        "id1GuildId": 1,
+        "id1GuildName": "战力测试行会",
+        "id3GuildId": 1,
+        "id3GuildName": "战力测试行会",
+        "id1Counters": {
+          "r174-power-marker": 1,
+          "guild-treasury:fare-job": 6,
+          "guild-treasury:fare-job-day": 20261223
+        },
+        "id3Counters": {
+          "r174-power-marker": 3,
+          "r174-open685-removed": 1,
+          "guild-treasury:fare-job": 0,
+          "guild-treasury:fare-job-day": 20261223
+        },
+        "id1StateSha256": "B9BC19EC4DF847C13BF3E813031696C4016908F042BB5C67A6741F4FAA3EC1B3",
+        "id3StateSha256": "48551E58FAFBF4FB2ECBE351B8B870C00EF6C9867942CBAC1CD230A3B36E16A5",
+        "guildTables": 1,
+        "guilds": "1|战力测试行会|2|5000",
+        "members": "1|?????185|96862|6|3|0|0|0|1000|0|7003|0|1797958726;3|閸曞洤锛?787|4124|0|1|0|0|0|141|0|7003|0|1797958726",
+        "memberRows": 2,
+        "memberPowerByActor": "1=96862;3=4124",
+        "applies": "NULL",
+        "applyRows": 0,
+        "applyAttackByActor": "NULL",
+        "commit": "1"
+      },
+      "bFinal": {
+        "label": "B-final",
+        "rows": 6,
+        "sumLen": 465623,
+        "idLens": "1:103270/2:50312/3:98073/4:56822/5:53373/6:103773",
+        "id1CreatedAt": 1797504144,
+        "id1Level": 1000,
+        "id3Level": 241,
+        "id1Job": 3,
+        "id3Job": 1,
+        "id1Position": "7003/50003/330/327",
+        "id1Currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "id3Currencies": [],
+        "id1GuildId": 1,
+        "id1GuildName": "战力测试行会",
+        "id3GuildId": 1,
+        "id3GuildName": "战力测试行会",
+        "id1Counters": {
+          "r174-power-marker": 1,
+          "guild-treasury:fare-job": 6,
+          "guild-treasury:fare-job-day": 20261223
+        },
+        "id3Counters": {
+          "r174-power-marker": 3,
+          "r174-open685-removed": 1,
+          "guild-treasury:fare-job": 0,
+          "guild-treasury:fare-job-day": 20261223
+        },
+        "id1StateSha256": "11EFF78028329BDD53DFF6F85DDC90A314A288B0381A7A98161EADFDF17AF2F9",
+        "id3StateSha256": "213289A1A1BB64CA6B002D40F66EB3F0E6E9F7FBE3C024CAD85850E2641F1A44",
+        "guildTables": 1,
+        "guilds": "1|战力测试行会|2|5000",
+        "members": "1|?????185|96862|6|3|0|0|0|1000|0|7003|0|1797958781;3|閸曞洤锛?787|4454|0|1|0|0|0|241|0|7003|0|1797958779",
+        "memberRows": 2,
+        "memberPowerByActor": "1=96862;3=4454",
+        "applies": "NULL",
+        "applyRows": 0,
+        "applyAttackByActor": "NULL",
+        "commit": "1"
+      },
+      "postFormalStart": {
+        "label": "post-formal-start",
+        "rows": 6,
+        "sumLen": 418917,
+        "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "id1CreatedAt": 1797504144,
+        "id1Level": 1000,
+        "id3Level": 141,
+        "id1Job": 3,
+        "id3Job": 1,
+        "id1Position": "7003/50003/330/327",
+        "id1Currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "id3Currencies": [],
+        "id1GuildId": 0,
+        "id1GuildName": "",
+        "id3GuildId": 0,
+        "id3GuildName": "",
+        "id1Counters": {},
+        "id3Counters": {},
+        "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+        "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+        "guildTables": 1,
+        "guilds": "NULL",
+        "members": "NULL",
+        "memberRows": 0,
+        "memberPowerByActor": "NULL",
+        "applies": "NULL",
+        "applyRows": 0,
+        "applyAttackByActor": "NULL",
+        "commit": "1"
+      }
+    },
+    "restoreFinalDb": [
+      "RowsCnt=6",
+      "SUM=418917",
+      "IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1CreatedAt=1797504144",
+      "Id1Level=1000",
+      "Id3Level=141",
+      "Id1Position=7003/50003/330/327",
+      "Id1Guild=0|",
+      "Id3Guild=0|",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies=[]",
+      "Id1Counters={}",
+      "Id3Counters={}",
+      "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "ConfigPort=Port=18080",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "PublicTables=0",
+      "PublicCommit=0"
+    ],
+    "formalServer": {
+      "pid": 26180,
+      "wrapper": 1300,
+      "startedAt": "2026-12-23 01:00:07 +08:00 wrapper=1300 http200=True",
+      "httpRoot": {
+        "bytes": 978,
+        "status": 200
+      },
+      "statusApisOk": 27,
+      "statusApisTotal": 27,
+      "statusApisFailed": [],
+      "guildStatusBytes": 40864,
+      "guildStatusStorageMemberStats": "成员 Power 与申请 Attack 取 RoleAttrHelper.GetPower(role)（职业攻击上限：战士属性5/法师属性7/道士属性9，与客户端 iSubRoles.getAtk 及角色列表 power 同源）；成员 Lv=Level+ExtraLevel、ZsLevel=RebirthLevel+ExtraRebirthLevel、LocationFbId=MapId、JobInherit=SubJob、Job/Sex 来自角色存档。创建行会/申请/审批时写入；上线/断线（GuildHandle",
+      "itemGiftBytes": 181082
+    },
+    "notes": [
+      "Phase A 10/10：创建行会 Power=96862 与 iSubRoles.getAtk 一致；审批后 p1 sendMembers/sendApplyInfos 刷新成员列表显示 actor1=96862/actor3=4124（p2 当前 getAtk/lv141/job1），p2 刷新自身成员记录 power=getAtk=4124；在线 downTime=0；vipLevel/monthCard=0。",
+      "Phase B 8/8：fixture Id3 Level 141→241（+100），P3 4124→4454；p2 登录 C37/2 自身成员记录 Power=4454/Lv=241；p1 登录 C37/2 看到 actor3=4454/Lv=241 与 p2 当前 getAtk 一致；p2 关标签页断线后 p1 刷新 C37/2 保留 Power=4454 且 downTime 合法时间戳。",
+      "DB 持久化在优雅停服落库后审计：A-final members 1=96862;3=4124 applyRows=0；B-final members 1=96862;3=4454；post-formal-start 恢复 baseline 成员空/公共表重建。",
+      "测试隔离：testuser02 原先开启系统 685 在线泡点（ExpHandler.AdvanceExperienceAsync 每秒 +100000 经验），导致角色战斗力和等级持续上涨；fixture A 临时将 Id3 OpenSystems 移除 685（计数器 r174-open685-removed），baseline restore 已完整恢复；这是测试隔离，不是源码改动。"
+    ]
+  },
+  "limitations": [
+    "未登录线上 9377 抓 C37/2/C37/7 回包核对成员 power/申请 attack 原服值，仅以本地 1460 配置与同版本主包消费逻辑/字段定义对齐；线上仅只读探针确认 3434-3440 未开放。",
+    "VIP 等级与月卡标记无真实系统数据源，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不能登录变更，无后台回算）。",
+    "成员列表刷新仍沿用既有协议：C37/8 审批成功仅向申请人在线会话推 S37/12(2)、向审批者推 S37/12(5)，审批者需再次 C37/2（如打开成员列表/重登）看到新成员；本轮未改此刷新语义。",
+    "仅实测 testuser01/testuser02 两角色（原 Job3/Job1，Level1000/141→241）；未测会长禅让/弹劾与战力交互、行会解散/退出后清理、成员满员、多人并发请求；未做真实鼠标点击 UI 与截图（原生 C37 协议 + 客户端 iGuild.members + iSubRoles.getAtk 对照）。",
+    "过程记录：attempt1 fixture 误用 DROP TABLE RoleInfo 导致表被删（正式服务自动重建空表后已从 baseline 恢复数据，随后改为 DELETE FROM RoleInfo）；attempt2/3/4 为测试脚本断言口径/自动泡点/同浏览器关闭标签问题修正；attempt6 最终 A 10/10、B 8/8 全绿。"
+  ],
+  "evidenceDir": "analysis/9377/guild-member-power-r174-20261223/",
+  "evidenceFile": "analysis/9377/guild-member-power-r174-verification-20261223.json",
+  "evidenceFiles": [
+    "analysis/9377/guild-member-power-r174-20261223/scripts/",
+    "analysis/9377/guild-member-power-r174-20261223/backup-src/",
+    "analysis/9377/guild-member-power-r174-20261223/config-backup/config.ini",
+    "analysis/9377/guild-member-power-r174-20261223/baseline-roleinfo.sql",
+    "analysis/9377/guild-member-power-r174-20261223/prepare.json",
+    "analysis/9377/guild-member-power-r174-20261223/fixture-A.json",
+    "analysis/9377/guild-member-power-r174-20261223/fixture-B.json",
+    "analysis/9377/guild-member-power-r174-20261223/phaseA-client.json",
+    "analysis/9377/guild-member-power-r174-20261223/phaseB-client.json",
+    "analysis/9377/guild-member-power-r174-20261223/phaseA-powers.json",
+    "analysis/9377/guild-member-power-r174-20261223/phaseB-powers.json",
+    "analysis/9377/guild-member-power-r174-20261223/dbcheck-pre-A.json",
+    "analysis/9377/guild-member-power-r174-20261223/dbcheck-A-final.json",
+    "analysis/9377/guild-member-power-r174-20261223/dbcheck-pre-B.json",
+    "analysis/9377/guild-member-power-r174-20261223/dbcheck-B-final.json",
+    "analysis/9377/guild-member-power-r174-20261223/dbcheck-post-formal-start.json",
+    "analysis/9377/guild-member-power-r174-20261223/build.log",
+    "analysis/9377/guild-member-power-r174-20261223/restore-final-db.txt",
+    "analysis/9377/guild-member-power-r174-20261223/status-api-final.json",
+    "analysis/9377/guild-member-power-r174-20261223/status-api-guild-formal.json",
+    "analysis/9377/guild-member-power-r174-20261223/status-api-item-gift-formal.json",
+    "analysis/9377/guild-member-power-r174-20261223/run-all-attempt6.log"
+  ]
+}

@@ -1,0 +1,1136 @@
+{
+  "schemaVersion": 1,
+  "round": 146,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 04:37 +08:00（首次构建 04:39；attempt1 04:41–04:52 因客户端 ReportData.msgSecCheck 4 秒全局节流拦截建会留档；修正 steps 后终跑 04:53–05:01，正式服务 05:01:19 启动，05:06 收尾）",
+  "endedAt": "2026-12-22 05:06 +08:00",
+  "target": "T11 行会扩展后续剩余 — C37/14 行会公告（修改/权限/长度与控制字符校验/空公告清空/幂等/同会刷新）接入 + 静音无头四阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 25/25、B 3/3、C 11/11、D 11/11 共 50/50 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon 404；Release 构建 0 错误 10 既有警告 ；正式服务 PID 19792（wrapper 16456）18080 HTTP 200 root 978B，25/25 status API 200（guild 9549B 含 C37/14/S37/14 与 rules.notice/contract）；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位核对“霸主神装257 其余剩余”：cond=12（治疗龙珠 63006000..05）与 subCond=7（麻痹/复活龙戒 63003000..05/63004000..05）原服语义未恢复（保持关闭、不臆造）；56016xxx暴怒/56021xxx狂暴余震性依赖 LevelTemplate80.json 坐骑模板（本地坐骑系统未接入）；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 为独立黑盒；满包替换/乾坤袋(8) 当前配置不可达（槽0..9 底座 ItemConfig 均无 ringLv、角色未激活 974）。顺延核对：127/12 剩余为死亡爆装/至尊装不能入乾坤袋等配置边界；特权 503 为已过期阶段直购（2025.8.26~8.31）、192 为开服第27~34天活动（当前不可达）；怪物/BOSS/按天活动为盘古刷怪与剑神密藏系统678后续大项；皇图128/126、T16全量抓包、T12/T13 为后续。按规则选择 nextRoundTargets 第8项 T11 行会扩展中服务端尚未接入、客户端主包有完整入口与规则的 C37/14 行会公告；未重复 r145 C37/9 与 r144 族18；未登录线上 9377、未写线上。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击、未写线上；复用本地 1460 配置与 1460/9377 同版本客户端主包证据）",
+    "evidence": [
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js（1460 主包，模块 72250 Guild、581659 GuildNoticeWin）：sendChangeNotice(t){msgSecCheck(t,guild_notice) 后 getBytes(14).writeString(t);sendToServer}；postChangeNotice 读 readUnsignedByte result + readString，result==0 更新 this.notice、Tips(Lang.guild35 “修改公告成功”)；GuildInfoPanel.cityBtn 要求 myOffice>=FUBANGZHU(5) 且 GameServer.checkOpenDay(3)；GuildNoticeWin.saveBtn 检查 Guild.phpNotice（默认1）；Guild.postGuildInfo 读 notice",
+      "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js（线上同版本主包同模块核验一致：sendChangeNotice/getBytes(14).writeString/postChangeNotice/GuildNoticeWin 同一实现）",
+      "analysis/9377/decoded-config/tables/GuildConfig.json（posCounts、changeNoticeDay=3、buildingNames、applyLvArr 等）、GuildCreateConfig.json（档1 level1/award0/vip0、档2 level2/vip4/award5000）",
+      "analysis/9377/guild-office-r145-20261222/scripts/（本轮复用的静音无头 CDP 测试脚手架来源；本轮测试脚本位于 analysis/9377/guild-notice-r146-20261222/scripts/）"
+    ]
+  },
+  "config": {
+    "noticeMaxLength": 200,
+    "dbNoticeColumn": "GuildPublicInfo_Guilds.Notice varchar(255)",
+    "officePermission": "Office>=5（帮主 BANGZHU=6 / 副帮主 FUBANGZHU=5）",
+    "clientEntryConditions": "GuildInfoPanel.cityBtn：myOffice>=5 且 GameServer.checkOpenDay(3)（serverOpenDay 来自 S0/23 首 int=个人日-1，即个人开服日>=4）且 GuildNoticeWin.saveBtn 的 Guild.phpNotice=1（客户端默认1，本地未推送 S37/75）",
+    "packet": "C37/14 = ushort LE UTF-8 字节长 + UTF-8 文本 + 0 终止字节；S37/14 = byte result(0成功) + string notice"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildPublicState.cs：新增 GuildPublicState.ChangeNotice(guildId, operatorActorId, notice) 与 GuildNoticeResult；Gate 内校验操作者入会且 Office>=5（帮主/副帮主，拒绝「只有副帮主或帮主可以修改行会公告。」）、找不到行会拒绝；公告规范化（null→空串、长度<=GuildHelper.NoticeMaxLength、禁止 char.IsControl）、同公告幂等不写库、否则 Copy/Save 发布 guild.Notice 并收集同会成员通知账号；Validate 增加 guild.Notice 非空/长度<=200/无控制字符校验",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 14, ChangeGuildNoticeAsync)；解析 C37/14 字符串（ushort LE 字节长+UTF-8+0 终止字节，严格总长度/终止字节/UTF-8 解码），超长/控制字符拒绝；SyncRoleGuildAsync 后无行会拒绝；Gate 内调用 store.ChangeNotice；回 S37/14(byte 0 + string notice) 并向在线同会成员推 S37/12(2) 触发 S37/1 完整包刷新 notice；顶部系统说明补充公告 C37/14",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 NoticeMaxLength=200；Status 更新 protocols c2s/s2c 加入 14、config.guildConfig.noticeMaxLength、rules.notice、clientContract.changeNotice、notImplemented（C37/14 已实现，保留 S37/32 累计捐献奖励领取/禅让 C37/10/改名 C37/31/行会任务 C37/19-21/管理记录 C37/22/消息 C37/26/行会战等）、verification 指向本轮证据",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；测试夹具只写公共表并已 restore baseline"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:45.36",
+    "log": "build.log"
+  },
+  "testMethod": {
+    "headless": "Edge --headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720；Port=9420 临时 config（config.ini.bak 备份）；CDP 9510/9511/9512/9513；profile TEMP/opencode/r146-profile-* 已清理；muted=true",
+    "phaseA": "testuser01 ActorId1：无行会 rawReject → sendCreate(1,测试行会,1,2,3)（首次客户端 msgSecCheck，无节流）→ 等待>4.6s 后经真实 Guild.sendChangeNotice 设置公告 → refresh 一致 → 同公告 raw 重复幂等 → raw 更新/200字符成功/201字符拒绝/换行控制字符拒绝/空清空/恢复公告 → GET /api/guild/status 协议14/rules.notice/contract/notImplemented → openWin(GuildNoticeWin) 冒烟 → 资源不变",
+    "phaseB": "testuser02 ActorId3：无行会 rawReject 拒绝且状态不变 → sendJoin(1) 提交申请（hasApply=true）",
+    "phaseC": "testuser01 重登：持久 guildID=1/myOffice=6/notice=PhaseA 公告 → sendProcessJoin(3,1) 批准入会 → 帮主 raw 修改公告/重复幂等/清空/最终公告 → refresh 一致 → sendChangeOffice(3,5) 提升副帮主 → openWin(GuildNoticeWin) 冒烟",
+    "phaseD": "testuser02 重登：持久 myOffice=5/permission[0..4]/notice=PhaseC 最终公告 → 真实 Guild.sendChangeNotice 修改公告成功（“修改公告成功”）→ sendChangeOffice(3,4) 自降长老 → raw C37/14 越权被拒“只有副帮主或帮主可以修改行会公告。”且 notice 不变 → refresh/final 一致且资源与初始一致"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 25,
+      "total": 25,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A_initial_no_guild": true,
+        "A_entry_conditions": true,
+        "A_no_guild_rejected": true,
+        "A_no_guild_state": true,
+        "A_created_ok": true,
+        "A_created_notice_empty": true,
+        "A_set_via_client": true,
+        "A_set_success_tip": true,
+        "A_refresh_consistent": true,
+        "A_repeat_idempotent": true,
+        "A_notice_update": true,
+        "A_max200_accepted": true,
+        "A_overlong_rejected": true,
+        "A_overlong_no_side_effect": true,
+        "A_control_rejected": true,
+        "A_empty_cleared": true,
+        "A_restore_notice": true,
+        "A_api_200": true,
+        "A_api_protocols14": true,
+        "A_api_rules_notice": true,
+        "A_api_contract": true,
+        "A_api_notimpl": true,
+        "A_panel_smoke": true,
+        "A_final_notice": true,
+        "A_resources_unchanged": true
+      },
+      "serverPid": 22588,
+      "evidence": [
+        "phaseA-client.json",
+        "phaseA-client.png",
+        "dbcheck-A-final.json"
+      ],
+      "data": {
+        "initial": {
+          "guildID": 0,
+          "guildName": "",
+          "notice": "",
+          "myOffice": 0,
+          "members": [],
+          "permission": [],
+          "phpNotice": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "noGuild": {
+          "text": "无行会公告",
+          "ok": true,
+          "tips": [
+            "您尚未加入行会。"
+          ]
+        },
+        "created": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "lv": 1000
+            }
+          ],
+          "notice": "",
+          "skills": [
+            {
+              "index": 1,
+              "level": 0
+            },
+            {
+              "index": 2,
+              "level": 0
+            },
+            {
+              "index": 3,
+              "level": 0
+            }
+          ],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "set1": {
+          "ok": true,
+          "notice": "欢迎加入测试行会",
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "repeat1": {
+          "ok": true,
+          "notice": "欢迎加入测试行会",
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "update": {
+          "ok": true,
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "max200": {
+          "ok": true,
+          "len": 200,
+          "sendRet": "sent"
+        },
+        "overlong": {
+          "len": 201,
+          "expectTip": "行会公告长度不能超过 200 个字符",
+          "ok": true,
+          "tips": [
+            "行会公告长度不能超过 200 个字符。"
+          ]
+        },
+        "controlChar": {
+          "text": "第一行\n第二行",
+          "expectTip": "行会公告包含无效字符",
+          "ok": true,
+          "tips": [
+            "行会公告包含无效字符。"
+          ]
+        },
+        "cleared": {
+          "ok": true,
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "restoreNotice": {
+          "text": "公告恢复：PhaseA持久化",
+          "ok": true,
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 7513,
+          "implemented": true,
+          "systemId": 37,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              27
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              27,
+              31,
+              59
+            ]
+          },
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；剩余禅让 C37/10、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ],
+          "verification": "analysis/9377/guild-notice-r146-verification-20261222.json"
+        },
+        "panelSmoke": "ok",
+        "final": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "公告恢复：PhaseA持久化",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            }
+          ],
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B_initial_no_guild": true,
+        "B_no_guild_rejected": true,
+        "B_apply_sent": true
+      },
+      "serverPid": 25844,
+      "evidence": [
+        "phaseB-client.json",
+        "phaseB-client.png",
+        "dbcheck-B-final.json"
+      ],
+      "data": {
+        "initial": {
+          "guildID": 0,
+          "guildName": "",
+          "notice": "",
+          "myOffice": 0,
+          "members": [],
+          "permission": [],
+          "phpNotice": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "noGuild": {
+          "text": "越权公告",
+          "ok": true,
+          "tips": [
+            "您尚未加入行会。"
+          ]
+        },
+        "applied": {
+          "guildID": 0,
+          "hasApply": true,
+          "notice": ""
+        },
+        "final": {
+          "guildID": 0,
+          "guildName": "",
+          "notice": "",
+          "myOffice": 0,
+          "members": [],
+          "permission": [],
+          "phpNotice": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "passed": 11,
+      "total": 11,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "C_initial_guild": true,
+        "C_initial_notice_persisted": true,
+        "C_entry_conditions": true,
+        "C_join_ok": true,
+        "C_bangzhu_update": true,
+        "C_repeat_idempotent": true,
+        "C_bangzhu_clear": true,
+        "C_final_notice_set": true,
+        "C_refresh_consistent": true,
+        "C_promote_fubangzhu": true,
+        "C_panel_smoke": true
+      },
+      "serverPid": 16204,
+      "evidence": [
+        "phaseC-client.json",
+        "phaseC-client.png",
+        "dbcheck-C-final.json"
+      ],
+      "data": {
+        "before": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "公告恢复：PhaseA持久化",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            }
+          ],
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "afterJoin": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "公告恢复：PhaseA持久化",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 0,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "update": {
+          "ok": true,
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "repeat": {
+          "ok": true,
+          "notice": "帮主公告：PhaseC",
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "cleared": {
+          "ok": true,
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "finalSet": {
+          "ok": true,
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "refreshed": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "PhaseC 最终公告",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 0,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "promote": {
+          "officeSent": "sent",
+          "officeOk": true,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 5,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "myOffice": 6
+        },
+        "panelSmoke": "ok",
+        "final": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "PhaseC 最终公告",
+          "myOffice": 6,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 5,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "phpNotice": 1,
+          "serverOpenDay": 5,
+          "openDayAddOne": 6,
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        }
+      }
+    },
+    "D": {
+      "ok": true,
+      "passed": 11,
+      "total": 11,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "D_initial_guild": true,
+        "D_persist_fubangzhu": true,
+        "D_permission_fubangzhu": true,
+        "D_initial_notice_persisted": true,
+        "D_entry_conditions": true,
+        "D_fubangzhu_update": true,
+        "D_fubangzhu_tip": true,
+        "D_self_demote_zhanglao": true,
+        "D_after_demote_no_permission": true,
+        "D_after_demote_state": true,
+        "D_final_consistent": true
+      },
+      "serverPid": 20904,
+      "evidence": [
+        "phaseD-client.json",
+        "phaseD-client.png",
+        "dbcheck-D-final.json"
+      ],
+      "data": {
+        "initial": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "PhaseC 最终公告",
+          "myOffice": 5,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 5,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "phpNotice": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "update": {
+          "ok": true,
+          "notice": "副帮主公告：PhaseD",
+          "tips": [
+            "修改公告成功"
+          ]
+        },
+        "selfDemote": {
+          "demoted": true,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 4,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "myOffice": 4,
+          "notice": "副帮主公告：PhaseD",
+          "permission": []
+        },
+        "rejectAfterDemote": {
+          "text": "长老越权公告",
+          "expectTip": "只有副帮主或帮主可以修改行会公告",
+          "ok": true,
+          "tips": [
+            "只有副帮主或帮主可以修改行会公告。"
+          ]
+        },
+        "final": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "notice": "副帮主公告：PhaseD",
+          "myOffice": 4,
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "office": 4,
+              "job": 1,
+              "lv": 256
+            }
+          ],
+          "permission": [],
+          "phpNotice": 1,
+          "serverOpenDay": 4,
+          "openDayAddOne": 5,
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      }
+    }
+  },
+  "db": {
+    "A-final": {
+      "rows": 5,
+      "sumLen": 315046,
+      "id1StateLen": 103087,
+      "id3StateLen": 51452,
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r146-guild-notice-marker": 1
+      },
+      "publicRows": {
+        "guilds": 1,
+        "members": 1,
+        "applies": 0,
+        "skills": 3
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|公告恢复：PhaseA持久化|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "B-final": {
+      "rows": 5,
+      "sumLen": 361550,
+      "id1StateLen": 103087,
+      "id3StateLen": 97956,
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r146-guild-notice-marker": 1
+      },
+      "publicRows": {
+        "guilds": 1,
+        "members": 1,
+        "applies": 1,
+        "skills": 3
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|公告恢复：PhaseA持久化|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0",
+      "applyRows": "1|3|4|閸曞洤锛?787|1|0|256",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "C-final": {
+      "rows": 5,
+      "sumLen": 361554,
+      "id1StateLen": 103091,
+      "id3StateLen": 97956,
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r146-guild-notice-marker": 1
+      },
+      "publicRows": {
+        "guilds": 1,
+        "members": 2,
+        "applies": 0,
+        "skills": 3
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|PhaseC 最终公告|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0\r\n1|3|4|閸曞洤锛?787|5|1|0|0|0|0|256|3600",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "D-final": {
+      "rows": 5,
+      "sumLen": 361562,
+      "id1StateLen": 103091,
+      "id3StateLen": 97964,
+      "id1GuildId": 1,
+      "id3GuildId": 1,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r146-guild-notice-marker": 1
+      },
+      "publicRows": {
+        "guilds": 1,
+        "members": 2,
+        "applies": 0,
+        "skills": 3
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|副帮主公告：PhaseD|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0\r\n1|3|4|閸曞洤锛?787|4|1|0|0|0|0|256|3600",
+      "applyRows": "",
+      "skillRows": "1|1|0\r\n1|2|0\r\n1|3|0",
+      "guildCommit": 1
+    },
+    "post-formal-start": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "publicRows": {
+        "guilds": 0,
+        "members": 0,
+        "applies": 0,
+        "skills": 0
+      },
+      "guildRow": "",
+      "guildCommit": 1,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "restore": {
+    "output": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Guild=1|?????????",
+      "Id3Guild=undefined|",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Counters={}",
+      "Id3Counters={}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables=0",
+      "PublicCommit=0"
+    ],
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configSha256EqualsBak": true,
+    "rulesSame": true,
+    "baselineNote": "restore → restore-final-db.txt：RowsCnt=5/SUM=276029/Id1=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373/Id1Currencies=[1:60000,33:74000]/Id1Counters={}/Id3Counters={}/RulesSame=true/RulesSha256=A4928653.../PublicTables=0/PublicCommit=0；config 由 config.ini.bak 恢复 Port=18080 且 SHA256=22985C22... 与 bak 一致。post-formal-start：rows=5/sumLen=276029/id1StateLen=64041/publicRows guilds=0/members=0/applies=0/skills=0/guildCommit=1/货币 60000+74000。"
+  },
+  "server": {
+    "formalPid": 19792,
+    "wrapperPid": 16456,
+    "startedAt": "2026-12-22 05:01:19 +08:00 wrapper=16456 return=0",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": "25/25 status API 200",
+    "statusApis": {
+      "fire-dragon-task": {
+        "status": 200,
+        "bytes": 9234
+      },
+      "chuangguan-gift": {
+        "status": 200,
+        "bytes": 8555
+      },
+      "fire-dragon-direct": {
+        "status": 200,
+        "bytes": 6469
+      },
+      "fire-dragon-gift": {
+        "status": 200,
+        "bytes": 5314
+      },
+      "fire-dragon-treasury": {
+        "status": 200,
+        "bytes": 6213
+      },
+      "lucky-wheel": {
+        "status": 200,
+        "bytes": 7328
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19996
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 9549
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "guildStatus": {
+      "bytes": 9549,
+      "implemented": true,
+      "systemId": 37,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          11,
+          13,
+          14,
+          15,
+          16,
+          17,
+          25,
+          27
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          25,
+          27,
+          31,
+          59
+        ]
+      },
+      "rulesNotice": "C37/14(string notice)：仅 Office>=5（帮主/副帮主，客户端 GuildInfoPanel 入口另要求 GameServer.checkOpenDay(3) 且 Guild.phpNotice=1）可修改；拒绝无行会/非管理层；notice 最长 200 字符且不含控制字符，允许空字符串清空；成功回 S37/14(byte 0 + string notice) 并向在线同会成员推 S37/12(2) 触发 S37/1 完整包刷新 notice；同公告重复提交幂等成功不写库",
+      "clientContractChangeNotice": "C37/14：Guild.sendChangeNotice(text) 经 ReportData.msgSecCheck(ChatMsgType.guild_notice) 后 getBytes(14).writeString(text)（ushort UTF-8 字节长+文本+0 终止字节）；S37/14 postChangeNotice 读 readUnsignedByte result + readString notice，result==0 更新 this.notice、Tips(Lang.guild35) 并返回 true；GuildNoticeWin.open 以 cc.notice 回填输入框，saveBtn 检查 Guild.phpNotice（客户端默认 1，S37/75 未推送）；GuildInfoPanel.cityBtn 要求 myOffice>=FUBANGZHU(5) 且 GameServer.checkOpenDay(3)（客户端 serverOpenDay 来自 S0/23 首 int=个人日-1，即个人开服日>=4）",
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；剩余禅让 C37/10、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+      ],
+      "verification": "analysis/9377/guild-notice-r146-verification-20261222.json"
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r146 与 r146-profile-* 清理；本轮无头 Edge 残留 0；9420/9510/9511/9512/9513 无监听；可见 Edge 11 进程与线上采集驱动（CDP 9237、profile online-9377-profile-3820568）未触碰；TianzunAutoRepairWatchdog Running/enabled（PT1M），下一轮 round 147",
+    "phaseRunLog": [
+      "[A] started pid=22588 startTime=12/22/2026 04:53:46 override=",
+      "[A] phase=A account=testuser01 actorId=1 edgeExit=0",
+      "[B] started pid=25844 startTime=12/22/2026 04:55:46 override=",
+      "[B] phase=B account=testuser02 actorId=3 edgeExit=0",
+      "[C] started pid=16204 startTime=12/22/2026 04:57:26 override=",
+      "[C] phase=C account=testuser01 actorId=1 edgeExit=0",
+      "[D] started pid=20904 startTime=12/22/2026 04:59:27 override=",
+      "[D] phase=D account=testuser02 actorId=3 edgeExit=0",
+      "formalServer pid=19792 wrapper=16456 http200=True started=2026-12-22 05:01:19 +08:00",
+      "ALL-DONE"
+    ]
+  },
+  "limitations": [
+    "attempt1 留档 attempts/attempt1/：首跑 Phase A 建会被拦，根因为客户端 ReportData.msgSecCheck 全局 4 秒节流（create 前调用 sendChangeNotice 导致提示“您操作太快了”且不发送 C37/4）；修正测试为拒绝/边界用同编码原始 C37/14、真实入口与 create 间隔>4.6s 后 50/50 全绿；未改客户端节流行为。",
+    "线上 9377 未登录/未点击/未写操作；C37/14 原服成功/失败回包错误码未重新抓取，本地按客户端 postChangeNotice（0=成功更新 notice 并提示）与 GameplayException 提示实现。",
+    "公告上限 200 字符为本地按 DB varchar(255) 与客户端展示约定；仅实测 200 个中文字符成功、201 个中文拒绝、换行控制字符拒绝；未测 emoji/代理对、纯空白、敏感词 msgSecCheck 失败路径（真实入口正常文本可发）。",
+    "未测结构坏包（非法字节长度/缺失终止字节/非法 UTF-8）；拒绝走统一 GameplayException 提示而非 S37/14 非0结果码；未测 S37/75 phpNotice=0 关闭入口（本地未推送 75，客户端默认 1）。",
+    "未并行双浏览器观察在线同会成员实时收到 S37/12(2) 刷新完整包（服务端对同会账号逐个 SendGuildUpdateAsync(2)，重登后 notice 持久与 C37/1 下发已在 Phase C/D 验证）。",
+    "未做 GuildNoticeWin 真实鼠标点击/输入截图（仅 openWin 冒烟 + 真实 sendChangeNotice 入口/协议断言 + 截图）。",
+    "仍剩余行会协议：S37/32 累计捐献奖励领取（客户端主包仅有 sendGetDonateData 定义、无调用入口）、禅让 C37/10、改名 C37/31、行会任务 C37/19-21、管理记录 C37/22、消息 C37/26、行会战/联盟/商店/图腾/红包/宝藏/行会副本等。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归；无后台作业/无头 Edge 残留。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 其余剩余（cond=12/subCond=7 保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界；原生UI；勿重复 r144 族18 与 r136 63005000）",
+    "2) 127/12 剩余细节（乾坤袋…）",
+    "3) 特权其余（503/192…）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续玩法依赖）",
+    "5) 皇图霸业128/126剩余类型/type",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（C37/9 职位变更 r145、C37/14 公告 r146 已完成勿重复；剩余 S37/32 累计捐献奖励领取（客户端无调用入口）、禅让 C37/10、改名 C37/31、行会任务 C37/19-21、管理记录 C37/22、消息 C37/26、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）"
+  ],
+  "evidenceDir": "analysis/9377/guild-notice-r146-20261222/",
+  "evidenceFiles": [
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "phaseC-client.json",
+    "phaseC-client.png",
+    "phaseD-client.json",
+    "phaseD-client.png",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-C-final.json",
+    "dbcheck-D-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "status-api-guild-body.json",
+    "fixture-A.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "run-all-raw.log",
+    "run-all-raw.utf8.txt",
+    "run-all-raw.log 为 UTF-16 原始终端输出",
+    "attempts/attempt1/（首跑因客户端 4 秒 msgSecCheck 节流失败留档）",
+    "scripts/（本轮测试脚本）"
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "round": 227,
+  "title": "T15 其余项/开服玩法 — 天地法身 1139 系统开放与任务组 127 下发、useType=92/20 专属入口明确拒绝、法象 146 境界升级→魂兽战位 3 解锁",
+  "finishedAt": "2026-12-24 08:52:00 +08:00",
+  "evidenceDir": "analysis/9377/item-entry-guard-r227-20261224",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs",
+    "src/WebGame.Server/Game/Task/TaskHandler.cs",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs",
+    "src/WebGame.Server/Game/Item/ItemUseHelper.cs",
+    "src/WebGame.Server/Game/Ascension/CelestialDharmakayaHandler.cs"
+  ],
+  "configEvidence": {
+    "OpenSystemConfig[1139]": "funName=天地法身 openlevel=1 openday=1 openzs=0 openday2=90 taskLimit=[[127,1,1],[127,1,2]]",
+    "SystemTypeTaskConfig[127]": "1/1 {sysId:1137,type:189,index:1,taskType:127,id:1,target:1,param:[217001..217009],desc:拥有神魂元婴}；1/2 {sysId:1137,type:189,index:1,taskType:127,id:2,target:1,param:[21300],desc:拥有原初核心}；两条均无 awardList",
+    "ItemConfig useType=92": "71 条（22011..22646 法身部位/升星材料与展示，jumpUse type27 jump2710；22110.. 无 jumpUse）",
+    "ItemConfig useType=20": "18 条技能觉醒书（如 279901 useArg=[9002,0,0]、279904 useArg=[4001,0,0]，cond type33 技能条件）",
+    "FaShenPosLevelConfig[3][1..6][1]": "cost=22031..22036 ×1 + 灵符33×50000/部位；FaShenConfig[3].jobLimit=[300,301,302,303]（道士）",
+    "FaShenSlotConfig[2]": "warCountCost=22001×1",
+    "LevelTemplate146[1][200].cost1": "灵符33×154000 + 10084乾坤道法×72；201 为法境门槛 201（BeastAreaWarConfig[3].cond type40 type2=146 value=201）",
+    "BeastAreaWarConfig[3/4/5]": "cond type40 type2=146 value=201/301/401（法象达到法神境/法体境/法种境），jump 1174"
+  },
+  "clientModularEvidence": [
+    "2d0e0a...js OpenSystem.checkSysOpen -> checkSysTaskLimit -> UserTask.getTaskData(127,1,1)/(127,1,2).isReceive()（TaskState.yetGet=2）；客户端 getTaskByType(127) 不自动请求 C9/31",
+    "2d0e0a...js UserTask.regNetMsg(31, postTaskData) / regNetMsg(33, postSingleTaskData)；sendTaskData(t)=sendInts(31,t)",
+    "2d0e0a...js CelestialDharmakayaCC（package145，regPb 1..4）：sendData/sendLvUp/sendDeploy/sendRecall/sendRecall/sendUnlockSlot；postData/postLvUp/postBattleSet",
+    "2d0e0a...js OpenSystem.checkSysOpenByTips=checkSysOpen；isSysOpen 由 OpenSystem.checkSysOpen 本地校验而非直接信任 OpenSystems 列表"
+  ],
+  "build": {
+    "initial": { "log": "build.log", "exit": 0, "errors": 0, "warnings": 10, "elapsed": "00:00:57.51" },
+    "taskGroupFix": { "log": "build2.log", "exit": 0, "errors": 0, "warnings": 10, "elapsed": "00:00:56.90" }
+  },
+  "verification": {
+    "method": "静音无头 Edge --headless=new --mute-audio --disable-gpu --disable-extensions；CDP 9510；测试服务 Port 9420 临时 config；profile TEMP/opencode/r227-profile-9510 与 TEMP r227 已清理",
+    "phaseA": "31/31 断言全绿（Id1：fixture CreatedAt=now-40天，Claims+Tasks 127/1/1、127/1/2 State=2，注入 22031..22036×1、22001×1、22011×1、22110×1、279901×1、279904×1、10084×72，灵符33=1,500,000，level-system:146:1=200）；muted=true，exceptions=[]，consoleErrors=[]，logErrors 仅既有 favicon 404",
+    "phaseB": "9/9 断言全绿（Id1 重启保留 A 状态）：isSysOpen(1139/948/656)=true；法身3 active=1/star=1/6部位=1，槽1=0/槽2=3/unlock=2，level-system:146:1=201，战位3解锁，物品/货币持久，22011 直接使用仍被明确拒绝且保留；muted=true，无异常",
+    "clientTotal": "40/40",
+    "aggregate": "45/45 全绿（含 phase/DB/restore/post-formal/API/logcheck）",
+    "logcheck": "10 条 r227 日志 / 5 项全绿（C145/2 升级 6 条：部位1..6→1，星 0/0/0/0/0/1；C145/3 出战 3 条：槽1 上阵3/槽1 召回0/槽2 上阵3；C145/4 槽解锁 1 条：槽2 已解锁槽数2）",
+    "phaseAKeyData": {
+      "init": { "sys": { "s1139": true, "s948": true, "s656": true }, "fashen3": { "active": 0, "star": 0, "parts": { "1": 0, "2": 0, "3": 0, "4": 0, "5": 0, "6": 0 } }, "att2": 3034866, "money33": 1500000, "money1": 60000, "bag10084": 72, "level146": 200, "warPos": [], "pos3": false },
+      "negativeDirectUse": "22011 C3/8、22011 C3/14(uid)、22110 C3/8 均提示「请在法身-天地法身界面激活或升星，法身材料已保留。」并保留×1；279901 C3/14(uid)、279904 C3/8 均提示「技能觉醒系统尚未接通，觉醒书已保留。」并保留×1",
+      "afterUpgrade": { "fashen3": { "active": 1, "star": 1, "parts": { "1": 1, "2": 1, "3": 1, "4": 1, "5": 1, "6": 1 } }, "money33": 1200000, "materials22031to22036": 0, "att2": 139291692 },
+      "deployChain": { "deploySlot1": true, "recallSlot1": true, "unlockSlot2": true, "deploySlot2": true, "deployed1": 0, "deployed2": 3, "unlockSlots": 2, "money33": 1200000, "bag22001": 0, "att2": 659867378 },
+      "faxiang": { "lvl": 201, "money33": 1046000, "bag10084": 0 },
+      "warpos3": { "posBefore": false, "posOk": true, "warPos": [3], "pos3": true },
+      "final": { "money33": 1046000, "money1": 60000, "level146": 201, "warPos": [3], "att2": 659867378 }
+    },
+    "database": {
+      "phaseA_and_B_semantics": "Id1 position 7003/50003/330/327 level=1000 itemCount=36；openSystems 含 1139/948/656；Claims=[task:SystemTypeTaskConfig/127/1/1,task:SystemTypeTaskConfig/127/1/2]；Counters: fashen:part:3:1..6=1, fashen:slot:1=0, fashen:slot:2=3, fashen:slots=2, level-system:146:1=201, r227-marker=1；targetCounts 22031..22036/22001/10084=0，22011/22110/279901/279904=1；currencies 33=1046000,1=60000",
+      "phaseA_stateSha256": "82508551F619106AAA85EA0D55ED52D219C35B4FB6E279575783E9FE8B9E8BF5",
+      "phaseB_stateSha256": "2DA16D090F5BD8234C43FCBBAAB61769648BA55220FDBEEA2416AD248D9DFBF8",
+      "phaseAB_stateNote": "A/B 两者 StateJson 长度相同（Id1 105187；SUM=210041）且全部权威语义字段（位置/等级/itemCount/OpenSystems 集合/货币/Counters/Claims/目标物品/allItems）逐项相等；仅原始 JSON 哈希因登录 Refresh 重排 OpenSystems 等数组顺序不同",
+      "id3_id5_untouched": "984A204C... / F5999255... 与 prepare 一致",
+      "restoreBaseline": "RowsCnt=3/Ids=1,3,5/SUM=208010/IdLens=1:103156/3:51481/5:53373/AccountsSameAsPrepare=true/CreatedAt+StateSha(01EAD057.../984A204C.../F5999255...) 同 prepare/OpenSystems 同 prepare/无 fashen/无 level146/无 r227 marker/Claims127=[]/无目标物品/ItemCount 32,14/Privileges [5,7,391]/ConfigPort=18080/ConfigSha256=22985C22.../ConfigSameAsPrepare=true/RulesSame=true/ServerCalendarRulesSame=true/PublicTablesGuild=0/PublicTablesSilentFirst=0/PublicCommit=0/DroppedTables=10",
+      "formalService": "WMI Win32_Process.Create 启动 PID 25988（wrapper 22580，2026-12-24 08:47:59 +08:00，脱离 shell）；18080 HTTP 200 root 978B、GET /api 37/37 200（failed=[]）；post-formal-final DB rows=3/sumLen=208010/IdLens 同 prepare/Id1 StateSha 01EAD057... 位置 7003/50003/330/327 items32 33=74000/1=60000/Id3 984A204C items14/Id5 F5999255 items28、open 1139/948 false（baseline OpenSystems 未含）656=true、无 fashen/r227 counters；监听仅 18080(25988)/3306(11156)；9420/9510/9237 无监听、无残留 msedge、TEMP/profile 已清理；计划任务 TianzunAutoRepairWatchdog Running"
+    }
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未做 CDP 探针；线上只读 Edge 9237 与驱动日志未触碰（本轮无监听）。",
+    "天地法身 1139 客户端 isSysOpen 依赖 UserTask.getTaskData(127,1,1)/(127,1,2) 状态；服务端已改为 Records 核对 C9/31 组与登录主动 S9/31(127)，并在测试中通过登录自动下发（+显式 sendTaskData(127)）实测 isSysOpen(1139)=true。真实由 C9/32 领取系统任务触发 127 状态变化的端到端流程未单独实测（fixture 以 Claims+Tasks State=2 模拟已领取，与 r188/r213 同法）。",
+    "1139 仅实测任务领取条件；备用路径 openday2=90（个人开服日≥90天）只由 GameplaySystemHelper.AlternativeSatisfied 既有逻辑复用，未构造 90 天角色实测；任务 127/1/1、127/1/2 本身仍属阻塞/无 awardList 的系统任务，未实现真实装备/物品条件事件推进，只解决客户端可见状态下发。",
+    "天地法身 145 仅实测法身 3（道士）六部位 0→1、槽1 上阵/召回、槽2 解锁(22001)与上阵；未实测更高星级/满级、法身 1/2/4/5、跨职业限制拒绝、技能池/变身战斗完整效果（本轮属性仅断言 att2 从 3,034,866 增至 139,291,692、再随出战技能/技能池增至 659,867,378，未逐项拆解属性来源）。",
+    "useType=92 以 22011(jumpUse)/22110(无 jumpUse) 实测 C3/8 与 C3/14 拒绝；其余 69 条共用同一 useType 分支未逐条实测。useType=20 以 279901/279904 实测；其余 16 条共用同一分支未逐条实测。技能觉醒真实位图/觉醒技能执行仍未实现；本轮提示如实写「技能觉醒系统尚未接通」。",
+    "useType=73（妖物图鉴 bagType=12，45 条）本轮未改代码：经核对 ItemHandler 的 C3/14 仅接受 BagType 1/2/8 且 C3/8 来源校验只查主背包/乾坤袋，妖物在 BagType=12，无法经这两条入口直接使用（不会误触发预留提示），保留后续随伏妖系统入口处理。",
+    "useType=24（神祇部件，sysId=298 变身系统）未改：298 未在 GameplaySystemHelper.required 白名单且神祇/变身玩法未实现，直接使用仍由既有 CheckConditions 提示「该道具所属系统尚未开放，物品已保留。」，不伪造开放。",
+    "战位 3 已实测法象 146 Lv200→201 后 C55/1 解锁；战位 4/5（门槛 301/401）共用同一 LevelTemplate146/1 与 type40 条件，未逐级重复升级实测（本轮仅 A 阶段到 201）。战位 2/其他法象等级与 10084 其他等级成本未测。",
+    "客户端自动治疗时序：第 4 次运行在登录后立即发送 C3/8/14 时被客户端城镇自动治疗流程(「已完成自动治疗」)延迟；新增静音停 AI + 存活等待 5 秒后稳定，5 次运行中本轮最终全绿。",
+    "过程共 5 次运行：前三次 isSysOpen(1139)=false 分别修正客户端任务状态同步与 TaskHandler 任务组下发；第 4 次 28/31 修正自动治疗稳定与货币同步时序；第 5 次 40/40 + 45/45。失败输出未单独归档（被后续运行覆盖），最终证据为当前目录 phaseA/B-client.json、dbcheck-*.json、logcheck.json、aggregate.json。",
+    "原始 StateJson 哈希 A/B 不同（82508551 vs 2DA16D09）但语义字段逐项相等，聚合按语义字段核对并在 aggregate.json 保留两哈希说明；未回写修复数组顺序。",
+    "未做真实鼠标双击/截图 UI；所有断言经客户端真实 CC 方法/原始 C3/8/C3/14 包与真实服务端协议。"
+  ]
+}

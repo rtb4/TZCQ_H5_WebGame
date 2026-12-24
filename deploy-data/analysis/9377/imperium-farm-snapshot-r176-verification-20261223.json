@@ -1,0 +1,920 @@
+{
+  "schemaVersion": 1,
+  "round": 176,
+  "date": "2026-12-23",
+  "target": "T15 皇图霸业 147/14/15 农田奖励 — 接入与 147/12/13 每日占领奖励同一 UTC+8 业务日锁存快照（ImperiumPublicInfo.DailyCities）",
+  "status": "completed",
+  "ok": true,
+  "summary": "T15 皇图霸业 147/14 农田奖励列表 + 147/15 农田奖励领取改读同一业务日锁存快照：ImperiumFarmRewardHelper.CityOwner 从 ImperiumPublicInfo.DailyCities 按 (SeasonId,DayStamp,CityId) 读取当日锁存 OwnerCampId，不再读取当前 Cities/initialCampId；EnsureDailySnapshot 同时防御性包含 ImperiumFarmLinkConfig 全部农田关联城池（当前 8 座均属于 93 座每日奖励城池，锁存行数不变仍 93 座/业务日）；5 阶段静音无头 Edge 41/41 全绿（A 11/11、B1 11/11、B3 5/5、C1 5/5、C3 9/9）；构建 0 错误 10 既有警告 00:01:43.80；restore baseline 一致；正式服务 WMI PID 24040（ProcessId=4680），18080 HTTP 200 root 978B、GET /api 30/30 200。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority：礼包/宝箱审计缺口剩余全部证据不足保持拒绝不重复；T15 其余项中上一轮 r175 明确遗留“147/14/15 农田奖励未接入同一业务日锁存（仍按领取时当前归属）”，本轮选择该最小可验证子项补齐。验证本地 1460 配置：ImperiumFarmLinkConfig 4 农田 12 条目关联 8 座城池（1101/1102/1103/1104/1202/1204/1206/1208）全部属于 ImperiumMapConfig 的 93 座每日奖励城池（dayOverlordRewards/dayVassalRewards 非空）。未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "onlineBasis": {
+    "localConfig": "本地 1460 decoded-config：ImperiumFarmLinkConfig 4 农田（1901 东北/1902 东南/1903 西南/1904 西北）各 3 城共 12 条目，每条 dayOverlord=[150905×2,150909×100,150915×4]、dayVassal=[150905×1,150909×50,150915×2]；关联城 1101/1102/1103/1104(nodeType=2) 与 1202/1204/1206/1208(nodeType=3) 均配置 dayOverlordRewards/dayVassalRewards（属 93 座每日奖励城池）且 initialCampId=0；ImperiumTabConfig[2]「每日0点结算后，可领取以下奖励：1.每日占领奖励…2.农田奖励」；ImperiumBaseConfig.allianceHelpStrArr 第5条（宗主国领取全额每日、终占、农田奖励；藩国 50%）。",
+    "clientContract": "主包 ImperialSys.sendFarmRewardList C147/14 空包、postFarmRewardList 更新 farmRewardList、sendGetFarmReward(code) C147/15；ImperialFarmRewardEntry farmId=floor(farmRewardCode/1e4)/cityId=code%1e4/claimable=(canClaim===1)；ImperialFarmRewardBuilder.buildData(farmRewardList, cityMap, isSameAllianceCamp) 按 cityMap 当前归属过滤展示；ImperialFarmlandInfoWin.isVassal/getRewards；与本轮服务端协议兼容无改动。",
+    "onlineProbe": "本轮未登录线上 9377、未写线上、未触碰只读 Edge 9237/驱动 v5.4；147/14/15 锁存时序未对原服抓包核对。"
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Imperium/ImperiumFarmRewardHelper.cs：CityOwner(state, config, seasonId, cityId) 改为 CityOwner(state, seasonId, stamp, cityId)，从 ImperiumPublicInfo.DailyCities 按 (SeasonId,DayStamp,NodeId) 精确读取当日锁存 OwnerCampId（不再读取白天变化后的当前 Cities 归属或 ImperiumMapConfig.initialCampId；无当日锁存条目或城池无主返回 0）；BuildList（147/14）/ErrorCode（147/15 只读校验）/Claim（147/15 领取）全部改传当日业务日戳调用 CityOwner，归属判定新增 ownerCampId <= 0 视为不可领/ErrorNotOwned=3；类注释/ErrorNotOwned 注释/方法注释更新。",
+    "修改 src/WebGame.Server/Game/Imperium/ImperiumFarmRewardHelper.cs Status：rewardRule 改为读 DailyCities 当日锁存；新增 snapshotRule 描述 147/14/15 与 147/12/13 共用同一业务日快照、8 座农田关联城池均在 93 座每日奖励城池内锁存行数不变；configStats 新增 farmLinkedCityCount=8 与 farmLinkedCities=[1101,1102,1103,1104,1202,1204,1206,1208]；notImplemented 更新为农田已接入锁存（保留未登录线上抓包限制）。",
+    "修改 src/WebGame.Server/Game/Imperium/ImperiumDailyRewardHelper.cs：EnsureDailySnapshot 通过 ImperiumFarmRewardHelper.Entries(config).Select(item => item.CityId).ToHashSet() 收集农田关联城池，锁存条件由仅 HasDailyNodeReward 扩展为 HasDailyNodeReward || farmCities.Contains(nodeId)（当前配置 93 座每日奖励城已含全部 8 座农田关联城，锁存行数保持 93 座/业务日；防御未来配置变动遗漏）；类注释/EnsureDailySnapshot 注释/Status.snapshotRule/Status.notImplemented 同步更新 147/14/15 已接入同一锁存。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema/GET /api 路由；测试仅在 TEMP/opencode/r176-decoded-config 临时候选副本修改 1101.initialCampId（A=1/B=3），原 decoded-config 未改，临时副本已删除，config.ini 已恢复原 SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE。"
+  ],
+  "build": {
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:43.80",
+    "log": "analysis/9377/imperium-farm-snapshot-r176-20261223/build.log",
+    "preBuildStop": "优雅关闭上一正式服务 PID 22940（CloseMainWindow closed=True exited=True）",
+    "note": "首次构建即 0 错误 10 既有警告。"
+  },
+  "verification": {
+    "ok": true,
+    "totalChecks": 41,
+    "passedChecks": 41,
+    "failedChecks": [],
+    "phases": {
+      "A": {
+        "account": "testuser01",
+        "actor": "Id1/testuser01",
+        "camp": 1,
+        "override": "2026-12-08T12:00:00",
+        "testConfigMode": "A",
+        "testInitialCampId1101": 1,
+        "clientOk": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "A_listQueryOk": true,
+          "A_listExactly1101Both": true,
+          "A_bothClaimable": true,
+          "A_builderTwoRows": true,
+          "A_claimUpdated": true,
+          "A_claimDelta": true,
+          "A_after19011101Claimed": true,
+          "A_builder19011101NotClaimable": true,
+          "A_duplicateNoDelta": true
+        },
+        "checksPassed": 11,
+        "checksTotal": 11,
+        "failed": [],
+        "data": {
+          "farmA0": {
+            "count": 2,
+            "list": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "builder": [
+              {
+                "farmId": 1901,
+                "cityId": 1101,
+                "farmName": "东北农田",
+                "cityName": "黑水城",
+                "code": 19011101,
+                "claimable": true
+              },
+              {
+                "farmId": 1904,
+                "cityId": 1101,
+                "farmName": "西北农田",
+                "cityName": "黑水城",
+                "code": 19041101,
+                "claimable": true
+              }
+            ],
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 1,
+              "occupyTime": 0,
+              "defenderAid": 0
+            },
+            "baseInfo": {
+              "seasonId": 2,
+              "lastState": 1,
+              "campId": 1,
+              "zoneId": 1,
+              "troops": 500000,
+              "dailyTroops": 0,
+              "seasonTroops": 0,
+              "serverReady": true
+            }
+          }
+        },
+        "steps": {
+          "A_claim19011101": {
+            "gotListUpdate": true,
+            "latencyMs": 1570,
+            "itemsDelta": {
+              "i150905": 2,
+              "i150909": 100,
+              "i150902": 6000,
+              "i150915": 0
+            },
+            "listCountBefore": 2,
+            "listCountAfter": 2,
+            "listAfter": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "tips": [
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 2</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 100</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 6000</font>"
+            ]
+          },
+          "A_duplicate19011101": {
+            "gotListUpdate": true,
+            "latencyMs": 1234,
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "listCountBefore": 2,
+            "listCountAfter": 2,
+            "listAfter": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "tips": [
+              "showCenterTips:已完成自动治疗"
+            ]
+          }
+        },
+        "db": {
+          "public": {
+            "dailyCitiesCount": "93",
+            "dailyCitiesByDay": "20261208:93",
+            "dailyCities1101": "2|20261208|1101|1|0|",
+            "dailyCities1102": "2|20261208|1102|0|0|",
+            "dailyCitiesNonZeroOwner": "20261208|1101|1|0",
+            "commit": "ImperiumPublicInfo|2",
+            "tables": "19"
+          },
+          "id1": {
+            "farmRewardDate": 20261208,
+            "farmRewardCodes": [
+              19011101
+            ],
+            "bag150905": 2,
+            "bag150909": 100,
+            "bag150902": 6000,
+            "bag150915": 0
+          },
+          "id3": {
+            "farmRewardDate": null,
+            "farmRewardCodes": null,
+            "bag150902": 0
+          }
+        }
+      },
+      "B1": {
+        "account": "testuser01",
+        "actor": "Id1/testuser01",
+        "camp": 1,
+        "override": "2026-12-08T18:00:00",
+        "testConfigMode": "B",
+        "testInitialCampId1101": 3,
+        "clientOk": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "B1_listQueryOk": true,
+          "B1_snapshotStillBoth1101UnderConfigB": true,
+          "B1_prevClaimPersisted": true,
+          "B1_clientCityMapCurrentOwnerIs3": true,
+          "B1_builderIsArrayClientFiltersByCurrentCityOwner": true,
+          "B1_claimUpdated": true,
+          "B1_claimDelta": true,
+          "B1_afterBothClaimed": true,
+          "B1_duplicateNoDelta": true
+        },
+        "checksPassed": 11,
+        "checksTotal": 11,
+        "failed": [],
+        "data": {
+          "farmB1": {
+            "count": 2,
+            "list": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "builder": [],
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 3,
+              "occupyTime": 0,
+              "defenderAid": 0
+            },
+            "baseInfo": {
+              "seasonId": 2,
+              "lastState": 1,
+              "campId": 1,
+              "zoneId": 1,
+              "troops": 500000,
+              "dailyTroops": 0,
+              "seasonTroops": 0,
+              "serverReady": true
+            }
+          },
+          "builderNote": "Config B 下 client cityMap[1101].ownerCampId=3，ImperialFarmRewardBuilder.buildData 按 cityMap 当前归属过滤故 builder 为空（客户端展示层规则）；服务端 147/14 协议列表仍按 DailyCities 快照(OwnerCampId=1)返回 19011101/19041101，且 147/15 领取 19041101 成功。"
+        },
+        "steps": {
+          "B1_claim19041101": {
+            "gotListUpdate": true,
+            "latencyMs": 1845,
+            "itemsDelta": {
+              "i150905": 2,
+              "i150909": 100,
+              "i150902": 6000,
+              "i150915": 0
+            },
+            "listCountBefore": 2,
+            "listCountAfter": 2,
+            "listAfter": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              }
+            ],
+            "tips": [
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 2</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font><font color =\"16657709\"> x 100</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 6000</font>"
+            ]
+          },
+          "B1_duplicate19041101": {
+            "gotListUpdate": true,
+            "latencyMs": 1236,
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "listCountBefore": 2,
+            "listCountAfter": 2,
+            "listAfter": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              }
+            ],
+            "tips": []
+          }
+        },
+        "db": {
+          "public": {
+            "dailyCitiesCount": "93",
+            "dailyCitiesByDay": "20261208:93",
+            "dailyCities1101": "2|20261208|1101|1|0|",
+            "dailyCities1102": "2|20261208|1102|0|0|",
+            "dailyCitiesNonZeroOwner": "20261208|1101|1|0",
+            "commit": "ImperiumPublicInfo|3",
+            "tables": "19"
+          },
+          "id1": {
+            "farmRewardDate": 20261208,
+            "farmRewardCodes": [
+              19011101,
+              19041101
+            ],
+            "bag150905": 4,
+            "bag150909": 200,
+            "bag150902": 12000,
+            "bag150915": 0
+          },
+          "id3": {
+            "farmRewardDate": null,
+            "farmRewardCodes": null,
+            "bag150902": 0
+          }
+        }
+      },
+      "B3": {
+        "account": "testuser02",
+        "actor": "Id3/testuser02",
+        "camp": 3,
+        "override": "2026-12-08T18:00:00",
+        "testConfigMode": "B",
+        "testInitialCampId1101": 3,
+        "clientOk": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "B3_listQueryOk": true,
+          "B3_camp3EmptyUnderCamp1Snapshot": true,
+          "B3_rejectNoDelta": true
+        },
+        "checksPassed": 5,
+        "checksTotal": 5,
+        "failed": [],
+        "data": {
+          "farmB3": {
+            "count": 0,
+            "list": [],
+            "builder": [],
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 3,
+              "occupyTime": 0,
+              "defenderAid": 0
+            },
+            "baseInfo": {
+              "seasonId": 2,
+              "lastState": 1,
+              "campId": 3,
+              "zoneId": 1,
+              "troops": 500000,
+              "dailyTroops": 0,
+              "seasonTroops": 0,
+              "serverReady": true
+            }
+          }
+        },
+        "steps": {
+          "B3_reject19011101": {
+            "gotListUpdate": true,
+            "latencyMs": 2127,
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "listCountBefore": 0,
+            "listCountAfter": 0,
+            "listAfter": [],
+            "tips": [
+              "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+              "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+            ]
+          }
+        },
+        "db": {
+          "public": {
+            "dailyCitiesCount": "93",
+            "dailyCitiesByDay": "20261208:93",
+            "dailyCities1101": "2|20261208|1101|1|0|",
+            "dailyCities1102": "2|20261208|1102|0|0|",
+            "dailyCitiesNonZeroOwner": "20261208|1101|1|0",
+            "commit": "ImperiumPublicInfo|3",
+            "tables": "19"
+          },
+          "id1": {
+            "farmRewardDate": 20261208,
+            "farmRewardCodes": [
+              19011101,
+              19041101
+            ],
+            "bag150905": 4,
+            "bag150909": 200,
+            "bag150902": 12000,
+            "bag150915": 0
+          },
+          "id3": {
+            "farmRewardDate": 0,
+            "farmRewardCodes": [],
+            "bag150902": 0
+          }
+        }
+      },
+      "C1": {
+        "account": "testuser01",
+        "actor": "Id1/testuser01",
+        "camp": 1,
+        "override": "2026-12-09T00:10:00",
+        "testConfigMode": "B",
+        "testInitialCampId1101": 3,
+        "clientOk": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "C1_listQueryOk": true,
+          "C1_camp1EmptyAfterNewDayLock1101Camp3": true,
+          "C1_rejectNoDelta": true
+        },
+        "checksPassed": 5,
+        "checksTotal": 5,
+        "failed": [],
+        "data": {
+          "farmC1": {
+            "count": 0,
+            "list": [],
+            "builder": [],
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 3,
+              "occupyTime": 0,
+              "defenderAid": 0
+            },
+            "baseInfo": {
+              "seasonId": 2,
+              "lastState": 1,
+              "campId": 1,
+              "zoneId": 1,
+              "troops": 10000,
+              "dailyTroops": 0,
+              "seasonTroops": 0,
+              "serverReady": true
+            }
+          }
+        },
+        "steps": {
+          "C1_reject19011101": {
+            "gotListUpdate": true,
+            "latencyMs": 1240,
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "listCountBefore": 0,
+            "listCountAfter": 0,
+            "listAfter": [],
+            "tips": []
+          }
+        },
+        "db": {
+          "public": {
+            "dailyCitiesCount": "186",
+            "dailyCitiesByDay": "20261208:93;20261209:93",
+            "dailyCities1101": "2|20261208|1101|1|0|;2|20261209|1101|3|0|",
+            "dailyCities1102": "2|20261208|1102|0|0|;2|20261209|1102|0|0|",
+            "dailyCitiesNonZeroOwner": "20261208|1101|1|0;20261209|1101|3|0",
+            "commit": "ImperiumPublicInfo|4",
+            "tables": "19"
+          },
+          "id1": {
+            "farmRewardDate": 20261208,
+            "farmRewardCodes": [
+              19011101,
+              19041101
+            ],
+            "bag150905": 4,
+            "bag150909": 200,
+            "bag150902": 12000,
+            "bag150915": 0
+          },
+          "id3": {
+            "farmRewardDate": 0,
+            "farmRewardCodes": [],
+            "bag150902": 0
+          }
+        }
+      },
+      "C3": {
+        "account": "testuser02",
+        "actor": "Id3/testuser02",
+        "camp": 3,
+        "override": "2026-12-09T00:10:00",
+        "testConfigMode": "B",
+        "testInitialCampId1101": 3,
+        "clientOk": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checks": {
+          "boot": true,
+          "muted": true,
+          "C3_listQueryOk": true,
+          "C3_camp3Both1101UnderNewDaySnapshot": true,
+          "C3_builderTwoRowsClaimable": true,
+          "C3_claimUpdated": true,
+          "C3_claimDelta": true,
+          "C3_after19011101Claimed": true,
+          "C3_duplicateNoDelta": true
+        },
+        "checksPassed": 9,
+        "checksTotal": 9,
+        "failed": [],
+        "data": {
+          "farmC3": {
+            "count": 2,
+            "list": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "builder": [
+              {
+                "farmId": 1901,
+                "cityId": 1101,
+                "farmName": "东北农田",
+                "cityName": "黑水城",
+                "code": 19011101,
+                "claimable": true
+              },
+              {
+                "farmId": 1904,
+                "cityId": 1101,
+                "farmName": "西北农田",
+                "cityName": "黑水城",
+                "code": 19041101,
+                "claimable": true
+              }
+            ],
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 3,
+              "occupyTime": 0,
+              "defenderAid": 0
+            },
+            "baseInfo": {
+              "seasonId": 2,
+              "lastState": 1,
+              "campId": 3,
+              "zoneId": 1,
+              "troops": 10000,
+              "dailyTroops": 0,
+              "seasonTroops": 0,
+              "serverReady": true
+            }
+          }
+        },
+        "steps": {
+          "C3_claim19011101": {
+            "gotListUpdate": true,
+            "latencyMs": 1502,
+            "itemsDelta": {
+              "i150905": 2,
+              "i150909": 100,
+              "i150902": 6000,
+              "i150915": 0
+            },
+            "listCountBefore": 2,
+            "listCountAfter": 2,
+            "listAfter": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "tips": [
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 2</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 100</font>",
+              "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+              "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+              "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>"
+            ]
+          },
+          "C3_duplicate19011101": {
+            "gotListUpdate": true,
+            "latencyMs": 1231,
+            "itemsDelta": {
+              "i150905": 0,
+              "i150909": 0,
+              "i150902": 0,
+              "i150915": 0
+            },
+            "listCountBefore": 2,
+            "listCountAfter": 2,
+            "listAfter": [
+              {
+                "code": 19011101,
+                "farmId": 1901,
+                "cityId": 1101,
+                "canClaim": 2,
+                "claimable": false
+              },
+              {
+                "code": 19041101,
+                "farmId": 1904,
+                "cityId": 1101,
+                "canClaim": 1,
+                "claimable": true
+              }
+            ],
+            "tips": [
+              "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+            ]
+          }
+        },
+        "db": {
+          "public": {
+            "dailyCitiesCount": "186",
+            "dailyCitiesByDay": "20261208:93;20261209:93",
+            "dailyCities1101": "2|20261208|1101|1|0|;2|20261209|1101|3|0|",
+            "dailyCities1102": "2|20261208|1102|0|0|;2|20261209|1102|0|0|",
+            "dailyCitiesNonZeroOwner": "20261208|1101|1|0;20261209|1101|3|0",
+            "commit": "ImperiumPublicInfo|4",
+            "tables": "19"
+          },
+          "id1": {
+            "farmRewardDate": 20261208,
+            "farmRewardCodes": [
+              19011101,
+              19041101
+            ],
+            "bag150905": 4,
+            "bag150909": 200,
+            "bag150902": 12000,
+            "bag150915": 0
+          },
+          "id3": {
+            "farmRewardDate": 20261209,
+            "farmRewardCodes": [
+              19011101
+            ],
+            "bag150902": 6000
+          }
+        }
+      }
+    },
+    "farmStatusExtract": {
+      "implemented": true,
+      "rewardRule": "ImperiumFarmLinkConfig[farmId][cityId]：关联城池当日业务日锁存快照（ImperiumPublicInfo.DailyCities，与 147/12/13 每日占领奖励共用同一快照）归属本阵营或同盟阵营（ImperiumAllianceHelper.IsAlliedCamp，共同占领）即可领取（依据 ImperiumBaseConfig.allianceHelpStrArr 第5条“宗主国成员领取全额每日、终占、农田奖励；藩国成员可领取 50% 的上述奖励”）；宗主国成员与未结盟阵营每日发放全额 dayOverlord，藩国成员（IsVassalCamp）发放 dayVassal（未配置时按 dayOverlord /2 向下取整回退）；不读取白天变化后的当前 Cities 归属或 initialCampId",
+      "snapshotRule": "农田奖励归属与 147/12/13 每日占领奖励共用 ImperiumPublicInfo.DailyCities UTC+8 业务日锁存快照：AdvanceImperiumSnapshotAsync 在当日首次 147 请求时先推进已到期派兵到达/终占结算，再由 EnsureDailySnapshot 为每日奖励城池与全部农田关联城池写入 (SeasonId,DayStamp,NodeId,OwnerCampId,DefenderActorId,DefenderName)，仅在尚无当日条目时生成并公共门内保存，保留最近 7 个业务日；147/14 列表、147/15 校验与领取按 (SeasonId,TodayStamp,CityId) 读取当日锁存 OwnerCampId，白天归属变化不影响当日农田奖励，下一业务日首次请求重新锁存；当前 ImperiumFarmLinkConfig 4 农田 12 条目关联 8 座城池（1101/1102/1103/1104/1202/1204/1206/1208）均在 ImperiumMapConfig 93 座每日奖励城池内，锁存行数仍为 93 座/业务日（EnsureDailySnapshot 同时包含农田关联城以防未来配置变动遗漏）",
+      "configStats": {
+        "farmCount": 4,
+        "entryCount": 12,
+        "farmLinkedCityCount": 8,
+        "farmLinkedCities": [
+          1101,
+          1102,
+          1103,
+          1104,
+          1202,
+          1204,
+          1206,
+          1208
+        ]
+      },
+      "notImplemented": "147/14/15 农田奖励归属已接入与 147/12/13 同一 UTC+8 业务日锁存快照（r176：CityOwner 读 ImperiumPublicInfo.DailyCities 当日 (SeasonId,DayStamp,CityId).OwnerCampId，不再读当前 Cities/initialCampId；EnsureDailySnapshot 同时包含每日奖励城池与农田关联城池）；未登录线上 9377 抓包核对原服 147/14/15 锁存时序；147/16 真实日志已由 ImperiumZoneLogHelper 实现；147/24 真实派兵记录已由 ImperiumAttackOrderHelper 实现；皇城非决战每日 24 点结算已实现（ImperiumPublicInfo.KingSettles/ImperiumSettlementHelper.ResolveKingCityAtDay）；联盟 147/3..6/9 与藩王/副指挥、联盟共享攻城值累加、同盟共同占领农田与藩国 50% 农田奖励已实现；终占奖励(finalOverlord/finalVassal)发放已实现（ImperiumFinalRewardHelper 赛季结束惰性结算快照 + C147/1 系统邮件投递）；皇城个人归属 finalMaxTroops 已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalPersonalRewards，C147/1 幂等邮件投递）/天下共主 finalKing=887 与 txgzRewards 已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalUltimateRewards，C147/1 幂等邮件投递）/赛季排名奖励已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalRankRewards，C147/1 幂等邮件投递）；士气加成已实现（ImperiumMoraleHelper：攻方生命值 vs 守将生命值 + attackBonus 三段 + 544 特权下限125%）；归属加成已实现（ImperiumBelongHelper：belongAdd={time:1800,add:2000}，占领保护期内本盟额外士气加成 +20%，belongAddTime 下发，皇城/决战阶段无守护加成）；断路保护已实现（ImperiumBreakHelper：cityBreakDelay=86400/disconnectTime/147-17/27/2/26 与到期清空重算归属）",
+      "dailyRewardSnapshotRule": "每日占领奖励按 UTC+8 业务日锁存：AdvanceImperiumSnapshotAsync 在当日首次皇图霸业请求时（先行推进已到期派兵到达结算/终占结算）为全部配置每日奖励城池与全部农田关联城池写入 ImperiumPublicInfo.DailyCities（SeasonId/DayStamp/NodeId/OwnerCampId/DefenderActorId/DefenderName），仅在尚无当日条目时生成并公共门内保存；保留最近 7 个业务日；147/12 列表与 147/13 领取只读当日锁存快照，白天归属/守将变化不影响当日奖励，下一业务日首次请求重新锁存；147/14/15 农田奖励已接入同一当日锁存快照（r176：农场关联城池读 DailyCities 当日 OwnerCampId，不再读当前 Cities/initialCampId；当前 8 座农田关联城池均在 93 座每日奖励城池内，锁存行数不变）",
+      "dailyRewardNotImplemented": "每日占领奖励归属与守将已按 UTC+8 业务日首次皇图霸业请求在公共门内锁存（ImperiumPublicInfo.DailyCities，先推进已到期派兵到达结算再生成，保留最近 7 个业务日；147/12/13 读取锁存快照，白天归属/守将变化不影响当日奖励，次日重新锁存）；147/14/15 农田奖励已由 ImperiumFarmRewardHelper 实现并接入同一 UTC+8 业务日锁存快照（r176：农场关联城池读 DailyCities 当日 OwnerCampId，不再读当前 Cities/initialCampId；当前 93 座每日奖励城池已含全部 8 座农田关联城池，锁存行数不变）、147/16 真实日志已由 ImperiumZoneLogHelper 实现、147/24 真实派兵记录已由 ImperiumAttackOrderHelper 实现；联盟 147/3..6/9 与藩王/副指挥、联盟共享攻城值累加、同盟共同占领城池与藩国 50% 每日/农田奖励已实现；终占奖励(finalOverlord/finalVassal)发放已实现（ImperiumFinalRewardHelper 赛季结束惰性结算 FinalSettles/FinalRewards 快照 + C147/1 幂等系统邮件投递）；皇城个人归属 finalMaxTroops 已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalPersonalRewards，C147/1 幂等邮件投递）/天下共主 finalKing=887 与 txgzRewards 已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalUltimateRewards，C147/1 幂等邮件投递）/赛季排名奖励已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalRankRewards，C147/1 幂等邮件投递）；锁存为惰性生成（非独立 0 点定时任务），未登录线上 9377 抓包核对原服 147/12、13、14、15 锁存时序"
+    },
+    "configPathProof": "测试临时配置副本 TEMP/opencode/r176-decoded-config：set-config A 将 ImperiumMapConfig[1101].initialCampId=1（sha256=CF8313CB69836705F413EEB91C857FF0632FD4AE68AE79F03409FC3A7586EF65），set-config B 将其改为 3（日志 phaseB1/B3/C1/C3-config.log）；prepare 记录原 decoded-config ImperiumMapConfig sha256=881D5B84DFBB8066EC90E63A6A5AF4A46B10C499F384F3304A2E931F5E07E4B6、ImperiumFarmLinkConfig sha256=7C9C60FAB98849DA5036F6A7E00EC355B647F629BA2397110800DDDA579EB967；临时副本已删除。"
+  },
+  "database": {
+    "phaseA_final": {
+      "public": {
+        "dailyCitiesCount": "93",
+        "dailyCitiesByDay": "20261208:93",
+        "dailyCities1101": "2|20261208|1101|1|0|",
+        "dailyCities1102": "2|20261208|1102|0|0|",
+        "dailyCitiesNonZeroOwner": "20261208|1101|1|0",
+        "commit": "ImperiumPublicInfo|2",
+        "tables": "19"
+      },
+      "id1": {
+        "farmRewardDate": 20261208,
+        "farmRewardCodes": [
+          19011101
+        ],
+        "bag150905": 2,
+        "bag150909": 100,
+        "bag150902": 6000,
+        "bag150915": 0
+      },
+      "id3": {
+        "farmRewardDate": null,
+        "farmRewardCodes": null,
+        "bag150902": 0
+      }
+    },
+    "phaseB1_final": {
+      "public": {
+        "dailyCitiesCount": "93",
+        "dailyCitiesByDay": "20261208:93",
+        "dailyCities1101": "2|20261208|1101|1|0|",
+        "dailyCities1102": "2|20261208|1102|0|0|",
+        "dailyCitiesNonZeroOwner": "20261208|1101|1|0",
+        "commit": "ImperiumPublicInfo|3",
+        "tables": "19"
+      },
+      "id1": {
+        "farmRewardDate": 20261208,
+        "farmRewardCodes": [
+          19011101,
+          19041101
+        ],
+        "bag150905": 4,
+        "bag150909": 200,
+        "bag150902": 12000,
+        "bag150915": 0
+      },
+      "id3": {
+        "farmRewardDate": null,
+        "farmRewardCodes": null,
+        "bag150902": 0
+      }
+    },
+    "phaseC1_final": {
+      "public": {
+        "dailyCitiesCount": "186",
+        "dailyCitiesByDay": "20261208:93;20261209:93",
+        "dailyCities1101": "2|20261208|1101|1|0|;2|20261209|1101|3|0|",
+        "dailyCities1102": "2|20261208|1102|0|0|;2|20261209|1102|0|0|",
+        "dailyCitiesNonZeroOwner": "20261208|1101|1|0;20261209|1101|3|0",
+        "commit": "ImperiumPublicInfo|4",
+        "tables": "19"
+      },
+      "id1": {
+        "farmRewardDate": 20261208,
+        "farmRewardCodes": [
+          19011101,
+          19041101
+        ],
+        "bag150905": 4,
+        "bag150909": 200,
+        "bag150902": 12000,
+        "bag150915": 0
+      },
+      "id3": {
+        "farmRewardDate": 0,
+        "farmRewardCodes": [],
+        "bag150902": 0
+      }
+    },
+    "phaseC3_final": {
+      "public": {
+        "dailyCitiesCount": "186",
+        "dailyCitiesByDay": "20261208:93;20261209:93",
+        "dailyCities1101": "2|20261208|1101|1|0|;2|20261209|1101|3|0|",
+        "dailyCities1102": "2|20261208|1102|0|0|;2|20261209|1102|0|0|",
+        "dailyCitiesNonZeroOwner": "20261208|1101|1|0;20261209|1101|3|0",
+        "commit": "ImperiumPublicInfo|4",
+        "tables": "19"
+      },
+      "id1": {
+        "farmRewardDate": 20261208,
+        "farmRewardCodes": [
+          19011101,
+          19041101
+        ],
+        "bag150905": 4,
+        "bag150909": 200,
+        "bag150902": 12000,
+        "bag150915": 0
+      },
+      "id3": {
+        "farmRewardDate": 20261209,
+        "farmRewardCodes": [
+          19011101
+        ],
+        "bag150902": 6000
+      }
+    },
+    "auditNote": "停服后由 dbcheck.cjs 直接查询 RoleInfo 与 ImperiumPublicInfo 19 张子表：A 生成 20261208:93 行、1101=2|20261208|1101|1|0|；B1 同业务日仍为 93 行且 1101 归属保持 1（未重锁存），Id1 FarmRewardCodes=[19011101,19041101]、bag150902=12000；C1 跨日至 20261209 重锁存 186 行，1101=2|20261208|1101|1|0|;2|20261209|1101|3|0|；C3 Id3 FarmRewardDate=20261209 codes=[19011101] bag150902=6000。"
+  },
+  "recovery": {
+    "restoreScript": "analysis/9377/imperium-farm-snapshot-r176-20261223/restore-final-db.txt",
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1StateSameAsPrepare": true,
+    "id3StateSameAsPrepare": true,
+    "configPort": "Port=18080",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "rulesSame": true,
+    "publicTables": 0,
+    "publicCommit": 0,
+    "droppedTables": 19,
+    "cleanup": "TEMP/opencode/r176-decoded-config 删除；TEMP/opencode/r176-profile-9510 由 run-cdp 清理并确认不存在；r176 msedge 残留 0；9420/9510 无监听；原 analysis/9377/decoded-config 未修改。"
+  },
+  "formalServer": {
+    "pid": 24040,
+    "wmiCreateReturnValue": 0,
+    "wrapperPid": 4680,
+    "startedAt": "2026-12-23 02:01:15 +08:00",
+    "launch": "cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（WMI Win32_Process.Create，无 override，Port=18080，ConfigRoot 原路径）",
+    "http": "18080 HTTP 200 root 978B",
+    "statusApi": "GET /api 30/30 返回 200（status-api-final.json）；/api/imperium-battle-pass/status 111743B 含 map.farmReward.snapshotRule / rewardRule / configStats.farmLinkedCityCount=8 / farmLinkedCities / notImplemented 与 map.dailyReward.snapshotRule 更新（imperium-status-final.json、status-farm-extract.json）",
+    "postFormalStart": "dbcheck-post-formal-start.json：Imperium 公共空图重建 19 张子表（含 imperiumpublicinfo_dailycities）、commit=ImperiumPublicInfo|1、dailyRows=0；rows=6/sumLen=418917/idLens 同 baseline；Id1 ImperiumCamp 归零、Id3 null。"
+  },
+  "limitations": [
+    "未登录线上 9377 抓取 147/14/15 回包核对原服锁存时序；依据本地 1460 配置与同版本客户端消费逻辑。",
+    "测试通过临时 ConfigRoot 副本（TEMP/opencode/r176-decoded-config，已删除）仅修改 ImperiumMapConfig[1101].initialCampId：配置 A=1（阶段 A），配置 B=3（阶段 B1/B3/C1/C3），用于模拟“当前配置归属变化”与“次日重新锁存”；原 decoded-config 未改且 SHA256 保持，config.ini 恢复原 SHA256。",
+    "仅实测 1101 一条关联城池的两条农田条目 19011101（1901→1101）/19041101（1904→1101）与 camp1/camp3 两阵营；其余 7 座关联城池/10 条由同一代码路径与配置扫描覆盖未逐一角色实测。",
+    "未测藩国 dayVassal 50% 与同盟共同占领农田在本轮快照下的行为（沿用既有 r107/r114 实现，本轮未改该分支）；未测多角色并发领取/回滚/跨 7 个业务日裁剪（仅 2 个业务日 186 行）；未重跑 147/12/13 每日占领奖励回归（r175 已测）。",
+    "B1 阶段客户端 ImperialFarmRewardBuilder.buildData 因临时配置 B 下 client cityMap[1101].ownerCampId=3 按当前 cityMap 过滤，builder 为空；服务端 147/14 协议仍按快照(1) 返回两条且 147/15 领取 19041101 成功（已单列断言并记录 clientCityMapCurrentOwnerIs3）；阶段 A 下 builder 两行与领取后状态均为 true。",
+    "过程：第一次 B1 运行 B1_builderTwoRows 断言因上述客户端当前归属过滤失败（协议列表/领取均通过），修正断言后重跑 A/B1，最终 A 11/11、B1 11/11、B3 5/5、C1 5/5、C3 9/9 共 41/41；源码未二次修改。",
+    "testuser02 登录泡点出现正常“经验值增加100000”提示；restore 已恢复 baseline（Id3FarmRewardDate=0 codes=[] 未保留）。"
+  ],
+  "evidenceDir": "analysis/9377/imperium-farm-snapshot-r176-20261223/",
+  "evidenceFile": "analysis/9377/imperium-farm-snapshot-r176-verification-20261223.json"
+}

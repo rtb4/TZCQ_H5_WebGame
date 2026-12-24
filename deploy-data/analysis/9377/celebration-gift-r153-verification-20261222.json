@@ -1,0 +1,1372 @@
+{
+  "schemaVersion": 1,
+  "round": 153,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 10:22 +08:00",
+  "endedAt": "2026-12-22 10:45 +08:00",
+  "target": "开服第5天线上只读复核剩余 — 庆典活动 41 钜惠工资（type63 每日累充五档抽取工资位数字 + 五档全领后拼接数字×10000 元宝总工资）接入与静音无头 A/B 两阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 16/16、Phase B 11/11 共 27/27 全绿；muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404；A 抽档1..5 得 [4,4,5,6,8]、总领元宝 +445,680,000、第6抽/重复总领拒绝；B 跨日清零后领档1/2、档3未达拒「不满足抽取条件」、未全领总领拒，DB 41:day=20261222/claimed=3；restore baseline 一致；正式服务 PID 18832（wrapper 15540）18080 HTTP 200 root 978B、25/25 status API 200；无残留。",
+  "selectionReason": "轮初按看板/repair-state nextPriority 第 1 项继续开服第 5 天线上缺失庆典活动（r152 已完成 26 庆典充值，勿重复）：本轮只读 CDP 9237 复核线上 act41 钜惠工资与 act2424 庆典礼包详情。41 结构简单（5 档，ActivityType63Config[41] 与客户端 ActivityType63Data/OSATarget63Panel 均在本地 1460 配置与主包内，协议 C25/125+C25/2+S25/7 type63 与本地活动框架直接兼容），按 45-60 分钟最小可验证子项先实现 41；2424 庆典礼包（15 档 cond type3/type28/type21、灵符33+payId 1013/316 直购、showType3）写入下一轮待办。",
+  "onlineBasis": {
+    "at": "2026-12-22 10:26–10:28 +08:00 只读 CDP（在线无头 Edge 9237，线上账号 3820568 只读 Runtime.evaluate，无点击/无写入/无充值，未改动线上驱动）",
+    "evidenceFiles": [
+      "analysis/9377/celebration-gift-r153-20261222/online-act41-2424-probe-20261222.json",
+      "captures-9377-compare/online-ascended-20261219/online-day5-20261222.json"
+    ],
+    "server": {
+      "openDayAddOne": 5,
+      "serverOpenDay": 4,
+      "serverOpenTime": 1797550754,
+      "serverTime": 1797906498689
+    },
+    "online41": "exists=true/open=true/canReward=false/hasCompletedAllDraws=true/hasReceivedReward=true/condHide=false/loginCondRed=true/isShow=true/isOpen=true；startTime=1797868800/endTime=1797955200（每日窗）；receivedReward=1；listData 5 项 {posNum=index 1..5, receiveNum=6,5,8,6,5}；线上 Recharge dayRmb=0/dayRmbCard=7000/dayRmbItem=2570000 → getRechargeToday=2,577,000。",
+    "online2424": "exists=true/open=true/canReward=true/condHide=false/loginCondRed=false/checkRp=false/isShow=true/isOpen=true；startTime=1797868800/endTime=1797955200；dailyData/lifetimeBuyData [null,0,0,3,0...]（档3已购3次）、sumRMB=7000、trueByIndex=0、targetCnt=0/targetBit=0；（列下一轮待办，本轮未实现）",
+    "localConfig": "analysis/9377/decoded-config/tables：ActivityConfig[41]={tabName:钜惠工资,activityType:63,timeType:3,startTime:2-0:0,endTime:1-1,openLevel:602}；ActivityBtnConfig[41]={type:63,classify:22,sort:51,activityType:1,activityHide:0,showType:1,tableName:钜惠工资}；ActivityType63Config[41] 5 档 {index:1..5,recharge:0,20000,198000,588000,2000000}。",
+    "clientContract": "主包 captures-9377-compare/objects/2d/2d0e0a34...js：ActivityType63CC.sendWages→sendInts(125,id)；ActivityType63Data.init 读 receivedReward(int)+count(int)+每档 posNum/receiveNum；receiveNum=-1 未领；getRechargeToday=Recharge.dayRmb+dayRmbCard+dayRmbItem；canReward=存在未领且达线档位 或 hasCompletedAllDraws&&!hasReceivedReward；OSATarget63Panel.onBntReceive 调 sendWages；getAward→iActivity.sendReward(id,0)→C25/2{int id, short 0}；labYb=total+\"0000\"（Discount2 元宝）；ActivityBaseData.update 为空（S25/2 仅 bool+id）。"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Activity/WagesRewardHelper.cs：钜惠工资 41/type63；ValidateConfig 严格校验 ActivityConfig[41]（activityType63/timeType3/2-0:0~1-1/openLevel602）与 ActivityType63Config[41] 五档（index1..5、recharge 递增且首档0）；Times 以个人第3天（2-0:0 偏移2天）起每日 UTC+8 00:00~次日00:00 窗口；TodayRecharge=RechargeHelper.DayRealAmount+DayAmount（本地 dayRmb恒0，客户端 getRechargeToday=dayRmb+dayRmbCard+dayRmbItem）；Progress 通用键 41:day/41:claimed(位图)/41:d1..d5(0..9数字)/41:reward；ClaimTier 按 1..5 顺序取下一个未领档位，校验累计充值>=recharge，跨日首次领取重置当日键，RandomNumberGenerator.GetInt32(10) 等概率抽 0..9 工资位并写位图；ClaimTotal 校验五档全领且当日未领总工资，按 1..5 拼接数字×10000 发放元宝（RewardInfo(0,货币1元宝,amount)，零额不发空奖）并写 41:reward=1；WriteState 输出 type63 S25/7 正文 receivedReward+count+每档(posNum=index, receiveNum=-1/0..9)。",
+    "修改 src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 加入 41（注释对齐线上 day5）；Times 增加 WagesRewardHelper.IsSupported 分支。",
+    "修改 src/WebGame.Server/Game/Activity/ActivityHandler.cs：引入 _wagesHandlers 注册 RegisterBinary(25, 125, HandleWagesDrawAsync)；HandleActivityTargetRewardAsync 增加 41 分支（校验 6 字节 index=0、CommitGameplayAsync ClaimTotal、回执 S25/2 bool+int id、重推 S25/7）；新增 HandleWagesDrawAsync（校验 4 字节活动号、CommitGameplayAsync ClaimTier、拒绝写日志、重推 S25/7）；SendActivityAsync 增加 41 type63 WriteState 分支；SendActivityChangesAsync 增加 41 分支（TodayRecharge 变化或 41: 前缀进度变化时重推 S25/7）。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。测试通过 scripts/fixture.cjs 临时改 RoleInfo(Id=1) StateJson 的 Recharge 当日额与 Activities.Progress 41 键，测试后 restore baseline 并校验。"
+  ],
+  "config": {
+    "temporaryFixtureOnlyDuringTest": {
+      "phaseA": "RoleInfo Id=1 Recharge: CardDayStamp=20261222、DayCardAmount=7000、TotalCardAmount=47000；ItemDayStamp=20261222、DayItemAmount=2570000、TotalItemAmount=8117000（对齐线上 day5 dayRmbCard=7000/dayRmbItem=2570000/allRmbCard=47000/allRmbItem=8117000，合计 2,577,000）；删除 Activities.Progress 41:*；Counters r153-wages-marker=1。",
+      "phaseB": "保留 A 存档；Activities.Progress 41:day=20261221、41:claimed=31、41:reward=1、41:d1..d5=1..5（昨日已领五档与总工资）；Recharge: CardDayStamp=20261222、DayCardAmount=100000、TotalCardAmount=100000、ItemDayStamp=20261222、DayItemAmount=0、TotalItemAmount=8117000（新业务日当日累计 100000：档1/2 达线、档3 198000 未达）。",
+      "portConfig": "临时 config.ini Port=9420（测试后从 config-backup/config.ini 恢复 Port=18080，SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）。"
+    }
+  },
+  "build": {
+    "at": "2026-12-22 10:45 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:49.12",
+    "log": "build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 16,
+      "total": 16,
+      "failures": [],
+      "anomalies": [],
+      "checks": {
+        "env-muted": true,
+        "env-protocols": true,
+        "A-recharge-2577000": true,
+        "init-has-cls-inList-open": true,
+        "init-window-daily": true,
+        "init-5rows-unclaimed": true,
+        "A-draw1-ok": true,
+        "A-draw2-ok": true,
+        "A-draw3-ok": true,
+        "A-draw4-ok": true,
+        "A-draw5-ok": true,
+        "A-after5-allclaimed": true,
+        "A-draw6-ok": true,
+        "A-total-ok": true,
+        "A-total-dup-ok": true,
+        "A-final-state": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\celebration-gift-r153-20261222\\phaseA-client.png",
+      "dataSummary": {
+        "env": {
+          "muted": true,
+          "serverTime": 1797907130993,
+          "actorId": 0,
+          "openDayAddOne": 6,
+          "expectedDay": 20261222,
+          "expectedStart": 1797868800,
+          "expectedEnd": 1797955200,
+          "hasSendReward": true,
+          "hasSendWages": true,
+          "hasActData41": true,
+          "recharge": {
+            "dayRmb": 0,
+            "dayRmbCard": 7000,
+            "dayRmbItem": 2570000
+          },
+          "money1": 60000,
+          "money33": 74000
+        },
+        "init": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls63": true,
+          "id": 41,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "hasCompletedAllDraws": false,
+          "hasReceivedReward": false,
+          "receivedReward": 0,
+          "listData": [
+            {
+              "index": 1,
+              "posNum": 1,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 2,
+              "posNum": 2,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 3,
+              "posNum": 3,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 4,
+              "posNum": 4,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 5,
+              "posNum": 5,
+              "receiveNum": -1,
+              "actId": 41
+            }
+          ]
+        },
+        "final": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls63": true,
+          "id": 41,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": false,
+          "hasCompletedAllDraws": true,
+          "hasReceivedReward": true,
+          "receivedReward": 1,
+          "listData": [
+            {
+              "index": 1,
+              "posNum": 1,
+              "receiveNum": 4,
+              "actId": 41
+            },
+            {
+              "index": 2,
+              "posNum": 2,
+              "receiveNum": 4,
+              "actId": 41
+            },
+            {
+              "index": 3,
+              "posNum": 3,
+              "receiveNum": 5,
+              "actId": 41
+            },
+            {
+              "index": 4,
+              "posNum": 4,
+              "receiveNum": 6,
+              "actId": 41
+            },
+            {
+              "index": 5,
+              "posNum": 5,
+              "receiveNum": 8,
+              "actId": 41
+            }
+          ]
+        },
+        "digits": [
+          4,
+          4,
+          5,
+          6,
+          8
+        ],
+        "expectedAmount": 445680000
+      },
+      "steps": {
+        "A-draw1": {
+          "label": "A-draw1",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": false,
+            "canReward": true
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "A-draw2": {
+          "label": "A-draw2",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": false,
+            "canReward": true
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "A-draw3": {
+          "label": "A-draw3",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": false,
+            "canReward": true
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "A-draw4": {
+          "label": "A-draw4",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": 6,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": false,
+            "canReward": true
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "A-draw5": {
+          "label": "A-draw5",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": 6,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": 6,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": 8,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": true,
+            "canReward": true
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "A-draw6-rejected": {
+          "label": "A-draw6-rejected",
+          "expect": "今日工资已全部领取",
+          "tips": [
+            "今日工资已全部领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "A-claim-total": {
+          "label": "A-claim-total",
+          "ok": true,
+          "tips": [
+            "<font color =\"3532333\">获得</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 445680000</font>"
+          ],
+          "m1Delta": 445680000,
+          "m33Delta": 0,
+          "before": {
+            "receivedReward": 0,
+            "canReward": true,
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": 6,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": 8,
+                "actId": 41
+              }
+            ]
+          },
+          "after": {
+            "receivedReward": 1,
+            "hasReceivedReward": true,
+            "canReward": false,
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 4,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": 5,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": 6,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": 8,
+                "actId": 41
+              }
+            ]
+          }
+        },
+        "A-total-duplicate-rejected": {
+          "label": "A-total-duplicate-rejected",
+          "expect": "今日工资已经领取",
+          "tips": [
+            "今日工资已经领取。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "desc": "Phase A（testuser01，Port=9420 测试服务，fixture A：dayRmbCard=7000 + dayRmbItem=2570000 = 当日累计 2,577,000 对齐线上 day5）：41 open=true、cls63=true、startTime=1797868800/endTime=1797955200（当天00:00~次日00:00）、5 档 posNum=index receiveNum 全 -1、receivedReward=0、canReward=true；依次 C25/125 抽档1..5 得工资位 [4,4,5,6,8]（每次仅对应档 receiveNum 0..9，其余仍 -1，货币不变）；第 6 次 C25/125 拒「今日工资已全部领取。」无副作用；C25/2 index=0 领总工资元宝 +445,680,000（44568×10000，提示 获得元宝 x 445680000，m33 不变），receivedReward=1/canReward=false；重复 C25/2 拒「今日工资已经领取。」无副作用；DB A-final 41:day=20261222/41:claimed=31/41:d1..d5=4,4,5,6,8/41:reward=1，元宝 445,740,000、灵符 74,000。"
+    },
+    "B": {
+      "ok": true,
+      "passed": 11,
+      "total": 11,
+      "failures": [],
+      "anomalies": [],
+      "checks": {
+        "env-muted": true,
+        "env-protocols": true,
+        "B-recharge-100000": true,
+        "B-init-has-cls-inList-open": true,
+        "B-init-window-daily": true,
+        "B-init-crossday-reset": true,
+        "B-draw1-ok": true,
+        "B-draw2-ok": true,
+        "B-draw3-ok": true,
+        "B-total-incomplete-ok": true,
+        "B-final-state": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\celebration-gift-r153-20261222\\phaseB-client.png",
+      "dataSummary": {
+        "env": {
+          "muted": true,
+          "serverTime": 1797907247875,
+          "actorId": 0,
+          "openDayAddOne": 6,
+          "expectedDay": 20261222,
+          "expectedStart": 1797868800,
+          "expectedEnd": 1797955200,
+          "hasSendReward": true,
+          "hasSendWages": true,
+          "hasActData41": true,
+          "recharge": {
+            "dayRmb": 0,
+            "dayRmbCard": 100000,
+            "dayRmbItem": 0
+          },
+          "money1": 445740000,
+          "money33": 74000
+        },
+        "init": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls63": true,
+          "id": 41,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "hasCompletedAllDraws": false,
+          "hasReceivedReward": false,
+          "receivedReward": 0,
+          "listData": [
+            {
+              "index": 1,
+              "posNum": 1,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 2,
+              "posNum": 2,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 3,
+              "posNum": 3,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 4,
+              "posNum": 4,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 5,
+              "posNum": 5,
+              "receiveNum": -1,
+              "actId": 41
+            }
+          ]
+        },
+        "final": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls63": true,
+          "id": 41,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": false,
+          "hasCompletedAllDraws": false,
+          "hasReceivedReward": false,
+          "receivedReward": 0,
+          "listData": [
+            {
+              "index": 1,
+              "posNum": 1,
+              "receiveNum": 0,
+              "actId": 41
+            },
+            {
+              "index": 2,
+              "posNum": 2,
+              "receiveNum": 3,
+              "actId": 41
+            },
+            {
+              "index": 3,
+              "posNum": 3,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 4,
+              "posNum": 4,
+              "receiveNum": -1,
+              "actId": 41
+            },
+            {
+              "index": 5,
+              "posNum": 5,
+              "receiveNum": -1,
+              "actId": 41
+            }
+          ]
+        },
+        "digits": null,
+        "expectedAmount": null
+      },
+      "steps": {
+        "B-draw1": {
+          "label": "B-draw1",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 0,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": false,
+            "canReward": true
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "B-draw2": {
+          "label": "B-draw2",
+          "ok": true,
+          "before": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 0,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "canReward": true
+          },
+          "after": {
+            "rows": [
+              {
+                "index": 1,
+                "posNum": 1,
+                "receiveNum": 0,
+                "actId": 41
+              },
+              {
+                "index": 2,
+                "posNum": 2,
+                "receiveNum": 3,
+                "actId": 41
+              },
+              {
+                "index": 3,
+                "posNum": 3,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 4,
+                "posNum": 4,
+                "receiveNum": -1,
+                "actId": 41
+              },
+              {
+                "index": 5,
+                "posNum": 5,
+                "receiveNum": -1,
+                "actId": 41
+              }
+            ],
+            "receivedReward": 0,
+            "hasCompletedAllDraws": false,
+            "canReward": false
+          },
+          "tips": [],
+          "m1Delta": 0,
+          "m33Delta": 0
+        },
+        "B-draw3-unreached-rejected": {
+          "label": "B-draw3-unreached-rejected",
+          "expect": "不满足抽取条件",
+          "tips": [
+            "不满足抽取条件"
+          ],
+          "unchanged": true,
+          "ok": true
+        },
+        "B-total-incomplete-rejected": {
+          "label": "B-total-incomplete-rejected",
+          "expect": "尚未领取全部工资档位",
+          "tips": [
+            "尚未领取全部工资档位。"
+          ],
+          "unchanged": true,
+          "ok": true
+        }
+      },
+      "desc": "Phase B（保留 A 存档；fixture B：昨日 41:day=20261221、41:claimed=31、41:reward=1、41:d1..d5=1..5；当日 dayRmbCard=100000、dayRmbItem=0）：重登 41 open=true、同每日窗口、5 档 receiveNum 全 -1、receivedReward=0、canReward=true（跨日昨日状态清零）；C25/125 领档1（门槛0）与档2（20000<=100000）成功（DB d1=0、d2=3），canReward=false；第 3 次 C25/125 因档3门槛 198000>100000 拒「不满足抽取条件」无副作用；C25/2 index=0 未全领拒「尚未领取全部工资档位。」无副作用；DB B-final 41:day=20261222/41:claimed=3/41:d1=0,d2=3,d3..d5=0/41:reward=0，货币不变。"
+    }
+  },
+  "db": {
+    "preB": {
+      "rows": 5,
+      "sumLen": 315125,
+      "id1StateLen": 103137,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 445740000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 100000,
+        "TotalCardAmount": 100000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 0,
+        "TotalItemAmount": 8117000
+      },
+      "progress41": {
+        "41:claimed": 31,
+        "41:d1": 1,
+        "41:d2": 2,
+        "41:d3": 3,
+        "41:d4": 4,
+        "41:d5": 5,
+        "41:day": 20261221,
+        "41:reward": 1
+      },
+      "trackedItems": {
+        "i10081": 0,
+        "i201000": 5,
+        "i202000": 5,
+        "i10729": 0,
+        "i20444": 0,
+        "i10732": 0,
+        "i270330": 0
+      },
+      "itemsCount": 32,
+      "marker": 1
+    },
+    "aFinal": {
+      "rows": 5,
+      "sumLen": 315186,
+      "id1StateLen": 103198,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 445740000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 7000,
+        "TotalCardAmount": 47000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 2570000,
+        "TotalItemAmount": 8117000
+      },
+      "progress41": {
+        "41:claimed": 31,
+        "41:d1": 4,
+        "41:d2": 4,
+        "41:d3": 5,
+        "41:d4": 6,
+        "41:d5": 8,
+        "41:day": 20261222,
+        "41:reward": 1
+      },
+      "trackedItems": {
+        "i10081": 0,
+        "i201000": 5,
+        "i202000": 5,
+        "i10729": 0,
+        "i20444": 0,
+        "i10732": 0,
+        "i270330": 0
+      },
+      "itemsCount": 32,
+      "marker": 1
+    },
+    "bFinal": {
+      "rows": 5,
+      "sumLen": 315186,
+      "id1StateLen": 103198,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 445740000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 100000,
+        "TotalCardAmount": 100000,
+        "ItemDayStamp": 20261222,
+        "DayItemAmount": 0,
+        "TotalItemAmount": 8117000
+      },
+      "progress41": {
+        "41:claimed": 3,
+        "41:d1": 0,
+        "41:d2": 3,
+        "41:d3": 0,
+        "41:d4": 0,
+        "41:d5": 0,
+        "41:day": 20261222,
+        "41:reward": 0
+      },
+      "trackedItems": {
+        "i10081": 0,
+        "i201000": 5,
+        "i202000": 5,
+        "i10729": 0,
+        "i20444": 0,
+        "i10732": 0,
+        "i270330": 0
+      },
+      "itemsCount": 32,
+      "marker": 1
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261218,
+        "DayCardAmount": 2000,
+        "TotalCardAmount": 2000,
+        "ItemDayStamp": 0,
+        "DayItemAmount": 0,
+        "TotalItemAmount": 0
+      },
+      "progress41": {},
+      "trackedItems": {
+        "i10081": 0,
+        "i201000": 5,
+        "i202000": 5,
+        "i10729": 0,
+        "i20444": 0,
+        "i10732": 0,
+        "i270330": 0
+      },
+      "itemsCount": 32,
+      "marker": 0
+    },
+    "restore": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nMap=7003/50003/330/332\nId2-5=50312/51481/56822/53373\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId1Recharge={\"ItemDayStamp\":0,\"DayItemAmount\":0,\"TotalItemAmount\":0,\"CardDayStamp\":20261218,\"DayCardAmount\":2000,\"DayGoldShoppingAmount\":0,\"GoldShoppingDayStamp\":0,\"TotalCardAmount\":2000,\"RealClaimDay\":0,\"RealBackfillPaidAmount\":0,\"NormalFirstPurchases\":[],\"GoldFirstPurchases\":[],\"PurchaseSequence\":0,\"LastPurchaseKey\":\"\",\"NormalLimitGifts\":{},\"AddUpBought\":{},\"AddUpClaimed\":{},\"TenfoldRechargeIds\":[],\"TokenFirstPurchases\":[]}\nId1Progress41={}\nId1Marker=0\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "statusApi": {
+    "pid": 18832,
+    "wrapper": 15540,
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "apis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4173,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 22516,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    }
+  },
+  "server": {
+    "pid": 18832,
+    "wrapperPid": 15540,
+    "startedAt": "2026-12-22 10:41:17 +08:00 wrapper=15540 return=0",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApiPassed": 25,
+    "statusApiTotal": 25,
+    "mysql3306": "LISTEN mysqld PID 15804（另有 15524，均为既有进程）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/enabled（PT1M，IgnoreNew+lock，下一轮 round 154）",
+    "residual": "无头 Edge 本轮流 r153 残留 0；端口 9420/9510/9511 无监听；TEMP/opencode/r153 已清理；用户可见 Edge 9226 与线上只读 Edge 9237/驱动 v5.4 未触碰。"
+  },
+  "limitations": [
+    "① 线上仅只读 Runtime.evaluate（9237），未登录线上做写操作/点击/充值，未抓取线上 C25/125、C25/2、S25/7 type63 的真实回包；41 的随机数字范围 0..9 等概率取自本地既有七日登录授权规则（ClaimSevenDay 使用 RandomNumberGenerator.GetInt32(10)），未对原服概率分布抓包证实；线上已领样本 [6,5,8,6,5] 为 0..9 样本的子集。",
+    "② 总工资按客户端 labYb=total+\"0000\" 与 Discount2 元宝推导为 拼接数字×10000 元宝，发货币 1 元宝；未对原服领取后的货币变化抓包核对。",
+    "③ 当日累计充值按本地客户端 S27 下发口径 DayRealAmount(DayCardAmount)+DayAmount(DayItemAmount)（dayRmb 恒 0），与线上 getRechargeToday 三者和一致；未在本地验证普通充值/黄金直购对 41 进度的实时推送（仅通过 fixture 注入后登录验证，SendActivityChangesAsync 41 分支已实现但未单独实测）。",
+    "④ 跨日通过 fixture 写昨日 41:day=20261221/claimed=31/reward=1/d1..d5 留存 + 新日充值 100000 模拟（真实 UTC+8 业务日 20261222），未真实等待零点切换，未测 0 点瞬间并发领取。",
+    "⑤ 未做原生面板真实鼠标点击/截图（CDP 调用原生 a.cc.sendWages(41) 与 act.sendReward(41,0) + 状态/提示/DB 验证，截图 phaseA/B-client.png 为游戏主画面）；仅测 testuser01/ActorId1；env.actorId 字段读 iActor.actorID 为 0（属性名差异，不影响角色绑定，服务端日志确认角色1）。",
+    "⑥ 服务端拒绝文案（今日工资已全部领取。/今日工资已经领取。/尚未领取全部工资档位。/不满足抽取条件）为本地实现，其中「不满足抽取条件」对齐客户端 Lang.Discount1，其余未对原服错误码/文案抓包核验。",
+    "⑦ 2424 庆典礼包（type2/showType3 15 档）本轮只读查得详情并列入下一轮，未实现；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归。"
+  ],
+  "nextRoundPriority": "1) 2424 庆典礼包（type2/showType3 OSADailyType3Skin3 15档 cond type3/type28/type21、灵符33购买+payId 1013/316 直购、dayCount；线上 day5 dailyData/lifetimeBuyData[3]=3、sumRMB=7000、canReward=true；复用 Type2DailyPurchaseHelper/Type2DirectPurchaseHelper 先只读分析 showType3 面板与协议）→ 2) T15 其余项（80/223..230 已过期、9/86..87 已支持、战令/战魂/Imperium 已完成部分勿重复）→ 3) T11 行会扩展剩余（行会任务 C37/19/20/21、S37/32 无入口、管理记录 type6/9/10/12-16、行会战/商店/图腾/红包/跨服/PK；勿重复 r145-r150 已完成项）→ 4) T08b（210011 阻塞保留）→ 5) T16 全量点击抓包对照 → 6) T12/T13 → 7) 霸主神装257剩余 → 8) 127/12 → 特权其余 → 怪物/BOSS按天活动 → 皇图128/126。",
+  "evidenceDir": "analysis/9377/celebration-gift-r153-20261222/",
+  "evidenceFiles": [
+    "analysis/9377/celebration-gift-r153-verification-20261222.json",
+    "analysis/9377/celebration-gift-r153-20261222/online-act41-2424-probe-20261222.json",
+    "analysis/9377/celebration-gift-r153-20261222/phaseA-client.json",
+    "analysis/9377/celebration-gift-r153-20261222/phaseB-client.json",
+    "analysis/9377/celebration-gift-r153-20261222/dbcheck-A-final.json",
+    "analysis/9377/celebration-gift-r153-20261222/dbcheck-B-final.json",
+    "analysis/9377/celebration-gift-r153-20261222/dbcheck-post-formal-start.json",
+    "analysis/9377/celebration-gift-r153-20261222/restore-final-db.txt",
+    "analysis/9377/celebration-gift-r153-20261222/status-api-final.json",
+    "analysis/9377/celebration-gift-r153-20261222/build.log"
+  ]
+}

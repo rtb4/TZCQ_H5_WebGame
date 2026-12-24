@@ -1,0 +1,372 @@
+{
+ "time": "2026-12-20T02:26:34.221Z",
+ "uiHits": [
+  {
+   "k": "OSATarget7ScoreItem",
+   "m": "onTouchSelf",
+   "code": "function(){var t,e,i;if(this.data.isReceived())return(0,s.TipsFail)(\"该奖励已经领取\"),void this.item.singleClick();this.data.isCanRec()?a.iBag.checkBag(null===(i=null===(e=null===(t=this.data)||void 0===t?void 0:t.cfg)||void 0===e?void 0:e.awards)||void 0===i?void 0:i.length)&&(0,s.getSys)(\"ActivityType7CC\").sendRecScoreReward(this.data.actData.id,this.data.cfg.idx):((0,s.TipsFail)(\"积分不足无法领取\"),this.item.singleClick())}"
+  },
+  {
+   "k": "OSATarget33Panel2",
+   "m": "onChallengeBtn",
+   "code": "function(){(0,m.reportAlipayLoaded)(m.AlipayReportEvent.FirstGetReceiveAllClick);var t=h.iActivity.getActData(this.activityID);(null==t?void 0:t.isAllAward())&&(0,s.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,1),this.advanceAlipayGuide()}"
+  },
+  {
+   "k": "OSATarget33Panel2",
+   "m": "allReward",
+   "code": "function(){h.iActivity.getActData(this.activityID).canReward()?(0,s.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,this.index):(0,s.TipsSuc)(\"暂无可领取奖励\")}"
+  },
+  {
+   "k": "OSATarget33Panel1",
+   "m": "onChallengeBtn",
+   "code": "function(){var t=this.actData;t&&(this.activityID===t.serverSkillActId?t.isAllKillSerAward()&&(0,n.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,2):t.isAllAward()&&(0,n.getSys)(\"ActivityType33CC\").sendActivityAllReward(this.activityID,1))}"
+  },
+  {
+   "k": "ActivityType37Data",
+   "m": "canReward",
+   "code": "function(){var t=s.iConf.ActivityType37Config[this.id][this.getRound()];if(!t)return!1;if(this.getLeftFreeCnt()>0)return!0;var e=this.rechargeNum>=t.recharge&&a.iBag.isConsumeEnough(t.consume);if(!e&&t.bindAct){var i=a.iActivity.getActData(t.bindAct);return i&&i.canReward()}return e}"
+  },
+  {
+   "k": "OSATarget37Panel3",
+   "m": "showCost",
+   "code": "function(){if(this.cost.visible=!1,this.actData.getLeftFreeCnt()>0)return this.needLbl.text=\"\",void(this.freeLabel.visible=!0);var t=this.actData.getRound(),e=l.iConf.ActivityType37Config[this.activityID][t];this.freeLabel.visible=!1,(null==e?void 0:e.consume)&&(this.cost.updateData(e.consume),this.cost.visible=!0);var i=this.actData.getCurChargeCfg(),o=i.recharge-this.actData.rechargeNum;if(o>0&&0!==t&&!this.actData.getCondition(t)){var n=(0,d.getRG_S)(this.actData.rechargeNum,i.recharge);this.needLbl.textFlow=(0,p.TF)(\"再充值\".concat((0,c.addColor)((0,l.toRMB)(o),n),\"元可扭蛋\"))}else 0===t&&(this.needLbl.textFlow=(0,p.TF)((0,c.addColorG)(\"已获得全部扭蛋奖"
+  },
+  {
+   "k": "OSATarget37Panel4",
+   "m": "showCost",
+   "code": "function(){var t=this;this.costCom.visible=!1;var e=this.getShowRewardArr().every((function(e){return t.actData.hasGetIndexs.indexOf(e.index)>=0}));if(this.actData.getLeftFreeCnt()>0&&!e)this.freeLabel.visible=!0;else{var i=this.actData.getRound(),o=s.iConf.ActivityType37Config[this.activityID][i];this.freeLabel.visible=!1,(null==o?void 0:o.consume)&&(this.costCom.setCostData([o.consume]),this.costCom.visible=!0)}}"
+  },
+  {
+   "k": "OSATarget37Panel4",
+   "m": "lottery",
+   "code": "function(){var t=this.actData.getRound();if(0!==t){if(p.iBag.checkBag(1)){if(this.actData.getLeftFreeCnt()<=0){var e=this.actData.getCurChargeCfg().recharge-this.actData.rechargeNum;if(e>0&&!this.actData.getCondition(t))return void(0,s.Tips)(\"再充值\".concat((0,s.toRMB)(e),\"元可抽奖\"));var i=s.iConf.ActivityType37Config[this.activityID][t];if(!p.iBag.isConsumeEnough(i.consume,!0))return}this.state=1,this.lotteryBtn.enabled=!1,this.actCC.sendReward(this.activityID,t)}}else(0,s.Tips)(\"奖励已抽完！！！\")}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "doSend",
+   "code": "function(){this.data?s.iBag.getGoodsCount(this.data.items[0].type,this.data.items[0].id)<=0?this.onEnd():this.sendDonate():this.onEnd()}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "sendDonate",
+   "code": "function(){this.flyTo();var t=0!=this.time&&f.iTimer.getCurrTime()-this.time>this.touchTime?Math.min(this.count2,s.iBag.getGoodsCount(this.data.items[0].type,this.data.items[0].id)):this.count1;n.ActivityType48CC.ins().sendDonate(this.data.id,this.data.idx,t)}"
+  },
+  {
+   "k": "OSATarget48DonateItem",
+   "m": "donate",
+   "code": "function(){var t=this;if(s.iGuild.guildID)if(s.iBag.isFull()){var e={desc:\"背包已满，如不清理背包直接捐献不能获得贺岁币\",callObj:this,okFunc:function(){t.sendDonate()}};(0,r.showComWarn)(e)}else{if((s.iActivity.getActData(this.data.id).donateCount[this.data.idx-1]||0)<this.data.limit||s.iSetting.getValue(g.ClientSet.ActivityType48))this.sendDonate();else{var i=y.GlobalFun.GetItemColorName(this.data.items[0].id),o={desc:\"本日\".concat(i,\"捐献已达上限，继续捐献将不再获得|C:0x1ec83c&T:行会经验|，可继续获得|C:0x1ec83c&T:功勋|，确认继续捐献吗？\"),callObj:this,okFunc:function(){t.sendDonate()},cbxClient:g.ClientSet.ActivityType48,cbState:!1,cbxDesc:\"本次登录不再提醒\"};(0,r.showComWarn)(o),this.onEnd()}}}"
+  },
+  {
+   "k": "DonationActPanel",
+   "m": "onGetBtn",
+   "code": "function(){if(this.firstCfg){var t=this.firstCfg.cost[0],e=t.type,i=t.id,o=c.iBag.getGoodsCount(e,i);0!=o?((0,p.getSys)(\"ActivityType72CC\").sendDonate(this.activityID,o>=this.firstCfg.count?this.firstCfg.count:o),this.playEff(),this.sendServerInfo()):c.iWarn.buyGoods(i)}}"
+  },
+  {
+   "k": "DonationActPanel2",
+   "m": "playNextEff",
+   "code": "function(){var t,e=[\"znxlsldh_eff_1\",\"znxlsldh_eff_2\",\"znxlsldh_eff_3\",\"znxlsldh_eff_4\"];if(this.effIndex>=e.length)this.playIconEff();else{var i=e[this.effIndex];this.effIndex++,null===(t=this.mc)||void 0===t||t.destroy(),this.mc=null;var o=\"znxlsldh_eff_4\"==i;if(o){var n=this.firstCfg.cost[0],s=n.type,a=n.id,r=l.iBag.getGoodsCount(s,a);(0,h.getSys)(\"ActivityType72CC\").sendDonate(this.activityID,r>=this.firstCfg.count?this.firstCfg.count:r),this.sendServerInfo()}this.mc=(0,d.playEff)(this.effGrp,i,1,this.playNextEff.bind(this),o)}}"
+  },
+  {
+   "k": "SilencePersonalFirstItem",
+   "m": "onTouchTap",
+   "code": "function(e){t.prototype.onTouchTap.call(this,e);var i=p.iConf.SilentFirstConfig[this.data.id];switch(e.target){case this.jumpBtn:a.GlobalFun.gainItemTap(i.jump);break;case this.getBtn:this.cc.sendPersonalFirstGetAward(i.id);break;case this.awardIconImg:c.ItemShow.showTipsWithId(i.rewards[0].id)}}"
+  },
+  {
+   "k": "SilenceServerFirstItem",
+   "m": "onTouchTap",
+   "code": "function(e){t.prototype.onTouchTap.call(this,e);var i=c.iConf.SilentFirstGlobalConfig[this.data.id];switch(e.target){case this.jumpBtn:r.GlobalFun.gainItemTap(i.jump);break;case this.btnLook:var o=this.btnLook.localToGlobal(0,this.btnLook.height/2);this.cc.openAwardList(i.id,o);break;case this.getBtn:this.cc.sendServerFirstGetAward(i.id);break;case this.awardIconImg:d.ItemShow.showTipsWithId(i.rewards[0].id)}}"
+  }
+ ],
+ "d37": {
+  "freeCnt": 1,
+  "leftFreeCnt": 0,
+  "round": 9,
+  "state": 0,
+  "turnCounts": 8,
+  "showCfg": "{\"recharge\":0,\"free\":1,\"id\":8890,\"gainId\":2698,\"consume\":{\"id\":381629,\"type\":1,\"count\":1},\"helpId\":185,\"level\":1,\"info\":[{\"value\":0,\"item\":{\"id\":381615,\"type\":1,\"count\":1},\"show\":1},{\"value\":0,\"item\":{\"id\":380471,\"type\":1,\"count\":1},\"show\":1},{\"value\":0,\"item\":{\"id\":381619,\"type\":1,\"count\":1},\"show\":1},{\"value\":0,\"item\":{\"id\":381620,\"type\":1,\"count\":1},\"show\":1},{\"value\":0,\"item\":{\"id\":381621,\"type\":1,\"count\":1},\"show\":1},{\"value\":0,\"item\":{\"id\":381622,\"type\":1,\"count\":1},\"show\":1},{\"value\":0,\"i",
+  "methods": [
+   "constructor",
+   "init",
+   "canReward",
+   "getCondition",
+   "getRound",
+   "isMaxRound",
+   "getCurChargeCfg",
+   "getShowReward",
+   "getRemainingAward",
+   "getLotteryCount",
+   "getLeftFreeCnt",
+   "getShowCfg",
+   "__class__",
+   "__types__"
+  ]
+ },
+ "d7": {
+  "list": [
+   {
+    "index": 1,
+    "rewardState": [
+     1,
+     0
+    ],
+    "isTaskFinsh": 1,
+    "num": 1,
+    "totNum": -1
+   },
+   {
+    "index": 2,
+    "rewardState": [
+     1,
+     0
+    ],
+    "isTaskFinsh": 1,
+    "num": 1,
+    "totNum": -1
+   },
+   {
+    "index": 3,
+    "rewardState": [
+     0,
+     0
+    ],
+    "isTaskFinsh": 0,
+    "num": 0,
+    "totNum": -1
+   },
+   {
+    "index": 4,
+    "rewardState": [
+     0,
+     0
+    ],
+    "isTaskFinsh": 0,
+    "num": 0,
+    "totNum": -1
+   },
+   {
+    "index": 5,
+    "rewardState": [
+     0,
+     0
+    ],
+    "isTaskFinsh": 0,
+    "num": 0,
+    "totNum": -1
+   },
+   {
+    "index": 6,
+    "rewardState": [
+     0,
+     0
+    ],
+    "isTaskFinsh": 0,
+    "num": 0,
+    "totNum": -1
+   },
+   {
+    "index": 7,
+    "rewardState": [
+     0,
+     0
+    ],
+    "isTaskFinsh": 0,
+    "num": 0,
+    "totNum": -1
+   }
+  ]
+ },
+ "d8888": {
+  "keys": [
+   "isSendCreate",
+   "allSelfNum",
+   "taskInfoMap",
+   "id",
+   "startTime",
+   "endTime",
+   "comebackMarker"
+  ],
+  "allSelfNum": 110,
+  "taskInfoMap": "{\"1\":11,\"2\":1,\"3\":1}",
+  "methods": [
+   "constructor",
+   "init",
+   "canReward",
+   "getIndexArr",
+   "isFinishDonateTask",
+   "isGetByIndex",
+   "getProNum",
+   "getSelfListArr",
+   "getHaveCount",
+   "__class__",
+   "__types__"
+  ],
+  "canReward": false
+ },
+ "equipCount": 30,
+ "equipSample": [
+  {
+   "id": 480001,
+   "name": "顿悟印记",
+   "wear": false,
+   "confKeys": [
+    "tipFrame",
+    "weight",
+    "lasting",
+    "bagType",
+    "textDec",
+    "overlayCount",
+    "id",
+    "itemRank",
+    "iconEff",
+    "gainIds",
+    "descIndex",
+    "sort",
+    "name",
+    "isBest",
+    "useType",
+    "desc",
+    "icon",
+    "quality",
+    "class__",
+    "types__"
+   ],
+   "confBrief": "{\"useType\":0,\"bagType\":0}",
+   "confHead": "{\"tipFrame\":1,\"weight\":1,\"lasting\":10,\"bagType\":0,\"textDec\":[\"此物非金非玉，形若流霞凝纹，内蕴天地至理，相传为上古大能截取天道法则所炼，唯有缘者得之。乃修士突破瓶颈、叩问大道的无上秘宝。\"],\"overlayCount\":9999,\"id\":480001,\"itemRank\":1,\"iconEff\":\"itemq_102\",\"gainIds\":[{\"id\":2010},{\"id\":2011},{\"id\":2012}],\"descIndex\":93,\"sort\":5000,\"name\":\"顿悟印记\",\"isBest\":{\"b\":1},\"useType\":0,\"desc\":\"|C:0x26b5ff&T:用途：||C:0x28d41b&T:提升职业等阶必备材料|\",\"icon\":201141,\""
+  },
+  {
+   "id": 1000278,
+   "name": "【飞将】微步·靴",
+   "wear": false,
+   "confKeys": [
+    "tipFrame",
+    "weight",
+    "lasting",
+    "bagType",
+    "recycleRewards",
+    "iconEff",
+    "descIndex",
+    "iconTs",
+    "gainIds",
+    "shortName",
+    "itemRank",
+    "lightType",
+    "icon",
+    "quality",
+    "offlineSort",
+    "tipsBgEff",
+    "actLihgt",
+    "id",
+    "rpShow",
+    "addAttr",
+    "tipsBottomEff",
+    "recycle",
+    "tipsEffScale",
+    "name",
+    "itemEff",
+    "marker",
+    "tipsBgEffBottom",
+    "secRecycleRewards",
+    "isLight",
+    "class__",
+    "types__"
+   ],
+   "confBrief": "{\"bagType\":0}",
+   "confHead": "{\"tipFrame\":1,\"weight\":1,\"lasting\":10,\"bagType\":0,\"recycleRewards\":[{\"id\":1,\"type\":0,\"count\":390}],\"iconEff\":\"item_cq5\",\"descIndex\":10,\"iconTs\":190004,\"gainIds\":[{\"id\":1}],\"shortName\":\"飞将·靴\",\"itemRank\":27,\"lightType\":1,\"icon\":334145,\"quality\":5,\"offlineSort\":28,\"tipsBgEff\":\"tipsEff_hongse_0101_0.73\",\"actLihgt\":4,\"id\":1000278,\"rpShow\":1,\"addAttr\":{\"0\":[{\"value\":250,\"type\":93},{\""
+  },
+  {
+   "id": 1000166,
+   "name": "【魔神】疾风·戒",
+   "wear": false,
+   "confKeys": [
+    "tipFrame",
+    "weight",
+    "lasting",
+    "bagType",
+    "recycleRewards",
+    "iconEff",
+    "descIndex",
+    "iconTs",
+    "gainIds",
+    "shortName",
+    "itemRank",
+    "lightType",
+    "icon",
+    "quality",
+    "offlineSort",
+    "tipsBgEff",
+    "actLihgt",
+    "id",
+    "rpShow",
+    "addAttr",
+    "tipsBottomEff",
+    "recycle",
+    "tipsEffScale",
+    "name",
+    "itemEff",
+    "marker",
+    "tipsBgEffBottom",
+    "secRecycleRewards",
+    "isLight",
+    "class__",
+    "types__"
+   ],
+   "confBrief": "{\"bagType\":0}",
+   "confHead": "{\"tipFrame\":1,\"weight\":1,\"lasting\":10,\"bagType\":0,\"recycleRewards\":[{\"id\":1,\"type\":0,\"count\":170}],\"iconEff\":\"item_cq5\",\"descIndex\":7,\"iconTs\":170005,\"gainIds\":[{\"id\":1}],\"shortName\":\"魔神·戒\",\"itemRank\":16,\"lightType\":1,\"icon\":334083,\"quality\":5,\"offlineSort\":17,\"tipsBgEff\":\"tipsEff_hongse_0101_0.73\",\"actLihgt\":3,\"id\":1000166,\"rpShow\":1,\"addAttr\":{\"0\":[{\"value\":150,\"type\":83}]},\""
+  }
+ ],
+ "wearKeys": [],
+ "best1": null,
+ "eq1": {
+  "keys": [
+   "0",
+   "1",
+   "2"
+  ]
+ },
+ "sampleNames": [
+  "500009:直购币:wear=false",
+  "270123:黄金矿徽:wear=false",
+  "202000:斗笠碎片:wear=false",
+  "201000:盾牌碎片:wear=false",
+  "330004:天外陨铁（31-40转）:wear=false",
+  "300029:天魔晶石:wear=false",
+  "300028:不灭龙魂:wear=false",
+  "480001:顿悟印记:wear=false",
+  "330005:元素精华（41-50转）:wear=false",
+  "330004:天外陨铁（31-40转）:wear=false",
+  "270306:荣誉冠名卡碎片:wear=false",
+  "12056:癞子戏法碎片:wear=false"
+ ],
+ "pill": {
+  "id": 283007,
+  "canUse": true,
+  "bag": 13
+ },
+ "silenceFirst": [
+  {
+   "id": "2040501",
+   "p": false,
+   "s": false
+  },
+  {
+   "id": "2040502",
+   "p": false,
+   "s": false
+  },
+  {
+   "id": "2040503",
+   "p": false,
+   "s": false
+  },
+  {
+   "id": "2040602",
+   "p": false,
+   "s": false
+  },
+  {
+   "id": "2040603",
+   "p": false,
+   "s": false
+  }
+ ]
+}

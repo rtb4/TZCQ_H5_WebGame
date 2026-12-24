@@ -1,0 +1,916 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+		<meta http-equiv="X-UA-Compatible" content="IE=edge, chrome=1"/>
+	<meta name="renderer" content="webkit" />
+			<title>九霄30服-9377《天尊传奇》</title>
+	
+		<link rel="stylesheet" type="text/css" href="//static.9377s.com/style/left_menu/game_login_2016.css?20261222164901" />
+	<link rel="stylesheet" type="text/css" href="//static.9377s.com/style/2017/tn_code_2025.css?20261222164901" />
+			<!-- 右侧浮标 -->
+	<link rel="stylesheet" type="text/css" href="//static.9377s.com/style/cms_style_2015/rightNavMenu.css?20261222164901" />
+			<script type="text/javascript" src="//static.9377s.com/js/ajax.js?20261222164901"></script>
+    <script type="text/javascript" src="//static.9377s.com/js/jquery-md5.js?20261222164901"></script>
+    <script type="text/javascript" src="//static.9377s.com/js/topic_template/lib/util_pc.js?20261222164901"></script>
+	<script type="text/javascript" src="//static.9377s.com/js/stat/crypto-js.min.js?20261222164901"></script>
+	<script type="text/javascript" src="//static.9377s.com/js/stat/stat.min.js?20261222164901"></script>
+	<script type="text/javascript">
+		document.domain = '9377.com';
+		if(top != window){
+			top.window.location.href = window.location.href;
+			exit();
+		}
+		var statInstance = null;
+		function reportStatEvent(eid, extraReport) {
+			if (!statInstance) return;
+			var request = statInstance.sendStat({
+				common: { eid: eid },
+				report: extraReport || {}
+			});
+			if (request && typeof request.catch === 'function') {
+				request.catch(function () {});
+			}
+			return request;
+		}
+
+		function initStat() {
+			if (!window.StatLib || !window.CryptoJS) return;
+			var Stat = window.StatLib.Stat;
+			var EStatBusinessType = window.StatLib.EStatBusinessType;
+			var EStatReportDivision = window.StatLib.EStatReportDivision;
+			var EStatReportPlatform = window.StatLib.EStatReportPlatform;
+			var isStatProd = true
+			statInstance = new Stat({
+				statConfigOptions: {},
+				statCookiesDomain: '9377.com',
+				IsProd: isStatProd,
+				IsLog: !isStatProd,
+				CryptoJS_: window.CryptoJS
+			});
+			statInstance.getConfig({
+				common: {
+					business_type: EStatBusinessType.Common,
+					division: EStatReportDivision.w9377
+				},
+				report: {
+					platform: EStatReportPlatform.WEB,
+					path: window.location.pathname,
+					account: '3820568',
+					uid: '1067358598699331584',
+					gameid: '7623',
+					cookie: document.cookie || ''
+				},
+				table: 'datacenter'
+			}, true);
+			reportStatEvent('sdk_init');
+		}
+
+		function getIframeStatReport(data) {
+			var timestamp = Number(data.timestamp);
+			var report = {
+				// gameid: data.gid || '7623',
+				// account: data.username || '3820568',
+				// uid: data.uid || '1067358598699331584',
+				server_id:  data.sid || '327030',
+				server_name: data.server_name || '九霄30服',
+				server_type: data.server_type || ''
+			};
+			if (data.role_id !== undefined) report.role_id = data.role_id;
+			if (timestamp > 0) {
+				report.event_time = Math.floor(timestamp > 9999999999 ? timestamp / 1000 : timestamp);
+			}
+			return report;
+		}
+
+		window.addEventListener('message', function (e) {
+			try {
+				var gameIframe = document.getElementById('iframe');
+				if (!gameIframe || e.source !== gameIframe.contentWindow) return;
+				var data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+				if (!data || typeof data !== 'object') return;
+				if (data.event === 'server_select') {
+					reportStatEvent('server_select', getIframeStatReport(data));
+				} else if (data.event === 'enter_role') {
+					reportStatEvent('click_enter_game', getIframeStatReport(data));
+				}
+			} catch (ex) {}
+		});
+		initStat();
+		window.setInterval(function() {
+
+			$.ajax({
+				type: "GET",
+				url: window.location.href + "&is_report=1",
+				dataType: 'jsonp',
+				success: function(data){
+				}
+			});
+
+		},1200000);
+
+		//浏览器类型
+		function getUserAgent() {
+			function is360SE() {
+				var is360SE = false;
+				if( agent.indexOf( "chrome" ) > -1 ) {
+					var desc, mime = navigator.mimeTypes;
+					if ( mime && mime["application/x-shockwave-flash"] && mime["application/x-shockwave-flash"].description ) {
+						desc = mime[ "application/x-shockwave-flash" ].description.toLowerCase();
+						if ( desc.indexOf("adobe") > -1 ) {
+							is360SE = true;
+						} else if ( mime[4] && mime[4].description && mime[4].description.toLowerCase().indexOf("adobe") > -1 ) {
+							is360SE = true;
+						}
+					}
+				}
+				return is360SE;
+			}
+			var agent = navigator.userAgent.toLowerCase(),
+				bw = "other",
+				regs = [[/chrome/,"chrome"], [/(?!.*chrome)^.*safari.*$/,"Safari"], [/firefox/,"fireFox"], [/360ee/,"360Chrome"], [/360se/,"360Browser"], [/msie 6.0/,"IE6"], [/msie 7.0/,"IE7"], [/msie 8.0/,"IE8"], [/msie 9.0/,"IE9"], [/msie 10.0/,"IE10"], [/rv:11/,"IE11"], [/edge/,"Edge"], [/lbbrowser/,"liebao"], [/2345explorer/,"2345explorer"], [/2345chrome/,"2345chrome"], [/qqbrowser/,"QQbrowser"], [/bidubrowser/,"baiduBrowser"], [/metasr/,"sogouBrowser"], [/ubrowser/,"UCBrowser"], [/opr/,"operaBrowser"]];
+
+			for (var i=0;i<regs.length;i++){
+				if(regs[i][0].test(agent)){
+					bw = regs[i][1];
+					if ( bw == "Chrome" && !!is360SE() ) {
+						bw = "360SE";
+					}
+				}
+			}
+
+			return bw;
+		}
+		var isIeBrowser = getUserAgent().indexOf('IE') != -1;
+	</script>
+	</head>
+<body>
+	<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>附加标题</span></div>					<!-- 独立导航 -->
+		<div id="new_top" class="top_bar clearfix top-bar-black">
+			<div class="top-left clearfix">
+				<a href="http://www.9377.com" target="_blank" class="gt-item gt-logo"><span class="sp"><i class="ilogo"></i></span></a>
+				<a href="javascript:;" class="gt-item gt-sername"><span class="sp">天尊传奇 - 九霄30服<i class="w-icon i-arr"></i></span></a>
+				<a href="javascript:;" class="gt-item gt-save"><span class="sp">保存到桌面</span></a>
+				<a href="https://tzcq.9377.com/" target="_blank" class="gt-item gt-homepage"><span class="sp">官网</span></a>
+				<div class="gt-item gt-gnews">
+					<span class="sp">
+						<i class="w-icon i-horn"></i>
+						<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>最新区服_tzcq</span></div>						<div class="__data__" data_id="__data__[127214]" page="game" postfix="tzcq" style="display: none; "><div></div><span>新游戏页顶部新闻公告</span></div>						<div class="new-event-list" id="new_event_list">
+							<ul id="note_con">
+	<li>
+		<span style="font-size:14px;"><b><a href="https://special-pro.9377.com/sd_vip2026/" target="_blank"><span style="color:#00ff00;"><img alt="卡.png" src="http://upload.9377s.com/uploads/2026/12-21/f2b4ff8fb09a1670.png" style="width: 20px; height: 20px;" /></span><span style="color:#ffff00;">【尊享卡】专属活动</span></a></b></span></li>
+	<li>
+		<span style="font-size:14px;"><b><a href="https://mp.weixin.qq.com/s/n3pqzBew4YQ69ayb9gVZew" target="_blank"><span style="color:#ee82ee;">添加【9377福利官】领专属礼包</span></a></b></span></li>
+	<li>
+		<span style="font-size:14px;"><b><span style="color:#008000;">一、</span><b><a href="https://mp.weixin.qq.com/s/VPk0UlkOLqQIV1FonukTHg" target="_blank"><span style="color:#008000;">双12礼包【12月12日】</span></a></b></b></span></li>
+	<li>
+		<span style="font-size:14px;"><b><span style="color:#ff8c00;">二、</span><b><a href="https://mp.weixin.qq.com/s/nVMgwNnPt_nSaE7auX2c5w" target="_blank"><span style="color:#ff8c00;">感恩节礼包【11月26日】</span></a></b></b></span></li>
+	<li>
+		<span style="font-size:14px;"><b><span style="color:#40e0d0;">三、</span><b><a href="https://mp.weixin.qq.com/s/Rztp0RhdW-3W30cZWbLruA" target="_blank"><span style="color:#40e0d0;">小雪礼包【11月22日】</span></a></b></b></span></li>
+	<li>
+		<span style="font-size:14px;"><b><span style="color:#ff0000;">四、</span><b><a href="https://mp.weixin.qq.com/s/DI7l43gmZmY3Um1itl_BJA" target="_blank"><span style="color:#ff0000;">双11礼包【11月11日】</span></a></b></b></span></li>
+</ul>
+
+						</div>
+					</span>
+				</div>
+			</div>
+			<div class="top-right clearfix quick-menu">
+								<a href="javascript:;" class="gt-item gt-userinfo"><span class="sp">3820568 <i class="w-icon i-vip i-vip0">0</i><i class="w-icon i-arr"></i></span></a>
+								<a href="http://wvw.9377.com/users/users_index.php?type=15" target="_blank" class="gt-item gt-msg"><span class="sp">消息</span></a>
+				<a href="javascript:;" class="gt-item gt-gift"><span class="sp">福利</span></a>
+				<a href="javascript:;" class="gt-item gt-setskin"><span class="sp">换肤</span></a>
+				<a href="/qy_kefu.php?gid=7623&sid=327030" target="_blank" class="gt-item gt-kf"><span class="sp">客服</span></a>
+				<a href="javascript:;" class="gt-item gt-remgame"><span class="sp"><div class="__data__" data_id="__data__[56623]" page="game" postfix="tzcq" style="display: none; "><div></div><span>游戏页面推荐游戏</span></div>推荐游戏<i class="w-icon i-arr"></i></span></a>
+							</div>
+		</div>
+			
+			<!-- S 导航弹出框 -->
+		<script>
+			function fck_swf(config){
+				this.config = config;
+				var _this = this;
+				this.create = 0;
+				this.statu = 0;
+				this.div = _this.config.div;
+				this.show = function(){
+					$(_this.config.div).css({'top':'30px'});
+				};
+
+				this.hide = function(){
+					$(_this.config.div).css({'top':'-500px'});
+					return false;
+				};
+
+				this.skin = function(mode){
+					try{
+						if(!isIeBrowser){
+							if(mode == 1){
+								$(_this.config.div).removeClass('white_skin').addClass('black_skin');
+							}else if(mode == 2){
+								$(_this.config.div).removeClass('black_skin').addClass('white_skin');
+							}
+						}
+						document.getElementById(_this.config.id).setMode(mode);
+					}catch(e){
+						try{
+							document[_this.config.id].setMode(mode);
+						}catch(ex){
+							setTimeout(function(){
+								try {
+									document[_this.config.id].setMode(mode);
+								} catch (error) {
+								}
+							},500);
+						}
+					}
+					return false;
+				};
+
+				/* ie是用flash生成页面的，其余改为h5页面 */
+				this.html = function(){
+					var json = encodeURIComponent($.toJSON(_this.config.json));
+					return '<object width="'+ _this.config.width +'" height="'+ _this.config.height +'" codebase="http://fpdownload.macromedia.com/get/flashplayer/current/swflash.cab" classid="clsid:d27cdb6e-ae6d-11cf-96b8-444553540000" id="'+ _this.config.id +'"><param name="allowScriptAccess" value="always"><param name="movie" value="'+ _this.config.swf +'"><param name="flashvars" value="json='+ json +'"><param name="quality" value="high"><param name="scale" value="noscale"><param name="bgcolor" value="#ffffff"><param name="wmode" value="window"><embed flashvars="json='+ json +'" width="'+ _this.config.width +'" height="'+ _this.config.height +'" align="middle" type="application/x-shockwave-flash" allowscriptaccess="always" bgcolor="#ffffff" scale="noscale" quality="high" wmode="window" src="'+ _this.config.swf +'" name="'+ _this.config.id +'"></object>'
+				};
+			}
+			function event_swf(obj, swfname, swfid){
+				$(swfname.div).append(swfname.html());
+
+				$(obj).click(function(){
+					var status = $(this).data('status');
+					if(status == undefined){
+						status = true;
+					}
+
+					swfname[status ? 'show' : 'hide']();
+					$(this).data('status', !status)
+				});
+			}
+			/* 切换弹出层 */
+			function event_topModule(button, module){
+				$(button).click(function(){
+					var status = $(this).data('status');
+					if(status == undefined){
+						status = true;
+					}
+					if(status){
+						$(module).css({'top':'30px', 'display':'block'});
+					}else{
+						$(module).css({'top':'-500px', 'display':'none'});
+					}
+					$(this).data('status', !status)
+				});
+			}
+			var cskin = skin_mode = getCookie('skin_mode') ? getCookie('skin_mode') : 1;  /* 获取当前皮肤参数 */
+		</script>
+		<!-- E 导航弹出框 -->
+
+		<!-- S 服务器列表 -->
+				
+		
+						
+						
+				
+		<div class="app_top_nav_popup game_servers_poopup black_skin" id="game-server" data-type="left">
+			<i class="icon closer"></i>
+			<div class="recent_title">最近登录</div>
+			<div class="recent_table_box">
+				<table class="recent_table">
+					<tbody>
+						<tr id="recent_server_row">
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			<div class="new_title">
+				<p>最新区服</p>
+				<a href="http://www.9377.com/tzcq/server/" target="_blank" class="record_nav_bar_click" data-record-type="5">更多&gt;&gt;</a>
+				<div class="CLEAR"></div>
+			</div>
+			<div class="new_table_box">
+				<table class="new_table">
+					<tbody id="new_server_tbody">
+					</tbody>
+				</table>
+			</div>
+		</div>
+		<script>
+			var serverStr = '{"lastServer":[{"label":"\u4e5d\u970430\u670d","link":"http:\/\/wvw.9377.com\/game_login.php?gid=7623&sid=327030"},{"label":"\u4e5d\u97041\u670d","link":"http:\/\/wvw.9377.com\/game_login.php?gid=7623&sid=327001"}],"newServer":[],"moreServer":{"label":"\u66f4\u591a>>","link":"https:\/\/tzcq.9377.com\/server"},"0":{"label":"\u66f4\u591a>>","link":"https:\/\/tzcq.9377.com\/server"}}';
+			var serverJson = (serverStr != '') ? JSON.parse(serverStr) : '';
+			var server_swf = new fck_swf({
+				id: 'swf_server',
+				div: '#game-server',
+				swf: '//static.9377s.com/js/swf/gamebox/server.swf?120261222164901',
+				width: 250,
+				height: 204,
+				json: {"lastServer":[{"label":"\u4e5d\u970430\u670d","link":"http:\/\/wvw.9377.com\/game_login.php?gid=7623&sid=327030"},{"label":"\u4e5d\u97041\u670d","link":"http:\/\/wvw.9377.com\/game_login.php?gid=7623&sid=327001"}],"newServer":[],"moreServer":{"label":"\u66f4\u591a>>","link":"https:\/\/tzcq.9377.com\/server"},"0":{"label":"\u66f4\u591a>>","link":"https:\/\/tzcq.9377.com\/server"}},
+			});
+			if(isIeBrowser){
+				$("#game-server").html('');
+				$("#game-server").removeClass('black_skin');
+				$(function(){
+					event_swf('.gt-sername,#game-server',server_swf, 'swf_server');
+				});
+			}else{
+				!!serverJson.lastServer && serverJson.lastServer.forEach(function(item, idx){
+					if(idx > 2) return;
+					var $td = document.createElement('td');
+					var $a = document.createElement('a');
+					$a.innerText = item.label;
+					$a.href = item.link;
+					$a.href = item.link;
+					$a.classList.add("black_skin_nav");
+					$a.classList.add("white_skin_nav");
+					$td.appendChild($a);
+					$('#recent_server_row').append($td);
+				});
+				!!serverJson.newServer && serverJson.newServer.forEach(function(item, idx){
+					var rowNum = Math.ceil((idx+1) / 3);
+					var $row = null;
+					var hasRow = true;
+					if($('#new_server_tbody').children().length < rowNum){
+						$row = $('<tr></tr>');
+						hasRow = false;
+					}else{
+						$row = $('#new_server_tbody').children().eq(rowNum-1);
+					}
+					var $td = document.createElement('td');
+					var $a = document.createElement('a');
+					$a.innerText = item.label;
+					$a.href = item.link;
+					$a.classList.add("black_skin_nav");
+					$a.classList.add("white_skin_nav");
+					$td.appendChild($a);
+					$row.append($td);
+					!hasRow ? $('#new_server_tbody').append($row) : "";
+				});
+
+				event_topModule('.gt-item.gt-sername,#game-server', '#game-server');
+			}
+		</script>
+		<!-- E 服务器列表 -->
+
+		<!-- S 保存账号 -->
+		<div class="game-save black_skin" id="game-save">
+			<div class="save_to_desk txt_overflow black_skin_nav white_skin_nav" onclick="addToDesk()"><span class="save_desk"></span>保存到桌面</div>
+			<div class="add_collect txt_overflow black_skin_nav white_skin_nav" onclick="addfavorite()"><span class="save_collect"></span>加入收藏</div>
+		</div>
+		<script>
+			var save_swf = new fck_swf({
+				id: 'swf_save',
+				div: '#game-save',
+				swf: '//static.9377s.com/js/swf/gamebox/save.swf?20261222164901',
+				width: 93,
+				height: 73,
+				json: ''
+			});
+			if(isIeBrowser){
+				$("#game-save").html('');
+				$("#game-save").removeClass('black_skin');
+				$(function(){
+					event_swf('.gt-save,#game-save',save_swf, 'swf_save');
+				});
+			}else{
+				event_topModule('.gt-save,.game-save', '.game-save');
+			}
+		</script>
+		<!-- E 保存账号 -->
+
+																				<!-- 官网 -->
+		<div class="game-homepage" id="game-homepage">
+			<script type="text/javascript">
+				var homepage_swf = new fck_swf({
+					id: 'swf_homepage',
+					div: '#game-homepage',
+					width: 60,
+					height: 74,
+					json: '[{"label":"\u5b98\u7f51","link":"https:\/\/tzcq.9377.com\/"},{"label":"\u8bba\u575b","link":""}]'
+				});
+				$(function(){
+					event_swf('#game-homepage',homepage_swf, 'swf_homepage');
+				});
+			</script>
+		</div>
+		<!-- S 账号信息 -->
+				
+										
+								
+								
+
+								
+												
+		<div class="game-userinfo black_skin" id="game-userinfo">
+			<div class="userinfo">
+				<div class="user_icon F_L"><img src="//static.9377s.com/images/2017/h5/avatar.jpg" alt=""></div>
+				<div class="user_right F_L">
+					<div class="user_name txt_overflow">3820568</div>
+					<div class="user_vip i-vip0">0</div>
+				</div>
+				<div class="CLEAR"></div>
+			</div>
+			<ul class="userNavList"></ul>
+		</div>
+		<script>
+			var accountStr = '{"userInfo":{"icon":"http:\/\/bbs.9377.com\/uc_server\/avatar.php?uid=0&size=small","name":"3820568","vip":0},"list":[{"label":"\u8d26\u53f7\u5b89\u5168","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=9"},{"label":"\u5b8c\u5584\u8d44\u6599","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=0"},{"label":"\u6211\u7684\u79ef\u5206","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=12"},{"label":"\u6211\u76849377\u5e01","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=13"}]}';
+			var accountJson = (accountStr != '') ? JSON.parse(accountStr) : '';
+			var userinfo_swf = new fck_swf({
+				id: 'swf_userinfo',
+				div: '#game-userinfo',
+				swf: '//static.9377s.com/js/swf/gamebox/userinfo.swf?20261222164901',
+				width: 170,
+				height: 220,
+				json: '{"userInfo":{"icon":"http:\/\/bbs.9377.com\/uc_server\/avatar.php?uid=0&size=small","name":"3820568","vip":0},"list":[{"label":"\u8d26\u53f7\u5b89\u5168","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=9"},{"label":"\u5b8c\u5584\u8d44\u6599","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=0"},{"label":"\u6211\u7684\u79ef\u5206","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=12"},{"label":"\u6211\u76849377\u5e01","link":"http:\/\/wvw.9377.com\/users\/users_index.php?type=13"}]}'
+			});
+			if(isIeBrowser){
+				$("#game-userinfo").html('');
+				$("#game-userinfo").removeClass('black_skin');
+				$(function(){
+					event_swf('.gt-userinfo,#game-userinfo',userinfo_swf, 'swf_userinfo');
+				});
+			}else{
+				!!accountJson.list && accountJson.list.map(function(item){
+					if(!item.icon){
+						switch(item.label){
+							case '账号安全':
+								item.iconClass = 'account_safe';
+								break;
+							case '完善资料':
+								item.iconClass = 'ziliao';
+								break;
+							case '我的积分':
+								item.iconClass = 'jifen';
+								break;
+							case '我的9377币':
+								item.iconClass = 'bi';
+								break;
+							default:
+								break;
+						}
+					}
+				});
+				!!accountJson.list && accountJson.list.forEach(function(item){
+					var $li = document.createElement('li');
+					var $span = document.createElement('span');
+					var $a = document.createElement('a');
+					$span.classList.add(item.iconClass);
+					$a.innerText = item.label;
+					$a.href = item.link;
+					$a.target = "_blank";
+					$li.classList.add("black_skin_nav");
+					$li.classList.add("white_skin_nav");
+					$li.appendChild($span);
+					$li.appendChild($a);
+					$('.game-userinfo .userNavList').append($li)
+				});
+				event_topModule('.gt-userinfo,#game-userinfo', '.game-userinfo');
+			}
+		</script>
+		<!-- E 账号信息 -->
+
+		<!-- S 福利 -->
+		
+								
+								
+										
+		<div class="game-gift black_skin" id="game-gift">
+			<ul class="giftNavList">
+			</ul>
+		</div>
+		<script>
+			var giftStr = '[{"label":"\u793c\u5305","link":"http:\/\/www.9377.com\/gift\/g-7623.html"},{"label":"\u7b7e\u5230","link":"http:\/\/www.9377.com"},{"label":"\u79ef\u5206\u5546\u57ce","link":"http:\/\/mall.9377.com\/"}]';
+			var giftJson = (giftStr != '') ? JSON.parse(giftStr) : [];
+			var gift_swf = new fck_swf({
+				id: 'swf_gift',
+				div: '#game-gift',
+				swf: '//static.9377s.com/js/swf/gamebox/gift.swf?20261222164901',
+				width: 108,
+				height: 110,
+				json: '[{"label":"\u793c\u5305","link":"http:\/\/www.9377.com\/gift\/g-7623.html"},{"label":"\u7b7e\u5230","link":"http:\/\/www.9377.com"},{"label":"\u79ef\u5206\u5546\u57ce","link":"http:\/\/mall.9377.com\/"}]'
+			});
+			if(isIeBrowser){
+				$("#game-gift").html('');
+				$("#game-gift").removeClass('black_skin');
+				$(function(){
+					event_swf('.gt-gift,#game-gift',gift_swf, 'swf_gift');
+				});
+			}else{
+				giftJson.map(function(item){
+					if(!item.icon){
+						switch(item.label){
+							case '礼包':
+								item.iconClass = 'libao';
+								break;
+							case '签到':
+								item.iconClass = 'qiandao';
+								break;
+							case '积分商城':
+								item.iconClass = 'shangchen';
+								break;
+							default:
+								break;
+						}
+					}
+				});
+				giftJson.forEach(function(item){
+					var $li = document.createElement('li');
+					var $span = document.createElement('span');
+					var $a = document.createElement('a');
+					$span.classList.add(item.iconClass);
+					$a.innerText = item.label;
+					$a.href = item.link;
+					$a.target = "_blank";
+					$li.classList.add("black_skin_nav");
+					$li.classList.add("white_skin_nav");
+					$li.appendChild($span);
+					$li.appendChild($a);
+					$('.game-gift .giftNavList').append($li)
+				});
+				event_topModule('.gt-gift,#game-gift', '.game-gift');
+			}
+		</script>
+		<!-- E 福利 -->
+
+		<!-- S 推荐游戏 -->
+																																																																																																																		
+		<div class="game-remgame black_skin" id="game-remgame">
+			<ul class="remgame_list"></ul>
+		</div>
+		<script>
+			var recommendStr = '[{"type":"2","label":"\u5929\u5c0a\u4f20\u5947","link":"https:\/\/tzcq.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/tzcq.jpg?20261222164901"},{"type":"1","label":"\u5e1d\u738b\u9738\u4e1a","link":"https:\/\/dwby.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/dwby.jpg?20261222164901"},{"type":"1","label":"\u767d\u86c7\u4f20\u5947","link":"https:\/\/bscq.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/bscq.jpg?20261222164901"},{"type":"0","label":"\u4f20\u5947\u9738\u4e3b","link":"http:\/\/cqbz.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/cqbz.jpg?20261222164901"}]';
+			var recommendJson = (recommendStr != '') ? JSON.parse(recommendStr) : [];
+			var remgame_swf = new fck_swf({
+				id: 'swf_remgame',
+				div: '#game-remgame',
+				swf: '//static.9377s.com/js/swf/gamebox/remgame.swf?20261222164901',
+				width: 304,
+				height: 245,
+				json: '[{"type":"2","label":"\u5929\u5c0a\u4f20\u5947","link":"https:\/\/tzcq.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/tzcq.jpg?20261222164901"},{"type":"1","label":"\u5e1d\u738b\u9738\u4e1a","link":"https:\/\/dwby.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/dwby.jpg?20261222164901"},{"type":"1","label":"\u767d\u86c7\u4f20\u5947","link":"https:\/\/bscq.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/bscq.jpg?20261222164901"},{"type":"0","label":"\u4f20\u5947\u9738\u4e3b","link":"http:\/\/cqbz.9377.com\/","icon":"\/\/static.9377s.com\/images\/cms_style_2012_new\/game\/icon\/cqbz.jpg?20261222164901"}]'
+			});
+			if(isIeBrowser){
+				$("#game-remgame").html('');
+				$("#game-remgame").removeClass('black_skin');
+				$(function(){
+					event_swf('.gt-remgame,#game-remgame',remgame_swf, 'swf_remgame');
+				});
+			}else{
+				recommendJson.forEach(function(item){
+					var $li = document.createElement('li');
+					var $span = document.createElement('span');
+					var $a = document.createElement('a');
+					var $i = document.createElement('i');
+					$span.style.backgroundImage = 'url(' + item.icon + ')';
+					$a.innerText = item.label;
+					$a.href = item.link;
+					$a.target = "_blank";
+					if(item.type == 1){
+						$i.innerText = 'HOT';
+						$i.classList.add('hot');
+					}
+					$li.appendChild($span);
+					$li.appendChild($a);
+					$li.appendChild($i);
+					$li.classList.add('F_L');
+					$li.classList.add("black_skin_nav");
+					$li.classList.add("white_skin_nav");
+					$('.game-remgame .remgame_list').append($li);
+				});
+				event_topModule('.gt-remgame,#game-remgame', '.game-remgame');
+			}
+		</script>
+		<!-- E 推荐游戏 -->
+	
+
+	
+	
+	<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>强制实名不可预览背景图填入url_html调用_7623</span></div>	<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>实名制图片显示图片1920*1080_html调用_7623</span></div>	<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>实名制图片显示时间1秒_html调用_7623</span></div>	<div class="center" id="center">
+					<iframe align="left" id="iframe" src="https://juhe-h5.dev.shengaowl.com/f7e993267c69ef5f/3f0267e26f16060a/9377/03/index.html?username=3820568&server=327030&viplevel=0&client=0&adult=1&time=1797935737&sign=21be90dfabc5fefc83d9d80a94f64f66" name="mainFrame" scrolling="auto" width="100%" height="100%" frameborder="0"></iframe>	
+	</div>
+
+
+	
+	
+	
+	<!-- S 实名制弹框 
+		字段说明
+		"1";//是否成年或者未实名  -1没有实名认证 | 0已实名但未成年 | 1已经实名并且成年
+		"1";//旧是否开启实名
+		"1";//新是否开启实名
+		"0";//是否需要手机绑定
+	-->
+    		<!-- S 实名制图片页面 -->
+			
+		<!-- E 实名制图片页面 -->
+        <!-- E 实名制弹框 -->
+
+	<!-- S 退弹框落地页 -->
+				<script type="text/javascript">
+		var isShowDownload = true;
+
+		function closeWindow(){
+					}
+		window.onunload = window.onbeforeunload = function(){
+
+			user_behavior_type_up(0);
+			var orgTime = "";
+			var time = "" == "" ? 0 : parseInt("",10);//当前次数
+			var out_dialog_time = getCookie('tzcq_out_dialog') ? parseInt(getCookie('tzcq_out_dialog'),10) : 0;//后台退弹次数
+			var isShow = out_dialog_time+1 > time ? false : true;//当前次数 > 后台退弹次数 = 不显示
+
+							return "9377\u300a\u5929\u5c0a\u4f20\u5947\u300b\u63d0\u793a\uff1a\r\n\u60a8\u8fd8\u6709\u4efb\u52a1\u5c1a\u672a\u5b8c\u6210\uff0c\u8bf7\u5c3d\u5feb\u5b8c\u6210\u5e76\u9886\u53d6\u5956\u52b1\u5427\uff01\r\n-------------------------------------\r\n9377\u6e38\u620f\u5e73\u53f0\uff1awww.9377.com\r\n-------------------------------------\r\n\u66f4\u591a\u597d\u73a9\u6e38\u620f \u8bf7\u5173\u6ce89377\u6e38\u620f\u5e73\u53f0";
+					};
+		</script>
+		<!-- E 退弹框落地页 -->
+
+	
+
+	
+	<script type="text/javascript">
+		$(window).resize(function(){
+			var height = $('#new_top').height() || $('#top').height();
+			$('#leftbar').height($(window).height() - height);
+		});
+		$(window).resize();
+
+		$(function(){
+			$('#game_list a[class$=xsk]').attr('href', function(){
+				return this.href + '?serverid=587420';
+			});
+
+			if($('#game_list').is(':visible')){
+				$('#vip_close').click();
+			}
+			$(window).resize();
+		});
+		function addToDesk(){//保存到桌面
+			var url = "http://wvw.9377.com//game_login.php?game=tzcq&server=327030&username=3820568&46=0&new=0&registered=0";
+			var name = "9377网页游戏平台天尊传奇";
+			var timestamp = (new Date).getTime()/1000 + 3600 * 24 * 365;
+
+			window.open("http://wvw.9377.com/shortcut.php?url=" + encodeURIComponent(url) +'&name='+ encodeURIComponent(name) +'&charset=utf-8', '_blank');
+		}
+		function addfavorite(){//保存到收藏夹
+			try{
+				window.external.addFavorite('http://www.9377.com', '9377游戏娱乐平台');
+			}catch (e){
+				try{
+					window.sidebar.addPanel('9377游戏娱乐平台', 'http://www.9377.com', '');
+				}catch (e){
+					var isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
+					var tip = isMac 
+					? "请使用 Cmd+D 将当前页面添加到收藏夹" 
+					: "请使用 Ctrl+D 将当前页面添加到收藏夹";
+					alert(tip);
+				}
+			}
+		}
+		function CloseFrm(){
+			$('.top_bar').remove();
+
+			$(window).resize();
+			//$('#iframe').attr('height', '100%');
+		}
+		function fullScreen(){
+			if(window.ActiveXObject && /msie/i.test(navigator.userAgent)){
+				try{
+					var WsShell = new ActiveXObject('WScript.Shell');
+					WsShell.SendKeys('{F11}');
+				}catch(e){alert('您的浏览器安全设置不允许此操作\n\n全屏请按F11');}
+			}else{
+				alert('全屏请按F11');
+			}
+		}
+		function auto_window(){
+			var obj_l = $('#game_list'),
+				obj_c = $('#vip_close'),
+				iframe = $('#iframe');
+
+			var height = $(document.body).innerHeight() - $('.top_bar').height();
+			//alert(height);
+			iframe.attr('height', height);
+
+			var w = $(document.body).innerWidth();
+			var l = obj_l.width();
+			var c = obj_c.is(':hidden') ? 0 : obj_c.width();
+
+			if (obj_l.is(':hidden')) {
+				var width = w - c;
+			} else {
+				var width = w - l - c;
+			}
+			if(!$_GET['is_box']){
+				width = width -1;
+			}
+			iframe.attr('width', width);
+
+			if(auto_window.times++ > 20){
+				clearInterval(auto_window.interval);
+			}
+		}
+		auto_window.interval = null;
+		auto_window.times = 0;
+		$(window).bind('resize', auto_window);
+		//if($.browser.msie){
+			auto_window.interval = setInterval(auto_window, 500);
+		//}
+
+		var server_name = "\u4e5d\u970430\u670d";
+		$(function(){
+
+			//
+			if(/[\d]+/.test(server_name)) return;
+		});
+
+		//上线行为上报
+		user_behavior_type_up(1);
+
+		//防沉迷-用户行为上报,(参数bt: 0下线，1上线)
+		function user_behavior_type_up(bt) {
+				//var url = "http://wvw.9377.com/game_btup.php";
+			var url = window.location.href.replace("/game_login.php", "/game_btup.php")+ '&behavior_type=' + bt;
+			$.ajax({
+				type: "GET",
+				url: url ,
+				dataType: 'json',
+				success: function(data){
+				}
+			});
+
+		}
+
+	</script>
+		<script>
+		// 顶栏滚动新闻
+		setTimeout(function(){
+			var mar = new P8_Marquee({
+				container : $('#new_event_list'),
+				content : $('#note_con'),
+				direction : 'up',
+				stop_timeout : 3000,
+				scroll : 20,
+				play_timeout : 20
+			});
+		},3000);
+		// 换肤
+		var swf_arr = [server_swf, save_swf, homepage_swf, userinfo_swf, gift_swf, remgame_swf];
+		var btn_arr = ['.gt-sername', '.gt-save', '.gt-userinfo', '.gt-gift', '.gt-remgame'];
+		setBarMode(cskin);
+		if(!isIeBrowser){
+			setSkinMode(cskin);
+		}
+		function flashReady(){
+			// 提供给顶栏flash设置皮肤的方法
+			setSkinMode(cskin);
+		}
+		$('.gt-setskin').click(function(){
+			cskin = cskin == 1 ? 2 : 1;
+			setBarMode(cskin);
+			setSkinMode(cskin);
+			C9377.setcookie('skin_mode',cskin,(new Date('2200-01-01 08:00:00')/1000));
+			return false;
+		});
+		function setBarMode(mode){
+			// 设置顶栏皮肤
+			if (mode == 1) {
+				$('#new_top').removeClass('top-bar-white').addClass('top-bar-black');
+			}else{
+				$('#new_top').removeClass('top-bar-black').addClass('top-bar-white');
+			}
+		}
+		function setSkinMode(mode){
+			// 设置顶栏flash皮肤
+			for( var i = 0; i < swf_arr.length; i++){
+				swf_arr[i].hide();
+				swf_arr[i].statu = 0;
+				swf_arr[i].skin(cskin);
+				$(btn_arr[i]).data('status',true); //重置所有按钮的点击状态
+			}
+		}
+		$('.gt-sername, .gt-save, .gt-userinfo, .gt-gift, .gt-remgame').click(function(){
+			return false;
+		});
+		// 检查用户是否有个人信息
+		$.ajax({
+			type: "GET",
+			url: "http://wvw.9377.com/api/get_msg_status.php",
+			dataType: 'jsonp',
+			success: function(data){
+				if (data > 0) {
+					$('.gt-msg').addClass('gt-hasmsg');
+				};
+			}
+		});
+	</script>
+		
+		<!-- 右侧浮标 -->
+	<div id="seven-right-menu" class="seven-right-menu">
+		<div class="seven-helper-mini">
+			<div class="seven-helper-tools-wrap">
+				<div class="game-helper-wrap">
+					<div class="__data__" data_id="__data__[127070]" page="game" postfix="tzcq" style="display: none; "><div></div><span>小助手图片_数据块调用</span></div>					<div class="helper-item" title="可按下鼠标左键拖动，单击打开小助手">
+													<img class="helper-icon helper-icon-status-1" data-version="v1.0.74" src="http://upload.9377s.com/uploads/2026/05-18/6468ad0e0ce39161.png" />
+													<img class="helper-icon helper-icon-status-0" data-version="" src="http://upload.9377s.com/uploads/2026/05-18/09c56ffca7070dd7.png" />
+												<div class="helper-item-modal-shade"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<div class="seven-helper-max">
+			<div class="__data__" data_id="__data__[127071]" page="game" postfix="tzcq" style="display: none; "><div></div><span>活动幻灯400*150_数据块调用</span></div>			<div class="seven-helper-tools-wrap">
+				<div class="seven-helper-max-bg">
+					<div class="seven-helper-swiper">
+						<div class="seven-helper-swiper-list">
+							<div class="bd">
+								<ul>
+																			<li>
+											<a href="https://special-pro.9377.com/sd_vip2026/" target="_blank">
+												<img src="http://upload.9377s.com/uploads/2026/12-21/08a8f2d7d420bec7.png" alt="【尊享卡】年终盛典活动" width="100%" height="100%" />
+											</a>
+										</li>
+																			<li>
+											<a href="https://mp.weixin.qq.com/s/VPk0UlkOLqQIV1FonukTHg" target="_blank">
+												<img src="http://upload.9377s.com/uploads/2026/12-14/db7fd9ddee05a9d6.png" alt="双12礼包" width="100%" height="100%" />
+											</a>
+										</li>
+																			<li>
+											<a href="https://mp.weixin.qq.com/s/Rztp0RhdW-3W30cZWbLruA" target="_blank">
+												<img src="http://upload.9377s.com/uploads/2026/11-24/0e3718e9cd82bf96.png" alt="小雪礼包" width="100%" height="100%" />
+											</a>
+										</li>
+																			<li>
+											<a href="https://mp.weixin.qq.com/s/DI7l43gmZmY3Um1itl_BJA" target="_blank">
+												<img src="http://upload.9377s.com/uploads/2026/11-24/317dfbf96f456089.png" alt="双11礼包" width="100%" height="100%" />
+											</a>
+										</li>
+																	</ul>
+							</div>
+						</div>
+						<div class="hd">
+							<a class="poster_next poster_arror_btn" href="javascript:;"></a>
+							<a class="poster_prev poster_arror_btn" href="javascript:;"></a>
+						</div>
+						<div class="hover_light_border"></div>
+					</div>
+					<div class="seven-game-max-big-menu-ul">
+						<div class="seven-game-max-big-menu-li">
+							<div class="game-box-gif">
+								<a href="https://msi.9377d.com/2026/10/16/9377GameSetup-1.1.0.3-fixed-PT202610.exe" target="_blank" title="游戏盒子下载"></a>
+							</div>
+							<div style="font-size: 17px;">游戏大厅下载</div>
+						</div>
+						<div class="seven-game-max-big-menu-li" style="left:50%;top: 13px;">
+								<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>公众号84*100_图片链接html调用</span></div>								<div class="code_img">
+																			<img src="//static.9377s.com/images/cms_style_2015/rightNavMenu/mini_helper_code.png" alt=""/>
+																	</div>
+								<div class="__data__" data_id="" page="game" postfix="tzcq" style="display: none; "><div></div><span>小助手公众号名称_html调用</span></div>								<div class="code_text" style="margin-top: 8px;">
+									<div>
+										<span>关注</span>
+																					<span style="color: #fff390;">【9377奇奇猴】</span>
+																			</div>
+									<div>官方公众号我为礼包而生</div>
+								</div>
+						</div>
+					</div>
+					<ul class="seven-helper-max-ul" >
+						<li class="seven-helper-max-li seven-game-helper-menu-gift">
+							<a href="http://www.9377.com/gift/g-7623.html" target="_blank" title="游戏礼包"></a>
+						</li>
+						<li class="seven-helper-max-li	seven-game-helper-menu-service" style="left: 33.33%;">
+							<a href="http://www.9377.com/kefu.html" target="_blank" title="客服中心"></a>
+						</li>
+						<li class="seven-helper-max-li seven-game-helper-menu-download" style="left: 66.66%;">
+							<a href="" target="_blank" title="微端下载"></a>
+						</li>
+					</ul>
+					<div class="seven-game-hot-referrer">
+						<div class="seven-game-hot-referrer-tit">更多游戏推荐</div><div class="__data__" data_id="__data__[127076]" page="game" postfix="tzcq" style="display: none; "><div></div><span>更多游戏推荐60*60</span></div>						<div class="seven-game-hot-referrer-list">
+							<div class="bd">
+								<ul id="mini-helper-games-recommend"></ul>
+							</div>
+							<div class="hd">
+								<a class="next arror_btn" href="javascript:;"></a>
+								<a class="prev arror_btn" href="javascript:;"></a>
+							</div>
+						</div>
+						</div>
+					</div>
+					<div class="seven-game-helper-packup"><a id="seven-game-helper-packup" href="javascript:;" title="收起">收起 &gt;</a></div>
+				</div>
+				<script>
+					var str = '{"list":[{"title":"\u5929\u5c0a\u4f20\u5947","url":"http:\/\/wvw.9377.com\/game_login.php?gid=7623&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/12-19\/8c12a537d837ed50.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u5e1d\u738b\u9738\u4e1a","url":"http:\/\/wvw.9377.com\/game_login.php?gid=7530&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/09-12\/9f0cb9c6ce58d24e.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u767d\u86c7\u4f20\u5947","url":"http:\/\/wvw.9377.com\/game_login.php?gid=6293&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/09-12\/886f9fdf9798253f.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u4f0f\u9b54\u6218\u6b4c","url":"http:\/\/wvw.9377.com\/game_login.php?gid=6874&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/09-12\/71213ef405961971.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u4e0a\u53e4\u6218\u6b4c","url":"http:\/\/wvw.9377.com\/game_login.php?gid=7217&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/09-12\/f92f4b022ea2f3ab.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u4f20\u5947\u9738\u4e3b","url":"http:\/\/wvw.9377.com\/game_login.php?gid=5179&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/09-12\/ab79c1994a631850.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u4f17\u795e\u5927\u9646","url":"http:\/\/wvw.9377.com\/game_login.php?gid=7633&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2026\/04-09\/0556181d23a9de3e.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""},{"title":"\u7834\u5929","url":"http:\/\/wvw.9377.com\/game_login.php?gid=7492&server=new","thumb":"http:\/\/upload.9377s.com\/uploads\/2025\/09-12\/ad349daf596d8008.png","ext1":"","ext2":"","ext3":"","ext4":"","ext5":"","ext6":"","ext7":"","ext8":""}]}';
+					// 用户id
+					window.user_id = '1067358598699331584'
+					// 小助手内部的更多游戏推荐数据
+					window.miniHelperData = {
+						thisGameId: '7623',
+						recommendGameList: (str != '') ? JSON.parse(str) : []
+					}
+				</script>
+			</div>
+		</div>
+	</div>
+	<script type="text/javascript" src="//static.9377s.com/js/jquery.SuperSlide.2.1.1.js?20261222164901"></script>
+	<script type="text/javascript" src="//static.9377s.com/js/2017/tn_code_2025.js?20261222164901"></script>
+	<script type="text/javascript" src="//static.9377s.com/js/rightNavMenu/jquery-drag.min.js?20261222164901"></script>
+	<script type="text/javascript" src="//static.9377s.com/js/rightNavMenu/main.js?20261222164901"></script>
+	</body>
+</html>

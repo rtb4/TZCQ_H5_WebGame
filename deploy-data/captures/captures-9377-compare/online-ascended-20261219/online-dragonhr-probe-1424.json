@@ -1,0 +1,253 @@
+{
+ "time": "2026-12-20T06:20:15.721Z",
+ "DragonEquipPanel": [
+  "open",
+  "setItemSelect",
+  "onPosUpdate",
+  "onSelectUpdate",
+  "onLinkEquipResult",
+  "update",
+  "updateRedPoint",
+  "onBtnTouch"
+ ],
+ "DragonEquipMergeWin": [
+  "skinChanged",
+  "open",
+  "updateSuccess",
+  "updateAll",
+  "onTouchEvent",
+  "initConf",
+  "getPassId",
+  "update",
+  "onTouchMerge"
+ ],
+ "DragonEquipLinkWin": [
+  "open",
+  "onPosUpdate",
+  "onLinkEquipResult",
+  "updateRedPoint",
+  "update",
+  "onBtnTouch"
+ ],
+ "DragonEquipItem": [
+  "createChildren",
+  "updateRedPoint",
+  "dataChanged",
+  "update",
+  "setCount",
+  "updateSel",
+  "onTouchTap"
+ ],
+ "DragonEquipMergeItem": [
+  "createChildren",
+  "dataChanged",
+  "onTouchTap"
+ ],
+ "DragonEquipNpcItem": [
+  "dataChanged",
+  "invalidateState"
+ ],
+ "EquipTypeFiveElementPanel": [
+  "skinChanged",
+  "open",
+  "onFiveEquipBtn",
+  "updateFiveEquipRP",
+  "updatePosData",
+  "updateGoldCloth",
+  "onskillIconTap",
+  "updateView",
+  "updateLREquip"
+ ],
+ "FiveElementEquipPanel": [
+  "open",
+  "doUpdateView",
+  "updateEquipData",
+  "onFlyOver",
+  "onUpdateView",
+  "updateEquipItems",
+  "updateEquipItem",
+  "updateAttrList",
+  "updateName",
+  "updateRightItem",
+  "onResult",
+  "onSuccess",
+  "onTouchUpdateId",
+  "autoChooseId",
+  "getAutoId",
+  "onTouchTap",
+  "onTapTimerUp",
+  "onLoopTapUp",
+  "getNextUpId",
+  "onTapUp",
+  "removeUpEquip",
+  "close",
+  "updateBtnIcon"
+ ],
+ "FiveElementEquPosItem": [
+  "addObserves",
+  "onUpdateSingle",
+  "dataChanged",
+  "observeRed",
+  "setSource",
+  "getEffRes",
+  "doubleClick",
+  "playWearEff"
+ ],
+ "FiveElementGainView": [
+  "childrenCreated",
+  "open",
+  "addChangeEventa",
+  "onTap",
+  "updateView",
+  "getPassIndex",
+  "onListTap",
+  "updatgeGainList"
+ ],
+ "FiveElementCondItem": [
+  "dataChanged"
+ ],
+ "EquipSpiritCC": [
+  "postInit",
+  "postRrobability",
+  "sendReq",
+  "getSpiritIndex",
+  "getSpiritAttr",
+  "updateAttrValues",
+  "isMaxEquipSpirit",
+  "getProgress"
+ ],
+ "DragonEquipData": [
+  "linkEquipId",
+  "showDragonId",
+  "item"
+ ],
+ "hits": [
+  {
+   "k": "ItemIcon",
+   "m": "setData",
+   "code": "function(t,e){if(void 0===e&&(e=!1),!t||t instanceof Array)this.checkReset(void 0);else if(t instanceof k.ItemData?(this.checkReset(t.configID),this.itemData=t,this.config=t.itemConfig||t.moneyConfig):\"number\"==typeof t?(this.checkReset(t),this.config=m.ConfigFunItem.getConfigById(t),this.itemData=k.ItemData.create(t)):t instanceof v.RewardData||t.hasOwnProperty(\"type\")&&t.hasOwnProperty(\"id\")&&t.hasOwnProperty(\"count\")?(this.checkReset(t.id),this.config=m.ConfigFunItem.getConfigById(t.id),this."
+  },
+  {
+   "k": "ItemIcon",
+   "m": "setSuperiorEquipFrame",
+   "code": "function(t){var e,i,o,a,r,p,c,d=n.iConf.ItemConfig[t];if(!d)return this.imgSe&&(this.imgSe.visible=!1),this.imgSe&&(this.imgSe.source=void 0),null===(e=this.seEff)||void 0===e||e.destroy(),void(this.seEff=null);var h=d.godFrame,u=d.godEff,f=d.iconEff;if(f){var y=l.AssetMgr.getEffRes(f);(null===(i=this.iconEff)||void 0===i?void 0:i.name)==y||(null===(o=this.dragonIconEff)||void 0===o||o.destroy(),this.dragonIconEff=(0,s.playEff)(this.iconGroup,y,-1),this.dragonIconEff.useHitTest=!1)}if(h&&(this.i"
+  },
+  {
+   "k": "EquipTypeAttrSystem",
+   "m": "getBestEquip",
+   "code": "function(t,e,i){var o,n,s,r,l=this;void 0===e&&(e=!0),void 0===i&&(i=!1);var p=null===(o=null==t?void 0:t.itemDescConfig)||void 0===o?void 0:o.pos;if(!p||0===p.length)return[];for(var c=A.RoleIdType.role,d=null==t?void 0:t.itemDescConfig,h=function(i){var o,n,s=null===(o=t.itemConfig)||void 0===o?void 0:o.properyLimit,r=null===(n=t.itemConfig)||void 0===n?void 0:n.cond;return!!l.checkPosOpen([i])&&(!(!(0,a.checkPropLimit)(s,c,!1,_.EnProp.job)||!(0,a.checkPropLimit)(s,c,!1,_.EnProp.sex))&&(!!(!e|"
+  },
+  {
+   "k": "OSATarget43Item",
+   "m": "dataChanged",
+   "code": "function(){var e;if(t.prototype.dataChanged.call(this),this.data){var i=this.data,o=i.id,n=i.index,c=i.goods,h=i.limit,y=i.limitTxt,g=i.costInfo,v=i.bgIma,m=i.discImg,C=i.discLocation,T=i.bgImg,S=i.btnSkin,I=i.cdLvType,b=i.systemType;if(this.actData=s.iActivity.getActData(o),this.actData){var w=this.actData.act43CC,R=(0,a.filterAwardByJobAndSex)(c);if(this.item.setData(R[0]),g[0]&&this.ePrice.setData(r.RewardData.create(g[0].id,g[0].count,g[0].type),!1,!0,!0),this.eZIma.source=v,this.updateViewB"
+  },
+  {
+   "k": "EquipTypeItem",
+   "m": "isOpenSpecialWin",
+   "code": "function(t,e){var i,o,s=null==e?void 0:e.otherPlayer,r=(0,n.getSys)(\"DragonEquipSystem\"),l=null===(i=t.itemConfig)||void 0===i?void 0:i.isSpecialTips;return l===T.SpecialItemTipsType.type1?((0,a.openWin)(\"SpecialItemTips\",t,e),!0):l===T.SpecialItemTipsType.type2?((0,a.openWin)(\"ItemTipsWin\",[t],e),!0):r.isSpecialTips(t,s)?((0,a.openWin)(\"DragonEquipItemTips\",t,e,this.data.isCompare),!0):(null===(o=t.itemDescConfig)||void 0===o?void 0:o.equipType)===S.EquipTypeEnum.createDestroyEquip&&((0,a.openW"
+  },
+  {
+   "k": "RoleIconItem",
+   "m": "singleClick",
+   "code": "function(){var t;if(h.DragItem.prototype.singleClick.call(this),this.data){var e=this.data,i=e.pos,o=e.other,l=e.roleId,p=e.item;if(0!==(null==p?void 0:p.configID)){var c=s.iConf.EquipConfig[p.configID],d=[],f=[],y=(0,s.getSys)(\"EquipTypeAttrSystem\"),g=function(t){var e,i;if(null==(i=o?null===(e=o.equipData[l])||void 0===e?void 0:e[t]:y.getEquipByPos(l,t))?void 0:i.hasEquip()){d.push(i.item);var n={roleId:l,pos:t,srcType:a.TipsSrcType.equipWin,otherPlayer:o};f.push(n)}var s=y.getSpecialEquip(r.E"
+  },
+  {
+   "k": "BagIconItem",
+   "m": "setSuperiorEquipFrame",
+   "code": "function(){var t,e,i,o,s,a=(0,n.getSys)(\"DragonEquipSystem\").getLinkSelfByData(this.data.item),l=n.iConf.ItemConfig[a];if(!a||!l)return this.imgSe&&(this.imgSe.visible=!1),this.imgSe&&(this.imgSe.source=void 0),null===(t=this.seEff)||void 0===t||t.destroy(),void(this.seEff=null);var p=l.godFrame,c=l.godEff;if(p&&(this.imgSe&&(this.imgSe.source=p),this.imgSe&&(this.imgSe.visible=!0)),c){if((null===(e=n.iConf.EquipConfig[a])||void 0===e?void 0:e.type)==m.EquipType.Superior)return void(this.seEffGp"
+  },
+  {
+   "k": "BagGift2Item",
+   "m": "dataChanged",
+   "code": "function(){var t,e,i,o,s,C,T,S,I,b,w=this.data,R=w.options,P=w.actDesc,k=w.countType,_=R.itemid,A=R.itemcount,B=R.type,L=R.id,D=v.ItemData.create(_,A),E=D.itemConfig,M=D.itemDescConfig;this.item.data=D;var x=!1;switch(D.type){case h.ItemType.TYPE_0:x=(0,n.getSys)(\"EquipTypeAttrSystem\").isBestEquip(D,!1);break;case h.ItemType.TYPE_97:var F=D.itemConfig.useArg||[],G=F[0],O=F[1],W=F[2],N=(0,y.getLevelSysData)(u.RoleIdType.role,G,O);x=((null==N?void 0:N.level)||0)<W||(null==N?void 0:N.canUp)}if(D.ty"
+  },
+  {
+   "k": "BagGiftItem",
+   "m": "dataChanged",
+   "code": "function(){var t,e,i,o,n,m,C=this.data,T=C.options,S=C.actDesc,I=C.countType,b=T.itemid,w=T.itemcount,R=T.type,P=T.id,k=a.ItemData.create(b,w),_=k.itemConfig,A=k.itemDescConfig;this.item.data=k;var B=!1;switch(k.type){case r.ItemType.TYPE_0:B=(0,l.getSys)(\"EquipTypeAttrSystem\").isBestEquip(k,!1);break;case r.ItemType.TYPE_97:var L=k.itemConfig.useArg||[],D=L[0],E=L[1],M=L[2],x=(0,p.getLevelSysData)(c.RoleIdType.role,D,E);B=((null==x?void 0:x.level)||0)<M||(null==x?void 0:x.canUp)}if(k.type==r.It"
+  },
+  {
+   "k": "BecomeStrongerItemPower",
+   "m": "logicSysType",
+   "code": "function(t,e){var i,o,n,s,a,r,l,u,f,y,g,v,m,C,T,S,I,b,w,R,P,k,_,A,B=0,L=0;switch(t){case p.BecomeStrongerSysType.Treasure_Mirror:B=(i=(0,c.getSys)(\"HuanMoAtlasCC\").getProgress())[0],L=i[1];break;case p.BecomeStrongerSysType.Equip_Strengthen:B=(o=(0,c.getSys)(\"EquipUpLvCC\").getProgress())[0],L=o[1];break;case p.BecomeStrongerSysType.Super_Title:B=(n=(0,c.getSys)(\"GreatTitleCC\").getProgress(d.GreatTitleFuncType.overflow))[0],L=n[1];break;case p.BecomeStrongerSysType.Magical_Power:B=(s=(0,c.getSys)"
+  },
+  {
+   "k": "EquipTipsCom",
+   "m": "setBaseView",
+   "code": "function(t,e,i,o,n){var s,r,l,p,h,f;this.addCenter(\"baseView\"),this.baseView.setCurrentState(t.oldTips?\"1\":\"2\");var y=(0,u.getSys)(\"EquipTypeAttrSystem\"),g=(0,u.getSys)(\"DragonEquipSystem\"),v=0;if(o){var m=(null==i?void 0:i.pos)||(null===(r=null===(s=null==i?void 0:i.itemDescConfig)||void 0===s?void 0:s.pos)||void 0===r?void 0:r[0]);v=(null==i?void 0:i.superiorEquipId)||(null===(l=o.equipData[d.RoleIdType.role][m])||void 0===l?void 0:l.superiorEquipId)||0}else v=(null==i?void 0:i.superiorEquipId"
+  },
+  {
+   "k": "EquipTipsCom",
+   "m": "setDragonEquip",
+   "code": "function(t,e,i,o,n){var s,a,r,l,p,c,d,h=(null==t?void 0:t.pos)||(null===(a=null===(s=null==t?void 0:t.itemDescConfig)||void 0===s?void 0:s.pos)||void 0===a?void 0:a[0]);if((0,u.getSys)(\"DragonEquipSystem\").isDragonEquipByPos(h))if((null==e?void 0:e.type)!=I.EquipType.Superior){var f=\"\",y=(0,u.getSys)(\"EquipTypeAttrSystem\"),g=(null==t||t.deifyRate,0);if(n>0)g=n;else if(t.superiorEquipId>0)g=t.superiorEquipId;else if(o)g=null===(p=o.equipData[i][h])||void 0===p?void 0:p.superiorEquipId;else{var v="
+  },
+  {
+   "k": "EquipSpiritPanel",
+   "m": "open",
+   "code": "function(){t.prototype.open.call(this),this.addTouchEvent(this.upBtn,this.onUpBtnTap);var e=(0,a.getSys)(\"EquipSpiritCC\");e.successType=0,this.associated(this.updateView,e.postInit,y.iBag.postItemChange,y.iBag.postItemCountChange),this.observe(e.postRrobability,this.updateMc),this.updateView(),this.updateAttr()}"
+  },
+  {
+   "k": "EquipSpiritPanel",
+   "m": "updateCostList",
+   "code": "function(){var t=(0,a.getSys)(\"EquipSpiritCC\"),e=t.getSpiritIndex(),i=a.iConf.EquipSpiritCostConfig[e].cost;(0,p.setList)(this.rewardList,i);var o=y.iBag.isConsumeEnough(i);(0,C.setRPVisible)(this.upBtn,o),this.upBtn.visible=!t.isMaxEquipSpirit(),this.maxImg.visible=!this.upBtn.visible}"
+  },
+  {
+   "k": "EquipSpiritPanel",
+   "m": "updateAttr",
+   "code": "function(){var t,e=(0,a.getSys)(\"EquipSpiritCC\"),i=[],o=e.getSpiritAttr(),n=f.AttributeFormat.FORMAT_COM1();for(var s in n.wordColor=h.Colors.C46,n.useColorFirst=!0,o)for(var r=o[s],l=0,c=(0,u.changeAttrSection1)(r);l<c.length;l++){var y=c[l],g=void 0===y.category?d.AttrType.common:y.category,v=null===(t=a.iConf.AttrPowerConfig[g])||void 0===t?void 0:t[y.type];n.wordColor=(null==v?void 0:v.attrColor)||h.Colors.c26,n.attrColor=y.change>0?h.Colors.GREEN:h.Colors.c26;var m={desc:(0,u.getSectionAttr"
+  },
+  {
+   "k": "EquipSpiritPanel",
+   "m": "updateLabel",
+   "code": "function(){var t=(0,a.getSys)(\"EquipSpiritCC\").getSpiritIndex(),e=a.iConf.EquipSpiritCostConfig[t].rate/100,i=a.iConf.EquipSpiritBaseConfig;this.probabilityLab.textFlow=(0,r.TF)(\"成功几率：\".concat(e,\"%\")),this.descLab.textFlow=(0,r.TF)(i.desc)}"
+  },
+  {
+   "k": "EquipSpiritPanel",
+   "m": "onUpBtnTap",
+   "code": "function(){var t=(0,a.getSys)(\"EquipSpiritCC\"),e=t.getSpiritIndex(),i=a.iConf.EquipSpiritCostConfig[e].cost;y.iBag.isConsumeEnough(i,!0)&&t.sendReq()}"
+  },
+  {
+   "k": "EquipSpiritPanel",
+   "m": "updateMc",
+   "code": "function(){var t,e;if((0,a.getSys)(\"EquipSpiritCC\").sucOrFail){this.updateAttr();null===(t=this.defEff)||void 0===t||t.destroy(),this.defEff=null,this.defEff||(this.defEff=(0,v.playEff)(this.effGroup,\"pgcl_eff3\",1))}else{null===(e=this.defEff)||void 0===e||e.destroy(),this.defEff=null,this.defEff||(this.defEff=(0,v.playEff)(this.effGroup,\"pgcl_eff2\",1))}}"
+  },
+  {
+   "k": "MapEnterCondData",
+   "m": "checkCond",
+   "code": "function(t){var e,i,n,r,l,p,m,S,b;switch(t.type){case v.MapEnterCondType.lv:return console.error(\"场景表配置条件请把等级类型1配置成limit的属性形式！！！！！！\"),!0;case v.MapEnterCondType.vip:return s.iTaskVip.vipTrueLv>=t.value;case v.MapEnterCondType.openDay:return o.GameServer.checkOpenDayAddOne(t.value);case v.MapEnterCondType.consume:return s.iBag.getGoodsCount(t.type2,t.id)>=t.value;case v.MapEnterCondType.title:return!1;case v.MapEnterCondType.shenZhu:return s.iCasting.totalLevel(u.RoleIdType.role)>=t.value;case v."
+  },
+  {
+   "k": "FuncEnterCC",
+   "m": "getCondData",
+   "code": "function(t){var e,i,o,s;switch(t.type){case P.MapEnterCondType.lv:return[f.Actor.level,f.Actor.level>=t.value?1:0];case P.MapEnterCondType.vip:return[d.iTaskVip.vipTrueLv,d.iTaskVip.vipTrueLv>=t.value?1:0];case P.MapEnterCondType.openDay:return[b.GameServer.openDayAddOne,b.GameServer.checkOpenDayAddOne(t.value)?1:0];case P.MapEnterCondType.consume:return[J=d.iBag.getGoodsCount(t.type2,t.id),J>=t.value?1:0];case P.MapEnterCondType.shenZhu:var a=d.iCasting.totalLevel(g.RoleIdType.role);return[a,a>"
+  },
+  {
+   "k": "DragonEquipItemTips",
+   "m": "initDragonData",
+   "code": "function(t,e){var i,o,n=(0,l.getSys)(\"DragonEquipSystem\"),s=l.iConf.EquipConfig[t.configID],a=this.sys.getEquipByPos(h.RoleIdType.role,null===(i=t.itemDescConfig)||void 0===i?void 0:i.pos[0]);if(this.superiorEquipId=n.getLinkSelfByData(t)||n.getDragonLinkId(t,null==e?void 0:e.otherPlayer),this.isShowLink=(null===(o=t.itemDescConfig)||void 0===o?void 0:o.type)==c.ItemType.TYPE_0&&(null==s?void 0:s.type)!==d.EquipType.Superior,e);else if(a.item.configID!=t.configID&&(null==s?void 0:s.type)!==d.Equ"
+  },
+  {
+   "k": "OPWushenEquipItem",
+   "m": "isOpenSpecialWin",
+   "code": "function(t,e){var i,o=null==e?void 0:e.otherPlayer,n=(0,r.getSys)(\"DragonEquipSystem\");return(null===(i=t.itemConfig)||void 0===i?void 0:i.isSpecialTips)||2020101==t.configID||2020105==t.configID?((0,d.openWin)(\"SpecialItemTips\",t,e),!0):!!n.isSpecialTips(t,o)&&((0,d.openWin)(\"DragonEquipItemTips\",t,e,this.data.isCompare),!0)}"
+  },
+  {
+   "k": "ShenlongjindiEnterWin",
+   "m": "updateView",
+   "code": "function(){var t=this.confArr[this.curIndex],e=t.fbId,i=t.enterRewards,o=t.enterCondsNoShow,n=t.winBg,r=s.iConf.InstanceConfig[e].scenes[0],c=a.iFnc.getPassCondIndex(r);if(o&&0!=c)this.condGrp.visible=!1;else{this.condGrp.visible=!0;var d=a.iFnc.getEnterCondList(r);if(d.length>0){for(var f=[],y=d.length>1,g=0,v=d;g<v.length;g++)for(var m=v[g],T=1,S=0,I=m.condGroup;S<I.length;S++){var b=I[S],w=u.Colors.getColorRG(m.checkCondByType(b.type)),R=\"\";switch(b.type){case C.MapEnterCondType.roleFightAttr"
+  },
+  {
+   "k": "WuShenEquipItem",
+   "m": "isOpenSpecialWin",
+   "code": "function(t,e){var i,o=null==e?void 0:e.otherPlayer,n=(0,s.getSys)(\"DragonEquipSystem\");return(null===(i=t.itemConfig)||void 0===i?void 0:i.isSpecialTips)?((0,h.openWin)(\"SpecialItemTips\",t,e),!0):!!n.isSpecialTips(t,o)&&((0,h.openWin)(\"DragonEquipItemTips\",t,e),!0)}"
+  }
+ ],
+ "confNames": [],
+ "spirit": {
+  "spiritCount": 0,
+  "attrArr": "[]",
+  "specAttrArr": "[]",
+  "successType": 0
+ }
+}

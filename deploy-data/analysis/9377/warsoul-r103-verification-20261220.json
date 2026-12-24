@@ -1,0 +1,1698 @@
+{
+  "schemaVersion": 1,
+  "round": 103,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 战魂核心协议 C80/217/218/219/222 + S80/217/218/222（WarSoulFurnaceCC/Config/SkillConfig、孔位校验 condSkillId/已学技能/去重/卸下、满槽唤醒、神念标记位图、登录恢复推送）+ 转职角色 S2/44 技能列表登录顺序修复（Phase A 43/43、Phase B 25/25 全绿）",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T15 其余项（战魂剩余）。round 102 已完成前置系统 1095/合成 111/123/类型402任务/槽 1486/1659；本轮核查客户端模块 956777 WarSoulFurnaceCC 与编译进 bundle 的 protobufjs 定义，服务端原未注册 217/218/219/222、无 WarSoul 存档字段与校验，属可独立验证的核心缺口。",
+  "gapAnalysis": {
+    "clientBundle": "模块 956777 WarSoulFurnaceCC（sysId=SmallFunc80）regPb 217/218/220/221/222；sendWarSoulInfo→C80/217、sendWakeSoul(soulId)→C80/218、sendSlotSkill(soulId,pos,skillId)→C80/219、sendWarSoulMark(idx)→C80/222。s2cWarSoulInfo{curSoulId=1,skillCd=2,soulList=3[warSoulInfoProto]}; warSoulInfoProto{id=1,slotSkills=2[keyValueProto{key=1,value=2}],warSpirit=3,skillCountDown=4}; s2cWarSoulSingleInfo{soulInfo=1}; c2sWarSoulWake{soulId=1}; c2sWarSoulSlotSkill{soulId=1,pos=2,skillId=3}; s2cWarSoulMark{mark=1}; c2sWarSoulMark{idx=1}; s2cWarSoulMonster{playerHdl=1(double),soulId=2}; s2cWarSoulSkillState{soulId=1,state=2,remainMs=3}。客户端 bitIsOne(collectMark, t) 读取 bit1..bit6（isAllMarked 检查 1..6）；WarSoulFurnacePanel.open 发 C80/217 并 observe postAllWarSoul；onPosDropIn/onDoubleClick→sendSlotSkill、onPosRetreat→sendSlotSkill(pos,0)；onWakeBtn 在选中魂 isFull（有效技能数>=maxWarSpirit）时 sendWakeSoul；WarSoulInlayWin 在收集动画结束逐个 sendWarSoulMark(idx)，全标记关闭发 C3/20 123/1/1；RoleSkillInfo.parse 在收到 S2/44 时用 ChangeJobCC.getBaseCfg(index, role.job, role.subJob) 生成 id 清单，isSkillLearned 查 RoleSkillCC.skillMap。",
+    "config": "WarSoulFurnaceConfig 1..6: maxWarSpirit=3/3/5/5/7/7、skillId=[1106101,1106201]..[1106106,1106206]、condSkillId 各 29/33 项；WarSoulSkillConfig 41 条（含 81010000 刺杀剑法、81040000 烈火剑法、81150000 开天斩、81050000 绝影刺杀、81070000 斩杀 limitSkill=181070000、181070000 斩杀 isGod=1、83150000 开天斩 jobShow=1）；WarSoulFurnaceBaseConfig sysOpenId=1095/mergeDingCfg=[123,1,1]/sacrificeItems=[311218..311223]/collectMonsterIds=[3004001..3004006]/rongluGetItem=311224；WarSoulCollectConfig 6 条；OpenSystemConfig[1095] taskLimitOr=[[124,1,1],[129,1,1]]（客户端 isSysOpen 先检查 checkSysTaskLimitOr，再检查 serverOpenList）。",
+    "serverBefore": "src/WebGame.Server 无 WarSoul 协议/存档/处理器：未注册 80/217/218/219/222，无 WarSoulProtocol 生成类型，RoleGameState 无 WarSoul 字段，GameRepository 不校验；另发现登录初始化在 SendRoleSkillsAsync(S2/44) 早于 EnterScene 实体属性 EnProp.subJob 写入，转职角色客户端 RoleSkillCC.skillMap 的 id 数组按未转职解析（子项 isSkillLearned 全 false）。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/WarSoul/war-soul.proto（新增）：keyValueProto/warSoulInfoProto/c2sWarSoulInfo/s2cWarSoulInfo/c2sWarSoulWake/s2cWarSoulSingleInfo/c2sWarSoulSlotSkill/c2sWarSoulMark/s2cWarSoulMark + 预置 s2cWarSoulMonster/s2cWarSoulSkillState（字段号按客户端 bundle 核对）",
+    "src/WebGame.Server/WebGame.Server.csproj：Protobuf Include Game\\WarSoul\\war-soul.proto → Game/WarSoul/Generated/WarSoul.cs",
+    "src/WebGame.Server/Game/WarSoul/WarSoulStateInfo.cs（新增）：WarSoulSoulStateInfo{SlotSkills,WarSpirit,SkillCountDown} + WarSoulStateInfo{CurSoulId,PublicSkillCd,Souls,CollectMark} + Clone/Validate（CollectMark 仅允许 bit1..6 即 0x7E）",
+    "src/WebGame.Server/Game/WarSoul/WarSoulHelper.cs（新增）：IsOpen/RequireOpen(1095)/BuildInfo/BuildSingle/BuildMark/BuildSoul；Wake 校验魂编号与有效技能数>=maxWarSpirit；SlotSkill(skillId=0 卸下；>0 校验 WarSoulSkillConfig、condSkillId、IsSkillLearned 按 SkillLevelConfig[1][job][subJob] skill/godskill 清单、limitSkill/jobShow、同魂其他孔位去重、同孔位替换)；Mark 记录 1<<idx 位图且幂等",
+    "src/WebGame.Server/Game/WarSoul/WarSoulHandler.cs（新增）：RegisterWarSoulHandlers 注册 80/217/218/219/222 rejectUnknownFields:true；217 回 S80/217+S80/222；218/219 提交后推 S80/217+S80/218；222 回 S80/222；SendWarSoulStateAsync 登录初始化在系统 1095 开放时推送 PB217+PB222",
+    "src/WebGame.Server/Models/RoleGameState.cs：新增 WarSoul 字段并纳入 Clone",
+    "src/WebGame.Server/Mysql/GameRepository.cs：判空 state.WarSoul + state.WarSoul.Validate()",
+    "src/WebGame.Server/Network/PacketHandlerHelper.cs：RegisterHandlers 追加 RegisterWarSoulHandlers()",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs：InitializeGameAsync 在 SendCompoundStateAsync 后调用 SendWarSoulStateAsync；将 SendRoleSkillsAsync(S2/44) 从法身之后移到 EnterSceneAsync 之后（客户端 RoleSkillInfo.parse 用入图后 EnProp.subJob 值解析转职技能 id，修复转职角色 RoleSkillCC.skillMap 错误/战魂 isSkillLearned）",
+    "src/WebGame.Server/Game/WarSoul/WARSOUL.md：追加第103轮记录；未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:42.28",
+    "log": "build.log",
+    "logTail": []
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1; fixture Job=1 战士 SubJob=3 影武者)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r103/r103-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "fixture": {
+      "label": "warsoul-r103-phaseA",
+      "phase": "A",
+      "nowSec": 1797769761,
+      "createdAtBefore": 1797504144,
+      "createdAtAfter": 1797504144,
+      "jobAfter": 1,
+      "subJobAfter": 3,
+      "stateLenAfter": 64504,
+      "openSystemsCount": 54,
+      "has1095Before": false,
+      "skills": [
+        {
+          "index": 1,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 2,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 3,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 4,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 5,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 7,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 8,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 11,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 13,
+          "level": 1,
+          "isGod": 0
+        },
+        {
+          "index": 16,
+          "level": 1,
+          "isGod": 0
+        }
+      ],
+      "claim124": true,
+      "task124": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/124/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "counters": {
+        "r103-warsoul-marker": 1
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "boolPassed": 43,
+      "boolTotal": 43,
+      "failedChecks": [],
+      "anomalies": [],
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "checks": {
+        "muted": true,
+        "envWarriorSubJob": true,
+        "cfgBase": true,
+        "cfgFurnace": true,
+        "cfgSkills": true,
+        "sys1095Opened": true,
+        "task124Loaded": true,
+        "canOpenPanelWarrior": true,
+        "loginPush217": true,
+        "initialEmpty": true,
+        "initialLearned": true,
+        "initialVisibility": true,
+        "initialLocked": true,
+        "initialCollected0": true,
+        "initialSlotCounts": true,
+        "initialEnoughToWake": true,
+        "reject_wakeInvalidSoul": true,
+        "reject_wakeSoul2BeforeFull": true,
+        "reject_slotInvalidSoul": true,
+        "reject_slotPosZero": true,
+        "reject_slotPosOver": true,
+        "reject_slotUnknownSkill": true,
+        "reject_slotCondReject": true,
+        "reject_slotCondRejectSoul1": true,
+        "reject_slotUnlearned": true,
+        "reject_slotGodUnlearned": true,
+        "reject_markZero": true,
+        "reject_markSeven": true,
+        "slot2p1": true,
+        "reject_dupSlotAcrossPos": true,
+        "slot2p2": true,
+        "slot2p3Full": true,
+        "slot1Partial": true,
+        "reject_wakeSoul1NotFull": true,
+        "retreat2p3": true,
+        "reSlot2p3": true,
+        "wake2": true,
+        "wake2RepeatIdempotent": true,
+        "reject_wake3Empty": true,
+        "markSequence": true,
+        "markRepeatIdempotent": true,
+        "marksAll": true,
+        "openPanelNoError": true
+      },
+      "rejects": {
+        "wakeInvalidSoul": {
+          "expected": "战魂编号无效。",
+          "tips": [
+            "showCenterTips:战魂编号无效。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "wakeSoul2BeforeFull": {
+          "expected": "请先投入用于熔炼的技能。",
+          "tips": [
+            "showCenterTips:请先投入用于熔炼的技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotInvalidSoul": {
+          "expected": "战魂编号无效。",
+          "tips": [
+            "showCenterTips:战魂编号无效。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotPosZero": {
+          "expected": "技能孔位无效。",
+          "tips": [
+            "showCenterTips:已完成自动治疗",
+            "showCenterTips:技能孔位无效。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotPosOver": {
+          "expected": "技能孔位无效。",
+          "tips": [
+            "showCenterTips:技能孔位无效。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotUnknownSkill": {
+          "expected": "该技能无法放入战魂。",
+          "tips": [
+            "showCenterTips:该技能无法放入战魂。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotCondReject": {
+          "expected": "该战魂无法使用此技能。",
+          "tips": [
+            "showCenterTips:该战魂无法使用此技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotCondRejectSoul1": {
+          "expected": "该战魂无法使用此技能。",
+          "tips": [
+            "showCenterTips:该战魂无法使用此技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotUnlearned": {
+          "expected": "尚未学习该技能。",
+          "tips": [
+            "showCenterTips:尚未学习该技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "slotGodUnlearned": {
+          "expected": "尚未学习该技能。",
+          "tips": [
+            "showCenterTips:尚未学习该技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "markZero": {
+          "expected": "神念标记无效。",
+          "tips": [
+            "showCenterTips:神念标记无效。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "markSeven": {
+          "expected": "神念标记无效。",
+          "tips": [
+            "showCenterTips:神念标记无效。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "dupSlotAcrossPos": {
+          "expected": "该技能已放入孔位。",
+          "tips": [
+            "showCenterTips:该技能已放入孔位。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "wakeSoul1NotFull": {
+          "expected": "请先投入用于熔炼的技能。",
+          "tips": [
+            "showCenterTips:请先投入用于熔炼的技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "wake3Empty": {
+          "expected": "请先投入用于熔炼的技能。",
+          "tips": [
+            "showCenterTips:请先投入用于熔炼的技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        }
+      },
+      "events": {
+        "info": 9,
+        "single": 9,
+        "mark": 7,
+        "skillState": 0,
+        "monster": 0
+      },
+      "allTips": [
+        "showCenterTips:该客户端设置尚未接通。",
+        "showCenterTips:战魂编号无效。",
+        "showCenterTips:请先投入用于熔炼的技能。",
+        "showCenterTips:战魂编号无效。",
+        "showCenterTips:已完成自动治疗",
+        "showCenterTips:技能孔位无效。",
+        "showCenterTips:技能孔位无效。",
+        "showCenterTips:该技能无法放入战魂。",
+        "showCenterTips:该战魂无法使用此技能。",
+        "showCenterTips:该战魂无法使用此技能。",
+        "showCenterTips:尚未学习该技能。",
+        "showCenterTips:尚未学习该技能。",
+        "showCenterTips:神念标记无效。",
+        "showCenterTips:神念标记无效。",
+        "showCenterTips:该技能已放入孔位。",
+        "showCenterTips:请先投入用于熔炼的技能。",
+        "showCenterTips:请先投入用于熔炼的技能。"
+      ],
+      "steps": {
+        "env": {
+          "muted": true,
+          "openDayAddOne": 4,
+          "roleName": "",
+          "job": 1,
+          "subJob": 3,
+          "sys1095Before": false,
+          "canOpenPanelBefore": false,
+          "sys1095": true,
+          "canOpenPanel": true
+        },
+        "events": {
+          "info": 9,
+          "single": 9,
+          "mark": 7,
+          "skillState": 0,
+          "monster": 0
+        },
+        "finalSnap": {
+          "curSoulId": 2,
+          "publicCd": 0,
+          "collectMark": 126,
+          "souls": {
+            "1": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {
+                "1": 81010000,
+                "2": 81050000
+              }
+            },
+            "2": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              }
+            },
+            "3": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            },
+            "4": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            },
+            "5": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            },
+            "6": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            }
+          }
+        },
+        "sysOpen": {
+          "taskAttempts": 1,
+          "sysOpened": true,
+          "sys1095": true,
+          "task124": {
+            "value": 1,
+            "state": 2
+          },
+          "tips": [],
+          "events": {
+            "info": 0,
+            "single": 0,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "loginPush": {
+          "loginPushOk": true,
+          "soulKeys": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "curSoulId": 0,
+          "collectMark": 0,
+          "events": {
+            "info": 0,
+            "single": 0,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "skillDiag": {
+          "mapKeys": [
+            "0"
+          ],
+          "count": 33,
+          "baseSkill": [
+            81010000
+          ],
+          "cfg13Skill": [
+            81010000
+          ],
+          "sample": {
+            "1": {
+              "index": 1,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81010000
+              ]
+            },
+            "2": {
+              "index": 2,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81020000
+              ]
+            },
+            "3": {
+              "index": 3,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81030000
+              ]
+            },
+            "4": {
+              "index": 4,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81040000
+              ]
+            },
+            "5": {
+              "index": 5,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81150000
+              ]
+            },
+            "6": {
+              "index": 6,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                81160000
+              ]
+            },
+            "7": {
+              "index": 7,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81050000
+              ]
+            },
+            "8": {
+              "index": 8,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81060000,
+                81061000
+              ]
+            },
+            "9": {
+              "index": 9,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                81070000
+              ]
+            },
+            "10": {
+              "index": 10,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                81080000
+              ]
+            },
+            "11": {
+              "index": 11,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81090000
+              ]
+            },
+            "12": {
+              "index": 12,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                81100000
+              ]
+            },
+            "13": {
+              "index": 13,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81110000
+              ]
+            },
+            "14": {
+              "index": 14,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                81120000
+              ]
+            },
+            "15": {
+              "index": 15,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                81130000
+              ]
+            },
+            "16": {
+              "index": 16,
+              "lv": 1,
+              "learned": 1,
+              "id": [
+                81140000
+              ]
+            },
+            "105": {
+              "index": 105,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                107020000
+              ]
+            },
+            "106": {
+              "index": 106,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                107030000
+              ]
+            },
+            "107": {
+              "index": 107,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                53050000
+              ]
+            },
+            "108": {
+              "index": 108,
+              "lv": 0,
+              "learned": 0,
+              "id": [
+                53060000
+              ]
+            }
+          }
+        },
+        "initial": {
+          "snap": {
+            "curSoulId": 0,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          },
+          "learned": {
+            "81010000": true,
+            "81020000": true,
+            "81030000": true,
+            "81040000": true,
+            "81050000": true,
+            "81060000": true,
+            "81070000": false,
+            "81090000": true,
+            "81110000": true,
+            "81140000": true,
+            "81150000": true,
+            "181070000": false
+          },
+          "locked": {
+            "81010000": false,
+            "81150000": false
+          },
+          "visible": {
+            "2/81010000": true,
+            "2/81040000": true,
+            "2/81150000": true,
+            "2/81020000": false,
+            "1/81040000": false,
+            "1/81050000": true,
+            "2/81070000": true,
+            "2/181070000": false
+          },
+          "collected": {
+            "count": 0,
+            "allMarked": false
+          },
+          "hasEnoughSkillsToWake": true,
+          "furnace": {
+            "slotCount2": 3,
+            "slotCount1": 3
+          },
+          "events": {
+            "info": 0,
+            "single": 0,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "slot2p1": {
+          "ok": true,
+          "after": {
+            "curSoulId": 0,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          },
+          "tips": [],
+          "events": {
+            "info": 1,
+            "single": 1,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "slot2full": {
+          "ok": true,
+          "full": true,
+          "valid": 3,
+          "snap": {
+            "curSoulId": 0,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000,
+                  "3": 81150000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          },
+          "events": {
+            "info": 3,
+            "single": 3,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "slot1": {
+          "ok": true,
+          "full": false,
+          "valid": 2,
+          "snap": {
+            "curSoulId": 0,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81050000
+                }
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000,
+                  "3": 81150000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          }
+        },
+        "retreat2p3": {
+          "ok": true,
+          "valid": 2,
+          "curSoulId": 0,
+          "snap": {
+            "curSoulId": 0,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81050000
+                }
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          },
+          "events": {
+            "info": 6,
+            "single": 6,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "wake2": {
+          "ok": true,
+          "curSoulId": 2,
+          "skillCountDown": 0,
+          "snap": {
+            "curSoulId": 2,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81050000
+                }
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000,
+                  "3": 81150000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          },
+          "events": {
+            "info": 8,
+            "single": 8,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "wake2Repeat": {
+          "unchanged": true,
+          "snap": {
+            "curSoulId": 2,
+            "publicCd": 0,
+            "collectMark": 0,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81050000
+                }
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000,
+                  "3": 81150000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          }
+        },
+        "markSequence": {
+          "ok": true,
+          "sequence": [
+            {
+              "idx": 1,
+              "expected": 2,
+              "got": 2,
+              "ok": true
+            },
+            {
+              "idx": 2,
+              "expected": 6,
+              "got": 6,
+              "ok": true
+            },
+            {
+              "idx": 3,
+              "expected": 14,
+              "got": 14,
+              "ok": true
+            },
+            {
+              "idx": 4,
+              "expected": 30,
+              "got": 30,
+              "ok": true
+            },
+            {
+              "idx": 5,
+              "expected": 62,
+              "got": 62,
+              "ok": true
+            },
+            {
+              "idx": 6,
+              "expected": 126,
+              "got": 126,
+              "ok": true
+            }
+          ],
+          "collectMark": 126,
+          "events": {
+            "info": 9,
+            "single": 9,
+            "mark": 6,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "markRepeat": {
+          "unchanged": true,
+          "collectMark": 126,
+          "tips": []
+        },
+        "marksAll": {
+          "allMarked": true,
+          "collectedCount": 6,
+          "marked": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "collected": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "openPanel": {
+          "openErr": null,
+          "tips": [],
+          "events": {
+            "info": 9,
+            "single": 9,
+            "mark": 7,
+            "skillState": 0,
+            "monster": 0
+          },
+          "selectedSoulId": 1
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "boolPassed": 25,
+      "boolTotal": 25,
+      "failedChecks": [],
+      "anomalies": [],
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "checks": {
+        "muted": true,
+        "envWarriorSubJob": true,
+        "cfgBase": true,
+        "cfgFurnace": true,
+        "cfgSkills": true,
+        "sys1095Opened": true,
+        "task124Loaded": true,
+        "canOpenPanelWarrior": true,
+        "loginRestorePush": true,
+        "restored_sys1095": true,
+        "restored_canOpenPanel": true,
+        "restored_curSoulId": true,
+        "restored_soul2": true,
+        "restored_soul1": true,
+        "restored_mark": true,
+        "restored_learned": true,
+        "reject_restoredDupAcrossPos": true,
+        "reject_restoredUnlearned": true,
+        "sameSlotRepeat": true,
+        "wakeRepeatIdempotent": true,
+        "markRepeatIdempotent": true,
+        "queryInfo217": true,
+        "retreatKeepAwake": true,
+        "restoreSlot2p3": true,
+        "openPanelNoError": true
+      },
+      "rejects": {
+        "restoredDupAcrossPos": {
+          "expected": "该技能已放入孔位。",
+          "tips": [
+            "showCenterTips:该技能已放入孔位。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        },
+        "restoredUnlearned": {
+          "expected": "尚未学习该技能。",
+          "tips": [
+            "showCenterTips:尚未学习该技能。"
+          ],
+          "gotTip": true,
+          "unchanged": true,
+          "callErr": null
+        }
+      },
+      "events": {
+        "info": 5,
+        "single": 4,
+        "mark": 2,
+        "skillState": 0,
+        "monster": 0
+      },
+      "allTips": [
+        "showCenterTips:已完成自动治疗",
+        "showCenterTips:该技能已放入孔位。",
+        "showCenterTips:尚未学习该技能。"
+      ],
+      "steps": {
+        "env": {
+          "muted": true,
+          "openDayAddOne": 4,
+          "roleName": "",
+          "job": 1,
+          "subJob": 3,
+          "sys1095Before": false,
+          "canOpenPanelBefore": false,
+          "sys1095": true,
+          "canOpenPanel": true
+        },
+        "events": {
+          "info": 5,
+          "single": 4,
+          "mark": 2,
+          "skillState": 0,
+          "monster": 0
+        },
+        "finalSnap": {
+          "curSoulId": 2,
+          "publicCd": 0,
+          "collectMark": 126,
+          "souls": {
+            "1": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {
+                "1": 81010000,
+                "2": 81050000
+              }
+            },
+            "2": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              }
+            },
+            "3": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            },
+            "4": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            },
+            "5": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            },
+            "6": {
+              "has": true,
+              "skillCountDown": 0,
+              "slots": {}
+            }
+          }
+        },
+        "sysOpen": {
+          "taskAttempts": 1,
+          "sysOpened": true,
+          "sys1095": true,
+          "task124": {
+            "value": 1,
+            "state": 2
+          },
+          "tips": [
+            "showCenterTips:已完成自动治疗"
+          ],
+          "events": {
+            "info": 0,
+            "single": 0,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "restored": {
+          "restoreOk": true,
+          "snap": {
+            "curSoulId": 2,
+            "publicCd": 0,
+            "collectMark": 126,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81050000
+                }
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000,
+                  "3": 81150000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          },
+          "canOpenPanel": true,
+          "full2": true,
+          "valid2": 3,
+          "full1": false,
+          "valid1": 2,
+          "allMarked": true,
+          "collectedCount": 6,
+          "learned": {
+            "81010000": true,
+            "81040000": true,
+            "81070000": false,
+            "81150000": true
+          },
+          "events": {
+            "info": 0,
+            "single": 0,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "sameSlotRepeat": {
+          "unchanged": true,
+          "tips": [],
+          "events": {
+            "info": 1,
+            "single": 1,
+            "mark": 0,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "wakeRepeat": {
+          "unchanged": true,
+          "curSoulId": 2
+        },
+        "markRepeat": {
+          "unchanged": true,
+          "collectMark": 126,
+          "tips": []
+        },
+        "queryInfo": {
+          "unchanged": true,
+          "infoDelta": 1,
+          "markDelta": 1,
+          "events": {
+            "info": 3,
+            "single": 2,
+            "mark": 2,
+            "skillState": 0,
+            "monster": 0
+          }
+        },
+        "retreat2p3": {
+          "ok": true,
+          "curSoulId": 2,
+          "full2": false,
+          "snap": {
+            "curSoulId": 2,
+            "publicCd": 0,
+            "collectMark": 126,
+            "souls": {
+              "1": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81050000
+                }
+              },
+              "2": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {
+                  "1": 81010000,
+                  "2": 81040000
+                }
+              },
+              "3": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "4": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "5": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              },
+              "6": {
+                "has": true,
+                "skillCountDown": 0,
+                "slots": {}
+              }
+            }
+          }
+        },
+        "openPanel": {
+          "openErr": null,
+          "tips": [],
+          "events": {
+            "info": 5,
+            "single": 4,
+            "mark": 2,
+            "skillState": 0,
+            "monster": 0
+          }
+        }
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "label": "phaseA-final",
+      "generatedAt": "2026-12-20T12:30:39.038Z",
+      "roles": "1\t1\t1\t?????185\t1000\t1\t103343\t1797504144\r\n2\t2\t2\t閻戠喖娲﹀ù顔炬晸\t1\t1\t50312\t1797553433\r\n3\t3\t4\t閸曞洤锛?787\t141\t1\t51481\t1797557197\r\n4\t4\t5\t濞搭喚鏁撻懟銉︹叺\t1000\t1\t56822\t1797557662\r\n5\t5\t6\t閸曞洤锛?711\t1\t1\t53373\t1797558847",
+      "id1": {
+        "job": 1,
+        "stateLen": 103285,
+        "openSystemsCount": 58,
+        "has1095": true,
+        "skills": {
+          "1": {
+            "Index": 1,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "2": {
+            "Index": 2,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "3": {
+            "Index": 3,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "4": {
+            "Index": 4,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "5": {
+            "Index": 5,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "7": {
+            "Index": 7,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "8": {
+            "Index": 8,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "11": {
+            "Index": 11,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "13": {
+            "Index": 13,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "16": {
+            "Index": 16,
+            "Level": 1,
+            "IsGod": 0
+          }
+        },
+        "markers": {
+          "r103-warsoul-marker": 1
+        },
+        "claim124": true,
+        "task124": {
+          "Family": "system",
+          "Key": "SystemTypeTaskConfig/124/1/1",
+          "Id": 1,
+          "Progress": 1,
+          "State": 2,
+          "DayStamp": 0
+        },
+        "warSoul": {
+          "CurSoulId": 2,
+          "PublicSkillCd": 0,
+          "Souls": {
+            "1": {
+              "SlotSkills": {
+                "1": 81010000,
+                "2": 81050000
+              },
+              "WarSpirit": {},
+              "SkillCountDown": 0
+            },
+            "2": {
+              "SlotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "WarSpirit": {},
+              "SkillCountDown": 0
+            }
+          },
+          "CollectMark": 126
+        },
+        "hasWarSoul": true
+      },
+      "sqlMarkers": {
+        "r103Marker": 1,
+        "warSoul": 1,
+        "collectMark126": 1,
+        "curSoul2": 1,
+        "slotSkills": 1,
+        "claim124": 1
+      }
+    },
+    "phaseB_final": {
+      "label": "phaseB-final",
+      "generatedAt": "2026-12-20T12:31:45.689Z",
+      "roles": "1\t1\t1\t?????185\t1000\t1\t103343\t1797504144\r\n2\t2\t2\t閻戠喖娲﹀ù顔炬晸\t1\t1\t50312\t1797553433\r\n3\t3\t4\t閸曞洤锛?787\t141\t1\t51481\t1797557197\r\n4\t4\t5\t濞搭喚鏁撻懟銉︹叺\t1000\t1\t56822\t1797557662\r\n5\t5\t6\t閸曞洤锛?711\t1\t1\t53373\t1797558847",
+      "id1": {
+        "job": 1,
+        "stateLen": 103285,
+        "openSystemsCount": 58,
+        "has1095": true,
+        "skills": {
+          "1": {
+            "Index": 1,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "2": {
+            "Index": 2,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "3": {
+            "Index": 3,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "4": {
+            "Index": 4,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "5": {
+            "Index": 5,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "7": {
+            "Index": 7,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "8": {
+            "Index": 8,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "11": {
+            "Index": 11,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "13": {
+            "Index": 13,
+            "Level": 1,
+            "IsGod": 0
+          },
+          "16": {
+            "Index": 16,
+            "Level": 1,
+            "IsGod": 0
+          }
+        },
+        "markers": {
+          "r103-warsoul-marker": 1
+        },
+        "claim124": true,
+        "task124": {
+          "Family": "system",
+          "Key": "SystemTypeTaskConfig/124/1/1",
+          "Id": 1,
+          "Progress": 1,
+          "State": 2,
+          "DayStamp": 0
+        },
+        "warSoul": {
+          "CurSoulId": 2,
+          "PublicSkillCd": 0,
+          "Souls": {
+            "1": {
+              "SlotSkills": {
+                "1": 81010000,
+                "2": 81050000
+              },
+              "WarSpirit": {},
+              "SkillCountDown": 0
+            },
+            "2": {
+              "SlotSkills": {
+                "1": 81010000,
+                "2": 81040000,
+                "3": 81150000
+              },
+              "WarSpirit": {},
+              "SkillCountDown": 0
+            }
+          },
+          "CollectMark": 126
+        },
+        "hasWarSoul": true
+      },
+      "sqlMarkers": {
+        "r103Marker": 1,
+        "warSoul": 1,
+        "collectMark126": 1,
+        "curSoul2": 1,
+        "slotSkills": 1,
+        "claim124": 1
+      }
+    },
+    "restore_baseline": {
+      "label": "dbcheck-restore-baseline",
+      "generatedAt": "2026-12-20T12:32:09.715Z",
+      "roles": "1\t1\t1\t?????185\t1000\t3\t64041\t1797504144\r\n2\t2\t2\t閻戠喖娲﹀ù顔炬晸\t1\t1\t50312\t1797553433\r\n3\t3\t4\t閸曞洤锛?787\t141\t1\t51481\t1797557197\r\n4\t4\t5\t濞搭喚鏁撻懟銉︹叺\t1000\t1\t56822\t1797557662\r\n5\t5\t6\t閸曞洤锛?711\t1\t1\t53373\t1797558847",
+      "id1": {
+        "job": 3,
+        "stateLen": 63983,
+        "openSystemsCount": 54,
+        "has1095": false,
+        "skills": {
+          "1": {
+            "Index": 1,
+            "Level": 1,
+            "IsGod": 0
+          }
+        },
+        "markers": {},
+        "claim124": false,
+        "task124": null,
+        "warSoul": null,
+        "hasWarSoul": false
+      },
+      "sqlMarkers": {
+        "r103Marker": 0,
+        "warSoul": 0,
+        "collectMark126": 0,
+        "curSoul2": 0,
+        "slotSkills": 0,
+        "claim124": 0
+      }
+    },
+    "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\r\n"
+  },
+  "cleanup": {
+    "note": "Phase A 前 3 次试跑（PID 27476/26220/27460）：首次发现未转职战士 condSkillId 可用技能不足以填满 3 孔且 83150000 jobShow=1 不可见，改夹具为 Job=1/SubJob=3 影武者；第二次发现 sendTaskData(124/129) 太早（初始化未完成）导致 task124 未加载；第三次发现转职角色 S2/44 在 EnProp.subJob 入图前解析使 RoleSkillCC.skillMap id 错误（isSkillLearned 全 false）——修复 RoleHelper 登录顺序后 Phase A（PID 23780）43/43、Phase B（PID 24952）25/25 全绿。测试服务 PID 27476/26220/27460/23780/24952 全部 CloseMainWindow 优雅退出；TEMP/opencode/r103 清理；9420/9510 无 LISTENING；r103 无头 Edge 残留 0。"
+  },
+  "server": {
+    "pid": 24480,
+    "wrapperPid": 11508,
+    "startedAt": "2026-12-20 20:32:37 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "sameAsBackup": true,
+    "http200": true,
+    "rootBytes": 929,
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1135
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 1992
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 732
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 35307
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 104）"
+  },
+  "limitations": [
+    "未做旧 bin 修复前探测：本轮先构建覆盖 r102 旧二进制，以客户端 bundle protobufjs/UI/配置核对+源码检索为代码级证据；Phase A 前 3 次失败均为夹具/脚本/登录顺序真实问题，已修正并留档（最终 A 43/43、B 25/25）。",
+    "战魂 217/218/219/222 为核心状态与技能孔位/唤醒/神念标记；战魂殿遗址 32637/场景 113006 进入与采集怪 3004001..3004006、神念 311218..311223/残器 311201..311204 正式产出、战魂战斗（S80/220/221、warSpirit 战意点、skillId/lastTime 伤害、战魂实体与技能 CD）尚未实现；s2cWarSoulMonster/s2cWarSoulSkillState 仅完成协议定义。",
+    "客户端 isSysOpen(1095) 需先加载任务组 124/129（C9/31 懒加载）后 checkSysTaskLimitOr 才通过；测试以 sendTaskData(124/129) 触发，真实玩家需打开对应系统任务/面板才会拉取；服务端登录时已按 Claims/Tasks 将 1095 加入 OpenSystems（DB openSystems 58 项含 1095）。",
+    "仅实测 testuser01 夹具改造为战士影武者（Job=1/SubJob=3，Skills 槽 1/2/3/4/5/7/8/11/13/16 各 Level1）；未用原生战士账号 testuser02 实测；未做真实鼠标点击/面板按钮操作（原生 CC 方法 + openWin(WarSoulFurnacePanel) 冒烟 + 截图）。",
+    "槽位/唤醒/标记的错误提示文本为服务端自定义中文文案（与客户端配置 needSkillTip/dupSkillTip 语义对齐，未逐字核对线上真实回包，因线上 9377 day3 未开放 1095/未做线上写操作）；服务端未额外强制战士职业（职业限制保留在客户端 canOpenPanel/jobLimitTip），协议级职业限制未在线上验证。",
+    "RoleHelper 登录顺序修复（S2/44 移到 EnterSceneAsync 后）影响全部角色技能列表下发时机；Phase A/B 均无 JS 异常/console 错误且技能判定通过，但未跑其它玩法全量回归；RoleSkillInfo.parse 依赖 EnProp.subJob 的先后关系由客户端 bundle 代码确认。",
+    "未登录线上 9377 实测/未写线上驱动日志；未改游戏配置/decoded-config/WebRoot/协议生成类型；其余看板保留：战魂殿/采集/战魂战斗、147/* Imperium 剩余、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、T08b 210011、T11 行会 S37/1、122 剩余实测项、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T16、T12/T13。"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/warsoul-r103-20261220",
+  "ok": true
+}

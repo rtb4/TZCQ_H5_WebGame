@@ -1,0 +1,9 @@
+{
+ "getCurConfigSrc": "function(){var t=this.getData(0).round,e=d.iConf.DailyRechargeConfig[t],i=(0,d.iCfgLen)(e),o=h.GameServer.openDayAddOne;if(o<=i)return e[o];var n=d.iConf.LoopRechargeConfig[t];return n?n[(0,d.iCfgLen)(n)]:void 0}",
+ "getRealDayNumSrc": "function(t){var e,i=d.iConf.RealRechargeConfig,o=i[t-1],n=(null==o?void 0:o.rmb)||0,s=this.realDay-(this.realTodayGet?0:1),a=(null===(e=i[t])||void 0===e?void 0:e.rmb)||n;return s?(a-n)*s:a}",
+ "getDayRewardSrc": "function(t){var e=this.getBytes(3);e.writeShort(t),this.sendToServer(e)}",
+ "getRechargeConfigSrc": "function(t){var e;return null===(e=this.getRechargeConfigWithSource(t))||void 0===e?void 0:e.config}",
+ "realDayNum": 0,
+ "getRealRewardArr": [],
+ "configHolders": []
+}

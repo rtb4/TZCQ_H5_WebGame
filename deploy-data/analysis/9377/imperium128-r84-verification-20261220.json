@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "round": 84,
+  "date": "2026-12-20",
+  "target": "皇图霸业 128 每日任务接入（消除登录“该任务分组尚无完整条件适配。”）+ autoUse 重复 C3/8 幂等静默修复 + 族89/兽祖神试刻印 4/116 取消/替代材料/降级继承最终构建验收",
+  "build": {
+    "first": { "errors": 0, "warnings": 10, "elapsedSec": 82.38, "log": "analysis/9377/beast-trial-r84-20261220/build.log", "note": "仅 128 每日任务接入改动后构建，用于 H1/H2 首轮探索" },
+    "final": { "errors": 0, "warnings": 10, "elapsedSec": 84.22, "dotnetElapsed": "00:01:23.41", "log": "analysis/9377/beast-trial-r84-20261220/build-final.log", "note": "追加 autoUse 重复 C3/8 同连接幂等静默修复后的最终构建；G/H1/H2 最终证据均在此构建上重跑" }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBounty/ImperiumBountyHelper.cs：新增 DailyTaskGroup=128 与 ClassifyDaily(TaskDefinition, GameConfig)：校验 taskType/index/id、reset=1、awardList；type=462 派兵累计兵力里程碑（target 3000/6000/10000/15000/20000）复用 DispatchTroopsEventKind=imperium-dispatch-today（ImperiumTroopsHelper.DailyDispatchTroops，与 147/1 dailyTroops/147/2 同源）并标 Daily=true；其他 type 保留阻塞不伪造事件。",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：Classify 新增 system group=128 分支调用 ClassifyDaily。",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：IsAssigned 对 group=128 显式要求 OpenSystems 包含 ImperiumBountyHelper.TaskSystemId=1104（TaskTypeBaseConfig[128] 无 sysId）；未开皇图霸业时请求 S9/31(128) 返回空组不报错也不分配，开放后分配并按 147/2 今日派兵累计重算。",
+    "src/WebGame.Server/Network/ClientSession.cs：新增 AutoUseRequestKeys（HashSet<string>，本连接成功 autoUse 按编号使用签名 itemId:count:bagType:selection）。",
+    "src/WebGame.Server/Game/Item/ItemHandler.cs：UseConfiguredItemAsync 对 autoUse!=0 且按编号(无 Uid/Selection=0)请求，在同连接已成功记录同签名且角色当前已无该物品时静默 return（修复客户端 UserBag.checkAllAutoUse 收到物品变更后重复发送同批 C3/8 导致扣物成功后再次提示“物品不存在、归属不符或数量不足，物品已保留。”）；成功保存后记录签名（上限 64 清空），重新获得同批物品时 owned=true 仍正常执行。其它请求/错误保持原逻辑。"
+  ],
+  "phases": {
+    "G": {
+      "phase": "族89/兽祖神试可选收尾：4/116取消 + 替代材料(616001 数量档160) + 降级继承协议 + 原生面板打开",
+      "binary": "最终构建",
+      "port": 9417,
+      "fixture": "fixture-G.json（baseline + land18 + claim task:GodsTransformTaskConfig/113 + UniverseBag level5 + 槽135..146=400601..400612 rank6 + bag8 400104×8 单件 + 主包 616001×400 + 灵符8,000,000；无400103/无刻印counters）",
+      "result": "phaseG-client.json / phaseG-client.png：stepsOk=true，checks 19/19，exceptions=[]，consoleErrors=[]",
+      "details": {
+        "G1": "postSetSupplementIndex([1])；calcSupplementCost(cfg137) 返回 [{id:616001,type:1,count:160},{id:33,type:0,count:1000000}]（原成本 400103 缺失走 160 档替代）",
+        "G2": "sendRandInfo(137,cost) 成功：616001 400→240、灵符 8,000,000→7,000,000、400104 不变、randShow=2700 写入待继承，已继承为空",
+        "G3": "sendClearInfo() 4/116 空请求：待继承清零(randShow=0)、已继承为空、616001 仍240、灵符仍7M（成本不返还）、无错误tips",
+        "G4": "第二次替代 Roll(616001 240→80，灵符 7M→6M)+sendSetInfo(137) 继承：zodiac137=2000、待继承清空，无错误tips",
+        "G5": "槽138 正常 Roll(400104×1+灵符1M)+4/116 取消：石头8→7、灵符6M→5M、待继承清空、已继承为空、石头/灵符不回退",
+        "G6": "槽138 第二次 Roll+Replace 继承：zodiac138=6000、石头7→6、灵符5M→4M",
+        "G7": "槽138 第三次 Roll：randShow=9900 > 当前已继承6000（higherThanInherited=true，满足客户端 onTapRand/onTapSet 确认框触发条件之一）；原生 openWin(\"EquipEngravingUpWin\") 无异常；4/116 取消后待继承清空、已继承保持6000、石头6→5、灵符4M→3M",
+        "G8": "槽138 第四次 Roll：newShow=5900 < 已继承6000（downgrade=true），协议层 4/115 Replace 接受降级继承：zodiac138=5900、石头5→4、灵符3M→2M",
+        "G9": "raw engrCC.sendPb(114,{pos:138,supplement:[{type:1,id:616001,count:159},{type:0,id:33,count:1000000}]})：提示“刻印替代材料无效。”（showCenterTips），无 S4/114 帧，before==after 无副作用",
+        "final": "zodiac137=2000/zodiac138=5900、待继承全清、616001=80、400104=4、400103=0、灵符2,000,000、元宝60,000、章节仍1/checkCond1=false；DB phaseG-final：stateLen=100890/itemCount=49/NextItemUid=4194372，engravingCounters 仅已继承 137/138（attr,perfect,skill,star,zodiac）无 rand:* 键，bag8 400104×4，currencies 60000/2000000",
+        "process": "首轮choice0（phaseG-firstrun-choice0-client.json）因客户端 supplementIndex 方案索引按组内键遍历递增、[0] 仅检查数量档1候选项[280401,320801]不足而保持原成本->留档；次轮改[1]业务全通但脚本读取客户端 randData.perfectIndex 字段名不为 perfectIndex 致 G2/G5 断言误报（phaseG-secondrun-perfectfield-assert-client.json）->改为断言 attr/skill/showPre 及 proto 帧 perfect>0 后在最终构建重跑 19/19 全绿"
+      }
+    },
+    "H1": {
+      "phase": "未开皇图霸业（baseline，personalDay=4/level1000）登录与主动 C9/31(128) 请求回归：无适配错误提示、不分配任务",
+      "binary": "最终构建",
+      "port": 9417,
+      "result": "phaseH1-client.json / phaseH1-client.png：stepsOk=true，checks 9/9，exceptions=[]，consoleErrors=[]",
+      "details": "isSysOpen(1104)=false、roleLv=1000/roleZsLv=0、tipsAtStart=[]、主动 sendTaskData(128) 两次 tips 新增=[]（无“该任务分组尚无完整条件适配”）、5 条128任务默认 value0/state0、ImperialTaskRowData.buildList(128) 5条 canReceive/isReceived/hasRedPoint 全false、红点 postDispatchReward=false"
+    },
+    "H2": {
+      "phase": "开皇图霸业（land15/ExtraLevel9000→显示10000/ExtraRebirth100/个人日90）+ 赛季2第6天（WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00）+ ImperiumTroops DailyTroops=3200：128 每日任务进度/领奖/幂等/未完成拒绝 + autoUse 重复请求无错误提示",
+      "binary": "最终构建",
+      "port": 9417,
+      "fixture": "fixture-H2.json（baseline + ExtraLevel9000 + ExtraRebirthLevel100 + mainland:land15 + CreatedAt=now-89d + ImperiumTroops{SeasonId:2,Troops:50000,DailyTroops:3200,SeasonTroops:3200,DailyStamp:20261210,...}）",
+      "result": "phaseH2-client.json / phaseH2-client.png：stepsOk=true，checks 14/14，exceptions=[]，consoleErrors=[]（修复前首轮 phaseH2-firstrun-overstrict-assert-client.json：旧构建领奖 tips 含“物品不存在、归属不符或数量不足，物品已保留。”）",
+      "details": {
+        "env": "isSysOpen(1104)=true、roleLv=10000、roleZsLv=100、seasonDay=6、imperialSysOpen=true、serverTimeS=1796875224（2026-12-10 12:00 +08 附近）",
+        "initial": "getTaskData(128,1,1..5)：value=[3000,3200,3200,3200,3200]、state=[1,0,0,0,0]；buildList(128) 5条 taskId1 target3000 value3000 canReceive=true hasRedPoint=true，其余 canReceive=false hasRedPoint=false",
+        "claim1": "原生 UserTask.sendTaskReward(128,1,1) C9/32 → S9/33 推送 state 2；tips 仅“获得霸业古钱×50 / 获得[强化]蕴灵石精×2 / 消耗[强化]蕴灵石精×2 / 获得[强化]蕴灵石×3000”四条正常提示，无红字；items 150909=50、150902=3000（150915 autoUse=2 useType=3 useArg 150902×1500 自动使用转化不入包）、150915=0、150905/150913 不变",
+        "duplicate": "再次 sendTaskReward(128,1,1)：150909=50/150902=3000 不变、task1 state 2、tips=[]（幂等静默）",
+        "reject2": "sendTaskReward(128,1,2)（target 6000 进度 3200）：提示“该系统任务尚未开放或完成。”，物品与任务状态不变",
+        "final": "tasks1..5=[value3000/state2, 3200/0, 3200/0, 3200/0, 3200/0]；DB phaseH2-final stateLen=98938/itemCount=34/NextItemUid=4194354/claims128=[task:SystemTypeTaskConfig/128/1/1]/rewardItems 150909×50 uid4194351 index19/ImperiumTroops 保持 DailyTroops=3200/DailyStamp=20261210/currencies 60000+74000",
+        "redPointNote": "客户端 ImperialTaskRowData row.hasRedPoint/canReceive=true；直接调用 sysInst(\"ImperialRedPoint\").postDispatchReward() 返回 false（该装饰器内部绑定未追查，不影响协议/行数据验收，如实记录）"
+      }
+    }
+  },
+  "restore": "baseline-roleinfo.sql restored; RowsCnt=5/SUM=276029/Id1 StateLen=64041/CreatedAt=1797504144/Level1000/Job3/TestMarkers全0; post-restore-baseline stateLen64041/personalDay4/land1/openSystemsCount54/has700=false/has1068=false/beastTrial=[]/engraving=[]/itemCount32/NextItemUid4194351",
+  "cleanup": "bin config.ini restored sameAsBak Port=18080; r84 临时目录与 r84-profile-* 清理；r84 无头 Edge 残留0；9417 无监听；测试服务 PID 7508/11936/16412/13424/20976/22772/16012/19932/13564 均 CloseMainWindow 优雅退出",
+  "serverFinal": { "pid": 23320, "startedAt": "2026-12-20 02:39:52 +08:00", "root": 200, "apis": { "privilegeGift": 1317, "aiAssist": 2248, "dailyRechargeTask": 946, "imperiumBattlePass": 47745 }, "overrideActive": false, "mysql3306": "PID 20796", "scheduledTask": "TianzunAutoRepairWatchdog Running" },
+  "limitations": [
+    "G：未逐一测试全部 12 个刻印槽的替代材料配置（仅槽137 第二方案 160档 616001 + 槽138 正常路径）；未测方案0（280401/320801）库存充足时的替代成功路径（首轮choice0仅观察到库存不足时保持原成本）；未做真实鼠标坐标点击祭坛/ShouZuShenShiResultWin 结果窗截图；降级/继承确认框仅验证客户端触发条件 randShow>upShow 成立与 openWin(EquipEngravingUpWin) 无异常，未在 canvas 上点击弹窗按钮；未测在线跨日刷新。",
+    "H2：仅领奖第1档（target 3000）；未逐一领奖 6000/10000/15000/20000 档；未测跨日 ImperiumTroopsHelper.Ensure 清零与 DailyStamp 变更后的 128 任务重置；未点击 ImperialDailyTaskPanel 原生 UI 按钮（经原生协议 UserTask.sendTaskReward 触发）；未点击 147/2 派兵真实累计（夹具注入 DailyTroops=3200，复用 126 已接入的同一事件源）；ImperialRedPoint.postDispatchReward() 直调返回 false 现象未追查。",
+    "自动使用幂等仅同连接内有效；仅验证 150915（2→150902×3000），未逐一回归 150913/150916/150917/21502003；仅覆盖按编号 C3/8（无 Uid、Selection=0）的 autoUse 物品。",
+    "登录既有“已完成自动治疗”提示仍在（G finalTips 记录），未处理。",
+    "其他未完成大项保留：122 原生面板/完整 Primordial、霸主神装(257)剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余(3284/32/1321/1602/19)、T15岁典夺宝深入项/T15其余/皇图霸业147剩余与126悬赏其余type、126剩余、T08b、T11、T16、T12/T13。"
+  ]
+}

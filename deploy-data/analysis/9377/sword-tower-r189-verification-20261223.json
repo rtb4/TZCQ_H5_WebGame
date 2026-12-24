@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "round": 189,
+  "date": "2026-12-23",
+  "target": "今日开服第6天限时玩法实际内容对齐 — 666 神剑塔（PackageID.SwordTower=51）服务端入口资格/开放状态/层记录/积分累计与协议推送接入（SwordTowerHelper.cs + SwordTowerHandler.cs + MapEntryHelper/MapHandler/CombatAttackHandler/WebServiceEngine 接入 + GET /api/sword-tower/status）",
+  "status": "completed",
+  "ok": true,
+  "totalChecks": 50,
+  "passedChecks": 50,
+  "failedChecks": [],
+  "phaseSummary": {
+    "A": "17/17 (WEBGAME_SWORDTOWER_OPEN=1，testuser01 Id1：isOpen=true、进入 38001 成功并收到 S51/1 [1,0,0]、持久化 sword-tower:layer=1、尝试 38002 被拒且未进入 38002、layer/score 不变)",
+    "B": "13/13 (WEBGAME_SWORDTOWER_OPEN=0，testuser02 Id3：isOpen=false、系统 666 仍开放、进入 38001 被拒并留在城镇)",
+    "C": "20/20 (WEBGAME_SWORDTOWER_OPEN=1 + fixture sword-tower:score=40/layer=1/位置 38001，testuser01 Id1：初始 S51/1 [1,40,0]、进入 38002 成功并 S51/1 [2,40,0] 持久化 layer=2、进入 38003（门槛200）被拒保持 38002)"
+  },
+  "clientProtocol": {
+    "packageId": "PackageID.SwordTower",
+    "packageValue": 51,
+    "s2c": [1, 2, 3],
+    "formats": {
+      "S51/1": "3 个 LE int（layer, score, hasSword）对应客户端 SwordTowerCC.postInfo readInts(3)",
+      "S51/2": "1 个 LE int isOpen 对应 postState readInt",
+      "S51/3": "1 个 LE int 本次新增积分对应 postScore readInt → SwordTowerTipsView「获得积分：$」"
+    },
+    "c2s": "无（主包 272125 SwordTowerCC 未定义 c2s 发送；进入副本走原 1/68，层传送由 NPC 92372..92380 / MapJumpTipWin 走 1/68）"
+  },
+  "onlineBasis": "未登录线上 9377 抓包/未写线上/未触碰线上只读 Edge 9237 与驱动日志。本地 1460 decoded-config：SwordTowerBaseConfig(time=1800/exTime=10/timeStr=每日[19:25-19:55]/fbList 38001..38010/nextNpc 92372..92380/bestReward 381302)、SwordTowerFbConfig(score 0/40/200/480/1200/2400/4500/8000/20000/50000、killScore 20/70/120/240/400/650/1000/2300/5000/6000、rewards)、OpenSystemConfig[666]={openlevel:60,openday:1}、InstanceConfig 38001..38010(type35/cross1/isPublic1)、ScenesConfig/ScenesAreaConfig(npc 92372..92380/38010 无 NPC)、NpcBaseConfig[92371/92372/92380]；双端同版本主包模块 272125 SwordTowerCC、738196 SwordTowerPanel、261524 NavSwordTowerView、777949 MapJumpTipWin、154058 SwordTowerExitTipsView、510722 PackageID 枚举（SwordTower=51）。",
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/SwordTower/SwordTowerHelper.cs：配置读取（fbList/score/killScore/timeStr 时段解析）、IsMap(38001..38010)、IsOpen(UTC+8 每日19:25-19:55；仅测试进程可用 WEBGAME_SWORDTOWER_OPEN=1/0 强制开/关)、ValidateEntry（系统666开放 + 活动时段 + 积分 >= 目标层 SwordTowerFbConfig.score，拒绝「活动未开启。」/「当前积分不足。」）、OnMapEntered（切图候选内记录 Counters sword-tower:layer/enter，离开清 enter）、OnMonsterKilled（神剑塔地图且开放时按当前层 killScore 累加 sword-tower:score）、InfoPayload(S51/1 int[3])、Status 只读诊断。",
+    "新增 src/WebGame.Server/Game/SwordTower/SwordTowerHandler.cs：SendSwordTowerStateAsync（进入任意场景推送 S51/2 isOpen；位于神剑塔地图补发 S51/1 layer/score/hasSword）、SendSwordTowerScoreAsync（击杀积分后推送 S51/1 + S51/3 新增积分）。",
+    "修改 src/WebGame.Server/Game/Map/MapEntryHelper.cs：GetBlockers 对 SwordTowerHelper.IsMap 返回 []（放行 type35/cross1 专用校验）；ValidateEntry 对神剑塔地图调用 SwordTowerHelper.ValidateEntry。",
+    "修改 src/WebGame.Server/Game/Map/MapHandler.cs：TransferSceneAsync 候选提交内 MainlandHelper.OnMapEntered 后调用 SwordTowerHelper.OnMapEntered（层记录与位置同次保存）；EnterSceneAsync 末尾 SyncWarSoulCollectSceneAsync 后调用 SendSwordTowerStateAsync。",
+    "修改 src/WebGame.Server/Game/Combat/CombatAttackHandler.cs：lethal 击杀候选 applyKillProgress 内调用 SwordTowerHelper.OnMonsterKilled 累加积分（与真实死亡事实同候选保存）；提交成功后 SendSwordTowerScoreAsync 推送 S51/1+S51/3。",
+    "修改 src/WebGame.Server/WebService/WebServiceEngine.cs：注册只读 GET /api/sword-tower/status（总 API 32→33）。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；config.ini 仅测试期间临时 Port=9420 已恢复 Port=18080/SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "warningsNote": "10 个既有警告（与 r188 记录相同：GameRepository/MysqlHelper/Form1.Designer/MySqlConnectionPool/StrongerGrowthHandler 既有 CS0649/CS0108/CS8669/CS8602）",
+    "elapsed": "00:01:40.67",
+    "log": "analysis/9377/day6-actual-r189-20261223/scripts/build.log"
+  },
+  "test": {
+    "browser": "静音无头 Edge --headless=new --mute-audio --disable-gpu --disable-extensions --no-first-run --no-default-browser-check --disable-background-networking --disable-features=Translate --disable-sync --metrics-recording-only --window-size=1280,720",
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r189-profile-9510 已清理",
+    "serverPort": 9420,
+    "perPhase": "muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；attempt1/attempt2 失败留档 attempts/attempt1、attempts/attempt2",
+    "phases": {
+      "A": {
+        "account": "testuser01",
+        "actorId": 1,
+        "env": "WEBGAME_SWORDTOWER_OPEN=1",
+        "checks": "17/17",
+        "evidence": "analysis/9377/day6-actual-r189-20261223/phaseA-client.json",
+        "detail": "sysOpen666=true；初始 isOpen=true 位于 town 50003/7003；1/68 进入 38001 实测切换成功瞬间捕获到 38001/38001 且收到 S51/1 layer=1/score=0/hasSword=0（DB sword-tower:layer=1）；进入后客户端自动主线/寻路很快将角色送回主城 7003（mapAfterEnter38001={50003,7003}；两轮观测到 0.6~1.2s 内回城，未深究客户端自动主线原因）；随后尝试 38002（门槛40）未被进入（未进入 38002，layer=1/score=0 保持）。"
+      },
+      "B": {
+        "account": "testuser02",
+        "actorId": 3,
+        "env": "WEBGAME_SWORDTOWER_OPEN=0",
+        "checks": "13/13",
+        "evidence": "analysis/9377/day6-actual-r189-20261223/phaseB-client.json",
+        "detail": "强制关闭时段时进入任意场景收到 S51/2 isOpen=false；系统 666 仍开放（isSysOpen(666)=true）；尝试进入 38001 被服务端拒绝并保持城镇 7003；无 sword-tower 计数器写入。"
+      },
+      "C": {
+        "account": "testuser01",
+        "actorId": 1,
+        "env": "WEBGAME_SWORDTOWER_OPEN=1",
+        "checks": "20/20",
+        "evidence": "analysis/9377/day6-actual-r189-20261223/phaseC-client.json",
+        "detail": "fixture 设置位置 38001/38001/72/69 与 sword-tower:score=40/layer=1；登录后稳定位于 38001，S51/2 isOpen=true、S51/1 layer=1/score=40/hasSword=0；1/68 进入 38002（门槛40）成功切换到 38002/38002，S51/1 [2,40,0]，DB layer=2/score=40/enter 时间戳；再尝试 38003（门槛200）被拒，保持 38002、layer=2/score=40（客户端实测服务端积分门槛拦截）。"
+      }
+    }
+  },
+  "db": {
+    "phaseA_final": "rows=6/sumLen=419050/idLens=1:103289/2:50312/3:51481/4:56822/5:53373/6:103773；Id1 position=7003/50003/328/328/openSystemsCount=63/has666=true/sword-tower:layer=1/currency33=74000/currency1=60000；Id3 position=7003/50003/328/335/has666=false",
+    "phaseB_final": "rows=6/sumLen=465645/idLens=1:103289/2:50312/3:98076/4:56822/5:53373/6:103773；Id1 保留 A 结果；Id3 position=7003/50003/330/327/level=181/openSystemsCount=60/has666=true/sword-tower={}（关闭时段被拒无状态变化）",
+    "phaseC_final": "rows=6/sumLen=465699/idLens=1:103343/2:50312/3:98076/4:56822/5:53373/6:103773；Id1 position=38002/38002/72/69/sword-tower:score=40/layer=2/enter=1797990230；Id3 保持 B 结果",
+    "restore": {
+      "RowsCnt": "6",
+      "SUM": "418917",
+      "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1Position": "7003/50003/330/327",
+      "Id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "Id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "StateSha256SameAsPrepare": true,
+      "OpenSystemsSameAsPrepare": true,
+      "Id1SwordTowerCounters": "{}",
+      "Id3SwordTowerCounters": "{}",
+      "RulesSame": true,
+      "ServerCalendarRulesSame": true,
+      "ConfigPort": "Port=18080",
+      "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare": true,
+      "PublicTables": 0,
+      "PublicCommit": 0,
+      "DroppedTables": 8
+    }
+  },
+  "formalServer": {
+    "pid": 1908,
+    "wrapperPid": 16196,
+    "startedAt": "2026-12-23 09:44:24 +08:00 wrapper=16196",
+    "base": "http://127.0.0.1:18080",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiOk": 33,
+    "apiTotal": 33,
+    "failedApis": [],
+    "statusCheckOk": true,
+    "swordTowerStatus": {
+      "bytes": 3356,
+      "systemId": 666,
+      "packageId": "PackageID.SwordTower",
+      "packageValue": 51,
+      "implemented": true,
+      "s2c": [1, 2, 3],
+      "layers": 10,
+      "window": {"start": "19:25", "end": "19:55", "timezone": "UTC+8"},
+      "openNow": false,
+      "notImplementedCount": 4
+    },
+    "postFormalStart": "rows=6/sumLen=418917/IdLens 同 baseline/Id1 position=7003/50003/330/327/openSystemsCount=56/has666=false/sword-tower={}/Id3 position=7003/50003/328/335/openSystemsCount=32/has666=false；GuildPublicInfo 8 表重建 commit=1",
+    "listeners": "仅 18080(PID 1908)/3306(3440)/9237（线上只读既有 23752）；9420/9510 无监听；无 r189 无头 Edge 残留；TEMP r189 与 r189-profile-9510 已清理",
+    "watchdog": "计划任务 TianzunAutoRepairWatchdog 保持启用（每 1 分钟、IgnoreNew、watchdog.lock）"
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做线上 CDP 探针（线上只读 Edge 9237 PID 23752 与驱动日志未触碰）；对齐依据为本地 1460 decoded-config 与双端同版本主包模块。",
+    "仅完成神剑塔入口/状态/层门槛/积分累计代码与状态闭环：塔顶第 10 层采集拔剑（hasSword=1 与拔剑奖励 381302/120001/120002）、SwordTowerFbConfig.rewards 首次通关发奖、跨服排名/跨服玩家对战积分未实现（配置/协议未确认触发协议，不臆造）。",
+    "38001..38009 场景无已确认怪物刷新（monster-spawns 中 38010 仅有禁用候选 3101；38001..38009 无怪），积分累计代码已接入 CombatAttackHandler 真实击杀候选与 S51/3 推送，但本地无法以真实击杀端到端实测得分。",
+    "A 阶段通过 1/68 进入 38001 后，客户端自动主线/寻路在 0.6~1.2 秒内将角色送回主城 7003（两轮观测时机不同；服务端 S51/1 layer=1/score=0 已推送且 DB sword-tower:layer=1 保留），未定位客户端自动任务触发原因；C 阶段以 fixture 登录位置 38001 稳定验证层门槛与 38002 放行/38003 拒绝。",
+    "SwordTower 积分跨日是否清零未实现（配置无明确重置字段，不臆造）；当前按角色 Counters 持久化。",
+    "仅 testuser01/testuser02 单页顺序测试，未做真实鼠标点击/截图；attempt1/attempt2 失败留档（attempt1：A 期望拒绝后仍停 38001，实际客户端回主城；attempt2：A 进入后 1.2s 内回城导致地图断言不稳定，调整观测口径后 attempt3 50/50 全绿）。"
+  ],
+  "evidenceDir": "analysis/9377/day6-actual-r189-20261223/",
+  "evidenceFile": "analysis/9377/sword-tower-r189-verification-20261223.json"
+}

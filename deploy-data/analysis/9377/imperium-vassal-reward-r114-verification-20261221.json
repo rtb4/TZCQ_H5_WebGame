@@ -1,0 +1,2760 @@
+{
+  "schemaVersion": 1,
+  "round": 114,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 藩国 50% 奖励：同盟共同占领城池/农田共享 + 藩国成员领取 dayVassalRewards/dayVassal 50%（147/12/13/14/15）",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—147/* Imperium 剩余）执行。round 107..113 已完成 147/14/15 农田奖励初版、147/16 日志、147/24 派兵记录、147/23 个人攻城值榜、皇城非决战每日 24 点结算、147/3..7 联盟申请/同意/拒绝/视图/藩王副指挥、联盟共享攻城值累加；本轮选取 nextRoundTargets 明确列出的「藩国 50% 奖励」，复用既有联盟关系与 147/12/13/14/15 协议做可离线双角色实测。",
+  "onlineBasis": "ImperiumBaseConfig.allianceHelpStrArr 第5条「宗主国成员领取全额每日、终占、农田奖励；藩国成员可领取50%的上述奖励」；客户端主包 bundle（captures-9377-compare/objects/2d/2d0e...js）ImperialSys(8340898) regPb(12,postDailyRewardList)/sendGetDailyReward(13)/regPb(14,postFarmRewardList)/sendGetFarmReward(15)；ImperialFirstOccupyRewardBuilder.buildData(cityMap,isSameAllianceCamp,state) 按 isSameAllianceCamp(ownerCampId) 展示共同占领城池；ImperialFarmlandInfoWin.isVassal(campId,selfAllianceCode)=allianceRows 存在 overlordAllianceCode===selfAllianceCode && vassalCampId===campId，getRewards 按 isVassal 取 dayVassal 否则 dayOverlord；bundle protobufjs imperiumDailyRewardCityProto{nodeId=1,canClaim=2,defenderAid=3(double),defenderName=4}/imperiumFarmRewardProto{farmRewardCode=1,canClaim=2}；配置 ImperiumMapConfig[1202] 雷泽墟 dayOverlordRewards=150905x3+150915x8、dayVassalRewards=150905x2+150915x4、defenderDailyReward=150905x4+150915x8；ImperiumFarmLinkConfig[1901][1202] dayOverlord=150905x2+150909x100+150915x4、dayVassal=150905x1+150909x50+150915x2；150915 [强化]蕴灵石精 useType=3/useArg=[150902x1500]/autoUse=2；ImperiumBaseConfig.openLeagueDay=4；ImperiumCampHelper.AssignedCampId=(ActorId-1)%16+1（ActorId1→camp1、ActorId3→camp3）。",
+  "gap": "DailyRewardHelper/FarmRewardHelper 的 OwnedNodes/Entries 校验仅 ownerCampId==campId（未结盟语义），结盟后看不到同盟阵营归属城池/农田；发奖恒定发放全额 dayOverlordRewards/dayOverlord，dayVassalRewards 虽解析但未使用；无藩国成员 50% 判定。",
+  "codeChanges": [
+    "ImperiumAllianceHelper.cs：新增 AllianceOf(alliances,seasonId,campId)/IsVassalCamp(alliances,seasonId,campId)/VassalRewards(overlord,configuredVassal)（配置提供 dayVassal/dayVassalRewards 直接用，否则按 dayOverlord 逐项 /2 向下取整且丢弃 0 项）；注释与 Status.rules.vassalReward50/clientContract/notImplemented 更新",
+    "ImperiumDailyRewardHelper.cs：TryRewards 增加 dayVassalRewards 解析（可选，非空必须合法）；OwnedNodes 改为 ownerCampId==campId 或 ImperiumAllianceHelper.IsAlliedCamp(state.Alliances,seasonId,ownerCampId,campId)（与客户端 isSameAllianceCamp 一致，同盟共同占领城池可领）；Claim 按 IsVassalCamp 选择 dayVassalRewards（未配置时 VassalRewards 回退 50%），否则 dayOverlordRewards；守将本人仍叠加 defenderDailyReward；注释与 Status.rewardRule/notImplemented 更新",
+    "ImperiumFarmRewardHelper.cs：BuildList/ErrorCode/Claim 的关联城池归属校验改为 ownerCampId==campId 或 IsAlliedCamp（同盟共享农田条目可见可领）；Claim 按 IsVassalCamp 发放 dayVassal（否则 dayOverlord，未配置按 VassalRewards /2 回退）；注释与 Status.rewardRule/notImplemented 更新",
+    "Status/文档文案同步：ImperiumMapHelper（dailyRewardList/dailyRewardClaim/farmRewardList/farmRewardClaim/emptyFields/notImplemented）、ImperiumTroopsHelper（blockers）、ImperiumSettlementHelper（头注释/notImplemented/头部说明）、ImperiumRankHelper、ImperiumFirstOccupyHelper、ImperiumAppointHelper（notImplemented 与头部注释）、ImperiumBattlePassHelper（note）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/公共实体结构；测试脚本与证据 analysis/9377/imperium-vassal-reward-r114-20261221/*"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "warningsNote": "既有 10 个 nullable/unused 警告（MySqlConnectionPool/GrowthHandler/GameRepository/MysqlHelper）；build.log 末尾实测「10 个警告、0 个错误、已用时间 00:01:55.15」",
+    "elapsed": "00:01:55.15",
+    "log": "D:/Tianzun/analysis/9377/imperium-vassal-reward-r114-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r114/r114-profile-9510（测试后清理）",
+    "override": "2026-12-08T12:00:00+（赛季2 第4天，openLeagueDay=4；业务日 20261208）",
+    "fixture": "baseline RoleInfo 恢复后：Id1 testuser01(ActorId1/AccountId1)=camp1 Troops500000/SeasonTroops300000；Id3 testuser02(ActorId3/AccountId4)=camp3 Troops500000/SeasonTroops200000；清理 ImperiumDailyRewardDate/Nodes、ImperiumFarmRewardDate/Codes；OpenSystems+147；marker r114-imperium-vassal-reward-marker；清空 ImperiumPublicInfo 12 表与 commit（测试服务自动重建空图）"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "stepsOk": true,
+      "total": 21,
+      "passed": 21,
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "startedAt": "2026-12-20T20:04:45.638Z",
+      "finishedAt": "2026-12-20T20:05:35.375Z",
+      "bootMs": 2952,
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseInitial": true,
+        "unalliedView": true,
+        "dailyInitial": true,
+        "farmInitial": true,
+        "rejectNotOwnedDaily": true,
+        "rejectNotOwnedFarm": true,
+        "dispatch14AllSuccess": true,
+        "troopsAfterDispatch": true,
+        "city1202OwnedCamp1": true,
+        "dailyAfterOccupy": true,
+        "farmAfterOccupy": true,
+        "farmBuilderAfterOccupy": true,
+        "unalliedHelpers": true,
+        "unalliedDailyClaimList": true,
+        "unalliedDailyClaimDelta": true,
+        "duplicateDailyRejected": true,
+        "farmStillClaimableForPhaseE": true,
+        "panelSmokeNoException": true,
+        "finalDailyState": true
+      },
+      "data": {
+        "roleName": "?????185",
+        "name1": "?????185",
+        "name3": "閸曞洤锛?787",
+        "cityAfterOccupy": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "occupyTime": 1796702445,
+          "defenderAid": 1,
+          "defenderSid": 1,
+          "defenderHp": 413628,
+          "occupantName": "?????185",
+          "initShield": 130000,
+          "allianceId": 1,
+          "dispatchCount": 0
+        },
+        "dailyAfterOccupy": {
+          "count": 1,
+          "list": [
+            {
+              "nodeId": 1202,
+              "state": 1,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "entry1202": {
+            "nodeId": 1202,
+            "state": 1,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          },
+          "claimableCount": 1,
+          "claimable": [
+            {
+              "nodeId": 1202,
+              "state": 1,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "builder": [
+            {
+              "nodeId": 1202,
+              "state": 1
+            }
+          ],
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 0,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 440000,
+            "serverReady": true
+          }
+        },
+        "farmAfterOccupy": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 1,
+              "claimable": true
+            }
+          ],
+          "entry": {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 1,
+            "claimable": true
+          },
+          "builder": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "claimable": true,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "city1202": {
+            "nodeId": 1202,
+            "ownerCampId": 1,
+            "occupyTime": 1796702445,
+            "defenderAid": 1,
+            "occupantName": "?????185",
+            "allianceId": 1
+          },
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 0,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 440000,
+            "serverReady": true
+          },
+          "isVassalFormula": false
+        }
+      },
+      "steps": {
+        "rejectNotOwnedDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 918,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [],
+          "afterList": [
+            {
+              "nodeId": 1001,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1101,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1102,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1103,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1104,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1201,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1202,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1203,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1204,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1205,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1206,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1207,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1208,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1301,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1302,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1303,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1304,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1305,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1306,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1307,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1308,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1309,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1310,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1311,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1312,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1313,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1314,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1315,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1316,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1401,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1402,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1403,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1404,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1405,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1406,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1407,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1408,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1409,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1410,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1411,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1412,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1413,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1414,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1415,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1416,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1501,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1502,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1503,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1504,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1505,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1506,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1507,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1508,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1509,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1510,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1511,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1512,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1513,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1514,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1515,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1516,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1601,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1602,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1603,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1604,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1605,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1606,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1607,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1608,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1609,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1610,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1611,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1612,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1613,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1614,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1615,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1616,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1701,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1702,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1703,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1704,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1705,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1706,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1707,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1708,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1709,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1710,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1711,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1712,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1713,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1714,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1715,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1716,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 0,
+            "defenderAid": 0,
+            "defenderName": ""
+          }
+        },
+        "rejectNotOwnedFarm19011202": {
+          "gotListUpdate": true,
+          "latencyMs": 932,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [],
+          "afterList": [],
+          "afterEntry1202": null
+        },
+        "unalliedClaimDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 1484,
+          "itemsDelta": {
+            "i150905": 7,
+            "i150909": 0,
+            "i150902": 24000,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 7</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 16</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 16</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 24000</font>"
+          ],
+          "afterList": [
+            {
+              "nodeId": 1202,
+              "state": 2,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 2,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          }
+        },
+        "duplicateDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 933,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [],
+          "afterList": [
+            {
+              "nodeId": 1202,
+              "state": 2,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 2,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          }
+        }
+      },
+      "events": {
+        "base": 17,
+        "apply": 5,
+        "result": 0,
+        "view": 2,
+        "member": 1,
+        "city": 2,
+        "dailyList": 6,
+        "farmList": 5,
+        "dispatchSuccess": 14,
+        "tipsCount": 5,
+        "tipsTail": [
+          "showCenterTips:该客户端设置尚未接通。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 7</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 16</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 16</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 24000</font>"
+        ]
+      }
+    },
+    "B": {
+      "ok": true,
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "stepsOk": true,
+      "total": 9,
+      "passed": 9,
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "startedAt": "2026-12-20T20:06:41.399Z",
+      "finishedAt": "2026-12-20T20:06:55.242Z",
+      "bootMs": 2465,
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseInitial": true,
+        "unalliedView": true,
+        "dailyNotVisible": true,
+        "farmNotVisible": true,
+        "rejectDailyNotAllied": true,
+        "rejectFarmNotAllied": true,
+        "applySent": true
+      },
+      "data": {
+        "name1": "?????185",
+        "name3": "閸曞洤锛?787"
+      },
+      "steps": {
+        "camp3RejectNotAlliedDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 2234,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "nodeId": 1001,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1101,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1102,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1103,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1104,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1201,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1202,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1203,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1204,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1205,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1206,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1207,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1208,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1301,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1302,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1303,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1304,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1305,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1306,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1307,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1308,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1309,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1310,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1311,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1312,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1313,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1314,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1315,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1316,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1401,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1402,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1403,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1404,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1405,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1406,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1407,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1408,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1409,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1410,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1411,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1412,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1413,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1414,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1415,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1416,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1501,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1502,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1503,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1504,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1505,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1506,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1507,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1508,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1509,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1510,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1511,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1512,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1513,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1514,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1515,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1516,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1601,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1602,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1603,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1604,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1605,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1606,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1607,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1608,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1609,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1610,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1611,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1612,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1613,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1614,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1615,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1616,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1701,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1702,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1703,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1704,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1705,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1706,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1707,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1708,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1709,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1710,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1711,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1712,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1713,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1714,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1715,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            },
+            {
+              "nodeId": 1716,
+              "state": 0,
+              "defenderAid": 0,
+              "defenderName": ""
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 0,
+            "defenderAid": 0,
+            "defenderName": ""
+          }
+        },
+        "camp3RejectNotAlliedFarm19011202": {
+          "gotListUpdate": true,
+          "latencyMs": 1913,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [],
+          "afterEntry1202": null
+        }
+      },
+      "events": {
+        "base": 3,
+        "apply": 5,
+        "result": 1,
+        "view": 2,
+        "member": 1,
+        "city": 0,
+        "dailyList": 3,
+        "farmList": 3,
+        "dispatchSuccess": 0,
+        "tipsCount": 30,
+        "tipsTail": [
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ]
+      },
+      "apply": {
+        "sent": true,
+        "gotResult": true,
+        "applyEvent": true,
+        "resultEvent": true,
+        "list": {
+          "sent": [
+            {
+              "applicantCampId": 3,
+              "targetCampId": 1
+            }
+          ],
+          "received": []
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "stepsOk": true,
+      "total": 11,
+      "passed": 11,
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "startedAt": "2026-12-20T20:07:44.905Z",
+      "finishedAt": "2026-12-20T20:07:59.993Z",
+      "bootMs": 7067,
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "preAccept": true,
+        "acceptResult": true,
+        "acceptClearsApply": true,
+        "baseAllied": true,
+        "viewAllied": true,
+        "opsAllied": true,
+        "helpersSuzerain": true,
+        "afterAcceptDaily": true,
+        "afterAcceptFarm": true
+      },
+      "data": {
+        "name1": "?????185",
+        "name3": "閸曞洤锛?787",
+        "viewAfterAccept": {
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 103,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 440000,
+            "serverReady": true
+          },
+          "rows": [
+            {
+              "overlordCampId": 1,
+              "overlordAllianceCode": 103,
+              "overlordKingName": "?????185",
+              "vassalCampId": 3,
+              "vassalKingName": "閸曞洤锛?787",
+              "vassalCampName": "白虎1部",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 2,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 4,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 5,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 6,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 7,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 8,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 9,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 10,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 11,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 12,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 13,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 14,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 15,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            },
+            {
+              "overlordCampId": 16,
+              "overlordAllianceCode": 0,
+              "overlordKingName": "",
+              "vassalCampId": 0,
+              "vassalKingName": "",
+              "vassalCampName": "",
+              "cityStats": {
+                "kingCity": 0,
+                "mainCity": 0,
+                "city": 0,
+                "pass": 0
+              }
+            }
+          ],
+          "ops": {
+            "1": 4,
+            "2": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0,
+            "12": 0,
+            "13": 0,
+            "14": 0,
+            "15": 0,
+            "16": 0
+          },
+          "apply": {
+            "sent": [],
+            "received": []
+          },
+          "selfRow": {
+            "overlordCampId": 1,
+            "overlordAllianceCode": 103,
+            "overlordKingName": "?????185",
+            "vassalCampId": 3,
+            "vassalKingName": "閸曞洤锛?787",
+            "vassalCampName": "白虎1部",
+            "cityStats": {
+              "kingCity": 0,
+              "mainCity": 0,
+              "city": 0,
+              "pass": 0
+            }
+          },
+          "allyCampId": 3,
+          "allyOf1": 3,
+          "allyOf3": 1,
+          "selfAllianceId": 103,
+          "sameAlly1": true,
+          "sameAlly3": true,
+          "sameAlly2": false,
+          "isSelfKing": true,
+          "isCommander": true,
+          "isKingOrVassal": true,
+          "isVassalFormula": false
+        }
+      },
+      "steps": {},
+      "events": {
+        "base": 5,
+        "apply": 7,
+        "result": 1,
+        "view": 3,
+        "member": 1,
+        "city": 0,
+        "dailyList": 3,
+        "farmList": 3,
+        "dispatchSuccess": 0,
+        "tipsCount": 1,
+        "tipsTail": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "accept": {
+        "sent": true,
+        "gotResult": true,
+        "auto": {
+          "applyDelta": 1,
+          "baseDelta": 1,
+          "viewDelta": 0,
+          "resultDelta": 1
+        },
+        "list": {
+          "sent": [],
+          "received": []
+        }
+      }
+    },
+    "D": {
+      "ok": true,
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "stepsOk": true,
+      "total": 21,
+      "passed": 21,
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "startedAt": "2026-12-20T20:08:53.942Z",
+      "finishedAt": "2026-12-20T20:09:19.342Z",
+      "bootMs": 4213,
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseVassal": true,
+        "viewVassal": true,
+        "opsVassal": true,
+        "helpersVassal": true,
+        "vassalDailyList": true,
+        "vassalDailyBuilder": true,
+        "vassalFarmList": true,
+        "vassalFarmBuilder": true,
+        "vassalHelpers": true,
+        "vassalRejectDaily1101": true,
+        "vassalRejectFarm1101": true,
+        "vassalDailyClaimList": true,
+        "vassalDailyClaimDelta": true,
+        "vassalDuplicateDaily": true,
+        "vassalFarmClaimList": true,
+        "vassalFarmClaimDelta": true,
+        "vassalDuplicateFarm": true,
+        "cityStillCamp1": true,
+        "panelSmokeNoException": true
+      },
+      "data": {
+        "name1": "?????185",
+        "name3": "閸曞洤锛?787",
+        "dailyVassalBefore": {
+          "count": 1,
+          "list": [
+            {
+              "nodeId": 1202,
+              "state": 1,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "entry1202": {
+            "nodeId": 1202,
+            "state": 1,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          },
+          "claimableCount": 1,
+          "claimable": [
+            {
+              "nodeId": 1202,
+              "state": 1,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "builder": [
+            {
+              "nodeId": 1202,
+              "state": 1
+            }
+          ],
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 3,
+            "zoneId": 1,
+            "position": 3,
+            "allianceId": 103,
+            "troops": 500000,
+            "dailyTroops": 0,
+            "seasonTroops": 200000,
+            "serverReady": true
+          }
+        },
+        "farmVassalBefore": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 1,
+              "claimable": true
+            }
+          ],
+          "entry": {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 1,
+            "claimable": true
+          },
+          "builder": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "claimable": true,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "city1202": {
+            "nodeId": 1202,
+            "ownerCampId": 1,
+            "occupyTime": 1796702445,
+            "defenderAid": 1,
+            "occupantName": "?????185",
+            "allianceId": 103
+          },
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 3,
+            "zoneId": 1,
+            "position": 3,
+            "allianceId": 103,
+            "troops": 500000,
+            "dailyTroops": 0,
+            "seasonTroops": 200000,
+            "serverReady": true
+          },
+          "isVassalFormula": true
+        }
+      },
+      "steps": {
+        "vassalRejectNotOwnedDaily1101": {
+          "gotListUpdate": true,
+          "latencyMs": 1666,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "nodeId": 1202,
+              "state": 1,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 1,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          }
+        },
+        "vassalRejectNotOwnedFarm19011101": {
+          "gotListUpdate": true,
+          "latencyMs": 2040,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 1,
+              "claimable": true
+            }
+          ],
+          "afterEntry1202": null
+        },
+        "vassalClaimDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 2028,
+          "itemsDelta": {
+            "i150905": 2,
+            "i150909": 0,
+            "i150902": 6000,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font> <font color =\"16657709\"> x 2</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 6000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "nodeId": 1202,
+              "state": 2,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 2,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          }
+        },
+        "vassalDuplicateDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 1855,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "nodeId": 1202,
+              "state": 2,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 2,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          }
+        },
+        "vassalClaimFarm19011202": {
+          "gotListUpdate": true,
+          "latencyMs": 2493,
+          "itemsDelta": {
+            "i150905": 1,
+            "i150909": 50,
+            "i150902": 3000,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 50</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 2</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 2</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 3000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "afterEntry1202": null
+        },
+        "vassalDuplicateFarm19011202": {
+          "gotListUpdate": true,
+          "latencyMs": 1468,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "afterList": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "afterEntry1202": null
+        }
+      },
+      "events": {
+        "base": 2,
+        "apply": 3,
+        "result": 0,
+        "view": 2,
+        "member": 1,
+        "city": 1,
+        "dailyList": 5,
+        "farmList": 5,
+        "dispatchSuccess": 0,
+        "tipsCount": 38,
+        "tipsTail": [
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 50</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 2</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 2</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 3000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>",
+          "showTips:<font color =\"#e2dfd4\">经验值增加100000</font>"
+        ]
+      }
+    },
+    "E": {
+      "ok": true,
+      "muted": true,
+      "entered": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "stepsOk": true,
+      "total": 13,
+      "passed": 13,
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "startedAt": "2026-12-20T20:10:17.886Z",
+      "finishedAt": "2026-12-20T20:10:29.723Z",
+      "bootMs": 826,
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseSuzerain": true,
+        "viewSuzerain": true,
+        "helpersSuzerain": true,
+        "suzerainDailyClaimed": true,
+        "suzerainFarmList": true,
+        "suzerainFarmBuilder": true,
+        "suzerainHelpers": true,
+        "overlordFarmClaimList": true,
+        "overlordFarmClaimDelta": true,
+        "overlordDuplicateFarm": true,
+        "overlordDuplicateDaily": true
+      },
+      "data": {
+        "name1": "?????185",
+        "dailySuzerain": {
+          "count": 1,
+          "list": [
+            {
+              "nodeId": 1202,
+              "state": 2,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "entry1202": {
+            "nodeId": 1202,
+            "state": 2,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          },
+          "claimableCount": 0,
+          "claimable": [],
+          "builder": [
+            {
+              "nodeId": 1202,
+              "state": 2
+            }
+          ],
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 103,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 440000,
+            "serverReady": true
+          }
+        },
+        "farmSuzerainBefore": {
+          "count": 1,
+          "list": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 1,
+              "claimable": true
+            }
+          ],
+          "entry": {
+            "code": 19011202,
+            "farmId": 1901,
+            "cityId": 1202,
+            "canClaim": 1,
+            "claimable": true
+          },
+          "builder": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "claimable": true,
+              "dayOverlord": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 2
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 100
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 4
+                }
+              ],
+              "dayVassal": [
+                {
+                  "id": 150905,
+                  "type": 1,
+                  "count": 1
+                },
+                {
+                  "id": 150909,
+                  "type": 1,
+                  "count": 50
+                },
+                {
+                  "id": 150915,
+                  "type": 1,
+                  "count": 2
+                }
+              ]
+            }
+          ],
+          "city1202": {
+            "nodeId": 1202,
+            "ownerCampId": 1,
+            "occupyTime": 1796702445,
+            "defenderAid": 1,
+            "occupantName": "?????185",
+            "allianceId": 103
+          },
+          "baseInfo": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 103,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 440000,
+            "serverReady": true
+          },
+          "isVassalFormula": false
+        }
+      },
+      "steps": {
+        "overlordClaimFarm19011202": {
+          "gotListUpdate": true,
+          "latencyMs": 2143,
+          "itemsDelta": {
+            "i150905": 2,
+            "i150909": 100,
+            "i150902": 6000,
+            "i150915": 0
+          },
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 2</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 100</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 6000</font>"
+          ],
+          "afterList": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "afterEntry1202": null
+        },
+        "overlordDuplicateFarm19011202": {
+          "gotListUpdate": true,
+          "latencyMs": 1474,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [],
+          "afterList": [
+            {
+              "code": 19011202,
+              "farmId": 1901,
+              "cityId": 1202,
+              "canClaim": 2,
+              "claimable": false
+            }
+          ],
+          "afterEntry1202": null
+        },
+        "overlordDuplicateDaily1202": {
+          "gotListUpdate": true,
+          "latencyMs": 1499,
+          "itemsDelta": {
+            "i150905": 0,
+            "i150909": 0,
+            "i150902": 0,
+            "i150915": 0
+          },
+          "tips": [],
+          "afterList": [
+            {
+              "nodeId": 1202,
+              "state": 2,
+              "defenderAid": 1,
+              "defenderName": "?????185"
+            }
+          ],
+          "afterEntry1202": {
+            "nodeId": 1202,
+            "state": 2,
+            "defenderAid": 1,
+            "defenderName": "?????185"
+          }
+        }
+      },
+      "events": {
+        "base": 3,
+        "apply": 4,
+        "result": 0,
+        "view": 2,
+        "member": 1,
+        "city": 0,
+        "dailyList": 3,
+        "farmList": 4,
+        "dispatchSuccess": 0,
+        "tipsCount": 5,
+        "tipsTail": [
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 2</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">霸业古钱</font> <font color =\"16657709\"> x 100</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"13779707\">[强化]蕴灵石精</font> <font color =\"13779707\"> x 4</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 6000</font>"
+        ]
+      }
+    }
+  },
+  "crossPhase": {
+    "allOk": true,
+    "total": 75,
+    "passed": 75
+  },
+  "dbAudit": {
+    "phaseE": {
+      "commitSnapshotId": "ImperiumPublicInfo|33",
+      "tables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "tableCount": "12",
+      "alliances": "2|1|3|103|1796702421",
+      "allianceAppliesCount": "0",
+      "cities": "2:1202:1:1796702445",
+      "defenderRows": "2|1202|1|1|?????185|3|0|413628|1796702445",
+      "attackerRows": "2|1202|1|1|?????185|140000",
+      "dispatches": "14",
+      "settled": "14",
+      "pending": "0",
+      "history": "1",
+      "zoneLogs": "1",
+      "kingsettles": "1"
+    },
+    "phaseEDetail": {
+      "label": "phaseE-final-detail",
+      "id1": {
+        "stateLen": 106223,
+        "dailyDate": 20261208,
+        "dailyNodes": [
+          1202
+        ],
+        "farmDate": 20261208,
+        "farmCodes": [
+          19011202
+        ],
+        "i150905": 9,
+        "i150909": 100,
+        "i150902": 30000,
+        "i150915": 0,
+        "itemsCount": 35,
+        "nextItemUid": 4194356,
+        "markers": {
+          "r114-imperium-vassal-reward-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 98469,
+        "dailyDate": 20261208,
+        "dailyNodes": [
+          1202
+        ],
+        "farmDate": 20261208,
+        "farmCodes": [
+          19011202
+        ],
+        "i150905": 3,
+        "i150909": 50,
+        "i150902": 9000,
+        "i150915": 0,
+        "itemsCount": 17,
+        "nextItemUid": 12582939,
+        "markers": {
+          "r114-imperium-vassal-reward-marker": 1
+        }
+      }
+    },
+    "prePhaseFixtures": {
+      "B": {
+        "id1": {
+          "dailyRewardDate": 20261208,
+          "dailyRewardNodes": [
+            1202
+          ],
+          "farmRewardDate": 0,
+          "farmRewardCodes": [],
+          "item150905": 7,
+          "item150909": 0,
+          "item150902": 24000,
+          "item150915": 0
+        },
+        "id3": {
+          "dailyRewardDate": null,
+          "dailyRewardNodes": null,
+          "farmRewardDate": null,
+          "farmRewardCodes": null,
+          "item150905": 0,
+          "item150909": 0,
+          "item150902": 0,
+          "item150915": 0
+        },
+        "publicCities": "2:1202:1:1796702445",
+        "publicAlliances": "",
+        "publicCommit": "31"
+      },
+      "C": {
+        "id1": {
+          "dailyRewardDate": 20261208,
+          "dailyRewardNodes": [
+            1202
+          ],
+          "farmRewardDate": 0,
+          "farmRewardCodes": [],
+          "item150905": 7,
+          "item150909": 0,
+          "item150902": 24000,
+          "item150915": 0
+        },
+        "id3": {
+          "dailyRewardDate": 0,
+          "dailyRewardNodes": [],
+          "farmRewardDate": 0,
+          "farmRewardCodes": [],
+          "item150905": 0,
+          "item150909": 0,
+          "item150902": 0,
+          "item150915": 0
+        },
+        "publicCities": "2:1202:1:1796702445",
+        "publicAlliances": "",
+        "publicCommit": "32"
+      },
+      "D": {
+        "id1": {
+          "dailyRewardDate": 20261208,
+          "dailyRewardNodes": [
+            1202
+          ],
+          "farmRewardDate": 0,
+          "farmRewardCodes": [],
+          "item150905": 7,
+          "item150909": 0,
+          "item150902": 24000,
+          "item150915": 0
+        },
+        "id3": {
+          "dailyRewardDate": 0,
+          "dailyRewardNodes": [],
+          "farmRewardDate": 0,
+          "farmRewardCodes": [],
+          "item150905": 0,
+          "item150909": 0,
+          "item150902": 0,
+          "item150915": 0
+        },
+        "publicCities": "2:1202:1:1796702445",
+        "publicAlliances": "2|1|3|103|1796702421",
+        "publicCommit": "33"
+      },
+      "E": {
+        "id1": {
+          "dailyRewardDate": 20261208,
+          "dailyRewardNodes": [
+            1202
+          ],
+          "farmRewardDate": 0,
+          "farmRewardCodes": [],
+          "item150905": 7,
+          "item150909": 0,
+          "item150902": 24000,
+          "item150915": 0
+        },
+        "id3": {
+          "dailyRewardDate": 20261208,
+          "dailyRewardNodes": [
+            1202
+          ],
+          "farmRewardDate": 20261208,
+          "farmRewardCodes": [
+            19011202
+          ],
+          "item150905": 3,
+          "item150909": 50,
+          "item150902": 9000,
+          "item150915": 0
+        },
+        "publicCities": "2:1202:1:1796702445",
+        "publicAlliances": "2|1|3|103|1796702421",
+        "publicCommit": "33"
+      }
+    },
+    "restoreBaseline": {
+      "text": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\r\nPublicTables\t0\r\nPublicCommit\t0\r\n\nDroppedPublicTables: imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041
+    },
+    "configRestored": "bin config.ini restored from backup/Port=18080/sameAsBak=True/sha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "postFormalStart": {
+      "rows": "5",
+      "sumLen": "276029",
+      "id1StateLen": 63983,
+      "id1ImperiumCamp": null,
+      "id1Markers": {},
+      "publicTables": "12",
+      "publicCommit": "ImperiumPublicInfo|1",
+      "alliances": "0",
+      "cities": "0",
+      "dispatches": "0",
+      "attackers": "0",
+      "defenders": "0"
+    }
+  },
+  "formalService": {
+    "pid": 6380,
+    "wrapperPid": 15456,
+    "startedAt": "2026-12-21 04:11:41 +08:00",
+    "launch": "WMI Win32_Process.Create ReturnValue=0 cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 restored sameAsBak=True sha256=22985C22...）",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 63310
+      }
+    },
+    "statusAll200": true,
+    "imperiumStatusChecks": {
+      "containsIsVassalCamp": true,
+      "containsVassalRewards": true,
+      "containsVassal50Implemented": true,
+      "oldPendingVassal50": false,
+      "containsEndOccupyPending": true
+    },
+    "mysql3306": "LISTEN MySQL PID 15804（3306）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（lastResult=2147946720，lastRun=2026-12-21 04:12:12 +08:00，nextRun=2026-12-21 04:13:13 +08:00）"
+  },
+  "limitations": [
+    "仅实测单角色每阵营（camp1 testuser01/camp3 testuser02）结盟 103（宗主 camp1/藩国 camp3）与单城 1202 雷泽墟对应农田 19011202；宗主国成员领取「同盟藩国城池」每日/农田奖励的对称路径未造样本（代码使用同一 IsAlliedCamp/IsVassalCamp 分支，Phase D 已验证藩国成员领取宗主国 camp1 的 1202）",
+    "守将 defenderDailyReward 叠加只在「未结盟宗主/本阵营守将」路径实测（Phase A camp1 同时是守将，合并发放 150905x7+150915x16）；藩国成员作为守将的叠加路径未造样本",
+    "终占奖励 finalOverlord/finalVassal 的发放时机/协议（赛季结束或占城邮件等）未实现，也不在本轮范围；147/10/11 首占奖励未做同盟共享改造；昨日镇守/今日 0 点归属锁存仍未实现",
+    "VassalRewards 的「未配置 dayVassal 时按 dayOverlord /2 向下取整回退」分支仅代码核对（1460 配置中 93 城 dayVassalRewards 与 12 条农田 dayVassal 均齐全，未触发回退）",
+    "客户端面板 openWin(ImperialDailyRewardPanel/ImperialFarmlandRewardPanel/ImperialFarmlandInfoWin) 仅做无异常冒烟，未做真实鼠标点击/截图交互；农田 isVassal 公式核对为同源实现（未直接实例化 ImperialFarmlandInfoWin 调原型方法），服务端按 IsVassalCamp 实发数值已由物品增量证实",
+    "物品自动使用 150915→150902 异步完成：断言在等待背包 150905/150909/150902/150915 稳定后取最终增量；Phase A 首跑曾因 12s 等待阈值/启动请求过密超时与未等自动使用完成而失败，调整脚本重试节奏与等待阈值后全绿（未改服务端逻辑）",
+    "测试夹具临时将 RoleInfo Id=1/Id=3 分配 camp1/camp3 并清理每日/农田字段；测试后已 restore baseline（RowsCnt5/SUM276029/Id1 64041/markers 0 0/PublicTables 0），公共 12 表在正式服务启动后自动重建空图 SnapshotId=1",
+    "未登录线上 9377、未写线上驱动日志、未触碰用户可见 Edge 9226 与线上只读无头 Edge 9237；未跑其它玩法全量回归"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/imperium-vassal-reward-r114-20261221/"
+}

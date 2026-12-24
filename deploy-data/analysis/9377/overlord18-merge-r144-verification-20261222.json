@@ -1,0 +1,1001 @@
+{
+  "schemaVersion": 1,
+  "round": 144,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 03:26 +08:00",
+  "endedAt": "2026-12-21T19:53:56.633Z",
+  "target": "霸主神装257剩余 — 族18诸神霸主槽位原位升阶链（18/1、18/3、9/1）实测 + 修复 18/3/2、18/3/3 成本顺序基础S在前导致误选背包基础S、槽位上一阶被当材料消耗并丢失槽位与霸主神装SupId 的缺陷 + 测试进程合成解锁日覆盖（正式门槛保留）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 25/25、Phase B 7/7 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；Release 构建 0 错误 10 既有警告（00:01:42.37）；正式服务 PID 25468（wrapper 2828）18080 HTTP 200 root 978B，25/25 status API 200（superior-equip 19996B）；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位“霸主神装257 剩余”：cond=12/subCond=7 原服语义未恢复（保持关闭，不臆造）；56016xxx/56021xxx 依赖坐骑系统（LevelTemplate80）本地未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId/满包/乾坤袋/死亡掉落边界、原生UI 为剩余项。选取本轮可独立验证且存在真实配置陷阱的族18诸神霸主槽位原位升阶链：ComposeConfig[18] unlockCond 个人日99999，ItemComposeCostConfig[18] 3/2、3/3 成本顺序为基础S在前、上一阶在后。核对 MergeEquipment 发现旧 isWear 选择逻辑按成本顺序且 !legacy 只允许 primary，导致 3/2、3/3 槽位上一阶无法作为继承实例，会误选背包基础S并把槽位上一阶（含 SupId）当材料消耗；旧 type==18 host.SupId==primary 分支不可达。本轮修复 MergeEquipment 主材选择并实测，客户/正式门槛 99999 保留（仅测试进程以环境变量 WEBGAME_COMPOSE_OPEN_DAY_OVERRIDE=100000 放行服务端解锁检查）。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未操作线上账号；复用既有只读配置与客户端主包证据）",
+    "note": "族18为 1460 decoded-config 与客户端主包核对项；线上 9377 openDayAddOne=5 时 ComposeConfig[18] 仍按个人日99999隐藏，本轮未在线上做写操作。",
+    "evidence": [
+      "analysis/9377/decoded-config/tables/ComposeConfig.json（18：type=2/role=[0,1]/unlockCond=[{value:1,type:1},{value:99999,type:2}]/secTab 9项）",
+      "analysis/9377/decoded-config/tables/ItemComposeCostConfig.json（18：tab1..8各3条；3/2 611351+611352→611353、3/3 611351+611353→611354 基础S在前；9/1 20540×50→320911）",
+      "analysis/9377/decoded-config/tables/EquipConfig.json（611xxx 无 type；633001 type=2/items skills；634011 type=2 skills 63005000）",
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js（CompoundCC.sendCompoundData 无 unlockCond 校验；isMeetTypeShowCon 按 GameServer.openDayAddOne 判定；EquipTypeSlotData.parserStructure 读取 equipId/supId 不含实例UID）"
+    ]
+  },
+  "config": {
+    "compose18": {
+      "id": 18,
+      "type": 2,
+      "role": [
+        0,
+        1
+      ],
+      "unlockCond": [
+        {
+          "value": 1,
+          "type": 1
+        },
+        {
+          "value": 99999,
+          "type": 2
+        }
+      ],
+      "secTabCount": 9,
+      "sysId": null
+    },
+    "recipe32": {
+      "tab": 3,
+      "index": 2,
+      "costItem": [
+        {
+          "id": 611351,
+          "type": 1,
+          "count": 1
+        },
+        {
+          "id": 611352,
+          "type": 1,
+          "count": 1
+        }
+      ],
+      "giveItem": 611353,
+      "isWear": 1
+    },
+    "recipe33": {
+      "tab": 3,
+      "index": 3,
+      "costItem": [
+        {
+          "id": 611351,
+          "type": 1,
+          "count": 1
+        },
+        {
+          "id": 611353,
+          "type": 1,
+          "count": 1
+        }
+      ],
+      "giveItem": 611354,
+      "isWear": 1
+    },
+    "recipe11": {
+      "tab": 1,
+      "index": 1,
+      "costItem": [
+        {
+          "id": 611151,
+          "type": 1,
+          "count": 1
+        },
+        {
+          "id": 611151,
+          "type": 1,
+          "count": 1
+        }
+      ],
+      "giveItem": 611152,
+      "isWear": 1
+    },
+    "recipe91": {
+      "tab": 9,
+      "index": 1,
+      "costItem": [
+        {
+          "id": 20540,
+          "type": 1,
+          "count": 50
+        }
+      ],
+      "giveItem": 320911
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：MergeEquipment 新族 isWear 原位继承重构——候选主材=首项 primary/输出前一阶 outputId-1（18族允许成本内全部装备），槽位上对应部位且 ItemId 属于候选的已穿戴主材始终优先继承（同一 ItemInfo 换 ItemId 保留 UID/槽位/SupId），槽位无主材时背包优先输出前一阶，删除不可达 type==18 host.SupId==primary 死分支；legacy族保持原槽位继承逻辑",
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：新增测试进程环境变量 WEBGAME_COMPOSE_OPEN_DAY_OVERRIDE（ComposeOpenDay 辅助；未设置/非法时返回 role.PersonalOpenDay），仅合成解锁条件读取；正式进程不设置，18族个人日99999门槛保留",
+    "src/WebGame.Server/Game/Equip/SuperiorEquipStatusHelper.cs：rules.rulesKeys 6→7，新增 rules.compound18、lastUpdatedInRound=144、verification round144/evidence、notImplemented 移除已达成的族18条目(6→5项)、knownLimitations 更新族18实测范围",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md、src/WebGame.Server/Game/Equip/PROTOCOL.md：追加第144轮修复/验证记录",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；测试夹具仅本轮临时写入并已 restore baseline"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:42.37",
+    "elapsedSeconds": 103.34,
+    "previousBuilds": [
+      "首两轮构建均 exit=0/0错误/10警告（108.6s、95.81s）；终次构建包含 SuperiorEquipStatusHelper 更新"
+    ],
+    "log": "build.log"
+  },
+  "testMethod": {
+    "fixtureA": "baseline RoleInfo + 槽0=611151(UID4194326,sup0)、槽2=611351(UID4194333,sup0) + 背包511351×3/633021/611151×4/633001/611351/611352/20540×50 + marker r144-overlord18-marker=1；不改 CreatedAt、不改配置。测试服务进程启动时设置 WEBGAME_COMPOSE_OPEN_DAY_OVERRIDE=100000（仅服务端合成解锁条件）。",
+    "fixtureB": "baseline RoleInfo + marker r144-day3-marker=1（正常个人日，无测试环境变量）；验证客户端配置隐藏与服务端原门槛拒绝。",
+    "headless": "Edge --headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720；Port=9420 临时 config（config.ini.bak 备份）；CDP 9530/9531；TEMP/opencode/r144-profile-* 已清理。",
+    "clientApi": "CompoundCC.ins().sendCompoundData(0,18,tab,index,1,[],1,{},[],0) 发原生 C3/20；UserEquip.sendSuperiorEquipMerge(pos,uid,1) 发 C4/123；EquipTypeAttrSystem.getEquipByPos(0,pos) 读取 itemId/superiorEquipId（客户端不暴露槽位实例UID，UID保留以DB StateJson复核）。"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 25,
+      "total": 25,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "env-muted": true,
+        "env-openDayBaseline": true,
+        "env-client18HiddenByConfig": true,
+        "env-methods": true,
+        "init-slots": true,
+        "init-bag": true,
+        "init-process-zero": true,
+        "uids-present": true,
+        "A1-18-3-1": true,
+        "A2-merge-633021": true,
+        "A3-18-3-2-slot": true,
+        "A4-18-3-3-slot": true,
+        "A5-18-1-1": true,
+        "A6-merge-633001": true,
+        "A7-18-1-2": true,
+        "A8-18-1-3": true,
+        "A9-bag-18-3-2": true,
+        "A10-18-9-1": true,
+        "R1-reject-18-3-3-lack": true,
+        "R2-reject-18-1-1-lack": true,
+        "R3-reject-bad-recipe": true,
+        "R4-state-after-rejects": true,
+        "final-slots-supid": true,
+        "final-bag": true,
+        "final-process": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 6,
+        "meetShow18": false,
+        "typeListTab6": [],
+        "clientSlotUidExposed": false,
+        "compose18": {
+          "isJob": 0,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "至尊武器",
+            "至尊头盔",
+            "至尊铠甲",
+            "至尊项链",
+            "至尊手镯",
+            "至尊戒指",
+            "至尊腰带",
+            "至尊靴子",
+            "至尊饰品宝箱"
+          ],
+          "unlockCond": [
+            {
+              "value": 1,
+              "type": 1
+            },
+            {
+              "value": 99999,
+              "type": 2
+            }
+          ],
+          "id": 18,
+          "rpShow": 0,
+          "type": 2,
+          "firstTab": "诸神霸主"
+        },
+        "recipe332": {
+          "tab": 3,
+          "thirdTab": "诸神·霸主※飞龙腾云袍※SSS",
+          "index": 2,
+          "costItem": [
+            {
+              "id": 611351,
+              "type": 1,
+              "count": 1
+            },
+            {
+              "id": 611352,
+              "type": 1,
+              "count": 1
+            }
+          ],
+          "day": 1,
+          "comType": 18,
+          "isWear": 1,
+          "isRed": 1,
+          "giveItem": {
+            "id": 611353,
+            "type": 1,
+            "count": 1
+          }
+        },
+        "recipe11": {
+          "tab": 1,
+          "thirdTab": "诸神·霸主※龙吟断魂剑※SS",
+          "index": 1,
+          "levelLimit": 1,
+          "costItem": [
+            {
+              "id": 611151,
+              "type": 1,
+              "count": 1
+            },
+            {
+              "id": 611151,
+              "type": 1,
+              "count": 1
+            }
+          ],
+          "day": 1,
+          "comType": 18,
+          "isWear": 1,
+          "isRed": 1,
+          "giveItem": {
+            "id": 611152,
+            "type": 1,
+            "count": 1
+          }
+        }
+      },
+      "initial": {
+        "bag": {
+          "20540": 50,
+          "320911": 0,
+          "611151": 4,
+          "611152": 0,
+          "611153": 0,
+          "611154": 0,
+          "611351": 4,
+          "611352": 1,
+          "611353": 0,
+          "611354": 0,
+          "633001": 1,
+          "633021": 1
+        },
+        "bagEntries": {
+          "320911": [],
+          "611353": []
+        },
+        "slots": {
+          "0": {
+            "itemId": 611151,
+            "supId": 0,
+            "uid": 0
+          },
+          "2": {
+            "itemId": 611351,
+            "supId": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "18-1-1": 0,
+          "18-1-2": 0,
+          "18-1-3": 0,
+          "18-3-1": 0,
+          "18-3-2": 0,
+          "18-3-3": 0,
+          "18-9-1": 0
+        }
+      },
+      "verifySlots": {
+        "A1_18_3_1": {
+          "before": {
+            "itemId": 611351,
+            "supId": 0,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611352,
+            "supId": 0,
+            "uid": 0
+          },
+          "bag611351Before": 4,
+          "bag611351After": 3
+        },
+        "A2_merge_633021": {
+          "before": {
+            "itemId": 611352,
+            "supId": 0,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611352,
+            "supId": 633021,
+            "uid": 0
+          },
+          "bag633021After": 0
+        },
+        "A3_18_3_2": {
+          "before": {
+            "itemId": 611352,
+            "supId": 633021,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611353,
+            "supId": 633021,
+            "uid": 0
+          },
+          "bag611351After": 2,
+          "bag611353After": 0
+        },
+        "A4_18_3_3": {
+          "before": {
+            "itemId": 611353,
+            "supId": 633021,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611354,
+            "supId": 633021,
+            "uid": 0
+          },
+          "bag611351After": 1,
+          "bag611354After": 0
+        },
+        "A5_18_1_1": {
+          "before": {
+            "itemId": 611151,
+            "supId": 0,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611152,
+            "supId": 0,
+            "uid": 0
+          }
+        },
+        "A6_merge_633001": {
+          "before": {
+            "itemId": 611152,
+            "supId": 0,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611152,
+            "supId": 633001,
+            "uid": 0
+          }
+        },
+        "A7_18_1_2": {
+          "before": {
+            "itemId": 611152,
+            "supId": 633001,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611153,
+            "supId": 633001,
+            "uid": 0
+          }
+        },
+        "A8_18_1_3": {
+          "before": {
+            "itemId": 611153,
+            "supId": 633001,
+            "uid": 0
+          },
+          "after": {
+            "itemId": 611154,
+            "supId": 633001,
+            "uid": 0
+          }
+        },
+        "A9_bag_18_3_2": {
+          "before": {
+            "20540": 50,
+            "320911": 0,
+            "611151": 1,
+            "611152": 0,
+            "611153": 0,
+            "611154": 0,
+            "611351": 1,
+            "611352": 1,
+            "611353": 0,
+            "611354": 0,
+            "633001": 0,
+            "633021": 0
+          },
+          "after": {
+            "20540": 50,
+            "320911": 0,
+            "611151": 1,
+            "611152": 0,
+            "611153": 0,
+            "611154": 0,
+            "611351": 0,
+            "611352": 0,
+            "611353": 1,
+            "611354": 0,
+            "633001": 0,
+            "633021": 0
+          },
+          "bagEntries611353": [
+            {
+              "uid": 4194361,
+              "index": 29,
+              "count": 1
+            }
+          ],
+          "slot2After": {
+            "itemId": 611354,
+            "supId": 633021,
+            "uid": 0
+          }
+        },
+        "A10_18_9_1": {
+          "before": {
+            "20540": 50,
+            "320911": 0,
+            "611151": 1,
+            "611152": 0,
+            "611153": 0,
+            "611154": 0,
+            "611351": 0,
+            "611352": 0,
+            "611353": 1,
+            "611354": 0,
+            "633001": 0,
+            "633021": 0
+          },
+          "after": {
+            "20540": 0,
+            "320911": 1,
+            "611151": 1,
+            "611152": 0,
+            "611153": 0,
+            "611154": 0,
+            "611351": 0,
+            "611352": 0,
+            "611353": 1,
+            "611354": 0,
+            "633001": 0,
+            "633021": 0
+          }
+        }
+      },
+      "rejections": {
+        "R1_18_3_3_lack": true,
+        "R2_18_1_1_lack": true,
+        "R3_bad_recipe": true,
+        "R4_state_after_rejects": true
+      },
+      "final": {
+        "bag": {
+          "20540": 0,
+          "320911": 1,
+          "611151": 1,
+          "611152": 0,
+          "611153": 0,
+          "611154": 0,
+          "611351": 0,
+          "611352": 0,
+          "611353": 1,
+          "611354": 0,
+          "633001": 0,
+          "633021": 0
+        },
+        "bagEntries": {
+          "320911": [
+            {
+              "uid": 4194363,
+              "index": 19,
+              "count": 1
+            }
+          ],
+          "611353": [
+            {
+              "uid": 4194361,
+              "index": 29,
+              "count": 1
+            }
+          ]
+        },
+        "slots": {
+          "0": {
+            "itemId": 611154,
+            "supId": 633001,
+            "uid": 0
+          },
+          "2": {
+            "itemId": 611354,
+            "supId": 633021,
+            "uid": 0
+          }
+        },
+        "process": {
+          "18-1-1": 1,
+          "18-1-2": 1,
+          "18-1-3": 1,
+          "18-3-1": 1,
+          "18-3-2": 2,
+          "18-3-3": 1,
+          "18-9-1": 1
+        }
+      },
+      "serverPid": 22996
+    },
+    "B": {
+      "ok": true,
+      "passed": 7,
+      "total": 7,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "env-muted": true,
+        "env-openDayLt99999": true,
+        "env-meetShow18False": true,
+        "env-typeList18Hidden": true,
+        "init-baseline-slots": true,
+        "init-baseline-bag": true,
+        "reject-18-3-1-hidden-noSideEffect": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 6,
+        "meetShow18": false,
+        "typeListTab6": []
+      },
+      "before": {
+        "bag": {
+          "20540": 0,
+          "320911": 0,
+          "611151": 0,
+          "611351": 0,
+          "611352": 0,
+          "611353": 0,
+          "633001": 0,
+          "633021": 0
+        },
+        "slots": {
+          "0": {
+            "itemId": 1000041,
+            "supId": 0,
+            "uid": 0
+          },
+          "2": {
+            "itemId": 1000042,
+            "supId": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "18-1-1": 0,
+          "18-3-1": 0,
+          "18-3-2": 0
+        }
+      },
+      "after": {
+        "bag": {
+          "20540": 0,
+          "320911": 0,
+          "611151": 0,
+          "611351": 0,
+          "611352": 0,
+          "611353": 0,
+          "633001": 0,
+          "633021": 0
+        },
+        "slots": {
+          "0": {
+            "itemId": 1000041,
+            "supId": 0,
+            "uid": 0
+          },
+          "2": {
+            "itemId": 1000042,
+            "supId": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "18-1-1": 0,
+          "18-3-1": 0,
+          "18-3-2": 0
+        }
+      },
+      "serverPid": 27000
+    }
+  },
+  "db": {
+    "A_final": {
+      "rows": 5,
+      "sumLen": 316122,
+      "id1StateLen": 104134,
+      "id1CreatedAt": 1797504144,
+      "slot0": {
+        "itemId": 611154,
+        "uid": 4194326,
+        "supId": 633001,
+        "bagType": 1,
+        "index": -1
+      },
+      "slot2": {
+        "itemId": 611354,
+        "uid": 4194333,
+        "supId": 633021,
+        "bagType": 1,
+        "index": -1
+      },
+      "bagCounts": {
+        "20540": 0,
+        "320911": 1,
+        "611151": 1,
+        "611152": 0,
+        "611153": 0,
+        "611154": 0,
+        "611351": 0,
+        "611352": 0,
+        "611353": 1,
+        "611354": 0,
+        "633001": 0,
+        "633021": 0
+      },
+      "bagItems": {
+        "320911": [
+          {
+            "uid": 4194363,
+            "count": 1,
+            "index": 19,
+            "bagType": 1,
+            "equipSlot": -1
+          }
+        ],
+        "611151": [
+          {
+            "uid": 4194358,
+            "count": 1,
+            "index": 26,
+            "bagType": 1,
+            "equipSlot": -1
+          }
+        ],
+        "611353": [
+          {
+            "uid": 4194361,
+            "count": 1,
+            "index": 29,
+            "bagType": 1,
+            "equipSlot": -1
+          }
+        ]
+      },
+      "compoundCounters": {
+        "compound:18:1:1:attempts": 1,
+        "compound:18:1:1:count": 1,
+        "compound:18:1:2:attempts": 1,
+        "compound:18:1:2:count": 1,
+        "compound:18:1:3:attempts": 1,
+        "compound:18:1:3:count": 1,
+        "compound:18:3:1:attempts": 1,
+        "compound:18:3:1:count": 1,
+        "compound:18:3:2:attempts": 2,
+        "compound:18:3:2:count": 2,
+        "compound:18:3:3:attempts": 1,
+        "compound:18:3:3:count": 1,
+        "compound:18:9:1:attempts": 1,
+        "compound:18:9:1:count": 1
+      },
+      "markers": {
+        "r144-overlord18-marker": 1
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "PurchaseSequence": 0
+      },
+      "itemsCount": 35,
+      "NextItemUid": 4194364
+    },
+    "B_final": {
+      "rows": 5,
+      "sumLen": 315063,
+      "id1StateLen": 103075,
+      "id1CreatedAt": 1797504144,
+      "slot0": {
+        "itemId": 1000041,
+        "uid": 4194326,
+        "supId": 0,
+        "bagType": 1,
+        "index": -1
+      },
+      "slot2": {
+        "itemId": 1000042,
+        "uid": 4194333,
+        "supId": 0,
+        "bagType": 1,
+        "index": -1
+      },
+      "bagCounts": {
+        "20540": 0,
+        "320911": 0,
+        "611151": 0,
+        "611152": 0,
+        "611153": 0,
+        "611154": 0,
+        "611351": 0,
+        "611352": 0,
+        "611353": 0,
+        "611354": 0,
+        "633001": 0,
+        "633021": 0
+      },
+      "compoundCounters": {},
+      "markers": {
+        "r144-day3-marker": 1
+      }
+    },
+    "restore": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Slot0=1000041:uid4194326:sup0",
+      "Id1Slot2=1000042:uid4194333:sup0",
+      "Id1Bag611151=0",
+      "Id1Bag633001=0",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1MainlandLand=1",
+      "Id1Markers={}",
+      "Id1Compound18={}",
+      "Id1Recharge={\"TotalCardAmount\":2000,\"DayCardAmount\":2000,\"PurchaseSequence\":0}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigPort=Port=18080"
+    ],
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "slot0": {
+        "itemId": 1000041,
+        "uid": 4194326,
+        "supId": 0,
+        "bagType": 1,
+        "index": -1
+      },
+      "slot2": {
+        "itemId": 1000042,
+        "uid": 4194333,
+        "supId": 0,
+        "bagType": 1,
+        "index": -1
+      },
+      "bagCounts": {
+        "20540": 0,
+        "320911": 0,
+        "611151": 0,
+        "611152": 0,
+        "611153": 0,
+        "611154": 0,
+        "611351": 0,
+        "611352": 0,
+        "611353": 0,
+        "611354": 0,
+        "633001": 0,
+        "633021": 0
+      },
+      "markers": {},
+      "compoundCounters": {},
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "TotalCardAmount": 2000,
+        "DayCardAmount": 2000,
+        "PurchaseSequence": 0
+      },
+      "itemsCount": 32,
+      "NextItemUid": 4194351
+    }
+  },
+  "server": {
+    "formalPid": 25468,
+    "wrapperPid": 2828,
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "startedAt": "2026-12-22 03:52:32 +08:00（WMI Win32_Process.Create wrapper=2828 return=0，无环境变量 override）",
+    "statusApi": "25/25 status API 200",
+    "statusApis": {
+      "fire-dragon-task": {
+        "status": 200,
+        "bytes": 9234
+      },
+      "chuangguan-gift": {
+        "status": 200,
+        "bytes": 8555
+      },
+      "fire-dragon-direct": {
+        "status": 200,
+        "bytes": 6469
+      },
+      "fire-dragon-gift": {
+        "status": 200,
+        "bytes": 5314
+      },
+      "fire-dragon-treasury": {
+        "status": 200,
+        "bytes": 6213
+      },
+      "lucky-wheel": {
+        "status": 200,
+        "bytes": 7328
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19996
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 7460
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "superiorEquipStatus": {
+      "bytes": 19996,
+      "implementedInRound": 136,
+      "lastUpdatedInRound": 144,
+      "rulesKeys": 7,
+      "notImplementedCount": 5,
+      "verificationRound": 144
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r144 已清理；r144 无头 Edge 残留 0；9420/9530/9531 无监听；可见 Edge 11 进程与线上驱动未触碰；TianzunAutoRepairWatchdog Running/enabled；config.ini 恢复 Port=18080 SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "limitations": [
+    "族18只实测 tab1（1/1、1/2、1/3）、tab3（3/1、3/2、3/3）与 9/1 共 8 条成功配方；tab2、tab4..8 同构共 17 条仅配置核对，未逐条提交（3/2、3/3 已覆盖 S 在前的两种顺序及修复根因）。",
+    "服务端通过测试进程环境变量 WEBGAME_COMPOSE_OPEN_DAY_OVERRIDE=100000 放行 18 族个人日99999解锁条件；未真实达到个人日99999（本地 int32 活动时间/系统限制），正式服务不设置该变量（保留原门槛），客户端 UI 在该测试中仍按配置隐藏 18 族（isMeetTypeShowCon=false/typeListTab6=[]），未验证个人日>=99999时的 UI 展示。",
+    "客户端槽位协议不暴露实例 UID，槽位 UID 保留以 DB StateJson（slot0 uid 4194326、slot2 uid 4194333、bag611353 uid 4194361）复核；未做重登/重启后的族18产物二次持久化验证（DB final 已持久化）。",
+    "未做原生合成面板真实鼠标坐标点击/截图（使用原生协议 C3/20、C4/123 + getEquipByPos 状态 + 截图）。",
+    "未回归其它合成族（legacy 分支保持原槽位继承逻辑）；未改配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归。",
+    "本轮未登录线上9377、未做任何线上写操作；线上只读依据为既有配置与主包。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 其余剩余：cond=12 治疗龙珠/subCond=7 麻痹/复活龙戒 原服语义未恢复（保持关闭，不臆造）；56016xxx暴怒/56021xxx狂暴余震 cond2 依赖坐骑系统 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界；原生UI真实点击截图（勿重复 r144 族18与 r136 63005000）",
+    "2) 127/12 剩余细节",
+    "3) 特权其余（503/192…）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续玩法依赖）",
+    "5) 皇图霸业128/126剩余类型/type",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（GuildDonRewardConfig 500/1250/2500/4000 累计奖励领取 S37/32、职位变更 C37/9、禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19-21、聊天 C37/26/27、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）"
+  ],
+  "evidenceDir": "analysis/9377/overlord18-merge-r144-20261222/",
+  "evidenceFiles": [
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "fixture-A.json",
+    "fixture-B.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "attempts/attempt1/"
+  ]
+}

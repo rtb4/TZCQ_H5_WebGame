@@ -1,0 +1,986 @@
+{
+  "schemaVersion": 1,
+  "round": 102,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 战魂前置：献祭魔鼎/战意熔炉合成族 111/123 + 系统任务 type402（124/1/1、129/1/1）+ 系统 1095 taskLimitOr 开放 + 专属装备槽 1486/1659 穿戴（Phase A 28/28、Phase B 19/19 全绿）",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T15 其余项（战魂）。核查客户端 bundle 与配置：战魂系统入口 WarSoulFurnaceCC.canOpenPanel 要求 isSysOpen(1095) 且战士职业；OpenSystemConfig[1095] 献祭魔鼎 taskLimitOr [[124,1,1],[129,1,1]]（SystemTypeTaskConfig 124/1/1“合成献祭魔鼎”type402 param111001001、129/1/1“激活战意熔炉”type402 param123001001）；配方 ItemComposeCostConfig[111][1][1]（4 件残器 311201..311204→311205 葬天※献祭魔鼎，ItemDescConfig[571].pos=[1486]）与 [123][1][1]（6 神念 311218..311223→311224 焚天※战意熔炉，ItemDescConfig[1357].pos=[1659]；WarSoulFurnaceBaseConfig.mergeDingCfg=[123,1,1] 由客户端 WarSoulInlayWin 发送 C3/20 123/1/1）。服务端原无 111/123 合成族、无 type402 任务分类/进度、GameplaySystemHelper 把 taskLimitOr 当未知条件拒绝且 required 无 1095、EquipHelper.SupportedPositions 无 1486/1659，属可独立验证的真实前置缺口。",
+  "gapAnalysis": {
+    "clientBundle": "模块 956777 WarSoulFurnaceCC：sysId=SmallFunc80，regPb 217/218/220/221/222；sendWarSoulInfo→C80/217、sendWakeSoul(soulId)→C80/218、sendSlotSkill(soulId,pos,skillId)→C80/219、sendWarSoulMark(idx)→C80/222；canOpenPanel()=isSysOpen(WarSoulFurnaceBaseConfig.sysOpenId=1095)&&getJobType(job)===ZhanShi；hasFurnaceItem()=背包 311224 或装备槽 EquipPos.WarSoulFurnace=1659 有装备；isCollected(t)=bitIsOne(collectMark,t) 或背包拥有 sacrificeItems[t-1]；isAllMarked 检查 bit1..6；WarSoulInlayWin 六神念动画结束 sendWarSoulMark(idx)，关闭时 isAllMarked/已集齐 sendMerge()→CompoundCC.sendCompoundData(role,123,1,1,1)；WarSoulFurnacePanel.open 会 sendWarSoulInfo()（C80/217 尚未实现，本轮不打开面板）。",
+    "config": "OpenSystemConfig[1095]={funName:\"献祭魔鼎\",openlevel:1,openday:1,taskLimitOr:[[124,1,1],[129,1,1]]}；SystemTypeTaskConfig[124][1][1]={taskType:124,index:1,id:1,type:402,target:1,param:[111001001],desc:\"合成献祭魔鼎\",awardList:[]}；[129][1][1]={taskType:129,index:1,id:1,type:402,target:1,param:[123001001],desc:\"激活战意熔炉\",awardList:[]}；ItemComposeCostConfig[111][1][1]={comType:111,tab:1,index:1,thirdTab:\"献祭魔鼎\",costItem:[311201,311202,311203,311204]各1,giveItem:{id:311205,type:1,count:1}}；[123][1][1]={comType:123,tab:1,index:1,thirdTab:\"战意熔炉\",costItem:[311218..311223]各1,giveItem:{id:311224,type:1,count:1}}；WarSoulFurnaceBaseConfig={sysOpenId:1095,mergeDingCfg:[123,1,1],sacrificeItems:[311218,311219,311220,311221,311222,311223],collectMonsterIds:[3004001..3004006],fbId:32637,toWarSoulPanel:2787,toRoleMain:204}；ItemDescConfig[571].pos=[1486]（311205 献祭魔鼎）、[1357].pos=[1659]（311224 战意熔炉）；EquipTypeConfig[1486]/[1659] 存在（献祭魔鼎/战意熔炉）。",
+    "serverBefore": "src/WebGame.Server 无 WarSoul/WarSoulTask 任何实现；CompoundHelper.Types 不含 111/123；TaskConfigCache.Classify 无 type402 分支（124/129 为 Blockers 不可执行）；GameplaySystemHelper.required 无 1095 且 MeetsConditions 把 taskLimitOr 列入未解释条件直接 false；EquipHelper.SupportedPositions 不含 1486/1659。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/WarSoul/WarSoulTaskHelper.cs（新增）：SystemId=1095、RecipeTaskType=402、RecipeEventKind=\"compound-recipe\"、TryDecodeRecipe(type*1000000+tab*1000+index)、IsRecipeTask（校验 param 与 ItemComposeCostConfig 真实配方 comType）、Progress（读取 compound:{type}:{tab}:{index}:count 饱和到 target）、AnyTaskReceived（taskLimitOr 任一系统任务已领取）。",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：system 任务 type402 且 IsRecipeTask → EventKind=\"compound-recipe\"。",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 增加 compound-recipe 绝对进度重算；OnEvent 跳过该绝对条件类型。",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs：required 追加 WarSoulTaskHelper.SystemId=1095；MeetsConditions 支持 taskLimitOr（AnyTaskReceived，任一已领取）；从未解释字段 HasValue 列表移除 \"taskLimitOr\"。",
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：Types 追加 111（献祭魔鼎 311201..311204→311205）与 123（战意熔炉 311218..311223→311224），附依据注释。",
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs：SupportedPositions 追加 1486（献祭魔鼎槽）与 1659（战意熔炉槽）。",
+    "src/WebGame.Server/Game/WarSoul/WARSOUL.md（新增，记录依据/实现/验证/剩余）。未改游戏配置/decoded-config/WebRoot/协议生成类型。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:38.27",
+    "log": "build.log",
+    "logTail": []
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1, Job3 道士)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r102/r102-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "fixture": {
+      "label": "warsoul-r102-phaseA",
+      "phase": "A",
+      "nowSec": 1797766884,
+      "createdAtBefore": 1797504144,
+      "createdAtAfter": 1797504144,
+      "stateLenAfter": 66217,
+      "openSystemsCount": 54,
+      "has1095": false,
+      "injected": [
+        {
+          "uid": 4194351,
+          "id": 311201,
+          "count": 1,
+          "index": 19
+        },
+        {
+          "uid": 4194352,
+          "id": 311202,
+          "count": 1,
+          "index": 20
+        },
+        {
+          "uid": 4194353,
+          "id": 311203,
+          "count": 1,
+          "index": 21
+        },
+        {
+          "uid": 4194354,
+          "id": 311204,
+          "count": 1,
+          "index": 22
+        },
+        {
+          "uid": 4194355,
+          "id": 311218,
+          "count": 1,
+          "index": 23
+        },
+        {
+          "uid": 4194356,
+          "id": 311219,
+          "count": 1,
+          "index": 24
+        },
+        {
+          "uid": 4194357,
+          "id": 311220,
+          "count": 1,
+          "index": 25
+        },
+        {
+          "uid": 4194358,
+          "id": 311221,
+          "count": 1,
+          "index": 26
+        },
+        {
+          "uid": 4194359,
+          "id": 311222,
+          "count": 1,
+          "index": 27
+        },
+        {
+          "uid": 4194360,
+          "id": 311223,
+          "count": 1,
+          "index": 28
+        }
+      ],
+      "counters": {
+        "r102-warsoul-marker": 1
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "boolPassed": 28,
+      "boolTotal": 28,
+      "failedChecks": [],
+      "anomalies": [],
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "actorId": 0,
+        "job": 3,
+        "subJob": 0,
+        "sys1095Initial": false,
+        "canOpenPanel": false
+      },
+      "cfg": {
+        "cfg111": {
+          "comType": 111,
+          "thirdTab": "献祭魔鼎",
+          "costIds": [
+            311201,
+            311202,
+            311203,
+            311204
+          ],
+          "giveId": 311205
+        },
+        "cfg123": {
+          "comType": 123,
+          "thirdTab": "战意熔炉",
+          "costIds": [
+            311218,
+            311219,
+            311220,
+            311221,
+            311222,
+            311223
+          ],
+          "giveId": 311224
+        },
+        "mergeDingCfg": [
+          123,
+          1,
+          1
+        ],
+        "sysOpenId": 1095,
+        "open1095": {
+          "funName": "献祭魔鼎",
+          "openlevel": 1,
+          "openday": 1,
+          "taskLimitOr": [
+            [
+              124,
+              1,
+              1
+            ],
+            [
+              129,
+              1,
+              1
+            ]
+          ]
+        },
+        "desc571Pos": [
+          1486
+        ],
+        "desc1357Pos": [
+          1659
+        ]
+      },
+      "checks": {
+        "muted": true,
+        "cfg111": true,
+        "cfg123": true,
+        "cfgMergeDing": true,
+        "cfgOpen1095": true,
+        "cfgDescPos": true,
+        "initialItems10": true,
+        "initial1095Closed": true,
+        "initialFurnaceFalse": true,
+        "initialTask124Zero": true,
+        "initialTask129Zero": true,
+        "taskGroupsNoAdaptError": true,
+        "reject_invalidIndex": true,
+        "compound111_items": true,
+        "compound111_task124Ready": true,
+        "compound111_task129Zero": true,
+        "compound111_sys1095StillClosed": true,
+        "reject_repeat111": true,
+        "claim124_state2": true,
+        "sys1095Opened": true,
+        "compound123_items": true,
+        "compound123_task129Ready": true,
+        "compound123_sys1095StillOpen": true,
+        "reject_repeat123": true,
+        "claim129_state2": true,
+        "equip1486": true,
+        "equip1659": true,
+        "hasFurnaceItem": true
+      },
+      "steps": {
+        "initial": {
+          "items": {
+            "311201": 1,
+            "311202": 1,
+            "311203": 1,
+            "311204": 1,
+            "311205": 0,
+            "311218": 1,
+            "311219": 1,
+            "311220": 1,
+            "311221": 1,
+            "311222": 1,
+            "311223": 1,
+            "311224": 0
+          },
+          "task124": {
+            "value": 0,
+            "state": 0
+          },
+          "task129": {
+            "value": 0,
+            "state": 0
+          },
+          "sys1095": false,
+          "eq1486": {
+            "hasEquip": false,
+            "itemId": 0,
+            "uid": 0
+          },
+          "eq1659": {
+            "hasEquip": false,
+            "itemId": 0,
+            "uid": 0
+          },
+          "furnace": false
+        },
+        "afterTaskData": {
+          "task124": {
+            "value": 0,
+            "state": 0
+          },
+          "task129": {
+            "value": 0,
+            "state": 0
+          },
+          "sys1095": false
+        },
+        "compound111": {
+          "ok": true,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">[尘封魔器]鼎藏</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">[尘封魔器]鼎角</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">[尘封魔器]鼎心</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">[尘封魔器]鼎足</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">葬天※献祭魔鼎</font> "
+          ],
+          "after": {
+            "items": {
+              "311201": 0,
+              "311202": 0,
+              "311203": 0,
+              "311204": 0,
+              "311205": 1,
+              "311218": 1,
+              "311219": 1,
+              "311220": 1,
+              "311221": 1,
+              "311222": 1,
+              "311223": 1,
+              "311224": 0
+            },
+            "task124": {
+              "value": 1,
+              "state": 1
+            },
+            "task129": {
+              "value": 0,
+              "state": 0
+            },
+            "sys1095": false,
+            "eq1486": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "eq1659": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "furnace": false
+          }
+        },
+        "claim124": {
+          "claim124Ok": true,
+          "sysOpenOk": true,
+          "after": {
+            "items": {
+              "311201": 0,
+              "311202": 0,
+              "311203": 0,
+              "311204": 0,
+              "311205": 1,
+              "311218": 1,
+              "311219": 1,
+              "311220": 1,
+              "311221": 1,
+              "311222": 1,
+              "311223": 1,
+              "311224": 0
+            },
+            "task124": {
+              "value": 1,
+              "state": 2
+            },
+            "task129": {
+              "value": 0,
+              "state": 0
+            },
+            "sys1095": true,
+            "eq1486": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "eq1659": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "furnace": false
+          }
+        },
+        "compound123": {
+          "ok": true,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">破军神念</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">玄月神念</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">不屈神念</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">镇岳神念</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">逐日神念</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">征天神念</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">焚天※战意熔炉</font> "
+          ],
+          "after": {
+            "items": {
+              "311201": 0,
+              "311202": 0,
+              "311203": 0,
+              "311204": 0,
+              "311205": 1,
+              "311218": 0,
+              "311219": 0,
+              "311220": 0,
+              "311221": 0,
+              "311222": 0,
+              "311223": 0,
+              "311224": 1
+            },
+            "task124": {
+              "value": 1,
+              "state": 2
+            },
+            "task129": {
+              "value": 1,
+              "state": 1
+            },
+            "sys1095": true,
+            "eq1486": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "eq1659": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "furnace": true
+          }
+        },
+        "claim129": {
+          "claim129Ok": true,
+          "after": {
+            "items": {
+              "311201": 0,
+              "311202": 0,
+              "311203": 0,
+              "311204": 0,
+              "311205": 1,
+              "311218": 0,
+              "311219": 0,
+              "311220": 0,
+              "311221": 0,
+              "311222": 0,
+              "311223": 0,
+              "311224": 1
+            },
+            "task124": {
+              "value": 1,
+              "state": 2
+            },
+            "task129": {
+              "value": 1,
+              "state": 2
+            },
+            "sys1095": true,
+            "eq1486": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "eq1659": {
+              "hasEquip": false,
+              "itemId": 0,
+              "uid": 0
+            },
+            "furnace": true
+          }
+        },
+        "equipUids": {
+          "uid205": 4194361,
+          "uid224": 4194362
+        },
+        "equip": {
+          "eq1486Ok": true,
+          "eq1659Ok": true,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">葬天※献祭魔鼎</font> ",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16767295\">焚天※战意熔炉</font> "
+          ],
+          "after": {
+            "items": {
+              "311201": 0,
+              "311202": 0,
+              "311203": 0,
+              "311204": 0,
+              "311205": 0,
+              "311218": 0,
+              "311219": 0,
+              "311220": 0,
+              "311221": 0,
+              "311222": 0,
+              "311223": 0,
+              "311224": 0
+            },
+            "task124": {
+              "value": 1,
+              "state": 2
+            },
+            "task129": {
+              "value": 1,
+              "state": 2
+            },
+            "sys1095": true,
+            "eq1486": {
+              "hasEquip": true,
+              "itemId": 311205,
+              "uid": 0
+            },
+            "eq1659": {
+              "hasEquip": true,
+              "itemId": 311224,
+              "uid": 0
+            },
+            "furnace": true
+          }
+        }
+      },
+      "rejects": {
+        "invalidIndex": {
+          "tips": [
+            "showCenterTips:该合成配方尚未开放。"
+          ],
+          "gotTip": true,
+          "unchanged": true
+        },
+        "repeat111": {
+          "tips": [
+            "showCenterTips:道具数量不足。"
+          ],
+          "gotTip": true,
+          "unchanged": true
+        },
+        "repeat123": {
+          "tips": [
+            "showCenterTips:道具数量不足。"
+          ],
+          "gotTip": true,
+          "unchanged": true
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "boolPassed": 19,
+      "boolTotal": 19,
+      "failedChecks": [],
+      "anomalies": [],
+      "error": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "checks": {
+        "muted": true,
+        "cfg111": true,
+        "cfg123": true,
+        "cfgMergeDing": true,
+        "cfgOpen1095": true,
+        "cfgDescPos": true,
+        "restored_sys1095": true,
+        "restored_task124": true,
+        "restored_task129": true,
+        "restored_eq1486": true,
+        "restored_eq1659": true,
+        "restored_materialsZero": true,
+        "restored_furnaceFalseInBag": true,
+        "restored_hasFurnaceItem": true,
+        "reject_restored111": true,
+        "reject_restored123": true,
+        "repeatClaim124_idempotent": true,
+        "unequip1486": true,
+        "reequip1486": true
+      },
+      "restored": {
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311205": 0,
+          "311218": 0,
+          "311219": 0,
+          "311220": 0,
+          "311221": 0,
+          "311222": 0,
+          "311223": 0,
+          "311224": 0
+        },
+        "task124": {
+          "value": 1,
+          "state": 2
+        },
+        "task129": {
+          "value": 1,
+          "state": 2
+        },
+        "sys1095": true,
+        "eq1486": {
+          "hasEquip": true,
+          "itemId": 311205,
+          "uid": 0
+        },
+        "eq1659": {
+          "hasEquip": true,
+          "itemId": 311224,
+          "uid": 0
+        },
+        "furnace": true
+      },
+      "rejectRestored111": {
+        "tips": [
+          "showCenterTips:道具数量不足。"
+        ],
+        "gotTip": true,
+        "unchanged": true
+      },
+      "rejectRestored123": {
+        "tips": [
+          "showCenterTips:道具数量不足。"
+        ],
+        "gotTip": true,
+        "unchanged": true
+      },
+      "repeatClaim124": {
+        "tips": [],
+        "unchanged": true
+      },
+      "unequipReequip1486": {
+        "offOk": true,
+        "onOk": true,
+        "after": {
+          "items": {
+            "311201": 0,
+            "311202": 0,
+            "311203": 0,
+            "311204": 0,
+            "311205": 0,
+            "311218": 0,
+            "311219": 0,
+            "311220": 0,
+            "311221": 0,
+            "311222": 0,
+            "311223": 0,
+            "311224": 0
+          },
+          "task124": {
+            "value": 1,
+            "state": 2
+          },
+          "task129": {
+            "value": 1,
+            "state": 2
+          },
+          "sys1095": true,
+          "eq1486": {
+            "hasEquip": true,
+            "itemId": 311205,
+            "uid": 0
+          },
+          "eq1659": {
+            "hasEquip": true,
+            "itemId": 311224,
+            "uid": 0
+          },
+          "furnace": true
+        }
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "stateLen": 103299,
+      "openSystemsCount": 57,
+      "has1095": true,
+      "markers": {
+        "r102-warsoul-marker": 1
+      },
+      "compoundCounters": {
+        "compound:111:1:1:count": 1,
+        "compound:111:1:1:attempts": 1,
+        "compound:123:1:1:count": 1,
+        "compound:123:1:1:attempts": 1
+      },
+      "claims124_129": [
+        "task:SystemTypeTaskConfig/124/1/1",
+        "task:SystemTypeTaskConfig/129/1/1"
+      ],
+      "task124": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/124/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "task129": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/129/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "slots": {
+        "1486": {
+          "itemId": 311205,
+          "uid": 4194361,
+          "bagType": 1
+        },
+        "1659": {
+          "itemId": 311224,
+          "uid": 4194362,
+          "bagType": 1
+        }
+      },
+      "tracked": {
+        "311201": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311202": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311203": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311204": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311205": {
+          "bag": 0,
+          "worn": 1
+        },
+        "311218": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311219": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311220": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311221": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311222": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311223": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311224": {
+          "bag": 0,
+          "worn": 1
+        }
+      },
+      "itemCount": 34,
+      "nextItemUid": 4194363,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseB_final": {
+      "stateLen": 103300,
+      "openSystemsCount": 57,
+      "has1095": true,
+      "markers": {
+        "r102-warsoul-marker": 1
+      },
+      "compoundCounters": {
+        "compound:111:1:1:count": 1,
+        "compound:111:1:1:attempts": 1,
+        "compound:123:1:1:count": 1,
+        "compound:123:1:1:attempts": 1
+      },
+      "claims124_129": [
+        "task:SystemTypeTaskConfig/124/1/1",
+        "task:SystemTypeTaskConfig/129/1/1"
+      ],
+      "task124": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/124/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "task129": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/129/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "slots": {
+        "1486": {
+          "itemId": 311205,
+          "uid": 4194361,
+          "bagType": 1
+        },
+        "1659": {
+          "itemId": 311224,
+          "uid": 4194362,
+          "bagType": 1
+        }
+      },
+      "tracked": {
+        "311201": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311202": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311203": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311204": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311205": {
+          "bag": 0,
+          "worn": 1
+        },
+        "311218": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311219": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311220": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311221": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311222": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311223": {
+          "bag": 0,
+          "worn": 0
+        },
+        "311224": {
+          "bag": 0,
+          "worn": 1
+        }
+      },
+      "itemCount": 34,
+      "nextItemUid": 4194363,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "restore_baseline": {
+      "dbcheck": {
+        "stateLen": 63983,
+        "openSystemsCount": 54,
+        "has1095": false,
+        "markers": {},
+        "compoundCounters": {},
+        "claims124_129": [],
+        "task124": null,
+        "task129": null,
+        "slots": {
+          "1486": null,
+          "1659": null
+        },
+        "tracked": {
+          "311201": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311202": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311203": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311204": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311205": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311218": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311219": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311220": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311221": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311222": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311223": {
+            "bag": 0,
+            "worn": 0
+          },
+          "311224": {
+            "bag": 0,
+            "worn": 0
+          }
+        },
+        "itemCount": 32,
+        "nextItemUid": 4194351,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ]
+      },
+      "sqlMarkers": {
+        "r102Marker": 0,
+        "item311205": 0,
+        "item311224": 0,
+        "comp111": 0,
+        "comp123": 0
+      },
+      "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0\r\n"
+    }
+  },
+  "cleanup": {
+    "note": "Phase A 首轮/次轮（PID 7740/7196）因测试脚本 sendCompoundData/sendChangeEquip roleId 传 1 被服务端拒绝、equipInfo 读槽 roleId 传 1 失败；修正 roleId=0 后最终 Phase A（PID 17380）28/28 全绿；Phase B 首轮（PID 23912）18/19 仅 unequip1486 因客户端装备槽不下发 uid 未触发卸下，修正为卸下直接传 0 后 Phase B（PID 18692）19/19 全绿。测试服务 PID 7740/7196/17380/23912/18692 全部 CloseMainWindow 优雅退出；TEMP/opencode/r102 已清理；9420/9510 无 LISTENING。"
+  },
+  "server": {
+    "pid": 14044,
+    "wrapperPid": 26012,
+    "startedAt": "2026-12-20 19:48:37 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"",
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "sameAsBackup": true,
+    "http200": true,
+    "rootBytes": 978,
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 103）"
+  },
+  "limitations": [
+    "未做旧 bin 修复前探测：本轮先构建覆盖了 r101 旧二进制；修复前缺口以全仓库源码检索（无 WarSoulTask/无 111/123/无 type402/无 taskLimitOr 支持/无 1486/1659）+ 客户端 bundle/配置核对作为代码级证据。",
+    "本轮仅完成战魂前置（系统任务 124/129、合成族 111/123、系统 1095 开放、槽 1486/1659 穿戴）；战魂核心协议 C80/217/218/219/222 与 S80/217/218/222、战魂殿遗址 32637/场景 113006 进入与采集怪 3004001..3004006、神念 311201..311204/311218..311223 的正式产出路径、熔炉/战魂战斗（S80/220/221、战意点、技能伤害）尚未实现。",
+    "仅实测 testuser01（Job3 道士）；WarSoulFurnaceCC.canOpenPanel() 因职业要求战士返回 false（符合客户端规则），未用战士账号实测面板；未打开 WarSoulFurnacePanel/WarSoulInlayWin（会发尚未实现的 C80/217/222），未做真实鼠标点击/面板截图。",
+    "合成材料 311201..311204/311218..311223 由夹具直接注入背包（各1），未实现其地图/采集来源；装备 311205/311224 由 C3/20 真实合成后经原生 sendChangeEquip(role=0,pos,uid,bag=1) 穿戴，未做装备属性/套装效果核对（两件均无 attrs 配置）。",
+    "系统任务 124/1/1、129/1/1 无奖励（awardList=[]），只验证进度/领取事实/开放系统；type402 语义依据 param 编码与 desc 明确“合成献祭魔鼎/激活战意熔炉”推断，未在线上抓包验证（线上 9377 未做写操作/未登录验证）。",
+    "Phase A 运行 3 次、Phase B 运行 2 次，均为测试脚本参数/字段读取问题，修正后全绿；未改游戏配置/decoded-config/WebRoot/协议生成类型；未写线上驱动日志。",
+    "其余看板保留：战魂 217..222/战魂殿/采集/战斗、147/* Imperium 剩余、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、T08b 210011、T11 行会 S37/1、122 剩余实测、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T16、T12/T13。"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/warsoul-r102-20261220",
+  "ok": true
+}

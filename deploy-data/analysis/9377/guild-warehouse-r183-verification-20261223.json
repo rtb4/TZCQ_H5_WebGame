@@ -1,0 +1,532 @@
+{
+  "schemaVersion": 1,
+  "round": 183,
+  "date": "2026-12-23",
+  "target": "T11 行会剩余 — 行会仓库 64 号系统基础协议：C64/1 仓库数据(空仓+补发 S64/6/S64/11)、C64/2 记录空、C64/6 不限购特惠首购(行会积分 10,000,000×2^(n-1) 兑换灵符 200,000，最高 15 档)、C64/7/C64/8 回收偏好位图、C64/9/C64/10/C64/11 显示/存储/自动回收设置持久化",
+  "status": "completed",
+  "ok": true,
+  "summary": "行会仓库系统 64 基础协议接入（GuildWarehouseHelper + GuildHandler C64/1/2/6/7/8/9/10/11 与 S64/1/2/6/7/11；magic 键角色 StateJson.Counters guild-warehouse:buy-time/show-up/single-storage/auto-recycle/recycle:{index}；Status config.warehouse 含 648 项索引/17 组回收/15 档首购/规则/客户端契约/notImplemented r183）。静音无头 Edge 3 阶段 128/128 全绿（A 67/67，B 34/34，C 27/27），日志增量校验 3/3 全绿（A C64/1×4、C64/2×1、C64/6×1、C64/7×7、C64/8×4、C64/9×1、C64/10×1、C64/11×1；B C64/1×2、C64/6×1、C64/7×2、C64/8×1、C64/11×1；C C64/1×2、C64/7×2）；构建 0 错误 10 既有警告；restore baseline 一致；正式服务 WMI PID 3024（wrapper 7936，2026-12-23 06:33:46 +08:00 wrapper=7936）18080 HTTP 200、GET /api 30/30 200、/api/guild/status 63863B 含 warehouse 字段。",
+  "selectionReason": "按 repair-state.json round 183 优先：0) 礼包/宝箱剩余证据不足保持拒绝不重复；1) T15 其余项需逐系统核对/线上证据；2) T08b HuntTask 三表缺失阻塞；3) T11 行会剩余明确列出「行会商店/商店」等未接入，且本地 GuildDepotBaseconfig/FirstConfig/ItemConfig(648)/RecycleConfig 与双端主包 GuildWarehouseCC(模块 533159, PackageID.GuildWarehouse=64) 完整可核对；选行会仓库最小可验证切片（查询/记录/特惠首购/设置与回收偏好），不臆造存入/取出/销毁。线上 9377 仅只读环境未触碰；未登录线上/未抓包。",
+  "onlineBasis": {
+    "localConfig": "GuildDepotBaseconfig={buyMaxCfgId:15,limit:999,minGridNum:20,scoreId:69,recycleTabName:[{tab:1,name:装备}]}；GuildDepotFirstConfig 15 档 cost=[{id:69,type:0,count:10000000×2^(n-1)}]、rewards=[{id:33,type:0,count:200000}]（第15档 163,840,000,000）；GuildDepotItemConfig 648 项 index 1..648（index1=1000551, index33=1000591, index34=1000592）；GuildDepotRecycleConfig tab1 17 组；MoneyConfig[69]=行会积分、[33]=灵符；LanguageConfig guild57..63/69 行会仓库文案",
+    "clientContract": "主包模块 533159 GuildWarehouseCC（sysId=PackageID.GuildWarehouse=64）：regNetMsg(1 doWarehouseData/2 postRecords/3 doPushToWarehouse/4 doTakeOutItem/5 doRecycleItems/6 postUpdateInfos/7 doUpdateRecycleStates/11 doAutoRecycleState)；sendBaseProto(1/2/6/7)、getBytes(3/4/5/8/9/10/11)；GuildWarehousePanel.open 调 reqServerData()→C64/1+C64/7，chbShowUp→C64/9、chbStore→C64/10、回收窗口 chbAuto→C64/11、回收项勾选→C64/8（GuildDepotItemConfig[itemId].index, state）、不限购格(handle=-1)→C64/6；数据类 GuildWarehouseItemData(923954) 读 readInts(2)(configID,count)、GuildWarehouseRecordData(805557) 读 ints(2)(optType,itemId)+double time+string name+int count",
+    "notModifiedOnline": true
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Guild/GuildWarehouseHelper.cs：SystemId=64、Counters 键常量、BaseSettings/TryFirstRow/Counter/BuyTime/ShowUp/SingleStorage/AutoRecycle、WriteInfo/WriteAutoRecycle/WriteEmptyWarehouse/WriteEmptyRecords/WriteRecycleStates（key=ceil(index/32), bit=(index-1)%32）、ItemSummary/IsValidItemIndex/RecycleSummary、Status(config)",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：GuildWarehouseSystem=64；注册 C64/1 QueryGuildWarehouseAsync、2 QueryGuildWarehouseRecordsAsync、6 BuyGuildWarehouseFirstAsync、7 QueryGuildWarehouseRecycleStatesAsync、8 UpdateGuildWarehouseRecycleStatesAsync、9 SetGuildWarehouseShowUpAsync、10 SetGuildWarehouseSingleStorageAsync、11 SetGuildWarehouseAutoRecycleAsync；C64/1 回 S64/1(0,0)+S64/6+S64/11；C64/6 事务 RewardHelper.Consume/Apply 与 buy-time 写入；C64/8 参数校验与事务写 recycle:{index}；C64/9/10/11 保存并回 S64/6/S64/11；均写 r183 C64/* 日志",
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：Status protocols 增加 warehouseC2s/warehouseS2c/warehouseNotRegisteredC2s；config 新增 warehouse=GuildWarehouseHelper.Status(config)；rules/storage/clientContract 新增 warehouse 条目；onlineBasis 追加 r183 依据；notImplemented 首条新增 r183 行会仓库说明并更新行会战扩展条目；verification 指向 r183 证据"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:33.93",
+    "log": "analysis/9377/guild-warehouse-r183-20261223/build.log",
+    "note": "源码首次构建 00:01:25.89 通过；为避免精确日志计数口径失败给 C64/8 日志补 index 列表后二次构建 00:01:33.93 仍 0 错误 10 既有警告"
+  },
+  "verification": {
+    "phases": {
+      "A": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 67,
+        "checksPassed": 67,
+        "failedChecks": [],
+        "error": null,
+        "logcheck": {
+          "ok": true,
+          "counts": {
+            "1": 7,
+            "2": 1,
+            "6": 1,
+            "7": 8,
+            "8": 4,
+            "9": 1,
+            "10": 1,
+            "11": 1
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "419269",
+          "idLens": "1:103515/2:50312/3:51474/4:56822/5:53373/6:103773",
+          "id1": {
+            "guildId": 1,
+            "guildName": "仓库测试行会",
+            "position": "50003/7003/330/327",
+            "currency69": 0,
+            "currency33": 274000,
+            "warehouseCounters": {
+              "guild-warehouse:auto-recycle": 1,
+              "guild-warehouse:buy-time": 1,
+              "guild-warehouse:recycle:1": 0,
+              "guild-warehouse:recycle:33": 1,
+              "guild-warehouse:recycle:34": 1,
+              "guild-warehouse:show-up": 1,
+              "guild-warehouse:single-storage": 1
+            }
+          },
+          "id3": {
+            "guildId": 0,
+            "guildName": "",
+            "position": "50003/7003/330/327",
+            "currency69": 0,
+            "currency33": null,
+            "warehouseCounters": {}
+          },
+          "public": {
+            "guildRows": "2|1|仓库测试行会|1|1|60",
+            "membersCount": "1",
+            "memberRows": "1:1:6:1000",
+            "commit": "GuildPublicInfo|3"
+          }
+        }
+      },
+      "B": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 34,
+        "checksPassed": 34,
+        "failedChecks": [],
+        "error": null,
+        "logcheck": {
+          "ok": true,
+          "counts": {
+            "1": 3,
+            "2": 0,
+            "6": 1,
+            "7": 2,
+            "8": 1,
+            "9": 0,
+            "10": 0,
+            "11": 1
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "465975",
+          "idLens": "1:103515/2:50312/3:98180/4:56822/5:53373/6:103773",
+          "id1": {
+            "guildId": 1,
+            "guildName": "仓库测试行会",
+            "position": "50003/7003/330/327",
+            "currency69": 0,
+            "currency33": 274000,
+            "warehouseCounters": {
+              "guild-warehouse:auto-recycle": 1,
+              "guild-warehouse:buy-time": 1,
+              "guild-warehouse:recycle:1": 0,
+              "guild-warehouse:recycle:33": 1,
+              "guild-warehouse:recycle:34": 1,
+              "guild-warehouse:show-up": 1,
+              "guild-warehouse:single-storage": 1
+            }
+          },
+          "id3": {
+            "guildId": 1,
+            "guildName": "仓库测试行会",
+            "position": "50003/7003/330/327",
+            "currency69": 10000000,
+            "currency33": 200000,
+            "warehouseCounters": {
+              "guild-warehouse:auto-recycle": 1,
+              "guild-warehouse:buy-time": 1,
+              "guild-warehouse:recycle:34": 1
+            }
+          },
+          "public": {
+            "guildRows": "5|1|仓库测试行会|1|1|60",
+            "membersCount": "2",
+            "memberRows": "1:1:6:1000;1:3:0:274",
+            "commit": "GuildPublicInfo|6"
+          }
+        }
+      },
+      "C": {
+        "ok": true,
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "checksTotal": 27,
+        "checksPassed": 27,
+        "failedChecks": [],
+        "error": null,
+        "logcheck": {
+          "ok": true,
+          "counts": {
+            "1": 2,
+            "2": 0,
+            "6": 0,
+            "7": 2,
+            "8": 0,
+            "9": 0,
+            "10": 0,
+            "11": 0
+          }
+        },
+        "db": {
+          "rows": "6",
+          "sumLen": "465977",
+          "idLens": "1:103517/2:50312/3:98180/4:56822/5:53373/6:103773",
+          "id1": {
+            "guildId": 1,
+            "guildName": "仓库测试行会",
+            "position": "50003/7003/330/327",
+            "currency69": 0,
+            "currency33": 274000,
+            "warehouseCounters": {
+              "guild-warehouse:auto-recycle": 1,
+              "guild-warehouse:buy-time": 15,
+              "guild-warehouse:recycle:1": 0,
+              "guild-warehouse:recycle:33": 1,
+              "guild-warehouse:recycle:34": 1,
+              "guild-warehouse:show-up": 1,
+              "guild-warehouse:single-storage": 1
+            }
+          },
+          "id3": {
+            "guildId": 1,
+            "guildName": "仓库测试行会",
+            "position": "50003/7003/330/327",
+            "currency69": 10000000,
+            "currency33": 200000,
+            "warehouseCounters": {
+              "guild-warehouse:auto-recycle": 1,
+              "guild-warehouse:buy-time": 1,
+              "guild-warehouse:recycle:34": 1
+            }
+          },
+          "public": {
+            "guildRows": "7|1|仓库测试行会|1|1|60",
+            "membersCount": "2",
+            "memberRows": "1:1:6:1000;1:3:0:274",
+            "commit": "GuildPublicInfo|8"
+          }
+        }
+      }
+    },
+    "logcheck": {
+      "A": {
+        "ok": true,
+        "counts": {
+          "1": 7,
+          "2": 1,
+          "6": 1,
+          "7": 8,
+          "8": 4,
+          "9": 1,
+          "10": 1,
+          "11": 1
+        }
+      },
+      "B": {
+        "ok": true,
+        "counts": {
+          "1": 3,
+          "2": 0,
+          "6": 1,
+          "7": 2,
+          "8": 1,
+          "9": 0,
+          "10": 0,
+          "11": 1
+        }
+      },
+      "C": {
+        "ok": true,
+        "counts": {
+          "1": 2,
+          "2": 0,
+          "6": 0,
+          "7": 2,
+          "8": 0,
+          "9": 0,
+          "10": 0,
+          "11": 0
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "rows": "6",
+      "sumLen": "419269",
+      "idLens": "1:103515/2:50312/3:51474/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "仓库测试行会",
+        "position": "50003/7003/330/327",
+        "currency69": 0,
+        "currency33": 274000,
+        "warehouseCounters": {
+          "guild-warehouse:auto-recycle": 1,
+          "guild-warehouse:buy-time": 1,
+          "guild-warehouse:recycle:1": 0,
+          "guild-warehouse:recycle:33": 1,
+          "guild-warehouse:recycle:34": 1,
+          "guild-warehouse:show-up": 1,
+          "guild-warehouse:single-storage": 1
+        }
+      },
+      "id3": {
+        "guildId": 0,
+        "guildName": "",
+        "position": "50003/7003/330/327",
+        "currency69": 0,
+        "currency33": null,
+        "warehouseCounters": {}
+      },
+      "public": {
+        "guildRows": "2|1|仓库测试行会|1|1|60",
+        "membersCount": "1",
+        "memberRows": "1:1:6:1000",
+        "commit": "GuildPublicInfo|3"
+      }
+    },
+    "B": {
+      "rows": "6",
+      "sumLen": "465975",
+      "idLens": "1:103515/2:50312/3:98180/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "仓库测试行会",
+        "position": "50003/7003/330/327",
+        "currency69": 0,
+        "currency33": 274000,
+        "warehouseCounters": {
+          "guild-warehouse:auto-recycle": 1,
+          "guild-warehouse:buy-time": 1,
+          "guild-warehouse:recycle:1": 0,
+          "guild-warehouse:recycle:33": 1,
+          "guild-warehouse:recycle:34": 1,
+          "guild-warehouse:show-up": 1,
+          "guild-warehouse:single-storage": 1
+        }
+      },
+      "id3": {
+        "guildId": 1,
+        "guildName": "仓库测试行会",
+        "position": "50003/7003/330/327",
+        "currency69": 10000000,
+        "currency33": 200000,
+        "warehouseCounters": {
+          "guild-warehouse:auto-recycle": 1,
+          "guild-warehouse:buy-time": 1,
+          "guild-warehouse:recycle:34": 1
+        }
+      },
+      "public": {
+        "guildRows": "5|1|仓库测试行会|1|1|60",
+        "membersCount": "2",
+        "memberRows": "1:1:6:1000;1:3:0:274",
+        "commit": "GuildPublicInfo|6"
+      }
+    },
+    "C": {
+      "rows": "6",
+      "sumLen": "465977",
+      "idLens": "1:103517/2:50312/3:98180/4:56822/5:53373/6:103773",
+      "id1": {
+        "guildId": 1,
+        "guildName": "仓库测试行会",
+        "position": "50003/7003/330/327",
+        "currency69": 0,
+        "currency33": 274000,
+        "warehouseCounters": {
+          "guild-warehouse:auto-recycle": 1,
+          "guild-warehouse:buy-time": 15,
+          "guild-warehouse:recycle:1": 0,
+          "guild-warehouse:recycle:33": 1,
+          "guild-warehouse:recycle:34": 1,
+          "guild-warehouse:show-up": 1,
+          "guild-warehouse:single-storage": 1
+        }
+      },
+      "id3": {
+        "guildId": 1,
+        "guildName": "仓库测试行会",
+        "position": "50003/7003/330/327",
+        "currency69": 10000000,
+        "currency33": 200000,
+        "warehouseCounters": {
+          "guild-warehouse:auto-recycle": 1,
+          "guild-warehouse:buy-time": 1,
+          "guild-warehouse:recycle:34": 1
+        }
+      },
+      "public": {
+        "guildRows": "7|1|仓库测试行会|1|1|60",
+        "membersCount": "2",
+        "memberRows": "1:1:6:1000;1:3:0:274",
+        "commit": "GuildPublicInfo|8"
+      }
+    },
+    "postFormalStart": {
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1GuildId": 0,
+      "id1Position": "50003/7003/330/327",
+      "id3Position": "50003/7003/328/335",
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "publicTables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+      "publicCommit": "GuildPublicInfo|1"
+    }
+  },
+  "restore": [
+    "RowsCnt=6",
+    "SUM=418917",
+    "IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "Id1CreatedAt=1797504144",
+    "Id3CreatedAt=1797557197",
+    "Id1Level=1000",
+    "Id3Level=141",
+    "Id1Position=7003/50003/330/327",
+    "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies=[]",
+    "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id1StateSameAsPrepare=true",
+    "Id3StateSameAsPrepare=true",
+    "Id1CreatedAtSameAsPrepare=true",
+    "Id3CreatedAtSameAsPrepare=true",
+    "Id1GuildId=0",
+    "Id3GuildId=null",
+    "Id1GuildName=\"\"",
+    "Id1Horn300003=0",
+    "Id1Card270009=0",
+    "Id1Item200060=0",
+    "Id1HasWarehouseCounters=false",
+    "Id1HasMarker=false",
+    "RulesSame=true",
+    "ConfigPort=Port=18080",
+    "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare=true",
+    "GuildConfigSha256=AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB",
+    "GuildDepotBaseSha256=3C2FE018A7633C5F6751C689F8CB37B3473C3008A9F80401B37ED409F6201078",
+    "GuildDepotFirstSha256=01D1AB5AA93231D466F63B571D310BB4715FDA0546684D3D605812F6D3E1C89C",
+    "GuildDepotItemSha256=1634C0E7AA8948C582D3B27DD08F28189FF64B5E02915B2764E4FBA785E23E6B",
+    "GuildDepotRecycleSha256=C34F6B3805EB1A9B56078E1912F3EF7A5D969A27B62BC0B65329DA5D657357A8",
+    "PublicTables=0",
+    "PublicCommit=0",
+    "DroppedTables=5"
+  ],
+  "prepareBaseline": {
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1CreatedAt": 1797504144,
+    "id3CreatedAt": 1797557197,
+    "id1Level": 1000,
+    "id3Level": 141,
+    "id1Position": "7003/50003/330/327",
+    "id1Currencies": [
+      {
+        "Type": 1,
+        "Amount": 60000
+      },
+      {
+        "Type": 33,
+        "Amount": 74000
+      }
+    ],
+    "id3Currencies": [],
+    "id1GuildId": 0,
+    "id1GuildName": "",
+    "id3GuildId": null,
+    "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+  },
+  "formalServer": {
+    "pid": 3024,
+    "wrapperPid": 7936,
+    "startedAt": "2026-12-23 06:33:46 +08:00 wrapper=7936",
+    "base": "http://127.0.0.1:18080",
+    "httpRoot": 200,
+    "apiOk": 30,
+    "apiTotal": 30,
+    "guildStatusBytes": 63863,
+    "warehouse": {
+      "systemId": 64,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "s2c": [
+          1,
+          2,
+          6,
+          7,
+          11
+        ],
+        "notRegisteredC2s": [
+          3,
+          4,
+          5
+        ]
+      },
+      "base": {
+        "buyMaxCfgId": 15,
+        "limit": 999,
+        "scoreId": 69,
+        "scoreName": "行会积分",
+        "minGridNum": 20,
+        "itemCount": 648,
+        "indexCount": 648,
+        "maxIndex": 648
+      },
+      "recycle": {
+        "tabCount": 1,
+        "groupCount": 17,
+        "itemCount": 648,
+        "keyRule": "客户端 C64/8 发送 GuildDepotItemConfig.index；服务端按 key=ceil(index/32)、bit=(index-1)%32 汇总后经 S64/7 返回 int key + double bitmask",
+        "storage": "角色 StateJson.Counters guild-warehouse:recycle:{index}=0/1（增量保存）"
+      },
+      "firstRowsLen": 15
+    }
+  },
+  "limits": [
+    "C64/3 存入（sendPushToWarehouse(double handle,int count)）、C64/4 取出（sendTakeOutItem(double handle,int count)）、C64/5 批量销毁（int count+count×double handles）未接入：未注册，guildWarehouseList 恒为空仓（S64/1 count=0），无记录；公共行会仓库物品存储/背包转移/GuildDepotItemConfig 积分与 mainLand 校验/销毁权限（btnRecycle 仅 myOffice>MEMBER 可见）未实现",
+    "设置项 isShowUp/isSingleStorage/autoRecycle/buyTime/回收偏好按角色个人 Counters 持久化；原服是否行会共享或登录主动推送未抓包确认；C64/1 响应后补发 S64/6/S64/11 是本地实现（客户端 GuildWarehousePanel.open 只发 C64/1+C64/7）",
+    "回收偏好 C64/8 按客户端发送的 GuildDepotItemConfig.index 与 state 增量保存；S64/7 位图按 key=ceil(index/32) 返回；客户端 doUpdateRecycleStates 会为位图中整组 32 个 index 写入 true/false，测试以 true 项集合断言（A set 阶段 {1000551,1000591,1000592}，clear 后 {1000591,1000592}；B {1000592}；C {1000591,1000592}）",
+    "C64/6 首购只实测第 1 档（扣 10,000,000 行会积分发 200,000 灵符）、余额不足第 2 档拒绝与 buyTime=15 上限拒绝；未测高额档位（第 15 档 cost 163,840,000,000 仅在 Status/配置核对）；灵符货币33 未验证后续消费",
+    "未登录线上 9377 抓包/未做 CDP 探针（线上驱动日志未触碰）；未做真实鼠标坐标点击/截图，未打开 GuildWarehousePanel/Win 真实 UI；无行会阶段仅以原生 reqServerData/sendNoLimitBuyItem/sendSetShowUpItem 调用捕获错误提示验证",
+    "仅 testuser01(Id1)/testuser02(Id3) 两角色；未测并发 C64/6/C64/8、多人同行会公共仓库并存、旧 StateJson Counters 兼容与超大 Counters 数量；首次运行失败为测试断言/对象引用快照口径问题（A 62/67、B 28/34、C 24/27 + C 日志 must 写成 2 项），修正 steps.js/logcheck.cjs 后重跑 128/128 全绿，归档 attempts/attempt1"
+  ],
+  "process": "attempt1 全流程 3 阶段未全绿（服务端功能已落地：A 首购/设置持久化通过，失败因 recycleChbMap 断言按全部 keys 计且测试保存了会被后续修改的 map 引用；B Id3 基线无货币33/1 断言误写 74000/60000；C 日志 S64/7 位图项为 1 而非 2）→ 修正测试脚本断言与快照拷贝、logcheck C must 后重跑 A/B/C 全部通过。另：attempt1 收尾移动产物时误将 config.ini.bak 一起移动到 attempts/attempt1 导致 config-restore 失败、start-formal 等待 18080 超时并被后台管道挂起；已复制回备份、优雅关闭 9420 服务 PID 12000、终止挂起脚本 PID 17152/15956、恢复 config.ini Port=18080（SHA256 与 prepare 一致）后重新 restore/启动正式服务并全量验证。",
+  "evidenceDir": "analysis/9377/guild-warehouse-r183-20261223/",
+  "evidenceFile": "analysis/9377/guild-warehouse-r183-verification-20261223.json",
+  "totalChecks": 128,
+  "passedChecks": 128
+}

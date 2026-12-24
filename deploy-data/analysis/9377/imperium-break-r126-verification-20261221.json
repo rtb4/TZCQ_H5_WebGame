@@ -1,0 +1,901 @@
+{
+  "schemaVersion": 1,
+  "round": 126,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — Imperium 断路保护（ImperiumBaseConfig.cityBreakDelay=86400 / disconnectTime；ImperiumTabConfig[3]/[5]：断路判定（有归属/累计攻城值且与出生点路线不连通）、守方断路立即失去归属与相关奖励/守将失效、攻方断路不可直接派兵且保留攻值并失去归属争夺资格（皇城攻值仍计入总攻方）、24h 到期清空该阵营累计攻值并按当前城池攻城值重新计算归属、攻方断路拦截 errorCode=8、147/17/27 disconnectTime 下发；新增 GET /api/imperium-break/status）",
+  "status": "completed",
+  "onlineBasis": "本地 1460 ImperiumBaseConfig.cityBreakDelay=86400；ImperiumTabConfig[3]「断路：当阵营在某个城池有攻城值，但是该领地与该领地的出生点没有连通时，则该城池判定为断路状态。在断路状态下，该阵营立即失去该城池的归属权和相关奖励，不可直接对其派兵，攻城值将会保留24小时，到期将清空守方攻城值，并根据当前城池中的攻城值重新计算归属」；ImperiumTabConfig[5]「守方被断路24小时会清空攻城值」「攻方被断路，攻城值保留且仍然可以参与攻方总攻城值的计算，但断路期间该联盟会失去争夺归属权的资格」；ImperiumTabConfig[1]「唯有跨过四城壁垒，方能兵临轩辕皇城」；ImperiumMapConfig 113 节点（出生点 1801..1816 nodeType=9 exclusiveCampId=1..16；专属和平城 1401..1701 等 nodeType 5..8 exclusiveCampId=1..16；关 1301..1316 initShield 110000；墟 1201..1208 130000；主城 1101..1104 150000；皇城 1001 200000 openAtkCityDay=7）；ImperiumMapLinkConfig 109 节点双向邻接；客户端 bundle ImperialSys.isDisconnected(city)=disconnectTime>0&&disconnectTime>GameServer.serverTimeS、getDisconnectLeftTime=max(0,disconnectTime-serverTimeS)、getLastOccupiedNodeId 跳过断路城；ImperialCityItem.refreshTimedEffects 以 DISCONNECT_EFF=htby_eff_cjbuff_3 与「断路：{fmtBySec(leftTime)}」显示（ownerCampId>0 且同阵营）；ImperialCityMapView.updateLinks 断路节点不画己方连线；147/26 camp stat connected=0 显示断路标签。未登录线上 9377 抓包核对官方实际断路时序/界面（依据本地 1460 配置+客户端 bundle 消费逻辑推断）。",
+  "gap": "原 ImperiumPublicInfo 无断路记录子表、CityRecord/ImperiumCityEntry 无断开状态、147/17/27 disconnectTime 恒 0、147/26 connected 恒 1、ResolveCity/ResolveKingCityAtDay 不检查联盟断路资格、C147/2 派兵不拦截断路阵营、Advance/HasDue 不推进断路失归属与到期清空重算。",
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumBreakHelper.cs：ReadConfig 解析 ImperiumBaseConfig.cityBreakDelay（缺失/非法回退 86400 并标 Fallback）；Nodes/BuildAdjacency（ImperiumMapLinkConfig 双向邻接）；IsOccupiable；ConnectedNodes（BFS：出生点+专属和平城为固定可通行，沿无向边只经过同阵营/同盟已占城池）；ReachableNodes = 连通域 ∪ 邻接一步目标端点（逐层谷→关→墟→主城→皇城，无主普通城不可作中间通路）；IsReachable/AllianceEligible（联盟任一成员可达即合格，断路联盟失去归属争夺资格）；IsCampBroken/DisconnectTimeForNode（未到期断路截止最大 Unix 秒）；HasPending（到期/失效/新增断路变化检测供 HasDue 触发 Advance）；Apply（到期移除记录并清空该阵营在该城 Attackers、重算归属；清除失效记录；检测新增断路（owner==camp 时 RoleOwner 立即移除 Cities 归属记录+Defenders 守将、保留攻值；否则 RoleAttacker），守方清除归属后迭代至稳定处理连锁断路；输出 BreakLogs）；Status 诊断。",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs：新增 Breaks 列表与 ImperiumBreakEntry（Id/SeasonId/NodeId/CampId/Role/StartAt/DisconnectTime）。",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs：新增 MaxBreaks=5000、State.Breaks、BreakRecord、构造 Read/Copy/Write/Validate（Role 0/1、DisconnectTime>StartAt、每赛季每城每阵营唯一），PublicStateStore 自动建表 imperiumpublicinfo_breaks。",
+    "src/WebGame.Server/Game/Imperium/ImperiumSettlementHelper.cs：HasDue 接入 ImperiumBreakHelper.HasPending；Advance 统计/清理旧赛季 Breaks 并在到达/皇城日界结算后调用 Apply（Changed/BreakLogs）；SettlementResult 新增 BreakLogs；ResolveCity 攻方候选过滤 ImperiumBreakHelper.AllianceEligible（最高断路攻方顺延到下一合格联盟且其值>守方）；ResolveKingCityAtDay 总攻方值仍含断路攻方，但归属候选取合格攻方中最高联盟；TopCampOfAlliance 仅从可达成员 camp 选归属；TryOccupiableNode/IsKingCity/ResolveCity/ResolveKingCityAtDay 改 internal；BuildCityCampAttackStats Connected 按阵营 IsReachable 输出 0/1。",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs：MapInfo/TryCityInfo/BuildCity 增加 breaks 参数，disconnectTime 经 ImperiumBreakHelper.DisconnectTimeForNode 下发（未到期断路截止最大 Unix 秒，无断路 0）；注释/Status 文案更新。",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs：DispatchErrorCode 在 CanAttack 校验后增加断路拦截（ImperiumBreakHelper.IsCampBroken → DispatchErrorNotConnected=8，不扣兵力）；Status 文案更新。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：147/17 MapInfo 与 147/27 TryCityInfo 传 state.Breaks；AdvanceImperiumSnapshotAsync 输出 BreakLogs 服务端日志（皇图霸业断路保护：…）。",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/imperium-break/status。",
+    "ImperiumBelongHelper/ImperiumMoraleHelper/ImperiumFinalRewardHelper/ImperiumAllianceHelper/ImperiumAppointHelper/ImperiumAttackOrderHelper/ImperiumFarmRewardHelper/ImperiumBattlePassHelper 等 Status/notImplemented/注释同步移除「断路未实现」，仅保留驻军护盾未实现；未改游戏配置/decoded-config/WebRoot/proto/Generated。",
+    "证据与文档：analysis/9377/imperium-break-r126-verification-20261221.json；analysis/9377/imperium-break-r126-20261221/（scripts/*、baseline-roleinfo.sql、phase*-client.json/.png、fixture-*.json、phase*-server-log.txt、restore-final-db.txt、status-api-final.json、run-all-raw-*.log、build.log、build-attempt2.log）；REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "attempt1": "首次即通过 0 错误 10 既有警告，elapsed 00:01:39.81（build.log）；随后仅做 Status/注释文案同步，二次构建 0 错误 10 既有警告 elapsed 00:01:46.59（build-attempt2.log，最终测试/正式二进制）。"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu（run-cdp.mjs），全部阶段 muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r126/r126-profile-9510（每阶段清理，最终已清理）",
+    "fixtures": "setup-fixture.cjs 恢复 baseline-roleinfo.sql 并 patch Id1(ActorId1,camp1)/Id3(ActorId3,camp3) ImperiumTroops(Troops 200000/500000)/ImperiumCamp/OpenSystems 147/marker r126-break-marker；A/D1a/E1 动态 drop 全部 imperiumpublicinfo% 表与 commit 行，其余阶段保留公共表；未改 local-game-rules.json（SHA256 A4928653... 与源一致）；触发经原生 C147/1、C147/2 sys.sendDispatch、C147/17 sys.sendMapInfo、C147/27 sys.sendCityInfo、C147/23 sys.sendCityAttackValues、C147/26 sys.sendCityCampAttackStats 与客户端 sys.isDisconnected/getDisconnectLeftTime/getLastOccupiedNodeId、ImperialCityItem.prototype.refreshTimedEffects native 调用。",
+    "accounts": "testuser01(Id1/ActorId1/camp1)：A/D1a/E1/E3；testuser02(Id3/ActorId3/camp3)：B/C/D1b/D2/D3/E2（Id3 权威分配 camp3，未伪造 camp2）",
+    "overrides": {
+      "A": "2026-12-12T12:00:00+",
+      "B": "2026-12-12T12:02:00+",
+      "C": "2026-12-13T12:05:00+",
+      "D1a": "2026-12-12T12:00:00+",
+      "D1b": "2026-12-12T12:05:00+",
+      "D2": "2026-12-13T00:10:00+",
+      "D3": "2026-12-13T12:10:00+",
+      "E1": "2026-12-12T12:00:00+",
+      "E2": "2026-12-12T12:06:00+",
+      "E3": "2026-12-13T12:10:00+"
+    }
+  },
+  "phases": {
+    "A": {
+      "checks": "20/20",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-12T12:00:00+",
+      "account": "testuser01(actorId=null,camp=1)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": true,
+          "left": 86402,
+          "lastOcc": 1801
+        },
+        "effects": {
+          "mode": "native",
+          "ret": false,
+          "visible": false,
+          "text": "",
+          "eff": "htby_eff_cjbuff_3",
+          "on": false,
+          "effValue": ""
+        },
+        "baseEnd": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 60000,
+          "dailyTroops": 140000,
+          "seasonTroops": 140000,
+          "serverReady": true
+        }
+      },
+      "db": {
+        "breaks": [
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "role": 0,
+            "startAt": 1797048050,
+            "disconnectTime": 1797134450,
+            "diff": 86400
+          }
+        ],
+        "cities": [],
+        "attackers": [
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "attackValue": 140000
+          }
+        ],
+        "defenders": [],
+        "dispatches": 14,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797004800
+          }
+        ],
+        "history": [],
+        "commit": "31",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": [
+        "[17:41:30] 皇图霸业断路保护：断路判定：城池 1202 对阵营 1 断路（攻方），截止 1797134450（cityBreakDelay=86400）。",
+        "[17:41:31] 皇图霸业派兵被拒绝：角色1（campId=1）目标城池 1202 派兵 1 次，errorCode=8（该城池与己方城池未连通，无法派兵。）。"
+      ]
+    },
+    "B": {
+      "checks": "19/19",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-12T12:02:00+",
+      "account": "testuser02(actorId=null,camp=3)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": true,
+          "left": 86248,
+          "lastOcc": 1303
+        },
+        "effects": {
+          "mode": "native",
+          "ret": true,
+          "visible": true,
+          "text": "断路：23:57:28",
+          "eff": "htby_eff_cjbuff_3",
+          "on": true,
+          "effValue": "htby_eff_cjbuff_3"
+        },
+        "baseEnd": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 230000,
+          "dailyTroops": 270000,
+          "seasonTroops": 270000,
+          "serverReady": true
+        }
+      },
+      "db": {
+        "breaks": [
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "role": 0,
+            "startAt": 1797048059,
+            "disconnectTime": 1797134459,
+            "diff": 86400
+          }
+        ],
+        "cities": [
+          {
+            "nodeId": 1303,
+            "owner": 3,
+            "occupyTime": 1797048168,
+            "belongAddTime": 1797049968
+          },
+          {
+            "nodeId": 1202,
+            "owner": 3,
+            "occupyTime": 1797048210,
+            "belongAddTime": 1797050010
+          }
+        ],
+        "attackers": [
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "attackValue": 140000
+          },
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1202,
+            "campId": 3,
+            "attackValue": 150000
+          }
+        ],
+        "defenders": [
+          {
+            "nodeId": 1303,
+            "actorId": 3,
+            "hp": 254629
+          }
+        ],
+        "dispatches": 41,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797004800
+          }
+        ],
+        "history": [
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "occupyTime": 1797048168
+          },
+          {
+            "nodeId": 1202,
+            "campId": 3,
+            "occupyTime": 1797048210
+          }
+        ],
+        "commit": "87",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": []
+    },
+    "C": {
+      "checks": "11/11",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-13T12:05:00+",
+      "account": "testuser02(actorId=null,camp=3)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": false,
+          "left": 0,
+          "lastOcc": 1202
+        },
+        "effects": {
+          "mode": "native",
+          "ret": false,
+          "visible": false,
+          "text": "",
+          "eff": "htby_eff_cjbuff_3",
+          "on": false,
+          "effValue": ""
+        },
+        "baseEnd": null
+      },
+      "db": {
+        "breaks": [],
+        "cities": [
+          {
+            "nodeId": 1303,
+            "owner": 3,
+            "occupyTime": 1797048168,
+            "belongAddTime": 1797049968
+          },
+          {
+            "nodeId": 1202,
+            "owner": 3,
+            "occupyTime": 1797048210,
+            "belongAddTime": 1797050010
+          }
+        ],
+        "attackers": [
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1202,
+            "campId": 3,
+            "attackValue": 150000
+          }
+        ],
+        "defenders": [
+          {
+            "nodeId": 1303,
+            "actorId": 3,
+            "hp": 254629
+          }
+        ],
+        "dispatches": 41,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797091200
+          }
+        ],
+        "history": [
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "occupyTime": 1797048168
+          },
+          {
+            "nodeId": 1202,
+            "campId": 3,
+            "occupyTime": 1797048210
+          }
+        ],
+        "commit": "88",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": []
+    },
+    "D1a": {
+      "checks": "12/12",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-12T12:00:00+",
+      "account": "testuser01(actorId=null,camp=1)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": true,
+          "left": 86402,
+          "lastOcc": 1801
+        },
+        "effects": null,
+        "baseEnd": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 450000,
+          "dailyTroops": 50000,
+          "seasonTroops": 50000,
+          "serverReady": true
+        }
+      },
+      "db": {
+        "breaks": [
+          {
+            "nodeId": 1001,
+            "campId": 1,
+            "role": 0,
+            "startAt": 1797048042,
+            "disconnectTime": 1797134442,
+            "diff": 86400
+          }
+        ],
+        "cities": [],
+        "attackers": [
+          {
+            "nodeId": 1001,
+            "campId": 1,
+            "attackValue": 50000
+          }
+        ],
+        "defenders": [],
+        "dispatches": 5,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797004800
+          }
+        ],
+        "history": [],
+        "commit": "13",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": [
+        "[17:33:37] 皇图霸业断路保护：断路判定：城池 1001 对阵营 1 断路（攻方），截止 1797134442（cityBreakDelay=86400）。",
+        "[17:33:38] 皇图霸业派兵被拒绝：角色1（campId=1）目标城池 1001 派兵 1 次，errorCode=8（该城池与己方城池未连通，无法派兵。）。"
+      ]
+    },
+    "D1b": {
+      "checks": "14/14",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-12T12:05:00+",
+      "account": "testuser02(actorId=null,camp=3)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": true,
+          "left": 86402,
+          "lastOcc": 1803
+        },
+        "effects": null,
+        "baseEnd": null
+      },
+      "db": {
+        "breaks": [
+          {
+            "nodeId": 1001,
+            "campId": 1,
+            "role": 0,
+            "startAt": 1797048042,
+            "disconnectTime": 1797134442,
+            "diff": 86400
+          },
+          {
+            "nodeId": 1001,
+            "campId": 3,
+            "role": 0,
+            "startAt": 1797048351,
+            "disconnectTime": 1797134751,
+            "diff": 86400
+          }
+        ],
+        "cities": [],
+        "attackers": [
+          {
+            "nodeId": 1001,
+            "campId": 1,
+            "attackValue": 50000
+          },
+          {
+            "nodeId": 1001,
+            "campId": 3,
+            "attackValue": 160000
+          }
+        ],
+        "defenders": [],
+        "dispatches": 21,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797004800
+          }
+        ],
+        "history": [],
+        "commit": "46",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": [
+        "[17:35:00] 皇图霸业断路保护：断路判定：城池 1001 对阵营 3 断路（攻方），截止 1797134751（cityBreakDelay=86400）。",
+        "[17:35:01] 皇图霸业派兵被拒绝：角色3（campId=3）目标城池 1001 派兵 1 次，errorCode=8（该城池与己方城池未连通，无法派兵。）。"
+      ]
+    },
+    "D2": {
+      "checks": "9/9",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-13T00:10:00+",
+      "account": "testuser02(actorId=null,camp=3)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": true,
+          "left": 42931
+        },
+        "effects": null,
+        "baseEnd": null
+      },
+      "db": {
+        "breaks": [
+          {
+            "nodeId": 1001,
+            "campId": 1,
+            "role": 0,
+            "startAt": 1797048042,
+            "disconnectTime": 1797134442,
+            "diff": 86400
+          },
+          {
+            "nodeId": 1001,
+            "campId": 3,
+            "role": 0,
+            "startAt": 1797048351,
+            "disconnectTime": 1797134751,
+            "diff": 86400
+          }
+        ],
+        "cities": [],
+        "attackers": [
+          {
+            "nodeId": 1001,
+            "campId": 1,
+            "attackValue": 50000
+          },
+          {
+            "nodeId": 1001,
+            "campId": 3,
+            "attackValue": 160000
+          }
+        ],
+        "defenders": [],
+        "dispatches": 21,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797091200
+          }
+        ],
+        "history": [],
+        "commit": "47",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": []
+    },
+    "D3": {
+      "checks": "6/6",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-13T12:10:00+",
+      "account": "testuser02(actorId=null,camp=3)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": false,
+          "left": 0,
+          "lastOcc": 1803
+        },
+        "effects": null,
+        "baseEnd": null
+      },
+      "db": {
+        "breaks": [],
+        "cities": [],
+        "attackers": [],
+        "defenders": [],
+        "dispatches": 21,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797091200
+          }
+        ],
+        "history": [],
+        "commit": "48",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": []
+    },
+    "E1": {
+      "checks": "10/10",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-12T12:00:00+",
+      "account": "testuser01(actorId=null,camp=1)",
+      "clientKey": {
+        "clientDisconnect": null,
+        "effects": null,
+        "baseEnd": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 230000,
+          "dailyTroops": 270000,
+          "seasonTroops": 270000,
+          "serverReady": true
+        }
+      },
+      "db": {
+        "breaks": [],
+        "cities": [
+          {
+            "nodeId": 1302,
+            "owner": 1,
+            "occupyTime": 1797048047,
+            "belongAddTime": 1797049847
+          },
+          {
+            "nodeId": 1202,
+            "owner": 1,
+            "occupyTime": 1797048088,
+            "belongAddTime": 1797049888
+          }
+        ],
+        "attackers": [
+          {
+            "nodeId": 1302,
+            "campId": 1,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "attackValue": 150000
+          }
+        ],
+        "defenders": [
+          {
+            "nodeId": 1302,
+            "actorId": 1,
+            "hp": 413628
+          }
+        ],
+        "dispatches": 27,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797004800
+          }
+        ],
+        "history": [
+          {
+            "nodeId": 1302,
+            "campId": 1,
+            "occupyTime": 1797048047
+          },
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "occupyTime": 1797048088
+          }
+        ],
+        "commit": "58",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": []
+    },
+    "E2": {
+      "checks": "20/20",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-12T12:06:00+",
+      "account": "testuser02(actorId=null,camp=3)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": true,
+          "left": 86398,
+          "lastOcc": 1302
+        },
+        "effects": {
+          "mode": "native",
+          "ret": false,
+          "visible": false,
+          "text": "",
+          "eff": "htby_eff_cjbuff_3",
+          "on": false,
+          "effValue": ""
+        },
+        "baseEnd": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 130000,
+          "dailyTroops": 370000,
+          "seasonTroops": 370000,
+          "serverReady": true
+        }
+      },
+      "db": {
+        "breaks": [
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "role": 1,
+            "startAt": 1797048471,
+            "disconnectTime": 1797134871,
+            "diff": 86400
+          }
+        ],
+        "cities": [
+          {
+            "nodeId": 1302,
+            "owner": 3,
+            "occupyTime": 1797048471,
+            "belongAddTime": 1797050271
+          },
+          {
+            "nodeId": 1303,
+            "owner": 3,
+            "occupyTime": 1797048417,
+            "belongAddTime": 1797050217
+          }
+        ],
+        "attackers": [
+          {
+            "nodeId": 1302,
+            "campId": 1,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "attackValue": 150000
+          },
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1302,
+            "campId": 3,
+            "attackValue": 125000
+          }
+        ],
+        "defenders": [
+          {
+            "nodeId": 1303,
+            "actorId": 3,
+            "hp": 257029
+          }
+        ],
+        "dispatches": 64,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797004800
+          }
+        ],
+        "history": [
+          {
+            "nodeId": 1302,
+            "campId": 1,
+            "occupyTime": 1797048047
+          },
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "occupyTime": 1797048088
+          },
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "occupyTime": 1797048417
+          },
+          {
+            "nodeId": 1302,
+            "campId": 3,
+            "occupyTime": 1797048471
+          }
+        ],
+        "commit": "142",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": [
+        "[17:30:53] 皇图霸业断路保护：断路判定：城池 1202 对阵营 1 断路（守方），截止 1797134871（cityBreakDelay=86400）。"
+      ]
+    },
+    "E3": {
+      "checks": "8/8",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-13T12:10:00+",
+      "account": "testuser01(actorId=null,camp=1)",
+      "clientKey": {
+        "clientDisconnect": {
+          "isDisconnected": false,
+          "left": 0,
+          "lastOcc": 1801
+        },
+        "effects": null,
+        "baseEnd": null
+      },
+      "db": {
+        "breaks": [],
+        "cities": [
+          {
+            "nodeId": 1302,
+            "owner": 3,
+            "occupyTime": 1797048471,
+            "belongAddTime": 1797050271
+          },
+          {
+            "nodeId": 1303,
+            "owner": 3,
+            "occupyTime": 1797048417,
+            "belongAddTime": 1797050217
+          }
+        ],
+        "attackers": [
+          {
+            "nodeId": 1302,
+            "campId": 1,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "attackValue": 120000
+          },
+          {
+            "nodeId": 1302,
+            "campId": 3,
+            "attackValue": 125000
+          }
+        ],
+        "defenders": [
+          {
+            "nodeId": 1303,
+            "actorId": 3,
+            "hp": 257029
+          }
+        ],
+        "dispatches": 64,
+        "kingSettles": [
+          {
+            "nodeId": 1001,
+            "settledDay": 1797091200
+          }
+        ],
+        "history": [
+          {
+            "nodeId": 1302,
+            "campId": 1,
+            "occupyTime": 1797048047
+          },
+          {
+            "nodeId": 1202,
+            "campId": 1,
+            "occupyTime": 1797048088
+          },
+          {
+            "nodeId": 1303,
+            "campId": 3,
+            "occupyTime": 1797048417
+          },
+          {
+            "nodeId": 1302,
+            "campId": 3,
+            "occupyTime": 1797048471
+          }
+        ],
+        "commit": "143",
+        "publicTableCount": "18"
+      },
+      "serverBreakLog": []
+    }
+  },
+  "clientTotals": {
+    "passed": 129,
+    "total": 129,
+    "allGreen": true,
+    "phases": {
+      "A": "20/20",
+      "B": "19/19",
+      "C": "11/11",
+      "D1a": "12/12",
+      "D1b": "14/14",
+      "D2": "9/9",
+      "D3": "6/6",
+      "E1": "10/10",
+      "E2": "20/20",
+      "E3": "8/8"
+    },
+    "muted": true,
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrorsNote": "仅既有 favicon.ico 404（无其他）"
+  },
+  "dbEvidence": {
+    "postFormalStart": {
+      "tableCount": "18",
+      "commit": "1",
+      "breaksExists": true,
+      "breakRows": 0
+    },
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId1Hp=413628/413630\nId3Hp=246029/246029\nRulesSame=true\nRulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8\nId2-5=50312/51481/56822/53373\nId1Markers=[]\nId3Markers=[]\nId1Troops=null\nId1Camp=null\nId3Camp=null\nId1Priv544=null\nId3Priv544=null\nId1MailCount=0\nPublicTables=0\nPublicCommit=0"
+  },
+  "service": {
+    "pid": 24020,
+    "wrapper": 12760,
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "startedAt": "2026-12-21 17:41:58 +08:00 wrapper=12760 return=0",
+    "statusApis": {
+      "imperial-chat": "200 / 8733B",
+      "imperium-battle-pass": "200 / 102735B",
+      "imperium-final-reward": "200 / 18900B",
+      "imperium-morale": "200 / 2100B",
+      "imperium-belong": "200 / 3078B",
+      "imperium-break": "200 / 4215B",
+      "privilege-gift": "200 / 1317B",
+      "ai-assist": "200 / 2248B",
+      "daily-recharge-task": "200 / 946B"
+    },
+    "breakApiSummary": {
+      "cityBreakDelaySeconds": 86400,
+      "configValid": true,
+      "fallbackUsed": false,
+      "occupiableNodes": 93,
+      "bornPointsSample": {
+        "1": 1801,
+        "16": 1816
+      },
+      "clientContract": {
+        "field": "imperiumCity.disconnectTime（field9，int32，断路截止 Unix 秒；无未到期断路为 0；同城多条断路取最大截止）",
+        "isDisconnected": "ImperialSys.isDisconnected(city): city.disconnectTime>0 && city.disconnectTime>GameServer.serverTimeS",
+        "disconnectLeftTime": "ImperialSys.getDisconnectLeftTime(city): max(0, disconnectTime-serverTimeS)",
+        "disconnectedTimeLabel": "ImperialCityInfoWin.refreshTimedEffects: 断路且 ownerCampId>0 且本阵营占领时显示 DISCONNECT_EFF=htby_eff_cjbuff_3 与「断路：{fmtBySec(leftTime)}」",
+        "mapLinks": "ImperialCityMapView.updateLinks: isDisconnected 的节点不绘制己方连线",
+        "lastOccupied": "ImperialSys.getLastOccupiedNodeId: 跳过断路城选择最近占领的己方城，无则回退出生点",
+        "campStats": "147/26 imperiumCampAttackStatProto.connected: 0=该阵营对城池断路（客户端显示断路标签），1=连通"
+      },
+      "notImplemented": "驻军与护盾仍未实现；断路保护已实现（ImperiumBreakHelper：cityBreakDelay=86400/disconnectTime/147-17/27/2/26 与到期清空重算归属）",
+      "rulesKeys": [
+        "detection",
+        "ownerBreak",
+        "attackerBreak",
+        "expiry",
+        "release",
+        "kingCity",
+        "persistence"
+      ]
+    }
+  },
+  "attempts": {
+    "note": "A/B/C 首轮测试：A 首跑因客户端类名误用 ImperialCityInfoWin.prototype.refreshTimedEffects（实际为 ImperialCityItem.prototype.refreshTimedEffects）导致 ready 超时，修正后 A 20/20；B 首跑因夹具将 Id3 ImperiumCamp 设为 camp2 触发 ImperiumCampHelper.Validate「阵营存档与角色分配不一致」（ActorId=3 权威分配 camp3），改为 camp3/1303 后 B 19/19、C 11/11；E 首跑 expCamp 判断遗漏 E1/E3（期望 camp3 而实际 camp1）导致 boot 超时，修正后 E1 10/10、E2 20/20、E3 8/8；D1a/D1b/D2/D3 一次通过。最终 A-only 轻量复跑（文案同步后最新构建）A 20/20。"
+  },
+  "limitations": "仅本地 testuser01(Id1/camp1) 与 testuser02(Id3/camp3)；仅实测 1303（关，camp3 占）、1302（关，camp1→camp3 易手，camp3 以 50% 士气 25×5 占城）、1202（墟，camp1 攻方断路未占 / camp1 守方断路失归属 / camp3 合格占城 / 到期清攻值保持 camp3）、1001（轩辕皇城非决战，camp1+camp3 双攻方断路总攻值 210000>200000 日界不占不清空 / 到期清空）、1303/1302 对 camp1 的 1401 邻接可达不断路；未逐一覆盖其余 89 个可占节点/主城/和平城/农田/主城；未构造「最高断路攻方顺延给较低合格攻方仍占城」的带合格攻方场景（代码在 ResolveCity/ResolveKingCityAtDay/TopCampOfAlliance 中过滤合格联盟，普通城仅验证 camp1 攻方断路失去资格而未占 1202、不合格攻方不授予归属，皇城验证两攻方均断路无合格→不占）；未单独测联盟成员部分断路/同盟共享连通下的断路资格（AllianceEligible 逻辑按任一成员可达）；未测皇城决战阶段断路（仅普通城/非决战皇城）；未测试到期重算归属给另一个攻方（E3 到期清 camp1 攻值后 1202 无其他攻方仍无主；C 到期清 camp1 攻值后 1202 守方 camp3 保持归属）；未验证 client updateLinks 渲染（仅验证 isDisconnected/getDisconnectLeftTime/getLastOccupiedNodeId/refreshTimedEffects native 文本与 eff，B 阶段 owner=3 同阵营显示「断路：23:57:28」与 htby_eff_cjbuff_3）；未验证 147/17 全量分页中 disconnectTime（147/27 与 147/17 同源 BuildCity，B 阶段 147/27 已测）；守方断路时守将移除仅在 E2 DB 观测 Defenders 无 camp1 守将（1202 占城时因 Actor1 已守 1302 顺延未任命 1202 守将，未单独构造 1202 有守将再被断路移除）；客户端 bundle 依据「断路：xx」与 DISCONNECT_EFF 属 ImperialCityItem 而非 ImperialCityInfoWin（此前 r125 待办描述将 refreshTimedEffects 归在 ImperialCityInfoWin 不准确，本轮核对修正）；数值/时序依据本地 1460 配置推断，未登录线上 9377 抓包核对官方实际断路行为/界面；未改游戏配置/decoded-config/WebRoot/proto/Generated；未跑其它玩法全量回归；无后台/并发自动任务残留。",
+  "nextRoundNote": "下一轮 round 127 首项：T15 其余项 — 147/* Imperium 剩余：驻军护盾（断路保护 r126 已完成勿重复；士气加成 r124、归属加成 r125、赛季排名奖励 r123、mail=889 r122、天下共主 finalKing=887 r121、皇城个人归属 r120、联盟集结指令 r118、终占奖励 r117、联盟聊天 r116、领地路线连接 r115、藩国50% r114、联盟共享攻城值 r113、147/3..7 r112、147/14/15 r107、147/16 r108、147/24 r109、147/23 r110、皇城24点 r111 均已完成勿重复）→ 9/86..87 战令剩余边角 → 第4天活动剩余（373 线上 day4 待核对；828 合服预告 type71 本地未实现且线上未下发待补采）→ 战魂遗留小项（soul5 1106205/1106405/1106505 60% 冰冻命中；1106204 嘲讽强制怪物切换）→ T08b 210011 悬赏狼斥候（缺 HuntTask 三表需先补采）→ T11 行会 S37/1 等剩余 → 122 图腾魂印/祖灵剩余实测 → 开服第3天活动剩余 → 族89 → 霸主神装257 → 127/12 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业128/126 剩余 → T16 全量点击抓包对照 → T12/T13 剩余细节。"
+}

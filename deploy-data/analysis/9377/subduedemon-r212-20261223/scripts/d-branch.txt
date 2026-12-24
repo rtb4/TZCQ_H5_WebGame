@@ -1,0 +1,118 @@
+    } else if (PHASE === 'D') {
+      await loadTask92();
+      const before = snap();
+      out.data.before = before;
+      chk('D_ready_muted_sys710_open', before.muted === true && before.sys710 === true);
+      chk('D_s166_daily0_exp50000_boxes2000_reach_empty_projection', before.dailyCount === 0 && before.exp === 50000 && before.boxCount === 2000 && !before.reachIndex.includes(1) && !before.reachIndex.includes(2) && !before.reachIndex.includes(8));
+      chk('D_s167_owned201_1', before.demonList.length === 1 && before.demonMap[201] === 1);
+      chk('D_atlas51_locked', before.atlas[51] === -1);
+      // panels under 710: recycle panel 1 item (owned 201); atlas panel 6 ten items 51..60
+      const rec = await openUi(458, 1, events.ui.recycles);
+      for (let k = 0; k < 3; k++) {
+        const li = rec ? listInfo(rec, 'listItem') : null;
+        const ln = rec ? safe(() => rec.labNull ? rec.labNull.visible === true : null) : null;
+        if (li && li.len === 1 && ln === false) break;
+        if (rec) safe(() => rec.updateView && rec.updateView());
+        await sleep(400);
+      }
+      out.data.recyclePanelD = rec ? Object.assign({ labNull: safe(() => rec.labNull ? rec.labNull.visible === true : null) }, listInfo(rec, 'listItem')) : null;
+      chk('D_recyclePanel_one_item', !!rec && num(out.data.recyclePanelD.len) === 1 && out.data.recyclePanelD.labNull === false);
+      const at6 = await openUi(457, 2, events.ui.atlases);
+      for (let k = 0; k < 3; k++) {
+        const li = at6 ? listInfo(at6, 'list') : null;
+        if (li && li.len === 10) break;
+        if (at6) safe(() => at6.updateView && at6.updateView());
+        await sleep(400);
+      }
+      const at6info = at6 ? listInfo(at6, 'list') : null;
+      out.data.atlasPanelD = at6 ? Object.assign({ classify: num(at6.classify, -1) }, at6info) : null;
+      chk('D_atlasPanel6_10_items', !!at6 && num(at6info && at6info.len) === 10 && num(at6info && at6info.firstId) === 51 && num(safe(() => at6.classify)) === 6);
+      const mainPanel = await openUi(456, 1, events.ui.panels);
+      chk('D_panel456_opened', !!mainPanel && safe(() => mainPanel.name) === '天师伏妖');
+      if (mainPanel && typeof mainPanel.close === 'function') safe(() => mainPanel.close());
+      safe(() => closeUi(456));
+      await sleep(300);
+      // claim daily 1 rejected (today daily 0 <20); lifetime 8 granted (boxes 2000 >= 2000)
+      sendReach(1);
+      await sleep(1400);
+      chk('D_claim1_daily0_rejected', !reachList().includes(1));
+      sendReach(8);
+      const got8 = await waitReach(8);
+      await waitUntil(() => num((agg(bagOf(1)))[13411] || 0) >= 1, 12000, 120);
+      await sleep(600);
+      const afterClaim8 = snap();
+      out.data.afterClaim8 = afterClaim8;
+      chk('D_claim8_lifetime_granted_13411_1', got8 === true && afterClaim8.reachIndex.includes(8) && num(afterClaim8.bag1[13411] || 0) === num(before.bag1[13411] || 0) + 1);
+      chk('D_claim8_no_daily_or_exp_change', afterClaim8.dailyCount === 0 && afterClaim8.exp === 50000 && afterClaim8.boxCount === 2000);
+      sendReach(8); sendReach(9); sendReach(10);
+      await sleep(1500);
+      const afterClaimRej = snap();
+      chk('D_claim8_duplicate_9_10_rejected', afterClaimRej.reachIndex.filter(x => x === 8).length === 1 && !afterClaimRej.reachIndex.includes(9)
+        && !afterClaimRej.reachIndex.includes(10) && num(afterClaimRej.bag1[13411] || 0) === num(afterClaim8.bag1[13411] || 0));
+
+      // activate atlas 51 (needs owned201 x1) before the random draw -> attr172 +20000000; 52 rejected; demonInfo empty
+      const preAtlas = snap();
+      const ok51 = await waitAtlas(51, 0);
+      await waitDemonCount(m => m[201] === undefined);
+      await sleep(700);
+      const after51 = snap();
+      out.data.afterAtlas51 = after51;
+      chk('D_51_activated0_owned201_consumed', ok51 === true && after51.atlas[51] === 0 && after51.demonMap[201] === undefined && after51.demonList.length === 0);
+      chk('D_51_attr172_plus20000000', after51.att[172] === preAtlas.att[172] + 20000000);
+      sendAtlas(51); sendAtlas(52);
+      await sleep(1500);
+      const afterDup = snap();
+      chk('D_51_dup_and_52_rejected', afterDup.atlas[51] === 0 && afterDup.atlas[52] === -1 && afterDup.money[33] === before.money[33] && afterDup.money[1] === before.money[1]);
+
+      // cross-day reset on first draw: old daily 500 + daily-claim 1/2 cleared; daily becomes 1
+      const w0 = drawEntries().length;
+      sendDraw(1, 0);
+      const daily1 = await waitDaily(1);
+      await waitUntil(() => drawEntries().length > w0, 8000, 100);
+      await sleep(700);
+      const afterDraw = snap();
+      out.data.afterCrossDayDraw = afterDraw;
+      const dEntries = drawEntries().slice(w0);
+      chk('D_crossday_draw_reset_daily_to1', daily1 === true && afterDraw.dailyCount === 1 && afterDraw.bag1[13401] === undefined);
+      chk('D_crossday_reach_clears_yesterday_claims_keeps_8', !afterDraw.reachIndex.includes(1) && !afterDraw.reachIndex.includes(2) && afterDraw.reachIndex.includes(8));
+      chk('D_draw_entry_valid_sum1', dEntries.length === 1 && dEntries[0].index === 1 && dEntries[0].showNum === 1
+        && dEntries[0].rewards.reduce((a, r) => a + num(r.count), 0) === 1 && dEntries[0].rewards.every(r => validRewardId(r.id)));
+      sendReach(1); sendReach(2);
+      await sleep(1400);
+      const afterStillRej = snap();
+      chk('D_claim1_2_still_rejected_daily1', !afterStillRej.reachIndex.includes(1) && !afterStillRej.reachIndex.includes(2));
+
+      // recycle random-owned demons from the draw (if any) and verify recycle panel empty
+      const drawIds = demonList().map(x => x.index);
+      out.data.randomOwnedFromDraw = drawIds;
+      if (drawIds.length > 0) {
+        const expBeforeRec = num(dc().exp, -1);
+        sendRecycle(drawIds.slice(0, 50));
+        await waitUntil(() => demonList().length === 0 && num(dc().exp, -1) > expBeforeRec, 15000, 120);
+      }
+      await sleep(500);
+      if (rec) {
+        safe(() => rec.updateView && rec.updateView());
+        for (let k = 0; k < 3; k++) {
+          const li = listInfo(rec, 'listItem');
+          const ln = safe(() => rec.labNull ? rec.labNull.visible === true : false);
+          if (li && li.len === 0 && ln === true) break;
+          await sleep(300);
+        }
+      }
+      const recEnd = rec ? listInfo(rec, 'listItem') : null;
+      out.data.recyclePanelDEnd = rec ? Object.assign({ labNull: safe(() => rec.labNull ? rec.labNull.visible === true : null) }, recEnd) : null;
+      chk('D_recyclePanel_refresh_empty', !!rec && safe(() => rec.labNull && rec.labNull.visible === true) === true && num(recEnd && recEnd.len) === 0);
+
+      // Take bag12 -> main 13421 (+ any random box/big-prize)
+      const preTake = snap();
+      sendTake();
+      const takeOk = await waitUntil(() => Object.keys(agg(bagOf(12))).length === 0, 15000, 120);
+      await sleep(600);
+      const afterTake = snap();
+      out.data.afterTake = afterTake;
+      chk('D_take_bag12_empty_13421_main', takeOk === true && Object.keys(afterTake.bag12).length === 0 && num(afterTake.bag1[13421] || 0) >= 1
+        && num(afterTake.bag1[13421] || 0) === num(preTake.bag1[13421] || 0) + num(preTake.bag12[13421] || 0));
+      chk('D_no_events_errors', events.errors.length === 0);
+      out.data.final = snap();
+      out.ok = failures.length === 0;

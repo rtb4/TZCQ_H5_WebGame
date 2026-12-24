@@ -1,0 +1,1479 @@
+{
+  "round": 42,
+  "project": "D:\\Tianzun",
+  "theme": "T15 神威战令：高级奖励 Lv3..31 与满级 31 全量领取实测 + 150916/150917 特权 543/544 赛季限定（赛季结束/切换移除，下赛季重新购买领取激活）",
+  "completedAt": "2026-12-18T16:23:09.312Z",
+  "onlineBasis": {
+    "mainBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "configs": {
+      "ImperiumBattlePassBaseConfig": {
+        "mail": 889,
+        "advancedPayId": 395,
+        "taskType": 126
+      },
+      "ImperiumSeasonConfig": "season 1: 2026-11-11 12:00 ~ 2026-11-23 00:00; season 2: 2026-12-05 12:00 ~ 2026-12-17 00:00 (UTC+8)",
+      "ImperiumBattlePassConfigRound2": "31 levels, exp=1000/level; free Lv2..31, advanced Lv1..31; Lv1 advanced 150916x1 + 150917x1; all other reward items 150901/150903/150904/150905/150906/150908/150910/150911 are bag materials without useType",
+      "Item150916": "[特权]兵力暴涨 useType=38 useArg=543 autoUse=2; desc: 仅在皇图霸业中使用/生效",
+      "Item150917": "[特权]士气暴涨 useType=38 useArg=544 autoUse=2; desc: 仅在皇图霸业中使用/生效",
+      "TeQuan543": "specAttr 580=2000, 581=10000",
+      "TeQuan544": "specAttr 574=2500",
+      "clientProtocol": "ImperiumBattlePassCC.rewardStateMap[1=free,2=advanced].rewardStateMap; hadGotReward(); getAward() sends C9/87(round, lvList 1..31); S9/86(round,level,exp,advanced,freeMark,advancedMark); S3/35/S3/36 privileges; 0/62 special attributes; S27/110 recharge check"
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs: 新增 SeasonPrivilegeIds [543,544]、SeasonPrivilegeCounterPrefix、SeasonPrivilegeCounterKey、ClearSeasonPrivileges（Ensure 内调用：赛季结束或 SessionId 不匹配时移除 543/544 与来源计数；旧存档无来源记录时仅赛季内绑定当前赛季）、ActivateSeasonPrivilege（要求 RequireOpen/赛季内/useType=38/useArg/autoUse=2/数量=1，永久哨兵 253402300799 并写来源计数，重复激活 DuplicateItemException 保留原自动回收语义）；Status 增加 maxLevelClaimImplemented=true 与 seasonPrivileges 诊断并更新 note。",
+    "src/WebGame.Server/Game/Item/ItemUseHelper.cs: UsePrivilege 中为 150916/150917 增加专属分支，调用 ImperiumBattlePassHelper.ActivateSeasonPrivilege（543/544），不再走通用永久特权 ActivateTimed(days=0)。",
+    "src/WebGame.Server/Game/Privilege/PrivilegeHandler.cs: SendPrivilegeChangesAsync 对 before 中存在、after 中不存在的特权显式发送 S3/36(id, EndTime=0, Count=0)，保证在线清理即时失效。",
+    "src/WebGame.Server/Game/Role/RoleTimerHandler.cs: RefreshActivityCalendarAsync 跨日刷新后追加 SendPrivilegeChangesAsync 与 SendImperiumBattlePassChangesAsync，覆盖在线跨赛季时的 S3/36 清理与 S9/86 轮次同步。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "result": "0 个错误、10 个既有警告",
+    "note": "未修改任何游戏配置/decoded-config；WebRoot 未修改"
+  },
+  "testEnvironment": "无头 Edge --headless=new --mute-audio --disable-gpu --remote-debugging-port=9237..9241，每阶段独立临时 profile，window.__localAudioMuted=true；testuser01/test123456；等 iConf.$initFinish=true 与 Imperium/TeQuan 表就绪后 RoleMgr.ins().sendEnterGame(1)，主动 ImperialSys.ins().sendBaseInfo() 获取 S147/1；page hook 捕获 S9/86、S9/87、S3/35、S3/36、S27/110；测试服务均 CloseMainWindow 优雅停止",
+  "phases": {
+    "season2Full": {
+      "server": "测试服务 PID 22684（WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00，API overrideActive=true,isOpen=true,activeSeasonId=2,round=2,maxLevel=31）",
+      "injected": "基线 StateJson 仅追加 150914×30000（Uid 4194351/Index 19/NextItemUid 4194352）",
+      "autoUse": {
+        "ok": true,
+        "elapsed": 15148,
+        "sampleCount": 54,
+        "samples": [
+          {
+            "t": 15,
+            "level": 1,
+            "exp": 0,
+            "i914": 30000,
+            "adv": false
+          },
+          {
+            "t": 278,
+            "level": 1,
+            "exp": 500,
+            "i914": 29500,
+            "adv": false
+          },
+          {
+            "t": 546,
+            "level": 2,
+            "exp": 0,
+            "i914": 29000,
+            "adv": false
+          },
+          {
+            "t": 821,
+            "level": 2,
+            "exp": 500,
+            "i914": 28500,
+            "adv": false
+          },
+          {
+            "t": 1087,
+            "level": 3,
+            "exp": 0,
+            "i914": 28000,
+            "adv": false
+          },
+          {
+            "t": 1361,
+            "level": 3,
+            "exp": 500,
+            "i914": 27500,
+            "adv": false
+          },
+          {
+            "t": 1675,
+            "level": 4,
+            "exp": 0,
+            "i914": 27000,
+            "adv": false
+          },
+          {
+            "t": 1934,
+            "level": 4,
+            "exp": 500,
+            "i914": 26500,
+            "adv": false
+          },
+          {
+            "t": 2203,
+            "level": 5,
+            "exp": 0,
+            "i914": 26000,
+            "adv": false
+          },
+          {
+            "t": 2513,
+            "level": 5,
+            "exp": 500,
+            "i914": 25500,
+            "adv": false
+          },
+          {
+            "t": 2780,
+            "level": 6,
+            "exp": 0,
+            "i914": 25000,
+            "adv": false
+          },
+          {
+            "t": 3072,
+            "level": 7,
+            "exp": 0,
+            "i914": 24000,
+            "adv": false
+          },
+          {
+            "t": 3348,
+            "level": 7,
+            "exp": 500,
+            "i914": 23500,
+            "adv": false
+          },
+          {
+            "t": 3614,
+            "level": 8,
+            "exp": 0,
+            "i914": 23000,
+            "adv": false
+          },
+          {
+            "t": 3880,
+            "level": 8,
+            "exp": 500,
+            "i914": 22500,
+            "adv": false
+          },
+          {
+            "t": 4161,
+            "level": 9,
+            "exp": 0,
+            "i914": 22000,
+            "adv": false
+          },
+          {
+            "t": 4428,
+            "level": 9,
+            "exp": 500,
+            "i914": 21500,
+            "adv": false
+          },
+          {
+            "t": 4685,
+            "level": 10,
+            "exp": 0,
+            "i914": 21000,
+            "adv": false
+          },
+          {
+            "t": 4962,
+            "level": 10,
+            "exp": 500,
+            "i914": 20500,
+            "adv": false
+          },
+          {
+            "t": 5229,
+            "level": 11,
+            "exp": 0,
+            "i914": 20000,
+            "adv": false
+          },
+          {
+            "t": 5494,
+            "level": 11,
+            "exp": 500,
+            "i914": 19500,
+            "adv": false
+          },
+          {
+            "t": 5765,
+            "level": 12,
+            "exp": 500,
+            "i914": 18500,
+            "adv": false
+          },
+          {
+            "t": 6030,
+            "level": 13,
+            "exp": 0,
+            "i914": 18000,
+            "adv": false
+          },
+          {
+            "t": 6295,
+            "level": 13,
+            "exp": 500,
+            "i914": 17500,
+            "adv": false
+          },
+          {
+            "t": 6560,
+            "level": 14,
+            "exp": 0,
+            "i914": 17000,
+            "adv": false
+          },
+          {
+            "t": 6831,
+            "level": 14,
+            "exp": 500,
+            "i914": 16500,
+            "adv": false
+          },
+          {
+            "t": 7095,
+            "level": 15,
+            "exp": 0,
+            "i914": 16000,
+            "adv": false
+          },
+          {
+            "t": 7362,
+            "level": 15,
+            "exp": 500,
+            "i914": 15500,
+            "adv": false
+          },
+          {
+            "t": 7619,
+            "level": 16,
+            "exp": 0,
+            "i914": 15000,
+            "adv": false
+          },
+          {
+            "t": 7882,
+            "level": 16,
+            "exp": 500,
+            "i914": 14500,
+            "adv": false
+          },
+          {
+            "t": 8153,
+            "level": 17,
+            "exp": 0,
+            "i914": 14000,
+            "adv": false
+          },
+          {
+            "t": 8428,
+            "level": 17,
+            "exp": 500,
+            "i914": 13500,
+            "adv": false
+          },
+          {
+            "t": 8735,
+            "level": 18,
+            "exp": 0,
+            "i914": 12500,
+            "adv": false
+          },
+          {
+            "t": 9007,
+            "level": 19,
+            "exp": 0,
+            "i914": 12000,
+            "adv": false
+          },
+          {
+            "t": 9316,
+            "level": 19,
+            "exp": 500,
+            "i914": 11500,
+            "adv": false
+          },
+          {
+            "t": 9912,
+            "level": 20,
+            "exp": 500,
+            "i914": 10500,
+            "adv": false
+          },
+          {
+            "t": 10370,
+            "level": 21,
+            "exp": 500,
+            "i914": 9500,
+            "adv": false
+          },
+          {
+            "t": 10643,
+            "level": 22,
+            "exp": 0,
+            "i914": 9000,
+            "adv": false
+          },
+          {
+            "t": 10917,
+            "level": 22,
+            "exp": 500,
+            "i914": 8500,
+            "adv": false
+          },
+          {
+            "t": 11197,
+            "level": 23,
+            "exp": 0,
+            "i914": 7500,
+            "adv": false
+          },
+          {
+            "t": 11477,
+            "level": 24,
+            "exp": 0,
+            "i914": 7000,
+            "adv": false
+          },
+          {
+            "t": 11746,
+            "level": 24,
+            "exp": 500,
+            "i914": 6500,
+            "adv": false
+          },
+          {
+            "t": 12049,
+            "level": 25,
+            "exp": 0,
+            "i914": 6000,
+            "adv": false
+          },
+          {
+            "t": 12330,
+            "level": 25,
+            "exp": 500,
+            "i914": 5500,
+            "adv": false
+          },
+          {
+            "t": 12606,
+            "level": 26,
+            "exp": 0,
+            "i914": 4500,
+            "adv": false
+          },
+          {
+            "t": 12879,
+            "level": 27,
+            "exp": 0,
+            "i914": 4000,
+            "adv": false
+          },
+          {
+            "t": 13159,
+            "level": 27,
+            "exp": 500,
+            "i914": 3500,
+            "adv": false
+          },
+          {
+            "t": 13444,
+            "level": 28,
+            "exp": 0,
+            "i914": 3000,
+            "adv": false
+          },
+          {
+            "t": 13751,
+            "level": 28,
+            "exp": 500,
+            "i914": 2500,
+            "adv": false
+          },
+          {
+            "t": 14038,
+            "level": 29,
+            "exp": 0,
+            "i914": 2000,
+            "adv": false
+          },
+          {
+            "t": 14312,
+            "level": 29,
+            "exp": 500,
+            "i914": 1000,
+            "adv": false
+          },
+          {
+            "t": 14597,
+            "level": 30,
+            "exp": 500,
+            "i914": 500,
+            "adv": false
+          },
+          {
+            "t": 14872,
+            "level": 30,
+            "exp": 500,
+            "i914": 0,
+            "adv": false
+          },
+          {
+            "t": 15148,
+            "level": 31,
+            "exp": 0,
+            "i914": 0,
+            "adv": false
+          }
+        ]
+      },
+      "afterAutoUse": {
+        "bp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": false,
+          "freeMap": "{}",
+          "advMap": "{}",
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad31": false,
+          "advHad1": false,
+          "advHad2": false,
+          "advHad31": false,
+          "freeCan1": false,
+          "freeCan2": true,
+          "freeCan31": true,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 0,
+          "s581": 0,
+          "s574": 0
+        },
+        "items": {
+          "i150901": 0,
+          "i150903": 0,
+          "i150904": 0,
+          "i150905": 0,
+          "i150906": 0,
+          "i150908": 0,
+          "i150910": 0,
+          "i150911": 0,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S9/86": 60
+        }
+      },
+      "buyWait": {
+        "ok": true,
+        "value": 1,
+        "elapsed": 238
+      },
+      "afterBuyBp": {
+        "round": 2,
+        "level": 31,
+        "exp": 0,
+        "isBuyAdvanced": true,
+        "freeMap": "{}",
+        "advMap": "{}",
+        "freeHad1": false,
+        "freeHad2": false,
+        "freeHad31": false,
+        "advHad1": false,
+        "advHad2": false,
+        "advHad31": false,
+        "freeCan1": false,
+        "freeCan2": true,
+        "freeCan31": true,
+        "advCan1": true,
+        "advCan2": true,
+        "advCan31": true
+      },
+      "claimLv1Wait": {
+        "ok": true,
+        "value": 1,
+        "elapsed": 785
+      },
+      "afterClaimLv1": {
+        "bp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{}",
+          "advMap": "{\"1\":1}",
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad31": false,
+          "advHad1": true,
+          "advHad2": false,
+          "advHad31": false,
+          "freeCan1": false,
+          "freeCan2": true,
+          "freeCan31": true,
+          "advCan1": false,
+          "advCan2": true,
+          "advCan31": true
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          },
+          "543": {
+            "id": 543,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          },
+          "544": {
+            "id": 544,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 2000,
+          "s581": 10000,
+          "s574": 2500
+        },
+        "items": {
+          "i150901": 0,
+          "i150903": 0,
+          "i150904": 0,
+          "i150905": 0,
+          "i150906": 0,
+          "i150908": 0,
+          "i150910": 0,
+          "i150911": 0,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S9/86": 57,
+          "S27/110": 1,
+          "S3/36": 2
+        }
+      },
+      "oneKeyWait": {
+        "ok": true,
+        "value": 1,
+        "elapsed": 586
+      },
+      "afterOneKey": {
+        "bp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{\"1\":2147483646}",
+          "advMap": "{\"1\":2147483647}",
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad31": true,
+          "advHad1": true,
+          "advHad2": true,
+          "advHad31": true,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          },
+          "543": {
+            "id": 543,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          },
+          "544": {
+            "id": 544,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 2000,
+          "s581": 10000,
+          "s574": 2500
+        },
+        "items": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S9/86": 57,
+          "S27/110": 1,
+          "S3/36": 2
+        }
+      },
+      "rewardCheck": {
+        "expectedBagTotalsFreeLv2To31PlusAdvancedLv2To31": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1
+        },
+        "expectedFreeOnly": {
+          "i150901": 1,
+          "i150903": 9,
+          "i150904": 0,
+          "i150905": 96,
+          "i150906": 0,
+          "i150908": 0,
+          "i150910": 0,
+          "i150911": 1
+        },
+        "expectedAdvancedLv2To31": {
+          "i150901": 1,
+          "i150903": 40,
+          "i150904": 7,
+          "i150905": 240,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 0
+        },
+        "actualAfterOneKey": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "match": true,
+        "note": "Lv1 advanced rewards 150916/150917 auto-used (useType=38, useArg=543/544, autoUse=2) into privileges 543/544 and remain 0 in bag."
+      },
+      "masks": {
+        "expectedFreeMask": 2147483646,
+        "actualFreeMap": {
+          "1": 2147483646
+        },
+        "expectedAdvancedMask": 2147483647,
+        "actualAdvancedMap": {
+          "1": 2147483647
+        }
+      },
+      "repeatIdempotent": {
+        "afterRepeatSingleBp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{\"1\":2147483646}",
+          "advMap": "{\"1\":2147483647}",
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad31": true,
+          "advHad1": true,
+          "advHad2": true,
+          "advHad31": true,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "afterRepeatSingleItems": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "afterRepeatOneKeyBp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{\"1\":2147483646}",
+          "advMap": "{\"1\":2147483647}",
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad31": true,
+          "advHad1": true,
+          "advHad2": true,
+          "advHad31": true,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "afterRepeatOneKeyItems": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "afterRepeatBuyBp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{\"1\":2147483646}",
+          "advMap": "{\"1\":2147483647}",
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad31": true,
+          "advHad1": true,
+          "advHad2": true,
+          "advHad31": true,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "singleUnchanged": true,
+        "oneKeyUnchanged": true
+      },
+      "msgCounts": {
+        "S9/86": 56,
+        "S27/110": 2,
+        "S3/36": 2
+      },
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ],
+      "dbAfterPhase": "参见 summary.databaseSnapshots.afterSeason2"
+    },
+    "season2Relogin": {
+      "server": "同上赛季2测试服务 PID 22684（新独立 profile 重登）",
+      "initial": {
+        "bp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{\"1\":2147483646}",
+          "advMap": "{\"1\":2147483647}",
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad31": true,
+          "advHad1": true,
+          "advHad2": true,
+          "advHad31": true,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          },
+          "543": {
+            "id": 543,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          },
+          "544": {
+            "id": 544,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 2000,
+          "s581": 10000,
+          "s574": 2500
+        },
+        "items": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonStartTime": 1796443200,
+          "seasonEndTime": 1797436800,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S3/35": 1,
+          "S9/86": 1
+        }
+      },
+      "repeatCall": "sent",
+      "afterRepeatBp": {
+        "round": 2,
+        "level": 31,
+        "exp": 0,
+        "isBuyAdvanced": true,
+        "freeMap": "{\"1\":2147483646}",
+        "advMap": "{\"1\":2147483647}",
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeHad31": true,
+        "advHad1": true,
+        "advHad2": true,
+        "advHad31": true,
+        "freeCan1": false,
+        "freeCan2": false,
+        "freeCan31": false,
+        "advCan1": false,
+        "advCan2": false,
+        "advCan31": false
+      },
+      "afterRepeatItems": {
+        "i150901": 2,
+        "i150903": 49,
+        "i150904": 7,
+        "i150905": 336,
+        "i150906": 3,
+        "i150908": 2,
+        "i150910": 42,
+        "i150911": 1,
+        "i150914": 0,
+        "i150916": 0,
+        "i150917": 0
+      },
+      "repeatUnchanged": true,
+      "repeatBuy": {
+        "call": "sent",
+        "msgs": [
+          {
+            "k": "S27/110",
+            "pos": 14,
+            "len": 9,
+            "hex": "08 8b 03 10 28 18 00 20 00",
+            "at": 1797610660815
+          }
+        ],
+        "bp": {
+          "round": 2,
+          "level": 31,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{\"1\":2147483646}",
+          "advMap": "{\"1\":2147483647}",
+          "freeHad1": false,
+          "freeHad2": true,
+          "freeHad31": true,
+          "advHad1": true,
+          "advHad2": true,
+          "advHad31": true,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        }
+      },
+      "msgCounts": {
+        "S3/35": 1,
+        "S9/86": 1
+      },
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    },
+    "season1Switch": {
+      "server": "测试服务 PID 19440（WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-11-15T12:00:00+08:00，API overrideActive=true,isOpen=true,activeSeasonId=1,round=1,maxLevel=31）",
+      "initialAfterSeasonReset": {
+        "bp": {
+          "round": 1,
+          "level": 1,
+          "exp": 0,
+          "isBuyAdvanced": false,
+          "freeMap": "{}",
+          "advMap": "{}",
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad31": false,
+          "advHad1": false,
+          "advHad2": false,
+          "advHad31": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 0,
+          "s581": 0,
+          "s574": 0
+        },
+        "items": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 1,
+          "seasonStartTime": 1794369600,
+          "seasonEndTime": 1795363200,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S3/35": 1,
+          "S9/86": 1
+        }
+      },
+      "seasonResetAssertions": {
+        "s3_35Has543_544": false,
+        "s9_86Only": true,
+        "specialAttributesCleared": true,
+        "bagItemsPreserved": true
+      },
+      "buyWait": {
+        "ok": true,
+        "value": 1,
+        "elapsed": 336
+      },
+      "afterBuyBp": {
+        "round": 1,
+        "level": 1,
+        "exp": 0,
+        "isBuyAdvanced": true,
+        "freeMap": "{}",
+        "advMap": "{}",
+        "freeHad1": false,
+        "freeHad2": false,
+        "freeHad31": false,
+        "advHad1": false,
+        "advHad2": false,
+        "advHad31": false,
+        "freeCan1": false,
+        "freeCan2": false,
+        "freeCan31": false,
+        "advCan1": true,
+        "advCan2": false,
+        "advCan31": false
+      },
+      "claimLv1Wait": {
+        "ok": true,
+        "value": 1,
+        "elapsed": 1200
+      },
+      "afterClaimLv1": {
+        "bp": {
+          "round": 1,
+          "level": 1,
+          "exp": 0,
+          "isBuyAdvanced": true,
+          "freeMap": "{}",
+          "advMap": "{\"1\":1}",
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad31": false,
+          "advHad1": true,
+          "advHad2": false,
+          "advHad31": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false,
+          "advCan1": false,
+          "advCan2": false,
+          "advCan31": false
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          },
+          "543": {
+            "id": 543,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          },
+          "544": {
+            "id": 544,
+            "endTime": 253402300799,
+            "num": 1,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 2000,
+          "s581": 10000,
+          "s574": 2500
+        },
+        "items": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 1,
+          "seasonStartTime": 1794369600,
+          "seasonEndTime": 1795363200,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S3/35": 1,
+          "S9/86": 4,
+          "S27/110": 1,
+          "S3/36": 2
+        }
+      },
+      "msgCounts": {
+        "S3/35": 1,
+        "S9/86": 4,
+        "S27/110": 1,
+        "S3/36": 2
+      },
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ],
+      "dbAfterPhase": "参见 summary.databaseSnapshots.afterSeason1"
+    },
+    "offseason": {
+      "server": "测试服务 PID 23212（WEBGAME_AUTOSTART=1，无 override，真实时间 2026-12-19 00:19:05 +08:00，API overrideActive=false,isOpen=false,activeSeasonId=0,round=0）",
+      "initial": {
+        "bp": {
+          "round": 1,
+          "level": 0,
+          "freeMap": "{}",
+          "advMap": "{}",
+          "freeHad1": false,
+          "freeHad2": false,
+          "freeHad31": false,
+          "advHad1": false,
+          "advHad2": false,
+          "advHad31": false,
+          "freeCan1": false,
+          "freeCan2": false,
+          "freeCan31": false
+        },
+        "cards": {
+          "5": {
+            "id": 5,
+            "endTime": 1955236754,
+            "num": 0,
+            "isEnd": false
+          },
+          "7": {
+            "id": 7,
+            "endTime": 1955236755,
+            "num": 0,
+            "isEnd": false
+          },
+          "391": {
+            "id": 391,
+            "endTime": 2270596757,
+            "num": 0,
+            "isEnd": false
+          }
+        },
+        "special": {
+          "s580": 0,
+          "s581": 0,
+          "s574": 0
+        },
+        "items": {
+          "i150901": 2,
+          "i150903": 49,
+          "i150904": 7,
+          "i150905": 336,
+          "i150906": 3,
+          "i150908": 2,
+          "i150910": 42,
+          "i150911": 1,
+          "i150914": 0,
+          "i150916": 0,
+          "i150917": 0
+        },
+        "imperial": {
+          "hasBaseInfo": true,
+          "seasonId": 0,
+          "seasonStartTime": 0,
+          "seasonEndTime": 0,
+          "seasonDay": 0
+        },
+        "muted": true,
+        "msgCounts": {
+          "S3/35": 1
+        }
+      },
+      "assertions": {
+        "s147_1SeasonIdZero": true,
+        "s3_35Without543_544": true,
+        "specialAttributesCleared": false,
+        "noS9_86Sent": true,
+        "clientBattlePassInitialOnly": true,
+        "bagItemsPreserved": true
+      },
+      "msgCounts": {
+        "S3/35": 1
+      },
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    },
+    "offseasonUse": {
+      "server": "测试服务 PID 17128（无 override，真实时间 2026-12-19 00:20:17 +08:00；RoleInfo.Id=1 重置为基线 StateJson 再注入 150916×1、150917×1）",
+      "initialItems": {
+        "i150901": 0,
+        "i150903": 0,
+        "i150904": 0,
+        "i150905": 0,
+        "i150906": 0,
+        "i150908": 0,
+        "i150910": 0,
+        "i150911": 0,
+        "i150914": 0,
+        "i150916": 1,
+        "i150917": 1
+      },
+      "initialCards": {
+        "5": {
+          "id": 5,
+          "endTime": 1955236754,
+          "num": 0,
+          "isEnd": false
+        },
+        "7": {
+          "id": 7,
+          "endTime": 1955236755,
+          "num": 0,
+          "isEnd": false
+        },
+        "391": {
+          "id": 391,
+          "endTime": 2270596757,
+          "num": 0,
+          "isEnd": false
+        }
+      },
+      "use916Call": "sent",
+      "use917Call": "sent",
+      "afterUse916Items": {
+        "i150901": 0,
+        "i150903": 0,
+        "i150904": 0,
+        "i150905": 0,
+        "i150906": 0,
+        "i150908": 0,
+        "i150910": 0,
+        "i150911": 0,
+        "i150914": 0,
+        "i150916": 1,
+        "i150917": 1
+      },
+      "afterUse917Items": {
+        "i150901": 0,
+        "i150903": 0,
+        "i150904": 0,
+        "i150905": 0,
+        "i150906": 0,
+        "i150908": 0,
+        "i150910": 0,
+        "i150911": 0,
+        "i150914": 0,
+        "i150916": 1,
+        "i150917": 1
+      },
+      "afterUse917Cards": {
+        "5": {
+          "id": 5,
+          "endTime": 1955236754,
+          "num": 0,
+          "isEnd": false
+        },
+        "7": {
+          "id": 7,
+          "endTime": 1955236755,
+          "num": 0,
+          "isEnd": false
+        },
+        "391": {
+          "id": 391,
+          "endTime": 2270596757,
+          "num": 0,
+          "isEnd": false
+        }
+      },
+      "afterUse917Special": {
+        "s580": 0,
+        "s581": 0,
+        "s574": 0
+      },
+      "assertions": {
+        "itemsRetained": true,
+        "privilegesNotActivated": true,
+        "specialAttributesZero": true
+      },
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [],
+      "logErrors": [
+        {
+          "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+          "url": "http://127.0.0.1:18080/favicon.ico"
+        }
+      ]
+    }
+  },
+  "databaseSnapshots": {
+    "baseline": "Id1 Level=1000 MapId=7003 InstanceId=50003 X=330 Y=332 CreatedAt=1797504144 StateLen=60809 NextItemUid=4194351 Items=32 Privileges={5,7,391} 无 ImperiumBattlePass",
+    "afterSeason2": "Id1 StateLen=62597; ImperiumBattlePass={SeasonId:2,Round:2,Level:31,Experience:0,Advanced:1,FreeClaimed:[2..31],AdvancedClaimed:[1..31]}; Privileges 543/544={EndTime:253402300799,Count:1}; Counters imperium-battle-pass:privilege:543=2, :544=2; Items 150901=2,150903=49,150904=7,150905=336,150906=3,150908=2,150910=42,150911=1; Recharge TotalCardAmount=330000,PurchaseSequence=1,LastPurchaseKey=c57b0b9f82844abb88d68e2cf4223668",
+    "afterSeason1": "Id1 StateLen=62433; ImperiumBattlePass={SeasonId:1,Round:1,Level:1,Experience:0,Advanced:1,FreeClaimed:[],AdvancedClaimed:[1]}; Privileges 543/544 存在; Counters imperium-battle-pass:privilege:543=1, :544=1; Items 保留上一赛季背包奖励; Recharge TotalCardAmount=658000,PurchaseSequence=2",
+    "afterOffseason": "Id1 StateLen=62247; ImperiumBattlePass 保留 SeasonId=1,Round=1,Level=1,Advanced=1,AdvancedClaimed=[1]（不建虚构赛季）; Privileges 无 543/544; Counters 无 imperium-battle-pass:privilege:*; Recharge 658000",
+    "restore": "测试前 RoleInfo 5 行 mysqldump 备份（roleinfo-baseline.sql）TRUNCATE + 导入恢复，最终校验：Id1 Level=1000,MapId=7003,InstanceId=50003,X=330,Y=332,CreatedAt=1797504144,StateLen=60809,NextItemUid=4194351,LOCATE(150914/150916/150917/ImperiumBattlePass/imperium-battle-pass:privilege)=0,Items=32,Privileges={5,7,391},TotalCardAmount=2000,PurchaseSequence=0；Id2=1/7003/50003(322,318)StateLen 50312；Id3=141/(328,335)51481；Id4=1000/(343,327)56822；Id5=1/(330,332)53373 与基线一致"
+  },
+  "finalServer": {
+    "pid": 22476,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start \"\" WebGame.Server.exe\"（脱离 shell，无 override，wmiReturn=0）",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-19 00:21:47 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, maxLevel=0, advancedPayId=395, advancedRechargeType=40, advancedPurchaseImplemented=true, advancedClaimImplemented=true, maxLevelClaimImplemented=true, taskType=126, taskGroupImplemented=false; seasonPrivileges={implemented:true,privilegeIds:[543,544],activationItems:[150916,150917],resetOnSeasonEnd:true,resetOnSeasonChange:true,counterPrefix:\"imperium-battle-pass:privilege:\"}",
+    "mysql3306": "LISTEN PID 20796",
+    "note": "启动日志无 Exception/Error"
+  },
+  "remaining": [
+    "126 皇图霸业悬赏任务族（BOUNTY_TASK=126，62 条：imperiumOpenDay [1,10] 1..29 与 [11,12] 30..62，事件类型 228/462/361/396/439/473/389/10/362/302/464/330/381/474/306 及 awardAdd specAttr 580 奖励加成）与 147/* 其余系统（联盟/兵力/攻城/地图/排行/奖励/日志）",
+    "ImperiumBattlePassBaseConfig.mail=889 未领奖励补发邮件",
+    "80/223..230 原始抽奖/翻牌、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、172 火龙之心 366 页签完整成长",
+    "T08b 剩余任务 260001/210011/270000；T11 S37/1 行会信息完整包等；T16 全量点击抓包对照；T12/T13 剩余细节"
+  ],
+  "evidenceFiles": {
+    "season2Full": "imperium-battle-pass-privilege-reset-raw-season2-full-20261219.json",
+    "season2Relogin": "imperium-battle-pass-privilege-reset-raw-season2-relogin-20261219.json",
+    "season1Switch": "imperium-battle-pass-privilege-reset-raw-season1-switch-20261219.json",
+    "offseason": "imperium-battle-pass-privilege-reset-raw-offseason-20261219.json",
+    "offseasonUse": "imperium-battle-pass-privilege-reset-raw-offseason-use-20261219.json"
+  }
+}

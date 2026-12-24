@@ -1,0 +1,971 @@
+{
+  "schemaVersion": 1,
+  "round": 188,
+  "date": "2026-12-23",
+  "target": "核对并修复本地 onTime 额外出现 32 逐鹿群雄（系统 1040）与线上 9377 不一致：将 1040/32 从全服日历例外清单移除，改按角色个人开服日判定（OpenSystemConfig[1040] openday=8、CalendarActConfig[32] showDay=8：个人第6天关闭且日历不显示、第8天开放显示）",
+  "selectionReason": "按 repair-state.json round 187 currentWork.nextPriority 置顶项 0：r187 发现本地 isSysOpen(1040)=true、calVisible32=true、onTime 额外含 32 逐鹿群雄（showDay=8），而线上 9377 同一主包/配置 isSysOpen(1040)=false、visible32=false、onTimeHas32=false，列为 round 188 优先核对。",
+  "onlineReadonlyEvidence": {
+    "source": "analysis/9377/calendar-1040-r188-20261223/online-probe-min.json、online-probe32.json（CDP 9237 logpay.tzcq.longget.com iframe，仅只读 Runtime.evaluate；未登录、未点击、未发协议、未写线上/未触碰线上驱动日志）",
+    "probeMin": {
+      "result": {
+        "type": "string",
+        "value": "{\"ok\":true,\"href\":\"https://logpay.tzcq.longget.com/jsqqyysh/login/login?channal=s9377&channel_uid=3\",\"usedNested\":true,\"hasCalendarCC\":\"function\",\"hasOpenSystem\":\"function\",\"hasGameServer\":\"function\",\"openDayAddOne\":6,\"serverOpenDay\":5,\"serverOpenTime\":1797550754,\"serverTime\":1797988605208,\"serverTimeS\":1797988605,\"zeroTime\":1797523200,\"kfSmall\":6,\"sys1040\":false}"
+      }
+    },
+    "probe32": {
+      "at": "2026-12-23T01:16:34.990Z",
+      "rawValue": "{\"ok\":true,\"openDay\":6,\"sys1040\":false,\"cfg32\":{\"id\":32,\"actName\":\"閫愰箍缇ら泟\",\"sysId\":1040,\"showDay\":8},\"visible32\":false,\"onTimeHas32\":false,\"serverOpenListHas1040\":false,\"role\":{\"lv\":11692,\"zsLv\":100}}"
+    },
+    "summary": "线上 9377 九霄30服 2026-12-23：openDayAddOne=6、serverOpenDay=5、serverOpenTime=1797550754、serverTime=1797988605208、zeroTime=1797523200、kfSmall=6、sys1040=false；cfg32={id:32,actName:逐鹿群雄,sysId:1040,showDay:8}、visible32=false、onTimeHas32=false、serverOpenListHas1040=false、role lv11692/zsLv100。",
+    "note": "首次探针脚本 online-readonly-probe.mjs 因直接把配置对象放进返回值导致页面 JSON.stringify 异常返回 {}，已改用精简只读探针取得有效数据；原无效结果留档 attempts/attempt1/online-readonly-probe-first-invalid.json。"
+  },
+  "rootCause": [
+    "本地 src/WebGame.Server/Data/server-calendar-rules.json（r93 引入的共享全服日历例外清单）将 1040 列入 systemIds、将 32 列入 calendarActIds；本地 config.ini OpenTime=2026-11-24T00:00:00+08:00，全服 serverOpenDay≈30。",
+    "WebRoot/calendar-adapter.js 对 systemIds/calendarActIds 在同步检查期间切换全服日历（S254/1 下发的 openedAt=ServerOpenTime；serverDay≈30）。客户端 OpenSystem.checkSysOpen(1040) 读 openDayAddOne≈30 ≥ openday=8 → isSysOpen(1040)=true；CalendarCC.checkCalendarActVisible(CalendarActConfig[32]) 读全服日≈30，sysId=1040/showSysId=1040/showDay=8 全部满足 → visible32=true；getCalendarDayList 合并全服 CalendarConfig[3]（含 32）→ onTime/dayD 含 32。",
+    "线上 9377 同版本主包 2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js 与同配置 OpenSystemConfig[1040]={funName:群雄逐鹿,openlevel:60,openday:8,openzs:0,than:0}、CalendarActConfig[32]=逐鹿群雄 sysId=1040/sysId2=632/showSysId=1040/showDay=8；线上当前为 2026-12-18 新服（openDayAddOne=6/serverOpenDay=5），6<8 → sys1040=false、visible32=false、onTimeHas32=false。本地全服日≈30 与线上不同，作为全服日历例外导致提前开放显示。",
+    "客户端 OpenSystem.checkSysOpen 标准条件为 openDayAddOne>=openday（0/23 第1个 int 为个人日-1，openDayAddOne=serverOpenDay+1）；CalendarActConfig showDay 与 sysId/isSysOpen 同样随个人日历判定；个人第1..7天走 CalendarOpenDayConfig[day]（不含 32），第8天起回退 CalendarConfig[weekday]（周三含 32）。移除全服例外后按个人日评估：第6天关闭/不显示，第8天开放/显示，既对齐线上当前，也保持原配置“开服第8天开启”语义。"
+  ],
+  "codeChanges": [
+    "修改 src/WebGame.Server/Data/server-calendar-rules.json：systemIds 移除 1040（保留 338 等行会/攻城/赛季系统）；calendarActIds 移除 32（保留 2/11/35/36/37/38）；sources 移除群雄逐鹿/32群雄逐鹿描述并追加 round 188 对齐说明（本地全服 OpenTime=2026-11-24≈30天 vs 线上 day6；1040/32 按个人开服日）。",
+    "未修改 WebRoot/calendar-adapter.js、GameplaySystemHelper.cs、GameplayCalendarHelper.cs 或任何 C# 业务代码；未修改 decoded-config/游戏配置/proto/Generated/DB schema；未改 calendarShowCycleIds(42)、dailyActivityIds(48) 等其它清单；config.ini 仅测试期间临时 Port=9420 已恢复 Port=18080/SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE。",
+    "server-calendar-rules.json 源/构建产物 SHA256=E7D37D11218C20014F004C1AE9CFB602A007BC4385A29E89EC9969F598BBFE52（2615 字节，bin==src），systemIdsHas1040=false、calendarActIdsHas32=false。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 0,
+    "elapsed": "00:00:00.93",
+    "toolElapsed": "00:00:01.58",
+    "mode": "incremental：仅修改 Data JSON 并复制到 bin，未重新编译 C#（dll 未变，故 0 警告 0 错误；r187 全量构建产物 dll 仍有效并沿用 r187 构建 0 错误 10 既有警告）",
+    "log": "analysis/9377/calendar-1040-r188-20261223/build.log",
+    "tail": []
+  },
+  "phases": {
+    "A": {
+      "passed": 21,
+      "total": 21,
+      "failed": [],
+      "ok": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "muted": true,
+        "activity8892_open": true,
+        "sys1040_not_in_serverOpenList": true,
+        "openDay_is_6": true,
+        "serverList_has_base": true,
+        "client_isOpen_base": true,
+        "dayList_has_13": true,
+        "client_1040_closed": true,
+        "calVisible32_false": true,
+        "dayList_no32": true,
+        "onTime_no32": true,
+        "dayD_no32": true,
+        "A_serverList_not_cond": true,
+        "A_client_isClosed_cond": true,
+        "A_onTime_has_visible": true,
+        "A_onTime_hides_closed": true,
+        "A_calVisible_true": true,
+        "A_calVisible_false": true,
+        "A_740_openday2": true,
+        "sys338_isOpen": true,
+        "no_exception": true
+      },
+      "summary": {
+        "openDay": 6,
+        "weekday": 3,
+        "role": {
+          "name": "",
+          "level": 1000,
+          "job": 3,
+          "mapID": 7003
+        },
+        "isSysOpen": {
+          "338": true,
+          "632": true,
+          "666": true,
+          "718": false,
+          "735": true,
+          "740": true,
+          "749": true,
+          "871": false,
+          "1040": false,
+          "1130": true
+        },
+        "calVisible": {
+          "1": true,
+          "2": true,
+          "5": false,
+          "6": false,
+          "7": true,
+          "8": true,
+          "9": true,
+          "12": true,
+          "16": false,
+          "17": false,
+          "19": false,
+          "25": true,
+          "26": true,
+          "32": false
+        },
+        "onTimeIds": [
+          7,
+          8,
+          12,
+          25,
+          1,
+          26,
+          9,
+          2
+        ],
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          35,
+          36,
+          2
+        ],
+        "diagnostics": {
+          "sys1040": false,
+          "sys1040NotListed": true,
+          "calVisible32": false,
+          "dayListIncludes32": false,
+          "onTimeHas32": false,
+          "dayDIncludes32": false,
+          "calendarOpenDayConfigForPersonalDayExists": true
+        },
+        "activity8892": {
+          "has8892": true,
+          "isOpenAct8892": true,
+          "hasData8892": true,
+          "actIdListLen": 62
+        },
+        "calendarAct32": {
+          "id": 32,
+          "actName": "逐鹿群雄",
+          "sysId": 1040,
+          "sysId2": 632,
+          "showSysId": 1040,
+          "showDay": 8
+        },
+        "openSystem1040": {
+          "id": 1040,
+          "funName": "群雄逐鹿",
+          "openlevel": 60,
+          "openday": 8,
+          "openzs": 0,
+          "opencheck": 0,
+          "than": 0
+        }
+      },
+      "db": {
+        "rows": "6",
+        "sumLen": "419043",
+        "idLens": "1:103282/2:50312/3:51481/4:56822/5:53373/6:103773",
+        "id1": {
+          "stateLen": 103224,
+          "level": 1000,
+          "job": 3,
+          "createdAt": 1797566400,
+          "position": "7003/50003/330/327",
+          "mainland": 1,
+          "task9217State": 0,
+          "hasTaskClaim": false,
+          "openSystemsLen": 61,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": false,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": false,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "id3": {
+          "stateLen": 51425,
+          "level": 141,
+          "job": 1,
+          "createdAt": 1797557197,
+          "position": "7003/50003/328/335",
+          "mainland": null,
+          "task9217State": 0,
+          "hasTaskClaim": false,
+          "openSystemsLen": 32,
+          "openSystemFlags": {
+            "338": false,
+            "632": false,
+            "666": false,
+            "718": false,
+            "735": false,
+            "740": false,
+            "749": false,
+            "871": false,
+            "1040": false,
+            "1130": false
+          },
+          "markers": {}
+        },
+        "public": {
+          "tableCount": "8",
+          "commit": "1"
+        }
+      }
+    },
+    "B": {
+      "passed": 18,
+      "total": 18,
+      "failed": [],
+      "ok": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "muted": true,
+        "activity8892_open": true,
+        "sys1040_not_in_serverOpenList": true,
+        "openDay_is_6": true,
+        "serverList_has_base": true,
+        "client_isOpen_base": true,
+        "dayList_has_13": true,
+        "client_1040_closed": true,
+        "calVisible32_false": true,
+        "dayList_no32": true,
+        "onTime_no32": true,
+        "dayD_no32": true,
+        "BC_serverList_has_all": true,
+        "BC_client_isOpen_all": true,
+        "BC_onTime_has_all_limit": true,
+        "BC_calVisible_true_13": true,
+        "sys338_isOpen": true,
+        "no_exception": true
+      },
+      "summary": {
+        "openDay": 6,
+        "weekday": 3,
+        "role": {
+          "name": "",
+          "level": 159,
+          "job": 1,
+          "mapID": 400002
+        },
+        "isSysOpen": {
+          "338": true,
+          "632": true,
+          "666": true,
+          "718": true,
+          "735": true,
+          "740": true,
+          "749": true,
+          "871": true,
+          "1040": false,
+          "1130": true
+        },
+        "calVisible": {
+          "1": true,
+          "2": true,
+          "5": true,
+          "6": true,
+          "7": true,
+          "8": true,
+          "9": true,
+          "12": true,
+          "16": true,
+          "17": true,
+          "19": true,
+          "25": true,
+          "26": true,
+          "32": false
+        },
+        "onTimeIds": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          2
+        ],
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          35,
+          36,
+          2
+        ],
+        "diagnostics": {
+          "sys1040": false,
+          "sys1040NotListed": true,
+          "calVisible32": false,
+          "dayListIncludes32": false,
+          "onTimeHas32": false,
+          "dayDIncludes32": false,
+          "calendarOpenDayConfigForPersonalDayExists": true
+        },
+        "activity8892": {
+          "has8892": true,
+          "isOpenAct8892": true,
+          "hasData8892": true,
+          "actIdListLen": 63
+        },
+        "calendarAct32": {
+          "id": 32,
+          "actName": "逐鹿群雄",
+          "sysId": 1040,
+          "sysId2": 632,
+          "showSysId": 1040,
+          "showDay": 8
+        },
+        "openSystem1040": {
+          "id": 1040,
+          "funName": "群雄逐鹿",
+          "openlevel": 60,
+          "openday": 8,
+          "openzs": 0,
+          "opencheck": 0,
+          "than": 0
+        }
+      },
+      "db": {
+        "rows": "6",
+        "sumLen": "465796",
+        "idLens": "1:103282/2:50312/3:98234/4:56822/5:53373/6:103773",
+        "id1": {
+          "stateLen": 103224,
+          "level": 1000,
+          "job": 3,
+          "createdAt": 1797566400,
+          "position": "7003/50003/330/327",
+          "mainland": 1,
+          "task9217State": 0,
+          "hasTaskClaim": false,
+          "openSystemsLen": 61,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": false,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": false,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "id3": {
+          "stateLen": 98178,
+          "level": 159,
+          "job": 1,
+          "createdAt": 1797566400,
+          "position": "400002/400002/74/73",
+          "mainland": 10,
+          "task9217State": 2,
+          "hasTaskClaim": true,
+          "openSystemsLen": 74,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": true,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": true,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "public": {
+          "tableCount": "8",
+          "commit": "1"
+        }
+      }
+    },
+    "C": {
+      "passed": 18,
+      "total": 18,
+      "failed": [],
+      "ok": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "muted": true,
+        "activity8892_open": true,
+        "sys1040_not_in_serverOpenList": true,
+        "openDay_is_6": true,
+        "serverList_has_base": true,
+        "client_isOpen_base": true,
+        "dayList_has_13": true,
+        "client_1040_closed": true,
+        "calVisible32_false": true,
+        "dayList_no32": true,
+        "onTime_no32": true,
+        "dayD_no32": true,
+        "BC_serverList_has_all": true,
+        "BC_client_isOpen_all": true,
+        "BC_onTime_has_all_limit": true,
+        "BC_calVisible_true_13": true,
+        "sys338_isOpen": true,
+        "no_exception": true
+      },
+      "summary": {
+        "openDay": 6,
+        "weekday": 3,
+        "role": {
+          "name": "",
+          "level": 1000,
+          "job": 3,
+          "mapID": 7003
+        },
+        "isSysOpen": {
+          "338": true,
+          "632": true,
+          "666": true,
+          "718": true,
+          "735": true,
+          "740": true,
+          "749": true,
+          "871": true,
+          "1040": false,
+          "1130": true
+        },
+        "calVisible": {
+          "1": true,
+          "2": true,
+          "5": true,
+          "6": true,
+          "7": true,
+          "8": true,
+          "9": true,
+          "12": true,
+          "16": true,
+          "17": true,
+          "19": true,
+          "25": true,
+          "26": true,
+          "32": false
+        },
+        "onTimeIds": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          2
+        ],
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          6,
+          1,
+          26,
+          9,
+          19,
+          35,
+          36,
+          2
+        ],
+        "diagnostics": {
+          "sys1040": false,
+          "sys1040NotListed": true,
+          "calVisible32": false,
+          "dayListIncludes32": false,
+          "onTimeHas32": false,
+          "dayDIncludes32": false,
+          "calendarOpenDayConfigForPersonalDayExists": true
+        },
+        "activity8892": {
+          "has8892": true,
+          "isOpenAct8892": true,
+          "hasData8892": true,
+          "actIdListLen": 63
+        },
+        "calendarAct32": {
+          "id": 32,
+          "actName": "逐鹿群雄",
+          "sysId": 1040,
+          "sysId2": 632,
+          "showSysId": 1040,
+          "showDay": 8
+        },
+        "openSystem1040": {
+          "id": 1040,
+          "funName": "群雄逐鹿",
+          "openlevel": 60,
+          "openday": 8,
+          "openzs": 0,
+          "opencheck": 0,
+          "than": 0
+        }
+      },
+      "db": {
+        "rows": "6",
+        "sumLen": "465896",
+        "idLens": "1:103382/2:50312/3:98234/4:56822/5:53373/6:103773",
+        "id1": {
+          "stateLen": 103324,
+          "level": 1000,
+          "job": 3,
+          "createdAt": 1797566400,
+          "position": "7003/50003/330/327",
+          "mainland": 10,
+          "task9217State": 2,
+          "hasTaskClaim": true,
+          "openSystemsLen": 75,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": true,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": true,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "id3": {
+          "stateLen": 98178,
+          "level": 159,
+          "job": 1,
+          "createdAt": 1797566400,
+          "position": "400002/400002/74/73",
+          "mainland": 10,
+          "task9217State": 2,
+          "hasTaskClaim": true,
+          "openSystemsLen": 74,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": true,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": true,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "public": {
+          "tableCount": "8",
+          "commit": "1"
+        }
+      }
+    },
+    "D": {
+      "passed": 14,
+      "total": 14,
+      "failed": [],
+      "ok": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "muted": true,
+        "activity8892_open": true,
+        "sys1040_not_in_serverOpenList": true,
+        "D_openDay_is_8": true,
+        "D_serverList_has_all": true,
+        "D_client_isOpen_all_plus_1040": true,
+        "D_1040_isOpen": true,
+        "D_visible32_true": true,
+        "D_dayList_has32": true,
+        "D_onTime_has32": true,
+        "D_dayD_has32": true,
+        "D_onTime_has_all_13_limit": true,
+        "D_calVisible_true_13": true,
+        "no_exception": true
+      },
+      "summary": {
+        "openDay": 8,
+        "weekday": 3,
+        "role": {
+          "name": "",
+          "level": 1000,
+          "job": 3,
+          "mapID": 7003
+        },
+        "isSysOpen": {
+          "338": true,
+          "632": true,
+          "666": true,
+          "718": true,
+          "735": true,
+          "740": true,
+          "749": true,
+          "871": true,
+          "1040": true,
+          "1130": true
+        },
+        "calVisible": {
+          "1": true,
+          "2": true,
+          "5": true,
+          "6": true,
+          "7": true,
+          "8": true,
+          "9": true,
+          "12": true,
+          "16": true,
+          "17": true,
+          "19": true,
+          "25": true,
+          "26": true,
+          "32": true
+        },
+        "onTimeIds": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          12,
+          25,
+          14,
+          6,
+          1,
+          32,
+          26,
+          15,
+          9,
+          19
+        ],
+        "dayList": [
+          16,
+          5,
+          7,
+          8,
+          17,
+          4,
+          12,
+          25,
+          14,
+          6,
+          1,
+          32,
+          26,
+          15,
+          9,
+          19,
+          39,
+          40,
+          35,
+          36
+        ],
+        "diagnostics": {
+          "sys1040": true,
+          "sys1040NotListed": true,
+          "calVisible32": true,
+          "dayListIncludes32": true,
+          "onTimeHas32": true,
+          "dayDIncludes32": true,
+          "calendarOpenDayConfigForPersonalDayExists": false
+        },
+        "activity8892": {
+          "has8892": true,
+          "isOpenAct8892": true,
+          "hasData8892": true,
+          "actIdListLen": 54
+        },
+        "calendarAct32": {
+          "id": 32,
+          "actName": "逐鹿群雄",
+          "sysId": 1040,
+          "sysId2": 632,
+          "showSysId": 1040,
+          "showDay": 8
+        },
+        "openSystem1040": {
+          "id": 1040,
+          "funName": "群雄逐鹿",
+          "openlevel": 60,
+          "openday": 8,
+          "openzs": 0,
+          "opencheck": 0,
+          "than": 0
+        }
+      },
+      "db": {
+        "rows": "6",
+        "sumLen": "465915",
+        "idLens": "1:103401/2:50312/3:98234/4:56822/5:53373/6:103773",
+        "id1": {
+          "stateLen": 103343,
+          "level": 1000,
+          "job": 3,
+          "createdAt": 1797393600,
+          "position": "7003/50003/330/327",
+          "mainland": 10,
+          "task9217State": 2,
+          "hasTaskClaim": true,
+          "openSystemsLen": 79,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": true,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": true,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "id3": {
+          "stateLen": 98178,
+          "level": 159,
+          "job": 1,
+          "createdAt": 1797566400,
+          "position": "400002/400002/74/73",
+          "mainland": 10,
+          "task9217State": 2,
+          "hasTaskClaim": true,
+          "openSystemsLen": 74,
+          "openSystemFlags": {
+            "338": true,
+            "632": true,
+            "666": true,
+            "718": true,
+            "735": true,
+            "740": true,
+            "749": true,
+            "871": true,
+            "1040": false,
+            "1130": true
+          },
+          "markers": {
+            "r188-calendar-marker": 1
+          }
+        },
+        "public": {
+          "tableCount": "8",
+          "commit": "1"
+        }
+      }
+    }
+  },
+  "phaseTotals": {
+    "A": "21/21",
+    "B": "18/18",
+    "C": "18/18",
+    "D": "14/14",
+    "total": "71/71"
+  },
+  "restore": {
+    "RowsCnt": "6",
+    "SUM": "418917",
+    "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "Id1CreatedAt": "1797504144",
+    "Id3CreatedAt": "1797557197",
+    "Id1Level": "1000",
+    "Id3Level": "141",
+    "Id1Job": "3",
+    "Id3Job": "1",
+    "Id1Position": "7003/50003/330/327",
+    "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies": "[]",
+    "Id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id1StateSameAsPrepare": "true",
+    "Id3StateSameAsPrepare": "true",
+    "Id1CreatedAtSameAsPrepare": "true",
+    "Id3CreatedAtSameAsPrepare": "true",
+    "Id1GuildId": "0",
+    "Id3GuildId": "null",
+    "Id1OpenSystems": "[2,18,226,247,274,277,338,424,468,497,557,558,571,588,601,602,630,641,642,643,645,648,650,655,656,657,658,662,677,685,686,696,714,723,731,733,737,742,749,769,854,878,900,905,906,910,946,951,955,958,1039,1054,1091,1092,1099,1143]",
+    "Id3OpenSystems": "[226,247,274,277,424,468,558,602,642,643,645,650,655,657,677,685,686,696,714,723,733,742,854,878,910,955,958,1054,1091,1092,1099,1143]",
+    "Id1OpenSystemsSameAsPrepare": "true",
+    "Id3OpenSystemsSameAsPrepare": "true",
+    "Id1Mainland": "1",
+    "Id1Task9217State": "0",
+    "Id3Task9217State": "0",
+    "Id1HasR188Marker": "false",
+    "Id3HasR188Marker": "false",
+    "RulesSame": "true",
+    "ServerCalendarRulesSame": "true",
+    "ConfigPort": "Port=18080",
+    "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare": "true",
+    "GameplaySystemSourceSha256": "1C8451B8C3B5C7CB2E53ACE6863E4D10A93443972355DE52C0B3F4CBA3A79364",
+    "GameplaySystemSourceMatchesPrepare": "true",
+    "CalendarOpenDaySha256": "26E3FEDBBDB6FF5666D0A68460F450B2B12AFAE6D3B716D466FCF3D9683B7E82",
+    "CalendarActSha256": "F7BF92A4185033B19A33C7201F205D4819B8909DA349C7BE352CD3DD43669596",
+    "OpenSystemSha256": "195FC9B73D833C4C5F1FBAE318C321C3F3587FAA84D3336C42F36F7270A9D222",
+    "CalendarOpenDayMatchesPrepare": "true",
+    "CalendarActMatchesPrepare": "true",
+    "OpenSystemMatchesPrepare": "true",
+    "PublicTables": "0",
+    "PublicCommit": "0",
+    "DroppedTables": "8"
+  },
+  "formalServer": {
+    "pid": 26424,
+    "wrapperPid": 22400,
+    "startedAt": "2026-12-23 09:14:54 +08:00 wrapper=22400",
+    "base": "http://127.0.0.1:18080",
+    "apiOk": 32,
+    "apiTotal": 32,
+    "failedApis": [],
+    "settingsCheckOk": true,
+    "serverCalendarRulesFromApi": {
+      "hasRules": true,
+      "systemIds": [
+        18,
+        250,
+        252,
+        255,
+        268,
+        302,
+        309,
+        337,
+        338,
+        351,
+        399,
+        441,
+        442,
+        616,
+        620,
+        635,
+        694,
+        856,
+        1091
+      ],
+      "calendarActIds": [
+        2,
+        11,
+        35,
+        36,
+        37,
+        38
+      ],
+      "systemIdsHas1040": false,
+      "calendarActIdsHas32": false,
+      "calendarActIdsHas2": true,
+      "systemIdsHas338": true
+    },
+    "postFormalStart": {
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1StateLen": 103098,
+      "id3StateLen": 51425,
+      "id1OpenSystemsCount": 56,
+      "id3OpenSystemsCount": 32,
+      "id1Flags": {
+        "338": true,
+        "632": false,
+        "666": false,
+        "718": false,
+        "735": false,
+        "740": false,
+        "749": true,
+        "871": false,
+        "1040": false,
+        "1130": false
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    }
+  },
+  "cleanup": {
+    "tempR188Removed": true,
+    "profileRemoved": true,
+    "listeners": "18080 仅正式服务 PID 26424；9420/9510 无监听；无 r188-profile 无头 Edge 残留；线上只读 Edge 9237 PID 23752 保留未操作；MySQL 3306 PID 3440 保留；计划任务 TianzunAutoRepairWatchdog Running（每 1 分钟/IgnoreNew/watchdog.lock）"
+  },
+  "onlineDriverReadonly": "驱动 v5.5 PID 21972 仍运行（未触碰其日志写入）；只读 auto-awake-state.jsonl 最后 loop 342/343：task42 已完成并进入 task43 击杀蛮荒巨兽 18→19/600，角色 100转11692级，autoFight=true；不并发修改线上驱动日志。",
+  "evidence": {
+    "dir": "analysis/9377/calendar-1040-r188-20261223/",
+    "top": "analysis/9377/calendar-1040-r188-verification-20261223.json",
+    "attempts": [
+      "attempts/attempt1（首次探针 online-readonly-probe 返回 {}；测试脚手架 steps.js 直接返回配置对象导致 JSON.stringify 异常，Phase A 未执行，run-all exit=10；已恢复 config/baseline 并对标量对象重写 steps.js 后重跑全绿）"
+    ]
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上/未点击/未发协议；仅只读 CDP 9237 Runtime.evaluate 探针（openDayAddOne=6/serverOpenDay=5/sys1040=false/visible32=false/onTimeHas32=false）。",
+    "本轮仅移除 1040/32 的全服日历例外并验证入口/日历资格：群雄逐鹿/逐鹿群雄跨服抢占据点实际玩法及奖励本地仍未实现（与 r93 跨服玩法不接入约定一致），未在入口点击后验证玩法内容。",
+    "D 阶段（个人第 8 天）客户端动态 isSysOpen(1040)=true、visible32=true、onTime 含 32；但服务端 OpenSystems 与 serverOpenList 仍不含 1040（本地未加入 GameplaySystemHelper.required，线上 serverOpenList 也不含 1040）；DB openSystemFlags[1040]=false。",
+    "本地全服 OpenTime=2026-11-24（serverOpenDay≈30）未改；338 等其它全服例外系统未动（线上 day6/本地均开放）；calendarShowCycleIds 42（群雄逐鹿周期总览，isCycle 仅个人第8天起使用）与 dailyActivityIds 48 未动，本轮仅验证 onTime/日历入口/个人第6/8天差异。",
+    "A/B/C/D 使用 fixture 将角色 CreatedAt 置于个人第6/8天并模拟 mainland/任务领取（大陆10、92/1/7 State=2+Claims），非真实多日登录或真实主线流程；仅 testuser01/testuser02 单页顺序测试，未做真实鼠标点击/截图；无服务端业务日志增量（本轮仅配置/客户端规则）。",
+    "过程：attempt1 测试脚手架错误为把 iConf.OpenSystemConfig[1040] Egret 配置对象直接放入 JSON.stringify 返回值（TypeError: Cannot read properties of undefined (reading OpenSystemConfig)），非业务逻辑失败；恢复 baseline 并改 steps.js 标量返回后 4 阶段 71/71 全绿（A21/B18/C18/D14）。"
+  ]
+}

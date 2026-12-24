@@ -1,0 +1,2458 @@
+{
+  "schemaVersion": 1,
+  "round": 192,
+  "date": "2026-12-23",
+  "target": "735 荡妖除魔（跨服推塔）C94/7 屠魔宝箱开箱 → S94/8 宝箱奖励：7 档钥匙（货币 62..68 魔兵..魔祖钥匙）消耗、CrossPushTowerBoxConfig[index].reward 固定奖励×count、单开(1,0)与一键批量分包(≤200、每包≤20、param 0..9 倒序、仅箱1..5 且开服日≥boxOneKeyOpenDay=3)、拒绝无副作用、/api/cross-tower/status 更新",
+  "status": "completed",
+  "ok": true,
+  "totalChecks": 87,
+  "passedChecks": 87,
+  "failedChecks": [],
+  "phaseSummary": {
+    "A": "44/44（testuser01 Id1，个人开服第7天，GameServer.openDayAddOne=7/checkOpenDayAddOne(3)=true，注入货币 62=1200/63=5/64=0/65=50/66=20/67=0/68=0）：CrossPushTowerBoxConfig 7 档与 cost/reward 断言；单开箱1(1,1,0) 扣 62×30 得 270322×1/270327×1/63..66各×5 且 S94/8 事件 {index:1,count:1,param:0} 一致；一键拆包复现 20(param=1)+5(param=0) 共扣 62×750 得奖励×25 且两包 S94/8 顺序/内容一致；count=10,param=0 单包批量成功；箱2 单开扣 63×10 得 33+200000 与 380302/300029/300028/12028/12029；13 个拒绝用例（箱0/8、箱6/7 单开缺钥匙、箱6/7 批量不支持、25/21 超单包、201 超总限、5,param2 参数不匹配、1,param10 参数越界、count0、1,param1）均无货币/物品/事件副作用；CrossTowerTreasureBoxPanel openWin 无异常；C94/1 sendPlayerInfo 回归不变。",
+    "B": "24/24（testuser02 Id3，fixture CreatedAt=now-86400 使个人开服第2天，GameServer.openDayAddOne=2/checkOpenDayAddOne(3)=false，系统 735 开放但一键门槛未达；货币 62=600/63=50/64=5/65..68=0）：单开箱1 成功（扣 62×30 得货币63..66各×5与 270322/270327 各×1，S94/8 {1,1,0}）；一键批量请求 (1,2,0)/(1,20,1)/(1,5,0) 全部被“一键开启尚未开放”拒绝且无副作用；箱6 批量被“不支持一键开启”拒绝；箱6 单开缺货币 67 被“货币不足”拒绝且无副作用；CrossTowerTreasureBoxPanel openWin 无异常。",
+    "C": "19/19（testuser01 Id1 重启保留 A 结果）：持久化货币 62=120/63=175/64=180/65=230/66=200/67=0/68=0/33=274000、270322/270327=36、S94/8 事件数 0；单开箱3(3,1,0) 扣 64×10 得 381369×1/300029×2/300028×2/2010101×1/12028×2/12029×4 且 S94/8 {index:3,count:1,param:0} 一致；重启后拒绝用例（箱1 count=25 超单包；箱6 单开缺货币）无副作用；C94/1 sendPlayerInfo 回归不变。"
+  },
+  "clientProtocol": {
+    "systemId": 735,
+    "packageId": "PackageID.CrossTower",
+    "packageValue": 94,
+    "c2s": [
+      1,
+      2,
+      5,
+      7
+    ],
+    "s2c": [
+      1,
+      2,
+      8
+    ],
+    "implementedC2s": [
+      1,
+      2,
+      5,
+      7
+    ],
+    "implementedS2c": [
+      1,
+      2,
+      8
+    ],
+    "notImplementedC2s": [
+      3,
+      4,
+      10
+    ],
+    "notImplementedS2c": [
+      6,
+      9
+    ],
+    "pbBasis": "c2s 94/7 c2sPushTowerOpenBox{index=1 int32,count=2 int32,param=3 int32}；s2c 94/8 s2cPushTowerBoxReward{index=1 int32,rewards=2 repeated rewardProto{type=1,id=2,count=3},count=3 int32,param=4 int32}，字段号来自协议清单 analysis/baidu-121549018/protocol-baseline.json 94:7/94:8 与 rewardProto；新增 proto 消息 RewardProto/PushTowerBoxRewardResponse 并生成 CrossTower.cs。",
+    "clientConsumption": "主包 483450 CrossTowerCC：sendOpenBox(index,count=1,param=0)→sendPb(7,{index,count,param})；postBoxReward(t) 返回 {index,reward,openCount:count,param}。主包 460501 CrossTowerTreasureBoxPanel：BATCH_OPEN_LIMIT=200、BATCH_OPEN_PACKET_SIZE=20、ONE_KEY_OPEN_MAX_INDEX=5；startSingleOpen(t) 发 sendOpenBox(t,1,0)；startBatchOpen(t) 计算 i=min(floor(材料数/箱价),200)，batchPacketCount=ceil(i/20)，循环 n=batchPacketCount-i-1、o=min(剩余,20)、sendOpenBox(t,o,n) 倒序 param（param>0 的包恒为 20）；isOneKeyOpen(t)=canOneKeyOpen(t)（t<=5）&&oneKeyCheck.visible（boxOneKeyOpenDay<=0||GameServer.checkOpenDayAddOne(boxOneKeyOpenDay)）&&selected；onPostBoxReward 对 param>0 用 batchParamToCount[param] 归并多包奖励并在所有包收齐后 playOpenEff，getRewardWinList 用 tidied rewards 展示；413762 CrossTowerTreasureBoxItem.onBoxImg 校验 iBag.getGoodsCount(cost.type,cost.id)>=cost.count。"
+  },
+  "configBasis": {
+    "table": "CrossPushTowerBoxConfig 1..7 档（每档 name/level/cost{type,id,count}/reward 6 项/dropId/isHoldTap 等）",
+    "boxes": [
+      {
+        "index": 1,
+        "name": "魔兵宝箱",
+        "level": 1,
+        "cost": {
+          "type": 0,
+          "id": 62,
+          "name": "魔兵钥匙",
+          "count": 30
+        },
+        "rewardCount": 6,
+        "oneKey": true
+      },
+      {
+        "index": 2,
+        "name": "魔将宝箱",
+        "level": 2,
+        "cost": {
+          "type": 0,
+          "id": 63,
+          "name": "魔将钥匙",
+          "count": 10
+        },
+        "rewardCount": 6,
+        "oneKey": true
+      },
+      {
+        "index": 3,
+        "name": "魔王宝箱",
+        "level": 2,
+        "cost": {
+          "type": 0,
+          "id": 64,
+          "name": "魔王钥匙",
+          "count": 10
+        },
+        "rewardCount": 6,
+        "oneKey": true
+      },
+      {
+        "index": 4,
+        "name": "魔君宝箱",
+        "level": 2,
+        "cost": {
+          "type": 0,
+          "id": 65,
+          "name": "魔君钥匙",
+          "count": 20
+        },
+        "rewardCount": 6,
+        "oneKey": true
+      },
+      {
+        "index": 5,
+        "name": "魔帅宝箱",
+        "level": 2,
+        "cost": {
+          "type": 0,
+          "id": 66,
+          "name": "魔帅钥匙",
+          "count": 40
+        },
+        "rewardCount": 6,
+        "oneKey": true
+      },
+      {
+        "index": 6,
+        "name": "魔皇宝箱",
+        "level": 3,
+        "cost": {
+          "type": 0,
+          "id": 67,
+          "name": "魔皇钥匙",
+          "count": 100
+        },
+        "rewardCount": 6,
+        "oneKey": false
+      },
+      {
+        "index": 7,
+        "name": "魔祖宝箱",
+        "level": 3,
+        "cost": {
+          "type": 0,
+          "id": 68,
+          "name": "魔祖钥匙",
+          "count": 200
+        },
+        "rewardCount": 6,
+        "oneKey": false
+      }
+    ],
+    "box1Reward": "270322×1、270327×1、货币63×5、64×5、65×5、66×5",
+    "box2Reward": "380302×1、300029×2、300028×2、12028×2、12029×4、货币33×200000",
+    "box3Reward": "381369×1、300029×2、300028×2、2010101×1、12028×2、12029×4",
+    "box7Reward": "382043×1、10757×1、2010101×1、361201×1、10081×10、201000×20",
+    "boxOneKeyOpenDay": {
+      "source": "CrossPushTowerBaseConfig.boxOneKeyOpenDay",
+      "value": 3,
+      "clientRule": "GameServer.checkOpenDayAddOne(3) 即个人开服第3天起；服务端按 role.PersonalOpenDay>=3 判定"
+    },
+    "dropIdNote": "BoxConfig.dropId 11311..11371 未在本地 1460 decoded-config 找到对应掉落表（仅 CrossPushTowerBoxConfig 自身引用）；本轮按 reward 固定列表发放，不追加随机掉落。",
+    "currencies": "MoneyConfig 62..68 为魔兵/魔将/魔王/魔君/魔帅/魔皇/魔祖钥匙（货币类型 0）。"
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/CrossTower/cross-tower.proto：新增 RewardProto{type,id,count} 与 PushTowerBoxRewardResponse{index=1,rewards=2,count=3,param=4}（协议 94/8），并更新说明为本轮实现 C94/7→S94/8；重新生成 Game/CrossTower/Generated/CrossTower.cs。",
+    "修改 src/WebGame.Server/Game/CrossTower/CrossTowerHelper.cs：新增 BoxBatchOpenLimit=200/BoxBatchPacketSize=20/BoxOneKeyMaxIndex=5/BoxBatchMaxParam=9 常量；新增 BoxCount/BoxOneKeyOpenDay/TryBox/BoxName/CanOneKeyOpen/BoxCost/BoxRewards/OpenBox/BoxSummaries；OpenBox 校验系统735开放/箱号1..7/count1..200/param0..9、批量时校验 CanOneKeyOpen（箱号<=5 且 PersonalOpenDay>=boxOneKeyOpenDay=3）、count<=20、param>0 必须 count=20，RewardHelper.Consume 扣 cost×count 并 RewardHelper.Apply 发 reward×count；Status 更新 protocols c2s[1,2,5,7]/s2c[1,2,8]/implemented/notImplemented、config.boxes 7 档与一键参数、rules.openBox/boxRewards、notImplemented（6 项，移除开箱）、onlineBasis/verification。",
+    "修改 src/WebGame.Server/Game/CrossTower/CrossTowerHandler.cs：RegisterCrossTowerHandlers 注册 C94/7（RegisterProtobuf 94,7 c2sPushTowerOpenBox.Parser rejectUnknownFields:true）；新增 OpenCrossTowerBoxAsync：CommitGameplayAsync 事务内调用 OpenBox，成功后按 (type,id) 合并奖励构建 PushTowerBoxRewardResponse 并推送 S94/8，写 r192 C94/7 开箱日志；失败事务回滚不写成功日志。",
+    "未改游戏配置/decoded-config/WebRoot/DB schema；WebServiceEngine 路由未新增（仍 35 个 GET /api，复用 /api/cross-tower/status）；config.ini 测试临时 Port=9420 已由 config-port.mjs restore 恢复 Port=18080，SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE 同 prepare。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "firstAttempt": {
+      "exitCode": 1,
+      "error": "CS0833 匿名类型不能有多个同名属性（Status.config 中 boxOneKeyOpenDay 重复，已删除重复项）"
+    },
+    "final": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:01:40.87",
+      "log": "analysis/9377/crosstower-box-r192-20261223/scripts/build-full.log",
+      "note": "10 个警告为既有警告（MySqlConnectionPool/GameRepository/MysqlHelper/Form1.Designer/StrongerGrowthHandler）。"
+    }
+  },
+  "db": {
+    "phaseA-final": {
+      "label": "phaseA-final",
+      "at": "2026-12-23T03:11:54.958Z",
+      "rows": "6",
+      "sumLen": "420744",
+      "idLens": "1:104983/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 104925,
+        "createdAt": 1797504144,
+        "personalOpenDay": 7,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 63,
+        "has735": true,
+        "crossTower": {},
+        "markers": {
+          "r192-crosstower-box-marker": 1
+        },
+        "boxCurrencies": {
+          "m62": 120,
+          "m63": 175,
+          "m64": 180,
+          "m65": 230,
+          "m66": 200,
+          "m67": 0,
+          "m68": 0
+        },
+        "watchItems": {
+          "12028": {
+            "count": 2,
+            "stacks": 1
+          },
+          "12029": {
+            "count": 4,
+            "stacks": 1
+          },
+          "270322": {
+            "count": 36,
+            "stacks": 1
+          },
+          "270327": {
+            "count": 36,
+            "stacks": 1
+          },
+          "300028": {
+            "count": 2,
+            "stacks": 1
+          },
+          "300029": {
+            "count": 2,
+            "stacks": 1
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 1,
+            "stacks": 1
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 274000
+          },
+          {
+            "Type": 62,
+            "Amount": 120
+          },
+          {
+            "Type": 63,
+            "Amount": 175
+          },
+          {
+            "Type": 64,
+            "Amount": 180
+          },
+          {
+            "Type": 65,
+            "Amount": 230
+          },
+          {
+            "Type": 66,
+            "Amount": 200
+          },
+          {
+            "Type": 67,
+            "Amount": 0
+          },
+          {
+            "Type": 68,
+            "Amount": 0
+          }
+        ],
+        "itemCount": 39
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "personalOpenDay": 6,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "has735": false,
+        "crossTower": {},
+        "markers": {},
+        "boxCurrencies": {
+          "m62": null,
+          "m63": null,
+          "m64": null,
+          "m65": null,
+          "m66": null,
+          "m67": null,
+          "m68": null
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270327": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [],
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "phaseB-final": {
+      "label": "phaseB-final",
+      "at": "2026-12-23T03:12:32.415Z",
+      "rows": "6",
+      "sumLen": "467856",
+      "idLens": "1:104983/2:50312/3:98593/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 104925,
+        "createdAt": 1797504144,
+        "personalOpenDay": 7,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 63,
+        "has735": true,
+        "crossTower": {},
+        "markers": {
+          "r192-crosstower-box-marker": 1
+        },
+        "boxCurrencies": {
+          "m62": 120,
+          "m63": 175,
+          "m64": 180,
+          "m65": 230,
+          "m66": 200,
+          "m67": 0,
+          "m68": 0
+        },
+        "watchItems": {
+          "12028": {
+            "count": 2,
+            "stacks": 1
+          },
+          "12029": {
+            "count": 4,
+            "stacks": 1
+          },
+          "270322": {
+            "count": 36,
+            "stacks": 1
+          },
+          "270327": {
+            "count": 36,
+            "stacks": 1
+          },
+          "300028": {
+            "count": 2,
+            "stacks": 1
+          },
+          "300029": {
+            "count": 2,
+            "stacks": 1
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 1,
+            "stacks": 1
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 274000
+          },
+          {
+            "Type": 62,
+            "Amount": 120
+          },
+          {
+            "Type": 63,
+            "Amount": 175
+          },
+          {
+            "Type": 64,
+            "Amount": 180
+          },
+          {
+            "Type": 65,
+            "Amount": 230
+          },
+          {
+            "Type": 66,
+            "Amount": 200
+          },
+          {
+            "Type": 67,
+            "Amount": 0
+          },
+          {
+            "Type": 68,
+            "Amount": 0
+          }
+        ],
+        "itemCount": 39
+      },
+      "id3": {
+        "stateLen": 98537,
+        "createdAt": 1797909115,
+        "personalOpenDay": 2,
+        "level": 159,
+        "job": 1,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 58,
+        "has735": true,
+        "crossTower": {},
+        "markers": {
+          "r192-crosstower-box-marker": 1
+        },
+        "boxCurrencies": {
+          "m62": 570,
+          "m63": 55,
+          "m64": 10,
+          "m65": 5,
+          "m66": 5,
+          "m67": 0,
+          "m68": 0
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 1,
+            "stacks": 1
+          },
+          "270327": {
+            "count": 1,
+            "stacks": 1
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [
+          {
+            "Type": 62,
+            "Amount": 570
+          },
+          {
+            "Type": 63,
+            "Amount": 55
+          },
+          {
+            "Type": 64,
+            "Amount": 10
+          },
+          {
+            "Type": 65,
+            "Amount": 5
+          },
+          {
+            "Type": 66,
+            "Amount": 5
+          },
+          {
+            "Type": 67,
+            "Amount": 0
+          },
+          {
+            "Type": 68,
+            "Amount": 0
+          }
+        ],
+        "itemCount": 16
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "phaseC-final": {
+      "label": "phaseC-final",
+      "at": "2026-12-23T03:13:07.700Z",
+      "rows": "6",
+      "sumLen": "468297",
+      "idLens": "1:105424/2:50312/3:98593/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 105366,
+        "createdAt": 1797504144,
+        "personalOpenDay": 7,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 63,
+        "has735": true,
+        "crossTower": {},
+        "markers": {
+          "r192-crosstower-box-marker": 1
+        },
+        "boxCurrencies": {
+          "m62": 120,
+          "m63": 175,
+          "m64": 170,
+          "m65": 230,
+          "m66": 200,
+          "m67": 0,
+          "m68": 0
+        },
+        "watchItems": {
+          "12028": {
+            "count": 4,
+            "stacks": 1
+          },
+          "12029": {
+            "count": 8,
+            "stacks": 1
+          },
+          "270322": {
+            "count": 36,
+            "stacks": 1
+          },
+          "270327": {
+            "count": 36,
+            "stacks": 1
+          },
+          "300028": {
+            "count": 4,
+            "stacks": 1
+          },
+          "300029": {
+            "count": 4,
+            "stacks": 1
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 1,
+            "stacks": 1
+          },
+          "381369": {
+            "count": 1,
+            "stacks": 1
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 1,
+            "stacks": 1
+          }
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 274000
+          },
+          {
+            "Type": 62,
+            "Amount": 120
+          },
+          {
+            "Type": 63,
+            "Amount": 175
+          },
+          {
+            "Type": 64,
+            "Amount": 170
+          },
+          {
+            "Type": 65,
+            "Amount": 230
+          },
+          {
+            "Type": 66,
+            "Amount": 200
+          },
+          {
+            "Type": 67,
+            "Amount": 0
+          },
+          {
+            "Type": 68,
+            "Amount": 0
+          }
+        ],
+        "itemCount": 41
+      },
+      "id3": {
+        "stateLen": 98537,
+        "createdAt": 1797909115,
+        "personalOpenDay": 2,
+        "level": 159,
+        "job": 1,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 58,
+        "has735": true,
+        "crossTower": {},
+        "markers": {
+          "r192-crosstower-box-marker": 1
+        },
+        "boxCurrencies": {
+          "m62": 570,
+          "m63": 55,
+          "m64": 10,
+          "m65": 5,
+          "m66": 5,
+          "m67": 0,
+          "m68": 0
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 1,
+            "stacks": 1
+          },
+          "270327": {
+            "count": 1,
+            "stacks": 1
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [
+          {
+            "Type": 62,
+            "Amount": 570
+          },
+          {
+            "Type": 63,
+            "Amount": 55
+          },
+          {
+            "Type": 64,
+            "Amount": 10
+          },
+          {
+            "Type": 65,
+            "Amount": 5
+          },
+          {
+            "Type": 66,
+            "Amount": 5
+          },
+          {
+            "Type": 67,
+            "Amount": 0
+          },
+          {
+            "Type": 68,
+            "Amount": 0
+          }
+        ],
+        "itemCount": 16
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "post-formal-start": {
+      "label": "post-formal-start",
+      "at": "2026-12-23T03:13:23.113Z",
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103098,
+        "createdAt": 1797504144,
+        "personalOpenDay": 7,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 56,
+        "has735": false,
+        "crossTower": {},
+        "markers": {},
+        "boxCurrencies": {
+          "m62": null,
+          "m63": null,
+          "m64": null,
+          "m65": null,
+          "m66": null,
+          "m67": null,
+          "m68": null
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270327": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "itemCount": 32
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "personalOpenDay": 6,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "has735": false,
+        "crossTower": {},
+        "markers": {},
+        "boxCurrencies": {
+          "m62": null,
+          "m63": null,
+          "m64": null,
+          "m65": null,
+          "m66": null,
+          "m67": null,
+          "m68": null
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270327": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [],
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    }
+  },
+  "restore": {
+    "file": "analysis/9377/crosstower-box-r192-20261223/restore-final-db.txt",
+    "values": {
+      "RowsCnt": "6",
+      "SUM": "418917",
+      "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1CreatedAt": "1797504144",
+      "Id3CreatedAt": "1797557197",
+      "Id1Level": "1000",
+      "Id3Level": "141",
+      "Id1Job": "3",
+      "Id3Job": "1",
+      "Id1Position": "7003/50003/330/327",
+      "Id3Position": "7003/50003/328/335",
+      "Id1Rebirth": "0",
+      "Id3Rebirth": "0",
+      "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies": "[]",
+      "Id1BoxCurrencies": "{}",
+      "Id3BoxCurrencies": "{}",
+      "Id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "Id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "Id1StateSameAsPrepare": "true",
+      "Id3StateSameAsPrepare": "true",
+      "Id1CreatedAtSameAsPrepare": "true",
+      "Id3CreatedAtSameAsPrepare": "true",
+      "Id1OpenSystems": "[2,18,226,247,274,277,338,424,468,497,557,558,571,588,601,602,630,641,642,643,645,648,650,655,656,657,658,662,677,685,686,696,714,723,731,733,737,742,749,769,854,878,900,905,906,910,946,951,955,958,1039,1054,1091,1092,1099,1143]",
+      "Id3OpenSystems": "[226,247,274,277,424,468,558,602,642,643,645,650,655,657,677,685,686,696,714,723,733,742,854,878,910,955,958,1054,1091,1092,1099,1143]",
+      "Id1OpenSystemsSameAsPrepare": "true",
+      "Id3OpenSystemsSameAsPrepare": "true",
+      "Id1CrossTowerCounters": "{}",
+      "Id3CrossTowerCounters": "{}",
+      "Id1WatchItems": "{\"12028\":0,\"12029\":0,\"270322\":0,\"270327\":0,\"300028\":0,\"300029\":0,\"361101\":0,\"380302\":0,\"381369\":0,\"382042\":0,\"2010101\":0}",
+      "Id3WatchItems": "{\"12028\":0,\"12029\":0,\"270322\":0,\"270327\":0,\"300028\":0,\"300029\":0,\"361101\":0,\"380302\":0,\"381369\":0,\"382042\":0,\"2010101\":0}",
+      "Id1HasR192Marker": "false",
+      "Id3HasR192Marker": "false",
+      "Id1HasAnyR19xMarker": "false",
+      "Id3HasAnyR19xMarker": "false",
+      "RulesSame": "true",
+      "ServerCalendarRulesSame": "true",
+      "ConfigPort": "Port=18080",
+      "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare": "true",
+      "PublicTables": "0",
+      "PublicCommit": "0",
+      "DroppedTables": "8"
+    },
+    "note": "RowsCnt=6/SUM=418917/IdLens 同 prepare/Id1&Id3 StateSha256 同 prepare/Id1&Id3 CreatedAt 同 prepare/无 cross-tower counters/无 62..68 货币/watchItems 全 0/无 r192 或 r19x marker/OpenSystems 同 prepare/RulesSame=true/ServerCalendarRulesSame=true/ConfigPort=18080/ConfigSha256=22985C22.../ConfigSameAsPrepare=true/PublicTables=0/PublicCommit=0/DroppedTables=8"
+  },
+  "formalServer": {
+    "pid": 12844,
+    "wrapperPid": 27568,
+    "startedAt": "2026-12-23 11:13:19 +08:00 wrapper=27568",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiCheck": "GET /api 35/35 200；/api/cross-tower/status 200（7789 字节（6252 字符），statusCheckOk=true，c2s=[1,2,5,7]，s2c=[1,2,8]，implementedC2s=[1,2,5,7]，implementedS2c=[1,2,8]，config.boxCount=7/boxesCount=7/boxOneKeyOpenDay=3，notImplemented=6 项）",
+    "postFormalDb": {
+      "label": "post-formal-start",
+      "at": "2026-12-23T03:13:23.113Z",
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103098,
+        "createdAt": 1797504144,
+        "personalOpenDay": 7,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/330/327",
+        "openSystemsCount": 56,
+        "has735": false,
+        "crossTower": {},
+        "markers": {},
+        "boxCurrencies": {
+          "m62": null,
+          "m63": null,
+          "m64": null,
+          "m65": null,
+          "m66": null,
+          "m67": null,
+          "m68": null
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270327": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "itemCount": 32
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "personalOpenDay": 6,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "has735": false,
+        "crossTower": {},
+        "markers": {},
+        "boxCurrencies": {
+          "m62": null,
+          "m63": null,
+          "m64": null,
+          "m65": null,
+          "m66": null,
+          "m67": null,
+          "m68": null
+        },
+        "watchItems": {
+          "12028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "12029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270322": {
+            "count": 0,
+            "stacks": 0
+          },
+          "270327": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300028": {
+            "count": 0,
+            "stacks": 0
+          },
+          "300029": {
+            "count": 0,
+            "stacks": 0
+          },
+          "361101": {
+            "count": 0,
+            "stacks": 0
+          },
+          "380302": {
+            "count": 0,
+            "stacks": 0
+          },
+          "381369": {
+            "count": 0,
+            "stacks": 0
+          },
+          "382042": {
+            "count": 0,
+            "stacks": 0
+          },
+          "2010101": {
+            "count": 0,
+            "stacks": 0
+          }
+        },
+        "currencies": [],
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "listeners": "18080(12844)/3306(3440)/9237(线上只读既有 23752)；9420/9510 无监听；无 r192 无头 Edge 残留；TEMP r192 profile/r192 fixture 目录已清理"
+  },
+  "runAll": [
+    "\u0000 \u0000c\u0000l\u0000i\u0000e\u0000n\u0000t\u0000 \u0000o\u0000k\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000s\u0000t\u0000e\u0000p\u0000s\u0000O\u0000k\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000m\u0000u\u0000t\u0000e\u0000d\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000f\u0000a\u0000i\u0000l\u0000e\u0000d\u0000=\u0000[\u0000]\u0000 \u0000e\u0000r\u0000r\u0000o\u0000r\u0000=\u0000\r\u0000",
+    "\u0000 \u0000c\u0000h\u0000e\u0000c\u0000k\u0000s\u0000=\u00004\u00004\u0000 \u0000p\u0000a\u0000s\u0000s\u0000e\u0000d\u0000=\u00004\u00004\u0000\r\u0000",
+    "\u0000p\u0000h\u0000a\u0000s\u0000e\u0000=\u0000B\u0000 \u0000a\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000=\u0000t\u0000e\u0000s\u0000t\u0000u\u0000s\u0000e\u0000r\u00000\u00002\u0000 \u0000c\u0000d\u0000p\u0000E\u0000x\u0000i\u0000t\u0000=\u00000\u0000\r\u0000",
+    "\u0000 \u0000c\u0000l\u0000i\u0000e\u0000n\u0000t\u0000 \u0000o\u0000k\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000s\u0000t\u0000e\u0000p\u0000s\u0000O\u0000k\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000m\u0000u\u0000t\u0000e\u0000d\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000f\u0000a\u0000i\u0000l\u0000e\u0000d\u0000=\u0000[\u0000]\u0000 \u0000e\u0000r\u0000r\u0000o\u0000r\u0000=\u0000\r\u0000",
+    "\u0000 \u0000c\u0000h\u0000e\u0000c\u0000k\u0000s\u0000=\u00002\u00004\u0000 \u0000p\u0000a\u0000s\u0000s\u0000e\u0000d\u0000=\u00002\u00004\u0000\r\u0000",
+    "\u0000p\u0000h\u0000a\u0000s\u0000e\u0000=\u0000C\u0000 \u0000a\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000=\u0000t\u0000e\u0000s\u0000t\u0000u\u0000s\u0000e\u0000r\u00000\u00001\u0000 \u0000c\u0000d\u0000p\u0000E\u0000x\u0000i\u0000t\u0000=\u00000\u0000\r\u0000",
+    "\u0000 \u0000c\u0000l\u0000i\u0000e\u0000n\u0000t\u0000 \u0000o\u0000k\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000s\u0000t\u0000e\u0000p\u0000s\u0000O\u0000k\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000m\u0000u\u0000t\u0000e\u0000d\u0000=\u0000t\u0000r\u0000u\u0000e\u0000 \u0000f\u0000a\u0000i\u0000l\u0000e\u0000d\u0000=\u0000[\u0000]\u0000 \u0000e\u0000r\u0000r\u0000o\u0000r\u0000=\u0000\r\u0000",
+    "\u0000 \u0000c\u0000h\u0000e\u0000c\u0000k\u0000s\u0000=\u00001\u00009\u0000 \u0000p\u0000a\u0000s\u0000s\u0000e\u0000d\u0000=\u00001\u00009\u0000\r\u0000",
+    "\u0000R\u0000U\u0000N\u0000-\u0000A\u0000L\u0000L\u0000-\u0000D\u0000O\u0000N\u0000E\u0000\r\u0000",
+    "\u0000"
+  ],
+  "serverLog": {
+    "lines": [
+      "11:11:39 荡妖除魔开箱：角色1 宝箱1 x1 param=0 奖励6项（r192 C94/7）",
+      "11:11:40 荡妖除魔开箱：角色1 宝箱1 x20 param=1 奖励6项（r192 C94/7）",
+      "11:11:40 荡妖除魔开箱：角色1 宝箱1 x5 param=0 奖励6项（r192 C94/7）",
+      "11:11:40 荡妖除魔开箱：角色1 宝箱1 x10 param=0 奖励6项（r192 C94/7）",
+      "11:11:41 荡妖除魔开箱：角色1 宝箱2 x1 param=0 奖励6项（r192 C94/7）",
+      "11:12:23 荡妖除魔开箱：角色3 宝箱1 x1 param=0 奖励6项（r192 C94/7）",
+      "11:13:01 荡妖除魔开箱：角色1 宝箱3 x1 param=0 奖励6项（r192 C94/7）"
+    ],
+    "note": "A 阶段 5 条（箱1 x1/x20/x5/x10、箱2 x1）+ B 阶段 1 条（角色3 箱1 x1）+ C 阶段 1 条（角色1 箱3 x1），共 7 条 r192 C94/7 成功日志；20 个拒绝请求无成功日志。A/B/C 阶段异常 exceptions=[]、consoleErrors=[]、logErrors 仅既有 http://127.0.0.1:9420/favicon.ico 404。"
+  },
+  "phases": {
+    "A": {
+      "clientOk": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 44,
+      "passed": 44,
+      "failed": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "error": null,
+      "config": {
+        "boxCount": 7,
+        "boxOneKeyOpenDay": 3,
+        "box1Cost": {
+          "type": 0,
+          "id": 62,
+          "count": 30
+        },
+        "box1Rewards": [
+          {
+            "type": 1,
+            "id": 270322,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 270327,
+            "count": 1
+          },
+          {
+            "type": 0,
+            "id": 63,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 64,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 65,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 66,
+            "count": 5
+          }
+        ],
+        "box7Cost": {
+          "type": 0,
+          "id": 68,
+          "count": 200
+        },
+        "box7Rewards": [
+          {
+            "type": 1,
+            "id": 382043,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10757,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 2010101,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 361201,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10081,
+            "count": 10
+          },
+          {
+            "type": 1,
+            "id": 201000,
+            "count": 20
+          }
+        ],
+        "openDayAddOne": 7,
+        "serverOpenDay": 6,
+        "checkOpenDay3": true,
+        "sys735": true,
+        "base": {
+          "levelLimit": 1000,
+          "zsLimit": 10
+        }
+      },
+      "init": {
+        "muted": true,
+        "openDay": 7,
+        "currencies": {
+          "m1": 60000,
+          "m33": 74000,
+          "m62": 1200,
+          "m63": 5,
+          "m64": 0,
+          "m65": 50,
+          "m66": 20,
+          "m67": 0,
+          "m68": 0
+        },
+        "goods": {
+          "g62": 1200,
+          "g63": 5
+        },
+        "items": {
+          "12028": 0,
+          "12029": 0,
+          "270322": 0,
+          "270327": 0,
+          "300028": 0,
+          "300029": 0,
+          "361101": 0,
+          "380302": 0,
+          "381369": 0,
+          "382042": 0,
+          "2010101": 0
+        },
+        "eventsLen": 0,
+        "isPlayingDrawBox": false,
+        "player": {
+          "layer": 1,
+          "signFlag": 0,
+          "layerRankReward": -1,
+          "rankReward": -1
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "final": {
+        "muted": true,
+        "openDay": 7,
+        "currencies": {
+          "m1": 60000,
+          "m33": 274000,
+          "m62": 120,
+          "m63": 175,
+          "m64": 180,
+          "m65": 230,
+          "m66": 200,
+          "m67": 0,
+          "m68": 0
+        },
+        "goods": {
+          "g62": 120,
+          "g63": 175
+        },
+        "items": {
+          "12028": 2,
+          "12029": 4,
+          "270322": 36,
+          "270327": 36,
+          "300028": 2,
+          "300029": 2,
+          "361101": 0,
+          "380302": 1,
+          "381369": 0,
+          "382042": 0,
+          "2010101": 0
+        },
+        "eventsLen": 5,
+        "isPlayingDrawBox": false,
+        "player": {
+          "layer": 1,
+          "signFlag": 0,
+          "layerRankReward": -1,
+          "rankReward": -1
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "panel": {
+        "phase": "A",
+        "panelOpen": true,
+        "closeResult": "no-closeWin",
+        "openDayAddOne": 7,
+        "checkOpenDay3": true
+      },
+      "rejects": [
+        {
+          "phase": "A",
+          "name": "box0",
+          "idx": 0,
+          "cnt": 1,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box8",
+          "idx": 8,
+          "cnt": 1,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box6_no_key_single",
+          "idx": 6,
+          "cnt": 1,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box6_batch_not_allowed",
+          "idx": 6,
+          "cnt": 2,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box7_batch_not_allowed",
+          "idx": 7,
+          "cnt": 2,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box7_no_key_single",
+          "idx": 7,
+          "cnt": 1,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_over_packet",
+          "idx": 1,
+          "cnt": 25,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_over_packet21",
+          "idx": 1,
+          "cnt": 21,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_over_limit",
+          "idx": 1,
+          "cnt": 201,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_param_count_mismatch",
+          "idx": 1,
+          "cnt": 5,
+          "par": 2,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_param_range",
+          "idx": 1,
+          "cnt": 1,
+          "par": 10,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_count_zero",
+          "idx": 1,
+          "cnt": 0,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "A",
+          "name": "box1_param_nonzero_count1",
+          "idx": 1,
+          "cnt": 1,
+          "par": 1,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        }
+      ],
+      "events": [
+        {
+          "step": "singleBox1",
+          "event": {
+            "index": 1,
+            "count": 1,
+            "param": 0,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 270322,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270327,
+                "count": 1
+              },
+              {
+                "type": 0,
+                "id": 63,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 64,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 65,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 66,
+                "count": 5
+              }
+            ]
+          }
+        },
+        {
+          "step": "batch20plus5#1",
+          "event": {
+            "index": 1,
+            "count": 20,
+            "param": 1,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 270322,
+                "count": 20
+              },
+              {
+                "type": 1,
+                "id": 270327,
+                "count": 20
+              },
+              {
+                "type": 0,
+                "id": 63,
+                "count": 100
+              },
+              {
+                "type": 0,
+                "id": 64,
+                "count": 100
+              },
+              {
+                "type": 0,
+                "id": 65,
+                "count": 100
+              },
+              {
+                "type": 0,
+                "id": 66,
+                "count": 100
+              }
+            ]
+          }
+        },
+        {
+          "step": "batch20plus5#2",
+          "event": {
+            "index": 1,
+            "count": 5,
+            "param": 0,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 270322,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 270327,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 63,
+                "count": 25
+              },
+              {
+                "type": 0,
+                "id": 64,
+                "count": 25
+              },
+              {
+                "type": 0,
+                "id": 65,
+                "count": 25
+              },
+              {
+                "type": 0,
+                "id": 66,
+                "count": 25
+              }
+            ]
+          }
+        },
+        {
+          "step": "batch10param0",
+          "event": {
+            "index": 1,
+            "count": 10,
+            "param": 0,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 270322,
+                "count": 10
+              },
+              {
+                "type": 1,
+                "id": 270327,
+                "count": 10
+              },
+              {
+                "type": 0,
+                "id": 63,
+                "count": 50
+              },
+              {
+                "type": 0,
+                "id": 64,
+                "count": 50
+              },
+              {
+                "type": 0,
+                "id": 65,
+                "count": 50
+              },
+              {
+                "type": 0,
+                "id": 66,
+                "count": 50
+              }
+            ]
+          }
+        },
+        {
+          "step": "singleBox2",
+          "event": {
+            "index": 2,
+            "count": 1,
+            "param": 0,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 380302,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 300029,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 300028,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 12028,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 12029,
+                "count": 4
+              },
+              {
+                "type": 0,
+                "id": 33,
+                "count": 200000
+              }
+            ]
+          }
+        }
+      ],
+      "checksMap": {
+        "muted": true,
+        "listen_ok": true,
+        "config_box_7": true,
+        "config_box1": true,
+        "config_box7": true,
+        "config_onekey_day3": true,
+        "sys735_open": true,
+        "A_openDay_ge3": true,
+        "A_init_money": true,
+        "A_init_map": true,
+        "A_single_ok": true,
+        "A_single_money": true,
+        "A_single_items": true,
+        "A_single_event": true,
+        "A_batch_ok": true,
+        "A_batch_money": true,
+        "A_batch_items": true,
+        "A_batch_event_order": true,
+        "A_batch_event_content": true,
+        "A_batch10_ok": true,
+        "A_batch10_money_items": true,
+        "A_batch10_event": true,
+        "A_box2_ok": true,
+        "A_box2_money": true,
+        "A_box2_items": true,
+        "A_box2_event": true,
+        "A_reject_box0": true,
+        "A_reject_box8": true,
+        "A_reject_box6_no_key_single": true,
+        "A_reject_box6_batch_not_allowed": true,
+        "A_reject_box7_batch_not_allowed": true,
+        "A_reject_box7_no_key_single": true,
+        "A_reject_box1_over_packet": true,
+        "A_reject_box1_over_packet21": true,
+        "A_reject_box1_over_limit": true,
+        "A_reject_box1_param_count_mismatch": true,
+        "A_reject_box1_param_range": true,
+        "A_reject_box1_count_zero": true,
+        "A_reject_box1_param_nonzero_count1": true,
+        "A_panel_open_no_throw": true,
+        "A_regression_playerInfo": true,
+        "A_final_money": true,
+        "A_final_items": true,
+        "A_final_events_5": true
+      }
+    },
+    "B": {
+      "clientOk": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 24,
+      "passed": 24,
+      "failed": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "error": null,
+      "config": {
+        "boxCount": 7,
+        "boxOneKeyOpenDay": 3,
+        "box1Cost": {
+          "type": 0,
+          "id": 62,
+          "count": 30
+        },
+        "box1Rewards": [
+          {
+            "type": 1,
+            "id": 270322,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 270327,
+            "count": 1
+          },
+          {
+            "type": 0,
+            "id": 63,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 64,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 65,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 66,
+            "count": 5
+          }
+        ],
+        "box7Cost": {
+          "type": 0,
+          "id": 68,
+          "count": 200
+        },
+        "box7Rewards": [
+          {
+            "type": 1,
+            "id": 382043,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10757,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 2010101,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 361201,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10081,
+            "count": 10
+          },
+          {
+            "type": 1,
+            "id": 201000,
+            "count": 20
+          }
+        ],
+        "openDayAddOne": 2,
+        "serverOpenDay": 1,
+        "checkOpenDay3": false,
+        "sys735": true,
+        "base": {
+          "levelLimit": 1000,
+          "zsLimit": 10
+        }
+      },
+      "init": {
+        "muted": true,
+        "openDay": 2,
+        "currencies": {
+          "m1": 0,
+          "m33": 0,
+          "m62": 600,
+          "m63": 50,
+          "m64": 5,
+          "m65": 0,
+          "m66": 0,
+          "m67": 0,
+          "m68": 0
+        },
+        "goods": {
+          "g62": 600,
+          "g63": 50
+        },
+        "items": {
+          "12028": 0,
+          "12029": 0,
+          "270322": 0,
+          "270327": 0,
+          "300028": 0,
+          "300029": 0,
+          "361101": 0,
+          "380302": 0,
+          "381369": 0,
+          "382042": 0,
+          "2010101": 0
+        },
+        "eventsLen": 0,
+        "isPlayingDrawBox": false,
+        "player": {
+          "layer": 1,
+          "signFlag": 0,
+          "layerRankReward": -1,
+          "rankReward": -1
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "final": {
+        "muted": true,
+        "openDay": 2,
+        "currencies": {
+          "m1": 0,
+          "m33": 0,
+          "m62": 570,
+          "m63": 55,
+          "m64": 10,
+          "m65": 5,
+          "m66": 5,
+          "m67": 0,
+          "m68": 0
+        },
+        "goods": {
+          "g62": 570,
+          "g63": 55
+        },
+        "items": {
+          "12028": 0,
+          "12029": 0,
+          "270322": 1,
+          "270327": 1,
+          "300028": 0,
+          "300029": 0,
+          "361101": 0,
+          "380302": 0,
+          "381369": 0,
+          "382042": 0,
+          "2010101": 0
+        },
+        "eventsLen": 1,
+        "isPlayingDrawBox": false,
+        "player": {
+          "layer": 1,
+          "signFlag": 0,
+          "layerRankReward": -1,
+          "rankReward": -1
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "panel": {
+        "phase": "B",
+        "panelOpen": true,
+        "closeResult": "no-closeWin",
+        "openDayAddOne": 2,
+        "checkOpenDay3": false
+      },
+      "rejects": [
+        {
+          "phase": "B",
+          "name": "box1_batch_onekey_not_open",
+          "idx": 1,
+          "cnt": 2,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "B",
+          "name": "box1_batch_param_onekey_not_open",
+          "idx": 1,
+          "cnt": 20,
+          "par": 1,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "B",
+          "name": "box1_batch_param0_not_open",
+          "idx": 1,
+          "cnt": 5,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "B",
+          "name": "box6_batch_not_allowed",
+          "idx": 6,
+          "cnt": 2,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "B",
+          "name": "box6_single_no_key",
+          "idx": 6,
+          "cnt": 1,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        }
+      ],
+      "events": [
+        {
+          "step": "singleBox1",
+          "event": {
+            "index": 1,
+            "count": 1,
+            "param": 0,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 270322,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 270327,
+                "count": 1
+              },
+              {
+                "type": 0,
+                "id": 63,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 64,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 65,
+                "count": 5
+              },
+              {
+                "type": 0,
+                "id": 66,
+                "count": 5
+              }
+            ]
+          }
+        }
+      ],
+      "checksMap": {
+        "muted": true,
+        "listen_ok": true,
+        "config_box_7": true,
+        "config_box1": true,
+        "config_box7": true,
+        "config_onekey_day3": true,
+        "sys735_open": true,
+        "B_openDay_lt3": true,
+        "B_sys735_open": true,
+        "B_init_money": true,
+        "B_single_ok": true,
+        "B_single_money": true,
+        "B_single_items": true,
+        "B_single_event": true,
+        "B_reject_box1_batch_onekey_not_open": true,
+        "B_reject_box1_batch_param_onekey_not_open": true,
+        "B_reject_box1_batch_param0_not_open": true,
+        "B_reject_box6_batch_not_allowed": true,
+        "B_reject_box6_single_no_key": true,
+        "B_panel_open_no_throw": true,
+        "B_regression_playerInfo": true,
+        "B_final_money": true,
+        "B_final_items": true,
+        "B_final_events_1": true
+      }
+    },
+    "C": {
+      "clientOk": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 19,
+      "passed": 19,
+      "failed": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "error": null,
+      "config": {
+        "boxCount": 7,
+        "boxOneKeyOpenDay": 3,
+        "box1Cost": {
+          "type": 0,
+          "id": 62,
+          "count": 30
+        },
+        "box1Rewards": [
+          {
+            "type": 1,
+            "id": 270322,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 270327,
+            "count": 1
+          },
+          {
+            "type": 0,
+            "id": 63,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 64,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 65,
+            "count": 5
+          },
+          {
+            "type": 0,
+            "id": 66,
+            "count": 5
+          }
+        ],
+        "box7Cost": {
+          "type": 0,
+          "id": 68,
+          "count": 200
+        },
+        "box7Rewards": [
+          {
+            "type": 1,
+            "id": 382043,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10757,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 2010101,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 361201,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10081,
+            "count": 10
+          },
+          {
+            "type": 1,
+            "id": 201000,
+            "count": 20
+          }
+        ],
+        "openDayAddOne": 7,
+        "serverOpenDay": 6,
+        "checkOpenDay3": true,
+        "sys735": true,
+        "base": {
+          "levelLimit": 1000,
+          "zsLimit": 10
+        }
+      },
+      "init": {
+        "muted": true,
+        "openDay": 7,
+        "currencies": {
+          "m1": 60000,
+          "m33": 274000,
+          "m62": 120,
+          "m63": 175,
+          "m64": 180,
+          "m65": 230,
+          "m66": 200,
+          "m67": 0,
+          "m68": 0
+        },
+        "goods": {
+          "g62": 120,
+          "g63": 175
+        },
+        "items": {
+          "12028": 2,
+          "12029": 4,
+          "270322": 36,
+          "270327": 36,
+          "300028": 2,
+          "300029": 2,
+          "361101": 0,
+          "380302": 1,
+          "381369": 0,
+          "382042": 0,
+          "2010101": 0
+        },
+        "eventsLen": 0,
+        "isPlayingDrawBox": false,
+        "player": {
+          "layer": 1,
+          "signFlag": 0,
+          "layerRankReward": -1,
+          "rankReward": -1
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "final": {
+        "muted": true,
+        "openDay": 7,
+        "currencies": {
+          "m1": 60000,
+          "m33": 274000,
+          "m62": 120,
+          "m63": 175,
+          "m64": 170,
+          "m65": 230,
+          "m66": 200,
+          "m67": 0,
+          "m68": 0
+        },
+        "goods": {
+          "g62": 120,
+          "g63": 175
+        },
+        "items": {
+          "12028": 4,
+          "12029": 8,
+          "270322": 36,
+          "270327": 36,
+          "300028": 4,
+          "300029": 4,
+          "361101": 0,
+          "380302": 1,
+          "381369": 1,
+          "382042": 0,
+          "2010101": 1
+        },
+        "eventsLen": 1,
+        "isPlayingDrawBox": false,
+        "player": {
+          "layer": 1,
+          "signFlag": 0,
+          "layerRankReward": -1,
+          "rankReward": -1
+        },
+        "map": {
+          "fb": 50003,
+          "map": 7003
+        }
+      },
+      "panel": null,
+      "rejects": [
+        {
+          "phase": "C",
+          "name": "box1_over_packet",
+          "idx": 1,
+          "cnt": 25,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        },
+        {
+          "phase": "C",
+          "name": "box6_no_key_single",
+          "idx": 6,
+          "cnt": 1,
+          "par": 0,
+          "ok": true,
+          "sameCur": true,
+          "sameItems": true,
+          "noEvent": true
+        }
+      ],
+      "events": [
+        {
+          "step": "singleBox3",
+          "event": {
+            "index": 3,
+            "count": 1,
+            "param": 0,
+            "rewards": [
+              {
+                "type": 1,
+                "id": 381369,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 300029,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 300028,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 2010101,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 12028,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 12029,
+                "count": 4
+              }
+            ]
+          }
+        }
+      ],
+      "checksMap": {
+        "muted": true,
+        "listen_ok": true,
+        "config_box_7": true,
+        "config_box1": true,
+        "config_box7": true,
+        "config_onekey_day3": true,
+        "sys735_open": true,
+        "C_openDay_ge3": true,
+        "C_init_money": true,
+        "C_init_items": true,
+        "C_box3_ok": true,
+        "C_box3_money": true,
+        "C_box3_items": true,
+        "C_box3_event": true,
+        "C_reject_box1_over_packet": true,
+        "C_reject_box6_no_key_single": true,
+        "C_regression_playerInfo": true,
+        "C_final_money": true,
+        "C_final_events_1": true
+      }
+    }
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未做 CDP 探针；线上只读 Edge 9237（PID 23752）未触碰；只读查看线上驱动日志 auto-awake-actions.log：最新 2026-12-23T03:13:19Z 角色 lv=11772，正在自动领奖（act7-reward 63/64 等）、抽奖（draw-redpacket-open:1:daily269:total269）与使用物品，03:10:03 曾 stalled progress 40/600 后恢复；未并发修改驱动日志。",
+    "本轮只完成 C94/7 开箱→S94/8；未实现 C94/3 本服伤害排行领奖、C94/4 区服排行领奖、C94/10 天眷之人领奖、S94/6 推塔层 BOSS 掉落（nextLayer/rewards）、S94/9 关闭提示、36900 镇魔塔推塔战斗/3000 层 BOSS/伤害排行/区服排行/跨日重置；也不发放屠魔密钥 62..68（测试用 fixture 临时注入，restore 已恢复）。",
+    "CrossPushTowerBoxConfig.dropId 11311..11371 未在本地 decoded-config 找到对应掉落表，未实现额外随机掉落；本轮按 reward 固定奖励×count 发放。",
+    "客户端一键批量拆包通过直接调用客户端真实方法 CrossTowerCC.sendOpenBox 复现（20,param=1 + 5,param=0；另测 10,param=0），未通过面板按钮真实鼠标/触控点击触发 startBatchOpen/oneKeyCheck 勾选；CrossTowerTreasureBoxPanel 仅验证 openWin 不抛异常（openWindow 成功，全局 closeWin 未定义未关闭），未直接读取面板内 oneKeyCheck.visible 控件；一键开关可见性以客户端函数 GameServer.checkOpenDayAddOne(3) 在 A=true/B=false 与面板源码公式为证。",
+    "S94/8 客户端消费通过 cc.observe(cc.postBoxReward, cb) 捕获返回对象直接验证（index/count/param/rewards 与 DB 货币/物品一致）；未截图、未做真实点击。",
+    "B 阶段以 fixture 将 Id3 RoleInfo.CreatedAt 设为 now-86400 模拟个人开服第2天（真实基线为第6天），C 阶段保持 Id1 A 结果；仅测试库临时数据，restore 已恢复 baseline。",
+    "过程：首次 dotnet build 因 Status.config.boxOneKeyOpenDay 重复（匿名类型同名属性 CS0833）失败 1 次，删除重复项后构建 0 错误 10 既有警告；测试一次运行即全绿（A 44/44、B 24/24、C 19/19 = 87/87），无失败 attempt。"
+  ],
+  "evidence": {
+    "dir": "analysis/9377/crosstower-box-r192-20261223/",
+    "topLevel": "analysis/9377/crosstower-box-r192-verification-20261223.json",
+    "files": [
+      "baseline-roleinfo.sql",
+      "check-api.log",
+      "config-apply.log",
+      "config-restore.log",
+      "config.ini.bak",
+      "dbcheck-phaseA-final.json",
+      "dbcheck-phaseB-final.json",
+      "dbcheck-phaseC-final.json",
+      "dbcheck-post-formal-start.json",
+      "fixture-A.json",
+      "fixture-A.log",
+      "fixture-B.json",
+      "fixture-B.log",
+      "fixture-C.json",
+      "fixture-C.log",
+      "formal-server-pid.txt",
+      "formal-server-started-at.txt",
+      "formal-server-wrapper-pid.txt",
+      "formal-start.log",
+      "phaseA-cdp.log",
+      "phaseA-client.json",
+      "phaseA-dbcheck.log",
+      "phaseA-server-pid.txt",
+      "phaseA-server-started-at.txt",
+      "phaseA-start.log",
+      "phaseA-stop.log",
+      "phaseB-cdp.log",
+      "phaseB-client.json",
+      "phaseB-dbcheck.log",
+      "phaseB-server-pid.txt",
+      "phaseB-server-started-at.txt",
+      "phaseB-start.log",
+      "phaseB-stop.log",
+      "phaseC-cdp.log",
+      "phaseC-client.json",
+      "phaseC-dbcheck.log",
+      "phaseC-server-pid.txt",
+      "phaseC-server-started-at.txt",
+      "phaseC-start.log",
+      "phaseC-stop.log",
+      "post-formal-dbcheck.log",
+      "prepare.json",
+      "prepare.log",
+      "restore-final-db.txt",
+      "restore-reset.log",
+      "run-all.log",
+      "status-api-final.json",
+      "stop-formal.log"
+    ]
+  }
+}

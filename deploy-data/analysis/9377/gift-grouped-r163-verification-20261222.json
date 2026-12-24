@@ -1,0 +1,1462 @@
+{
+  "schemaVersion": 1,
+  "round": 163,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 20:30 +08:00",
+  "endedAt": "2026-12-22 20:57 +08:00",
+  "target": "礼包/宝箱审计缺口优先 — useType=1 分组概率随机礼包 10742 上古神技随机箱（80% 传承宝术 + 20% 八奇技排除风后奇门/炁体源流，组内等概率；ItemGiftHelper.TryResolveGroupedRandom/GroupedRandomStatus + ItemUseHelper 接入 + /api/item-gift/status groupedRandom）；静音无头 Edge 实测 12/12 全绿",
+  "status": "completed",
+  "ok": true,
+  "okNote": "静音无头 Edge 12/12 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404。ready：10742=520、10404=1、274601=1、10041=1、400011=1；10 个奖励候选 300209-300212/2000101-2000601 与排除项 2000701/2000801 全 0；货币 1=60000、33=74000，其余 0（DB=客户端）；tipsLen=0。单抽 20 次（每次 iBag.sendUseItem(10742,1)）：20/20 成功，每次恰增 1 项候选且箱 -1、货币不变；命中 300209×2、300210×4、300211×7、300212×4、2000101×1、2000301×1、2000501×1；单抽后箱 500，DB/客户端一致，4 个拒绝物保留=1，排除项 0。批量 10742×500：totalHits=500；传承宝术组 403（期望 400，4σ [364,436]；300209=110、300210=99、300211=106、300212=88，各自 [64,136]）；八奇技组 97（期望 100，4σ [64,136]；2000101=13、2000201=15、2000301=18、2000401=21、2000501=12、2000601=18，各自 [0,33]）；箱 500→0、货币不变、frames sent=1/recv=103、DB/客户端一致。拒绝回归 10404/274601/10041/400011 物品 1→1、货币与奖励物品不变、每项 frames sent=1/recv=1。final：货币 {1:60000,25:0,33:74000,34:0,43:0,55:0,61:0} 与 baseline 一致（DB=客户端）；10742=0、4 个拒绝物=1、排除项 2000701/2000801=0；10 个候选总命中 520（300209=112、300210=103、300211=113、300212=92、2000101=14、2000201=15、2000301=19、2000401=21、2000501=13、2000601=18；传承组 420/期望416/[379,453]、八奇技组 100/期望104/[67,141]，逐候选 4σ 全通过）；tips=[]。status API 200（正式 105684B）：groupedRandom matchedCount=1（10742）/rejectedCount=8（10076-10079/301203/301204/395102/615101 同首行或近似但模板不符保持拒绝）；10742 totalBasisPoints=10000、groups=[传承宝术 bp8000 excluded[] 4项 300209-300212；八奇技 bp2000 excluded[风后奇门,炁体源流] 6项 2000101-2000601]、weights=[24000×4,4000×6] 合计 120000=10000×12 逐项断言通过；原 fixedText 143/45、allPreview 7/30、truthBox 45/0、probabilityBox matchedCount=3/notCoveredCount=29/existingHandlers 12060+73002 保持。restore baseline 一致（Rows=6/SUM=418917/Id1=103156/Id6=103773/货币60000+74000/奖励物品全0/排除物品全0/Counters同prepare/PublicTables=0/PublicCommit=0）。正式服务 WMI PID 18616（wrapper 20256，20:55:33 启动）18080 HTTP 200 root 978B、27/27 status API 200（item-gift 105684B）。",
+  "selectionReason": "按 repair-state.json currentWork.nextPriority 与 nextRoundTargets 第 0 项（用户 2026-12-22 优先：礼包/宝箱审计缺口剩余）。r158 固定奖励文案 143 条、r159 明确全量发放 7 条、r160 天罚殿悬赏宝箱 45 条、r161 useType=48 概率宝箱 72005/72006、r162 100011 龙族宝箱已完成勿重复。本轮从 useType=1 其余 322 个 previewUnsupported 中选择证据完整、可严格核对的 10742 上古神技随机箱（useArg={useGrid:0,dropId:25004}）：说明首行“使用后可随机获得以下道具之一：”+80%概率获得传承宝术 / 20%概率获得八奇技（不包含风后奇门和炁体源流），awardPreview 10 项可按名称/说明唯一归组，排除项在 ItemConfig 真实存在且不在候选表内；其余无完整概率/范围/多选/无 awardPreview 的礼包保持未开放不猜。未登录线上 9377、未写线上、未触碰线上只读 Edge 9237/驱动 v5.4。",
+  "onlineBasis": {
+    "at": "本轮未登录线上 9377 抓包（线上只读 Edge 9237/驱动 v5.4 保持未触碰）；未写线上；依据本地 1460 decoded-config 与同版本客户端协议。",
+    "localConfig": "ItemConfig.json（sha256=B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA）、ItemDescConfig.json（sha256=7BF4888DD281A0E78F8B1881365804B33A224E5E5EDFFBE729F9CFB52AA26F70）、MoneyConfig.json（sha256=506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2）；ItemDescConfig[101].type=29。",
+    "configFacts": "10742 上古神技随机箱：useType=1、useArg={useGrid:0,dropId:25004}、descIndex=101、quality=5、overlayCount=9999；desc 首行“使用后可随机获得以下道具之一：”+“80%概率获得传承宝术”“20%概率获得八奇技（不包含风后奇门和炁体源流）”（合计100%）；awardPreview 10 项（type=1/count=1）：300209 先天传承、300210 混沌传承、300211 荒古传承、300212 苍天传承（ItemConfig.desc 均含“传承宝术”）、2000101 八奇技の通天箓、2000201 八奇技の六库仙贼、2000301 八奇技の双全手、2000401 八奇技の神机百炼、2000501 八奇技の大罗洞观、2000601 八奇技の拘灵遣将（名称以“八奇技の”开头）；排除项：名称同时含“八奇技”与“风后奇门”的 2000701-2000710（10阶）及“八奇技”与“炁体源流”的 2000801-2000810（10阶），全部不在 awardPreview；10 个候选环境 overlayCount=9999 可叠加。",
+    "clientContract": "主包道具使用为 C3/8（iBag.sendUseItem → sendInts(8,itemId,count,bagType)）；服务端拒绝时以 GameplayException → SendNoticeAsync 返回且候选回滚不扣物；奖励走 RewardHelper.Apply 统一发放与 S3/14 回执。",
+    "localEvidence": [
+      "status-api-item-gift-test.json",
+      "status-api-item-gift-formal.json",
+      "verify-grouped-r163.json",
+      "status-api-final.json",
+      "restore-final-db.txt"
+    ]
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Item/ItemGiftHelper.cs：新增 GroupedRandomLead（使用后/打开后可?随机获得以下道具/物品之一）、GroupedProbabilityLine（N%概率获得<分组>[（不包含<排除项>）]，百分比最多两位小数）、GroupedExcludedSeparator、GroupedCandidateIndex/GroupedGroupSpec/GroupedRandomSpec、TryResolveGroupedRandom、TryParseGroupedRandom、BuildGroupedCandidateIndex、Gcd、GroupedRandomStatus、ItemDisplayName；校验 useType=1/useArg 仅 dropId/way/show/useGrid、≥2 分组且组名不重复、概率合计=10000、awardPreview 仅 type/id/count 且 type=1/count=1/编号不重复存在、候选按名称或说明唯一归组且不得含本组排除项、排除项须在 ItemConfig 同组命名空间至少存在一个且全部不在候选表内、组内候选数最小公倍数换算整数权重并校验总权重=10000×common；FixedTextStatus 返回对象追加 groupedRandom = GroupedRandomStatus(config)（原 matchedCount=143/rejectedLeadCount=45、allPreview 7/30、truthBox 45/0、probabilityBox 3/29/existingHandlers 12060+73002 保持）。",
+    "修改 src/WebGame.Server/Game/Item/ItemUseHelper.cs：UseRandomGift 在 TryResolveTruthBox 之后、throw 之前接入 TryResolveGroupedRandom → ItemGiftHelper.Roll(groupedRule, context.Request.Count)（每礼包独立抽 1 项并合并同类奖励）；前序 BuffItemHelper/TryResolveRandom/神宝箱/元宝箱/FixedText/AllPreview/TruthBox 行为不变。",
+    "更新 src/WebGame.Server/Game/Item/GIFTS.md：新增 useType=1 分组概率随机礼包规则、10742 分组/权重/排除项核对与限制说明。",
+    "未修改 GET /api/item-gift/status 路由（响应随 FixedTextStatus 增加 groupedRandom）；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。"
+  ],
+  "build": {
+    "at": "2026-12-22 20:52 +08:00",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:22.71",
+    "log": "build.log",
+    "firstBuildLog": "build1.log（00:01:11.89，0 错误；排除项唯一匹配过严随后修正）",
+    "secondBuildLog": "build2.log（00:01:23.34，0 错误；GroupedRandomLead 遗漏“使用后可随机获得”随后修正）",
+    "tail": "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000.\u0000c\u0000s\u0000(\u00006\u00000\u0000,\u00002\u00007\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �my\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000s\u0000.\u0000M\u0000y\u0000s\u0000q\u0000l\u0000C\u0000o\u0000l\u0000u\u0000m\u0000n\u0000I\u0000n\u0000f\u0000o\u0000.\u0000T\u0000y\u0000p\u0000e\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u0000n\u0000u\u0000l\u0000l\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000\n\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000\n\u0000\r\u0000\n\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00002\u00002\u0000.\u00007\u00001\u0000\r\u0000\n\u0000"
+  },
+  "statusApi": {
+    "path": "/api/item-gift/status",
+    "httpStatus": 200,
+    "bytesFormal": 105684,
+    "groupedRandomMatchedCount": 1,
+    "groupedRandomRejectedCount": 8,
+    "groupedRandomMatchedIds": [
+      10742
+    ],
+    "rejected": [
+      {
+        "itemId": 10076,
+        "name": "初级法象宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      },
+      {
+        "itemId": 10077,
+        "name": "中级法象宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      },
+      {
+        "itemId": 10078,
+        "name": "高级法象宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      },
+      {
+        "itemId": 10079,
+        "name": "超级法象宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      },
+      {
+        "itemId": 301203,
+        "name": "不朽装备宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      },
+      {
+        "itemId": 301204,
+        "name": "神龙秘境宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      },
+      {
+        "itemId": 395102,
+        "name": "BOSS复活卷轴随机宝箱",
+        "reason": "该礼包不是可核对的分组概率随机礼包。"
+      },
+      {
+        "itemId": 615101,
+        "name": "荣誉宝箱",
+        "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+      }
+    ],
+    "matched10742": {
+      "name": "上古神技随机箱",
+      "totalBasisPoints": 10000,
+      "groups": [
+        {
+          "group": "传承宝术",
+          "basisPoints": 8000,
+          "excluded": [],
+          "candidateCount": 4,
+          "candidates": [
+            {
+              "type": 1,
+              "id": 300209,
+              "count": 1,
+              "name": "先天传承"
+            },
+            {
+              "type": 1,
+              "id": 300210,
+              "count": 1,
+              "name": "混沌传承"
+            },
+            {
+              "type": 1,
+              "id": 300211,
+              "count": 1,
+              "name": "荒古传承"
+            },
+            {
+              "type": 1,
+              "id": 300212,
+              "count": 1,
+              "name": "苍天传承"
+            }
+          ]
+        },
+        {
+          "group": "八奇技",
+          "basisPoints": 2000,
+          "excluded": [
+            "风后奇门",
+            "炁体源流"
+          ],
+          "candidateCount": 6,
+          "candidates": [
+            {
+              "type": 1,
+              "id": 2000101,
+              "count": 1,
+              "name": "八奇技の通天箓"
+            },
+            {
+              "type": 1,
+              "id": 2000201,
+              "count": 1,
+              "name": "八奇技の六库仙贼"
+            },
+            {
+              "type": 1,
+              "id": 2000301,
+              "count": 1,
+              "name": "八奇技の双全手"
+            },
+            {
+              "type": 1,
+              "id": 2000401,
+              "count": 1,
+              "name": "八奇技の神机百炼"
+            },
+            {
+              "type": 1,
+              "id": 2000501,
+              "count": 1,
+              "name": "八奇技の大罗洞观"
+            },
+            {
+              "type": 1,
+              "id": 2000601,
+              "count": 1,
+              "name": "八奇技の拘灵遣将"
+            }
+          ]
+        }
+      ],
+      "weights": [
+        24000,
+        24000,
+        24000,
+        24000,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000,
+        4000
+      ]
+    },
+    "fixedTextMatchedCount": 143,
+    "fixedTextRejectedLeadCount": 45,
+    "allPreviewMatchedCount": 7,
+    "allPreviewRejectedCount": 30,
+    "truthBoxMatchedCount": 45,
+    "truthBoxRejectedCount": 0,
+    "probabilityBoxMatchedCount": 3,
+    "probabilityBoxNotCoveredCount": 29
+  },
+  "verification": {
+    "summary": {
+      "passed": 12,
+      "total": 12,
+      "failures": []
+    },
+    "checks": {
+      "ready_muted_items_present": true,
+      "single_10742_20x_group_member_and_kept": true,
+      "batch_10742_500_group_and_candidate_stats": true,
+      "reject_10404_kept": true,
+      "reject_274601_kept": true,
+      "reject_10041_kept": true,
+      "reject_400011_kept": true,
+      "final_currencies_unchanged": true,
+      "final_box_consumed_and_rejects_kept": true,
+      "final_client_matches_db_and_totals": true,
+      "api_groupedRandom_status": true,
+      "no_client_errors": true
+    },
+    "meta": {
+      "targetId": 10742,
+      "name": "上古神技随机箱",
+      "groups": [
+        {
+          "group": "传承宝术",
+          "percent": 80,
+          "bp": 8000,
+          "excluded": [],
+          "excludedIds": [],
+          "candidates": [
+            {
+              "type": 1,
+              "id": 300209,
+              "count": 1,
+              "name": "先天传承"
+            },
+            {
+              "type": 1,
+              "id": 300210,
+              "count": 1,
+              "name": "混沌传承"
+            },
+            {
+              "type": 1,
+              "id": 300211,
+              "count": 1,
+              "name": "荒古传承"
+            },
+            {
+              "type": 1,
+              "id": 300212,
+              "count": 1,
+              "name": "苍天传承"
+            }
+          ]
+        },
+        {
+          "group": "八奇技",
+          "percent": 20,
+          "bp": 2000,
+          "excluded": [
+            "风后奇门",
+            "炁体源流"
+          ],
+          "excludedIds": [
+            2000701,
+            2000702,
+            2000703,
+            2000704,
+            2000705,
+            2000706,
+            2000707,
+            2000708,
+            2000709,
+            2000710,
+            2000801,
+            2000802,
+            2000803,
+            2000804,
+            2000805,
+            2000806,
+            2000807,
+            2000808,
+            2000809,
+            2000810
+          ],
+          "candidates": [
+            {
+              "type": 1,
+              "id": 2000101,
+              "count": 1,
+              "name": "八奇技の通天箓"
+            },
+            {
+              "type": 1,
+              "id": 2000201,
+              "count": 1,
+              "name": "八奇技の六库仙贼"
+            },
+            {
+              "type": 1,
+              "id": 2000301,
+              "count": 1,
+              "name": "八奇技の双全手"
+            },
+            {
+              "type": 1,
+              "id": 2000401,
+              "count": 1,
+              "name": "八奇技の神机百炼"
+            },
+            {
+              "type": 1,
+              "id": 2000501,
+              "count": 1,
+              "name": "八奇技の大罗洞观"
+            },
+            {
+              "type": 1,
+              "id": 2000601,
+              "count": 1,
+              "name": "八奇技の拘灵遣将"
+            }
+          ]
+        }
+      ],
+      "expectedWeights": {
+        "common": 12,
+        "weights": [
+          24000,
+          24000,
+          24000,
+          24000,
+          4000,
+          4000,
+          4000,
+          4000,
+          4000,
+          4000
+        ],
+        "total": 120000
+      },
+      "singleDraws": 20,
+      "bulkDraws": 500,
+      "totalDraws": 520,
+      "rejectIds": [
+        10404,
+        274601,
+        10041,
+        400011
+      ]
+    },
+    "ready": {
+      "dbCur33": 74000,
+      "clientCur33": 74000,
+      "dbCur1": 60000,
+      "clientCur1": 60000,
+      "dbTestItems": {
+        "10041": 1,
+        "10404": 1,
+        "10742": 520,
+        "274601": 1,
+        "400011": 1
+      },
+      "clientTestItems": {
+        "i10742": 520,
+        "i10404": 1,
+        "i274601": 1,
+        "i10041": 1,
+        "i400011": 1
+      },
+      "rewardSumDb": 0,
+      "excludedSumDb": 0,
+      "muted": true,
+      "tipsLen": 0
+    },
+    "singleSummary": {
+      "10742": {
+        "draws": 20,
+        "allOk": true,
+        "hitCounts": {
+          "300209": 2,
+          "300210": 4,
+          "300211": 7,
+          "300212": 4,
+          "2000101": 1,
+          "2000301": 1,
+          "2000501": 1
+        },
+        "clientMatches": true,
+        "rejectsKept": true,
+        "excludedZero": true,
+        "boxAfter": 500,
+        "clientBoxAfter": 500,
+        "failed": []
+      }
+    },
+    "bulkSteps": [
+      {
+        "itemId": 10742,
+        "name": "上古神技随机箱",
+        "count": 500,
+        "ok": true,
+        "boxBefore": 500,
+        "boxAfter": 0,
+        "frames": {
+          "sent": 1,
+          "recv": 103
+        },
+        "totalHits": 500,
+        "clientMatches": true,
+        "groups": [
+          {
+            "group": "传承宝术",
+            "percent": 80,
+            "bp": 8000,
+            "excluded": [],
+            "excludedIds": [],
+            "hits": 403,
+            "expected": 400,
+            "range": [
+              364,
+              436
+            ],
+            "inRange": true,
+            "candidates": [
+              {
+                "id": 300209,
+                "name": "先天传承",
+                "hits": 110,
+                "expected": 100,
+                "range": [
+                  64,
+                  136
+                ],
+                "inRange": true
+              },
+              {
+                "id": 300210,
+                "name": "混沌传承",
+                "hits": 99,
+                "expected": 100,
+                "range": [
+                  64,
+                  136
+                ],
+                "inRange": true
+              },
+              {
+                "id": 300211,
+                "name": "荒古传承",
+                "hits": 106,
+                "expected": 100,
+                "range": [
+                  64,
+                  136
+                ],
+                "inRange": true
+              },
+              {
+                "id": 300212,
+                "name": "苍天传承",
+                "hits": 88,
+                "expected": 100,
+                "range": [
+                  64,
+                  136
+                ],
+                "inRange": true
+              }
+            ]
+          },
+          {
+            "group": "八奇技",
+            "percent": 20,
+            "bp": 2000,
+            "excluded": [
+              "风后奇门",
+              "炁体源流"
+            ],
+            "excludedIds": [
+              2000701,
+              2000702,
+              2000703,
+              2000704,
+              2000705,
+              2000706,
+              2000707,
+              2000708,
+              2000709,
+              2000710,
+              2000801,
+              2000802,
+              2000803,
+              2000804,
+              2000805,
+              2000806,
+              2000807,
+              2000808,
+              2000809,
+              2000810
+            ],
+            "hits": 97,
+            "expected": 100,
+            "range": [
+              64,
+              136
+            ],
+            "inRange": true,
+            "candidates": [
+              {
+                "id": 2000101,
+                "name": "八奇技の通天箓",
+                "hits": 13,
+                "expected": 16.67,
+                "range": [
+                  0,
+                  33
+                ],
+                "inRange": true
+              },
+              {
+                "id": 2000201,
+                "name": "八奇技の六库仙贼",
+                "hits": 15,
+                "expected": 16.67,
+                "range": [
+                  0,
+                  33
+                ],
+                "inRange": true
+              },
+              {
+                "id": 2000301,
+                "name": "八奇技の双全手",
+                "hits": 18,
+                "expected": 16.67,
+                "range": [
+                  0,
+                  33
+                ],
+                "inRange": true
+              },
+              {
+                "id": 2000401,
+                "name": "八奇技の神机百炼",
+                "hits": 21,
+                "expected": 16.67,
+                "range": [
+                  0,
+                  33
+                ],
+                "inRange": true
+              },
+              {
+                "id": 2000501,
+                "name": "八奇技の大罗洞观",
+                "hits": 12,
+                "expected": 16.67,
+                "range": [
+                  0,
+                  33
+                ],
+                "inRange": true
+              },
+              {
+                "id": 2000601,
+                "name": "八奇技の拘灵遣将",
+                "hits": 18,
+                "expected": 16.67,
+                "range": [
+                  0,
+                  33
+                ],
+                "inRange": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "rejectedSteps": [
+      {
+        "itemId": 10404,
+        "label": "神话功勋宝箱（useType=48/useArg=32，无概率文案，保持未开放）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "rewardsSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 274601,
+        "label": "随机宝石（useType=48/useArg=34，缺 awardPreview，保持未开放）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "rewardsSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 10041,
+        "label": "【行会图腾】（useType=1，无完整概率文案，保持预留拒绝）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "rewardsSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "newTips": [],
+        "ok": true
+      },
+      {
+        "itemId": 400011,
+        "label": "特戒随机箱（useType=1，任意一项奖励，保持预留拒绝）",
+        "before": 1,
+        "after": 1,
+        "clientBefore": 1,
+        "clientAfter": 1,
+        "currenciesSame": true,
+        "rewardsSame": true,
+        "frames": {
+          "sent": 1,
+          "recv": 1
+        },
+        "protocolRoundTrip": true,
+        "newTips": [],
+        "ok": true
+      }
+    ],
+    "final": {
+      "dbCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "clientCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "expectedCurrencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "curOk": true,
+      "boxZeroOk": true,
+      "rejectsKeptOk": true,
+      "excludedZero": true,
+      "clientMatchesDbFinal": true,
+      "finalGroups": [
+        {
+          "group": "传承宝术",
+          "percent": 80,
+          "hits": 420,
+          "expected": 416,
+          "range": [
+            379,
+            453
+          ],
+          "inRange": true,
+          "candidates": [
+            {
+              "id": 300209,
+              "name": "先天传承",
+              "hits": 112,
+              "expected": 104,
+              "range": [
+                67,
+                141
+              ],
+              "inRange": true
+            },
+            {
+              "id": 300210,
+              "name": "混沌传承",
+              "hits": 103,
+              "expected": 104,
+              "range": [
+                67,
+                141
+              ],
+              "inRange": true
+            },
+            {
+              "id": 300211,
+              "name": "荒古传承",
+              "hits": 113,
+              "expected": 104,
+              "range": [
+                67,
+                141
+              ],
+              "inRange": true
+            },
+            {
+              "id": 300212,
+              "name": "苍天传承",
+              "hits": 92,
+              "expected": 104,
+              "range": [
+                67,
+                141
+              ],
+              "inRange": true
+            }
+          ]
+        },
+        {
+          "group": "八奇技",
+          "percent": 20,
+          "hits": 100,
+          "expected": 104,
+          "range": [
+            67,
+            141
+          ],
+          "inRange": true,
+          "candidates": [
+            {
+              "id": 2000101,
+              "name": "八奇技の通天箓",
+              "hits": 14,
+              "expected": 17.33,
+              "range": [
+                0,
+                34
+              ],
+              "inRange": true
+            },
+            {
+              "id": 2000201,
+              "name": "八奇技の六库仙贼",
+              "hits": 15,
+              "expected": 17.33,
+              "range": [
+                0,
+                34
+              ],
+              "inRange": true
+            },
+            {
+              "id": 2000301,
+              "name": "八奇技の双全手",
+              "hits": 19,
+              "expected": 17.33,
+              "range": [
+                0,
+                34
+              ],
+              "inRange": true
+            },
+            {
+              "id": 2000401,
+              "name": "八奇技の神机百炼",
+              "hits": 21,
+              "expected": 17.33,
+              "range": [
+                0,
+                34
+              ],
+              "inRange": true
+            },
+            {
+              "id": 2000501,
+              "name": "八奇技の大罗洞观",
+              "hits": 13,
+              "expected": 17.33,
+              "range": [
+                0,
+                34
+              ],
+              "inRange": true
+            },
+            {
+              "id": 2000601,
+              "name": "八奇技の拘灵遣将",
+              "hits": 18,
+              "expected": 17.33,
+              "range": [
+                0,
+                34
+              ],
+              "inRange": true
+            }
+          ]
+        }
+      ],
+      "finalTotalHits": 520,
+      "finalTotalsOk": true,
+      "dbTestItems": {
+        "10041": 1,
+        "10404": 1,
+        "10742": 0,
+        "274601": 1,
+        "400011": 1
+      },
+      "clientTestItems": {
+        "i10742": 0,
+        "i10404": 1,
+        "i274601": 1,
+        "i10041": 1,
+        "i400011": 1
+      },
+      "dbRewardItems": {
+        "300209": 112,
+        "300210": 103,
+        "300211": 113,
+        "300212": 92,
+        "2000101": 14,
+        "2000201": 15,
+        "2000301": 19,
+        "2000401": 21,
+        "2000501": 13,
+        "2000601": 18
+      },
+      "clientRewardItems": {
+        "i300209": 112,
+        "i300210": 103,
+        "i300211": 113,
+        "i300212": 92,
+        "i2000101": 14,
+        "i2000201": 15,
+        "i2000301": 19,
+        "i2000401": 21,
+        "i2000501": 13,
+        "i2000601": 18
+      },
+      "dbExcludedItems": {
+        "2000701": 0,
+        "2000801": 0
+      },
+      "tips": []
+    },
+    "statusApiCheck": {
+      "httpStatus": 200,
+      "bytes": 105684,
+      "groupedRandomMatchedCount": 1,
+      "groupedRandomRejectedCount": 8,
+      "groupedRandomMatchedIds": [
+        10742
+      ],
+      "rejected": [
+        {
+          "itemId": 10076,
+          "name": "初级法象宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        },
+        {
+          "itemId": 10077,
+          "name": "中级法象宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        },
+        {
+          "itemId": 10078,
+          "name": "高级法象宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        },
+        {
+          "itemId": 10079,
+          "name": "超级法象宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        },
+        {
+          "itemId": 301203,
+          "name": "不朽装备宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        },
+        {
+          "itemId": 301204,
+          "name": "神龙秘境宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        },
+        {
+          "itemId": 395102,
+          "name": "BOSS复活卷轴随机宝箱",
+          "reason": "该礼包不是可核对的分组概率随机礼包。"
+        },
+        {
+          "itemId": 615101,
+          "name": "荣誉宝箱",
+          "reason": "分组概率随机礼包的说明行不是“N%概率获得<分组>[（不包含...）]”。"
+        }
+      ],
+      "sampleGroups": [
+        {
+          "g0": {
+            "group": "传承宝术",
+            "basisPoints": 8000,
+            "excluded": [],
+            "candidateCount": 4,
+            "candidates": [
+              "300209:先天传承",
+              "300210:混沌传承",
+              "300211:荒古传承",
+              "300212:苍天传承"
+            ],
+            "g0Ok": true
+          },
+          "g1": {
+            "group": "八奇技",
+            "basisPoints": 2000,
+            "excluded": [
+              "风后奇门",
+              "炁体源流"
+            ],
+            "candidateCount": 6,
+            "candidates": [
+              "2000101:八奇技の通天箓",
+              "2000201:八奇技の六库仙贼",
+              "2000301:八奇技の双全手",
+              "2000401:八奇技の神机百炼",
+              "2000501:八奇技の大罗洞观",
+              "2000601:八奇技の拘灵遣将"
+            ],
+            "g1Ok": true
+          },
+          "weightsOk": true,
+          "weights": [
+            24000,
+            24000,
+            24000,
+            24000,
+            4000,
+            4000,
+            4000,
+            4000,
+            4000,
+            4000
+          ],
+          "expectedWeights": {
+            "common": 12,
+            "weights": [
+              24000,
+              24000,
+              24000,
+              24000,
+              4000,
+              4000,
+              4000,
+              4000,
+              4000,
+              4000
+            ],
+            "total": 120000
+          }
+        }
+      ],
+      "grOk": true,
+      "prevOk": true,
+      "fixedTextMatchedCount": 143,
+      "fixedTextRejectedLeadCount": 45,
+      "allPreviewMatchedCount": 7,
+      "allPreviewRejectedCount": 30,
+      "truthBoxMatchedCount": 45,
+      "truthBoxRejectedCount": 0,
+      "probabilityBoxMatchedCount": 3,
+      "probabilityBoxNotCoveredCount": 29
+    },
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+    ],
+    "boundedBy": "无头 Edge（--headless=new --mute-audio --disable-gpu --disable-extensions --no-first-run --no-default-browser-check --window-size=1280,720，CDP 9515，profile TEMP/opencode/r163/profile-9515 已清理）；testuser01；Port=9420 测试服务；muted=true；logErrors 仅 favicon.ico 404。"
+  },
+  "db": {
+    "baselinePrepare": {
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Map": "7003/50003/330/327",
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194352,
+      "id1Counters": {
+        "ascension:extra-level": 0,
+        "stronger:treasure:world-journey-start:lo": 0,
+        "stronger:treasure:world-journey-start:hi": 0,
+        "stronger:treasure:world-journey-until:lo": 0,
+        "stronger:treasure:world-journey-until:hi": 0,
+        "heaven-trial:day": 20261222,
+        "heaven-trial:success": 0,
+        "heaven-trial:resets": 0,
+        "client-setting:256": 1,
+        "client-setting:231": 1,
+        "level-system:230:1": 1,
+        "client-setting:46": 1102,
+        "client-setting:207": 0,
+        "client-setting:237": 1797920442,
+        "client-setting:238": 0,
+        "client-setting:250": 0,
+        "client-setting:251": 0,
+        "client-setting:252": 0,
+        "client-setting:270": 0,
+        "client-setting:272": 0,
+        "client-setting:328": 0,
+        "client-setting:247": 0,
+        "boss-reminder:26611:26611:780001": 1,
+        "boss-reminder:26612:26612:780002": 1,
+        "boss-reminder:26613:26613:780003": 1,
+        "boss-reminder:26614:26614:780004": 1,
+        "boss-reminder:302001:302001:39104": 1,
+        "boss-reminder:302002:302002:39105": 1,
+        "boss-reminder:302002:302002:39106": 1,
+        "client-setting:347": 0,
+        "recycle:auto": 1,
+        "mainland:land": 1,
+        "mainland:entered:1": 1,
+        "client-setting:329": 1,
+        "act8890:got:2": 1,
+        "act8890:turn": 1,
+        "act8890:index": 2,
+        "act8890:state": 1,
+        "act8890:free": 1,
+        "level-system:240:1": 1,
+        "lds:box:lv:1": 1
+      },
+      "id1Items": {
+        "12058": 1,
+        "201000": 15,
+        "202000": 15,
+        "204001": 1,
+        "205001": 1,
+        "207001": 1,
+        "270321": 1,
+        "270368": 1,
+        "270369": 2,
+        "271310": 1,
+        "274501": 1,
+        "300001": 51,
+        "300002": 51,
+        "500009": 1104,
+        "1000001": 1,
+        "1000002": 1,
+        "1000003": 1,
+        "1000004": 1,
+        "1000005": 1,
+        "1000006": 1,
+        "1000007": 1,
+        "1000008": 1,
+        "1000041": 1,
+        "1000042": 1,
+        "1000053": 1,
+        "1000056": 1
+      },
+      "id6Name": "烟雨浮生",
+      "id6ItemCount": 29,
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "fixtureInjected": {
+      "injected": [
+        [
+          10742,
+          520
+        ],
+        [
+          10404,
+          1
+        ],
+        [
+          274601,
+          1
+        ],
+        [
+          10041,
+          1
+        ],
+        [
+          400011,
+          1
+        ]
+      ],
+      "rows": 6,
+      "sumLen": 419958,
+      "idLens": "1:104197/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1ItemCount": 37,
+      "id1NextItemUid": 4194357,
+      "id1TestItemCounts": {
+        "10041": 1,
+        "10404": 1,
+        "10742": 520,
+        "274601": 1,
+        "400011": 1
+      }
+    },
+    "pre": {
+      "stage": "pre",
+      "at": "2026-12-22T12:54:14.478Z",
+      "rows": 6,
+      "sumLen": 419958,
+      "idLens": "1:104197/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 37,
+      "id1NextItemUid": 4194357,
+      "id1TestItemCounts": {
+        "10041": 1,
+        "10404": 1,
+        "10742": 520,
+        "274601": 1,
+        "400011": 1
+      },
+      "id1RewardItemCounts": {
+        "300209": 0,
+        "300210": 0,
+        "300211": 0,
+        "300212": 0,
+        "2000101": 0,
+        "2000201": 0,
+        "2000301": 0,
+        "2000401": 0,
+        "2000501": 0,
+        "2000601": 0
+      },
+      "id1RewardItemTotal": 0,
+      "id1ExcludedItemCounts": {
+        "2000701": 0,
+        "2000801": 0
+      },
+      "id1Counters": {},
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "A_final": {
+      "stage": "A-final",
+      "at": "2026-12-22T12:55:14.779Z",
+      "rows": 6,
+      "sumLen": 442809,
+      "idLens": "1:127048/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 140,
+      "id1NextItemUid": 4194461,
+      "id1TestItemCounts": {
+        "10041": 1,
+        "10404": 1,
+        "10742": 0,
+        "274601": 1,
+        "400011": 1
+      },
+      "id1RewardItemCounts": {
+        "300209": 112,
+        "300210": 103,
+        "300211": 113,
+        "300212": 92,
+        "2000101": 14,
+        "2000201": 15,
+        "2000301": 19,
+        "2000401": 21,
+        "2000501": 13,
+        "2000601": 18
+      },
+      "id1RewardItemTotal": 520,
+      "id1ExcludedItemCounts": {
+        "2000701": 0,
+        "2000801": 0
+      },
+      "id1Counters": {},
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "postFormalStart": {
+      "stage": "post-formal-start",
+      "at": "2026-12-22T12:55:43.649Z",
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id1Map": "7003/50003/330/327",
+      "id1Currencies": {
+        "1": 60000,
+        "25": 0,
+        "33": 74000,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id3Currencies": {
+        "1": 0,
+        "25": 0,
+        "33": 0,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "id1ItemCount": 32,
+      "id1NextItemUid": 4194352,
+      "id1TestItemCounts": {
+        "10041": 0,
+        "10404": 0,
+        "10742": 0,
+        "274601": 0,
+        "400011": 0
+      },
+      "id1RewardItemCounts": {
+        "300209": 0,
+        "300210": 0,
+        "300211": 0,
+        "300212": 0,
+        "2000101": 0,
+        "2000201": 0,
+        "2000301": 0,
+        "2000401": 0,
+        "2000501": 0,
+        "2000601": 0
+      },
+      "id1RewardItemTotal": 0,
+      "id1ExcludedItemCounts": {
+        "2000701": 0,
+        "2000801": 0
+      },
+      "id1Counters": {},
+      "id1Claims": [],
+      "id6Len": 103773,
+      "id6Name": "烟雨浮生",
+      "id6Currencies": {
+        "1": 7398000,
+        "25": 0,
+        "33": 4307800,
+        "34": 0,
+        "43": 0,
+        "55": 0,
+        "61": 0
+      },
+      "publicTables": 5,
+      "publicCommit": 1
+    },
+    "restore": {
+      "RowsCnt": "6",
+      "SUM": "418917",
+      "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1": "103156",
+      "Id3": "51481",
+      "Id6": "103773",
+      "Id6Name": "烟雨浮生",
+      "CreatedAt": "1797504144",
+      "Level": "1000",
+      "Job": "3",
+      "Map": "7003/50003/330/327",
+      "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies": "[]",
+      "Id6Currencies": "[{\"Type\":33,\"Amount\":4307800},{\"Type\":1,\"Amount\":7398000}]",
+      "Id1TestItems": "{\"10041\":0,\"10404\":0,\"10742\":0,\"274601\":0,\"400011\":0}",
+      "Id1RewardItems": "{\"300209\":0,\"300210\":0,\"300211\":0,\"300212\":0,\"2000101\":0,\"2000201\":0,\"2000301\":0,\"2000401\":0,\"2000501\":0,\"2000601\":0,\"2000701\":0,\"2000801\":0}",
+      "Id1RewardTotal": "0",
+      "Id1R163Counters": "{}",
+      "Id1CountersSameAsPrepare": "true",
+      "Id1StateSha256": "BE911509DF2AC138658A0BE1AD23BC118C0676391A1D508CC88E87C2990047EB",
+      "Id6StateSha256": "17975B1A26D8F2B5DBF1661AE0D9891B0D1F55A12FF3886335A6645A06EA515F",
+      "RulesSame": "true",
+      "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "ConfigPort": "Port=18080",
+      "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare": "true",
+      "ItemConfigSha256": "B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA",
+      "ItemDescConfigSha256": "7BF4888DD281A0E78F8B1881365804B33A224E5E5EDFFBE729F9CFB52AA26F70",
+      "MoneyConfigSha256": "506E112A5FE573EA9EA2580268A22E0D0709A162CFD2211B1C5E6C948DA0CEA2",
+      "PublicTables": "0",
+      "PublicCommit": "0",
+      "DroppedTables": "5"
+    },
+    "note": "测试结束 restore.cjs：DELETE RoleInfo 后导入 baseline-roleinfo.sql（Id1..6），丢弃 GuildPublicInfo* 公共表并删除 publicstatecommitinfo GuildPublicInfo 记录（restore-final-db.txt 时 PublicTables=0/PublicCommit=0）；随后 WMI 无 override 启动正式服务，服务端按既有机制重建 5 张 GuildPublicInfo 表并 commit=1（post-formal-start）。Id6 烟雨浮生 全程保持未变（103773 字符、StateJson sha256=17975B1A26D8F2B5DBF1661AE0D9891B0D1F55A12FF3886335A6645A06EA515F）。"
+  },
+  "formalService": {
+    "pid": 18616,
+    "wrapperPid": 20256,
+    "startedAt": "2026-12-22 20:55:33 +08:00 wrapper=20256 http200=True",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "passed": 27,
+      "total": 27,
+      "failed": []
+    },
+    "itemGiftApiBytes": 105684,
+    "mysql3306": "LISTEN pid=3440",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running/PT1M/IgnoreNew"
+  },
+  "cleanup": {
+    "tempDirRemoved": true,
+    "headlessEdgeResidualR163": 0,
+    "listenPortsAfter": [
+      "3306 pid=3440",
+      "18080 pid=18616",
+      "9237 pid=20356 (online read-only Edge untouched)"
+    ],
+    "visibleEdge9226AndOnline9237": "未触碰（可见 Edge 9226 当前未运行；线上只读 Edge 9237/驱动 v5.4 保留；9420/9515/9516 无监听）"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "result": "failed before browser test",
+      "cause": "oracle 要求排除项在 ItemConfig 中唯一匹配，实际风后奇门/炁体源流各有 1~10 阶共 10 个同名条目；改为至少存在一个且全部不在候选表内（保留在 attempts/attempt1）"
+    },
+    {
+      "attempt": 2,
+      "result": "failed 5/12 checks",
+      "cause": "GroupedRandomLead 正则写成使用后(无“可”)随机获得，10742 首行“使用后可随机获得以下道具之一：”未命中，使用抛预留物品保留；修正为 使用后?/打开后? + 可?（保留在 attempts/attempt2）"
+    },
+    {
+      "attempt": 3,
+      "result": "failed 1/12 checks (11/12 passed)",
+      "cause": "测试脚本 status API 断言把 totalBasisPoints/groups 写成顶层 gr，实际在 matched[0]；修正断言后功能全绿（保留在 attempts/attempt3）"
+    }
+  ],
+  "limitations": [
+    "本轮未登录线上 9377 抓包，未对原服 C3/8 使用 10742 的回包/提示/掉落表取证；依据本地 1460 ItemConfig.desc/awardPreview 与同版本客户端协议。",
+    "仅覆盖首行“随机获得以下道具之一”+“N%概率获得<分组>[（不包含...）]”模板的 10742 一条；GroupedRandomStatus 另报告 8 条同首行/近似说明但不符模板的礼包继续预留拒绝（10076-10079 法象宝箱、301203 不朽装备宝箱、301204 神龙秘境宝箱、395102 BOSS复活卷轴随机宝箱、615101 荣誉宝箱）；其余 useType=48 29 箱、useType=7 8+9、useType=1 其余 321 previewUnsupported 与 455 dropTableBoxes、useType=38 4+333 保持未开放。",
+    "批量仅一次 500 抽 + 单抽 20 次共 520 抽；4σ 逐项与分组核对通过（传承 420 vs 期望 416、八奇技 100 vs 期望 104；逐候选 112/103/113/92/14/15/19/21/13/18），未做严格卡方/拟合检验；单抽 20 次中八奇技仅 3 次，最终 520 次覆盖全部 10 候选；未测多账号并发/单次 500 以上/背包满/溢出边界（10 候选 overlayCount=9999 可叠加，500 次合并 10 条）。",
+    "排除项存在性按 ItemConfig 名称包含“八奇技”+排除名核对（风后奇门 2000701-2000710、炁体源流 2000801-2000810 各 10 个），未推断获取途径；实测仅快照并验证 2000701/2000801 为 0，其余阶未单独快照但同样不在 awardPreview 中。",
+    "仅 testuser01 单账号；前三次修正留档 attempts/attempt1、attempt2、attempt3；最终一次运行 12/12 全绿；测试期间服务端按既有静态资源补全机制补齐少量物品 icon（非本轮代码/配置改动）。"
+  ],
+  "evidenceDir": "analysis/9377/gift-grouped-r163-20261222/",
+  "evidenceFile": "D:/Tianzun/analysis/9377/gift-grouped-r163-verification-20261222.json",
+  "evidenceFiles": [
+    "verify-grouped-r163.json",
+    "status-api-item-gift-test.json",
+    "status-api-item-gift-formal.json",
+    "status-api-final.json",
+    "prepare.json",
+    "fixture-inject.json",
+    "audit-pre.json",
+    "audit-A-final.json",
+    "audit-post-formal-start.json",
+    "restore-final-db.txt",
+    "build.log",
+    "run-all-console.log",
+    "run-all-raw.log",
+    "doc-REPAIR-TARGETS-section.md",
+    "doc-DEPLOY-LOCAL-section.md",
+    "doc-COMPARE-line.md",
+    "scripts/",
+    "attempts/"
+  ]
+}

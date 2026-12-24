@@ -1,0 +1,146 @@
+      // A 走到距 Boss 4-5 格安全观察；等待 B 的无嘲讽基线（Boss 掉血），随后贴身触发 1106104
+      const appA = await approachBoss(4, 40000);
+      boss = appA.boss || boss;
+      stopAi();
+      const hpBossStart = boss ? att(boss, 0) : 0;
+      let waitBaseline = false;
+      const baseWaitEnd = Date.now() + 70000;
+      while (Date.now() < baseWaitEnd) {
+        boss = boss && alive(boss) ? boss : nearestBoss();
+        if (boss && att(boss, 0) < hpBossStart) { waitBaseline = true; break; }
+        await keepSafeFromBoss(4);
+        await sleep(180);
+      }
+      const baseline = { waitBaseline, approach: { ok: appA.ok, dist: appA.dist }, bossHpStart: hpBossStart, bossHpNow: boss ? att(boss, 0) : 0, skillCount: events.skills.length, has1106204Before: !!(boss && hasBuff(boss, 1106204)), roleHp: roleHp(), roleHpMax: roleHpMax() };
+      out.steps.baseline = baseline;
+      // 等 B 端无嘲讽基线完成（B 靠近攻击并被 Boss 反击）
+      const syncEnd = Date.now() + 6000;
+      while (Date.now() < syncEnd) { await keepSafeFromBoss(4); await sleep(150); }
+
+      const doTaunt = async (tag) => {
+        markP(tag);
+        const app = await approachBoss(1, 12000);
+        boss = app.boss || (boss && alive(boss) ? boss : nearestBoss());
+        let okSince = 0;
+        const holdEnd = Date.now() + 15000;
+        while (Date.now() < holdEnd) {
+          boss = boss && alive(boss) ? boss : nearestBoss();
+          role = emgr.getMainRole();
+          if (!boss || !alive(boss)) { await sleep(100); continue; }
+          const d = dist(num(role.posX), num(role.posY), num(boss.posX), num(boss.posY));
+          if (d <= 1) {
+            if (!okSince) okSince = Date.now();
+            if (Date.now() - okSince >= 650) break;
+          } else {
+            okSince = 0;
+            if (!role.isMoving()) { try { role.moveForward(num(boss.posX), num(boss.posY), 1); } catch (e) { /* ignore */ } }
+          }
+          await sleep(90);
+        }
+        stopAi();
+        role = emgr.getMainRole();
+        boss = boss && alive(boss) ? boss : nearestBoss();
+        const preDist = boss ? dist(num(role.posX), num(role.posY), num(boss.posX), num(boss.posY)) : -1;
+        const prePos = boss ? { rx: num(role.posX), ry: num(role.posY), mx: num(boss.posX), my: num(boss.posY), bossHdl: num(boss.handle) } : null;
+        const evStart = events.skills.length;
+        const hpBefore = roleHp();
+        const atk = boss ? attackMon(boss) : false;
+        const gotCast = await waitUntil(() => events.skills.slice(evStart).some(x => x.skillId === 1106104 && x.attackerHdl === roleHandle()), 4000, 50);
+        const gotBuff = await waitUntil(() => { boss = boss && alive(boss) ? boss : nearestBoss(); return !!(boss && hasBuff(boss, 1106204)); }, 2500, 50);
+        const tBuff = Date.now() - tcode0;
+        const buffInfo = boss ? findBuffByGroup(boss, 1106204) : null;
+        const tauntTargetA = boss ? tauntTarget(boss) : null;
+        const castEvents = events.skills.slice(evStart).filter(x => x.skillId === 1106104);
+        const info = { tag, atk, dist: preDist, preDist, prePos, gotCast, gotBuff, castEvent: castEvents, buff: buffInfo, tauntTarget: tauntTargetA, roleHandle: roleHandle(), hpBefore, hpMax: roleHpMax() };
+        return { info, tBuff };
+      };
+
+      const t1 = await doTaunt('taunt1');
+      out.steps.tauntCast = t1.info;
+      const tBuff = t1.tBuff;
+      out.checks.tauntCast = !!t1.info.gotCast && !!t1.info.gotBuff && !!t1.info.buff && num(t1.info.buff.effId) === 1106204 && num(t1.info.buff.args && t1.info.buff.args.i) === 17 && num(t1.info.buff.sourceHandle) === roleHandle() && num(t1.info.buff.duration) === 12000;
+      out.checks.tauntTargetA = num(t1.info.tauntTarget) === roleHandle();
+
+      // 嘲讽1期间贴身观察 Boss 反击目标（应为 A）；6 秒后或血量低后撤
+      markP('tauntWatch');
+      const bossHdl = boss ? num(boss.handle) : 0;
+      const watch = [];
+      let lastHp = t1.info.hpBefore;
+      let taunt1GoneAt = 0;
+      let retreated = false;
+      const watchStart = Date.now();
+      while (Date.now() - watchStart < 15000) {
+        role = emgr.getMainRole();
+        boss = boss && alive(boss) ? boss : nearestBoss();
+        const nowRel = Date.now() - tcode0;
+        const hp = roleHp();
+        const buffOn = boss && alive(boss) ? hasBuff(boss, 1106204) : false;
+        const newAtk = events.skills.filter(x => x.attackerHdl === bossHdl && x.skillId === 50000 && x.at > (watchStart - tcode0) - 50);
+        watch.push({ at: nowRel, hp, hpDrop: hp < lastHp ? lastHp - hp : 0, buffOn, dist: boss && alive(boss) ? dist(num(role.posX), num(role.posY), num(boss.posX), num(boss.posY)) : -1, bossAtkTargets: newAtk.slice(-3).map(x => x.targetHdl) });
+        lastHp = hp;
+        if (!buffOn && tBuff && nowRel > tBuff) { taunt1GoneAt = nowRel; break; }
+        if (nowRel > tBuff && buffOn) {
+          if (!retreated && (Date.now() - watchStart > 6000 || hp < 1100000)) {
+            await moveAway(boss, 6, 6000);
+            retreated = true;
+          } else if (!retreated && boss && alive(boss)) {
+            role = emgr.getMainRole();
+            if (dist(num(role.posX), num(role.posY), num(boss.posX), num(boss.posY)) > 1 && !role.isMoving()) {
+              try { role.moveForward(num(boss.posX), num(boss.posY), 1); } catch (e) { /* ignore */ }
+            }
+          }
+        }
+        await sleep(110);
+      }
+      role = emgr.getMainRole();
+      out.steps.tauntWatch = { tBuff, watchStart: watchStart - tcode0, taunt1GoneAt, retreated, samples: watch.filter((_, i) => i % 3 === 0), hpDrops: watch.filter(s => s.hpDrop > 0), anyBossAtkTargets: [...new Set(watch.flatMap(s => s.bossAtkTargets).filter(Boolean))] };
+      const hpDrops = watch.filter(s => s.hpDrop > 0);
+      out.checks.tauntSwitchToA = hpDrops.length >= 1 || out.steps.tauntWatch.anyBossAtkTargets.includes(roleHandle());
+      out.checks.tauntExpired = taunt1GoneAt > 0;
+
+      // Stage 2：等待 soul4 冷却（30s），在 B 神兽攻击 Boss 期间第二次贴身嘲讽
+      markP('waitCd2');
+      await moveAway(boss, 6, 6000);
+      const cd2End = Date.now() + 36000;
+      while (Date.now() < cd2End) {
+        try { const d = wcc.getSoulData(4); if (d && num(d.skillCountDown) <= num(GameServer.serverTimeS) + 1) break; } catch (e) { /* ignore */ }
+        await keepSafeFromBoss(5);
+        await sleep(350);
+      }
+      const t2 = await doTaunt('taunt2');
+      out.steps.tauntCast2 = t2.info;
+      out.checks.tauntCast2 = !!t2.info.gotCast && !!t2.info.gotBuff && !!t2.info.buff && num(t2.info.buff.effId) === 1106204 && num(t2.info.buff.args && t2.info.buff.args.i) === 17 && num(t2.info.buff.sourceHandle) === roleHandle();
+      out.checks.taunt2TargetA = num(t2.info.tauntTarget) === roleHandle();
+      const w2 = []; const w2Start = Date.now(); let last2 = roleHp(); let w2Gone = 0;
+      while (Date.now() - w2Start < 4200) {
+        boss = boss && alive(boss) ? boss : nearestBoss();
+        role = emgr.getMainRole();
+        const hp = roleHp();
+        const buffOn = boss && alive(boss) ? hasBuff(boss, 1106204) : false;
+        if (!buffOn) { w2Gone = Date.now() - tcode0; break; }
+        if (boss && alive(boss) && dist(num(role.posX), num(role.posY), num(boss.posX), num(boss.posY)) > 1 && !role.isMoving()) { try { role.moveForward(num(boss.posX), num(boss.posY), 1); } catch (e) { /* ignore */ } }
+        w2.push({ at: Date.now() - tcode0, buffOn, hp, drop: hp < last2 ? last2 - hp : 0 });
+        last2 = hp;
+        await sleep(110);
+      }
+      const bossAtks2 = events.skills.filter(x => x.attackerHdl === bossHdl && x.skillId === 50000 && x.at >= (w2Start - tcode0) - 50);
+      out.steps.tauntWatch2 = { samples: w2, bossAtk2: bossAtks2.slice(-8), targets2: [...new Set(bossAtks2.map(x => x.targetHdl))], hpDrops2: w2.filter(x => x.drop > 0).length };
+      out.checks.taunt2BossTargetsA = bossAtks2.some(x => x.targetHdl === roleHandle()) || w2.some(x => x.drop > 0);
+      await moveAway(boss, 6, 6000);
+      let taunt2GoneAt = 0;
+      const expire2End = Date.now() + 14000;
+      while (Date.now() < expire2End) {
+        boss = boss && alive(boss) ? boss : nearestBoss();
+        if (boss && !hasBuff(boss, 1106204)) { taunt2GoneAt = Date.now() - tcode0; break; }
+        await sleep(120);
+      }
+      out.steps.tauntExpire2 = { taunt2GoneAt, tBuff2: t2.tBuff };
+      out.checks.taunt2Expired = taunt2GoneAt > 0;
+      out.steps.finalState = stateSnap();
+      out.checks.aAlive = roleHp() > 0;
+      out.checks.roleAlive = roleHp() > 0;
+      out.ok = Object.values(out.checks).filter(v => typeof v === 'boolean').every(Boolean);
+      out.summary = { hpDrops: hpDrops.length, totalDrop: hpDrops.reduce((s, x) => s + x.hpDrop, 0), hpDrops2: out.steps.tauntWatch2.hpDrops2, taunt1GoneAt, taunt2GoneAt, roleHpEnd: roleHp(), roleHandle: roleHandle(), bossHandle: bossHdl, debug50000: events.debug50000 };
+      return JSON.stringify(out);
+    }
+

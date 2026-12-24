@@ -31,6 +31,7 @@
 | C | 25/2，type7 | int活动号、short条目、short奖励分支、int次数 |
 | C | 25/2，type58 | int活动号、short条目 |
 | C | 25/2，type59 | int活动号67、short条目；零为总奖 |
+| C | 25/2，type65 | int活动号、short档位；每日必买零号合集或货币礼包单档购买 |
 | S | 25/2 | byte成功、int活动号、short条目 |
 | C | 25/121 | int活动号、int套装号、int物品号；物品号零为整套 |
 | S | 25/127 | int活动号67、int档位、int当前击杀数；仅服务端进度提示 |
@@ -38,6 +39,10 @@
 | C | 25/124 | int活动号 |
 
 type7正文：int付费解锁、int条目数；每条五int为 index、num、领奖位图、totNum、isTaskFinish；尾两int为score、积分领奖位图。本批无付费奖励和积分奖励。主会话2643/2644的 `totNum=-1`，2642至2673的 `comebackMarker=1`。
+
+type65正文：int档数；每档int index、int当日次数、int终身次数；末尾int合集领奖位、int条件奖励分支。
+每日必买（173等）沿用充值抵扣，零号合集免费领取；开服特惠（1）等货币礼包由 C25/2 单档购买，
+按 `cost`/`rewards` 的个人开服日键结算，缺少当天键时退回第1天默认档，只有 `payId` 的档位拒绝货币购买。
 
 type58正文：int在线秒、int领奖记录数；每项int index、int state。
 
@@ -118,3 +123,39 @@ type62正文：int最终灵符已领、int真充跳过、int天档数；每天�
 12. 悬赏任一档缺少可进入且持续刷新的目标时，启动日志列出缺档但活动列表仍包含67；查询与领奖按原活动时间及角色事实处理，进度只由真实击杀推进。
 
 2026-11-27使用Roslyn仅解析本次涉及的18个C#文件，语法错误为0；同时静态核对协议注册、候选保存、深复制及公共恢复调用链。代理未编译、启动、执行测试或连接数据库，类型检查与运行结果由用户验收。
+
+## 2026-12-10 入口与货币礼包
+
+- `OpenSystemConfig[2]`"活动功能"是 `MainIconConf[49]` 开服活动按钮（`main_btn_kaifuhuodong`，`windowType [41]`）的显示条件，
+  41组1号为 `ActPanel(arg 9)`。此前 `GameplaySystemHelper` 不重算系统2，客户端 `checkSysCond` 恒假，
+  表现为所有活动入口都不出现。现随登录刷新开启。619活动日历指向缺失的 `CustomWinConf[358]`，
+  1039今日活动依赖未接入的 `OnTimeActivity`，两者暂不开启，避免出现点开没有内容的空入口。
+- classify 9"开服活动"页共146项，此前服务端只下发"每日必买"等少数按日程开启的项，开服第1天整页无内容。
+  现接入 `ActivityType65Helper` 支持开服特惠(1)等按 `cost`/`rewards` 天键结算的货币礼包，
+  单档购买使用 C25/2 六字节正文；只有 `payId` 的档位继续交由充值流程，不按货币误扣。
+- 丢弃仍按客户端 `dragDropOut` 顺序拒绝 TYPE_74、不可交易且含 destruction(7) 的物品及安全区格，
+  入口 `C3/7` 在进入事务前先做同一组校验，避免绕过界面直接请求。
+
+## 2026-12-10 每日充值单位修正
+
+- `S27/12` 的 `mRecNum` 与 `MultiDayRechargeConfig.num` 都是元宝（1元=1000元宝，
+  见 `ChongZhiBaseConfig.rechargeRatio` 与 `RechargeListConfig.yb`）。
+  旧实现把直购金额的“元”直接累加，98 元只有 98，低于第一档 500 元宝，
+  客户端红点与“立即领取”始终不出现。现按元宝累加，领取后推进连充天数。
+
+## 活动日历与右侧限时活动条（2026-12-11）
+
+- 活动日历不是独立窗口：`CustomWinConf[404]` 的 3 号页签是 `CalendarTipsPanel`（限时活动），
+  4 号页签是 `CalendarShowPanel`（活动日历），4 号页签受 `limitSysId 773`（限时活动日历）控制。
+  窗口入口是 `MainIconConf[252]`（main_btn_kfhd，windowType [404]），原 sysId 为 694“沙城争霸”。
+- 本服只保留限时活动与活动日历两个页签：服务端开放 **773**（openlevel0/openday1），
+  `calendar-adapter.js` 在配置解码完成后把图标 252 的 sysId 改读 773；694 不开放，
+  沙城争霸的捐赠/新地图页签按原 `limitSysId` 自动隐藏。旧存档中残留的 694 由
+  `GameplaySystemHelper.Refresh` 主动移除。
+- `MainIconConf[232]`（windowType 358）在本版配置里没有对应窗口行，属客户端残留配置，
+  不为其补窗口、也不开启 sysId 619。
+- 右侧限时活动条由 `MainUI.updateCalendar` 读取 `CalendarCC.curActInfoArr`，只显示当前时间窗内的
+  活动；条目还要通过 `checkCalendarActVisible`/`checkBackInfo`，两者都以 `isSysOpen(sysId)` 为第一道门。
+  本服多数限时活动只有日程配置、没有对应玩法与开放系统，整条因此全天为空。适配脚本现按
+  “日程展示”处理：只放宽系统编号这一道门（`isViewHide`、`showDay`、`connectShowRange`、月度赛程、
+  次数与周开关仍按原配置），主界面图标与玩法入口不受影响；自动弹窗仍走原 `checkBackInfo`。

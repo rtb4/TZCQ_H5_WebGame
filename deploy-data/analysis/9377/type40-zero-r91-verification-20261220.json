@@ -1,0 +1,492 @@
+{
+  "schemaVersion": 1,
+  "round": 91,
+  "date": "2026-12-20",
+  "target": "开服第3天活动剩余 — 零元购 type40（16/175/1606/1302）购买/免费领取/额外奖励/返还灵符协议对齐与 1302 全流程实测",
+  "selectionReason": "按看板/state 首位“开服第3天活动剩余”与用户 2026-12-20 优先规则，选其中“第4天 1302 零元购购买实测”和“16/175/1606 止第3天/1188 止第4天边界”；核对客户端 ActivityType40Data/OSATarget40Item/ActivityType40CC 后确认真实缺口：服务端原实现将 mailRewards 随购买立即发放、extAward/backRecord/backTimeMap 恒 0、C25/31/40/41 仅刷新状态、C25/2 忽略 action（16 isFreeKeepRp+tasktype 档位的 action=1 免费领取会被误扣 costs）。本轮按客户端消费逻辑完整对齐并静音无头四阶段验收。",
+  "clientConfigEvidence": {
+    "activityConfig": "ActivityConfig[1302]=activityType40/timeType0/3-0:0~23-0:0/openLevel602/零元购；16=1-0:0~2-0:0；175/1606=0-0:0~2-0:0；1188=1-0:0~3-0:0",
+    "type40Config": "ActivityType40Config[1302] 3档：costs 880k/1.88M/2.88M 灵符(type0 id33)，rewards 380337/381447/382072，档1 gift 614108，mailRewards 1.76M/3.76M/5.76M 灵符，actDay=20，tasktype 360/360/354，taskLimit=1；16 3档 isFreeKeepRp=1/tasktype=354/356/318(无 taskLimit)/档1 gift 119132/actDay=2；175 与 1606 3档 isFreeKeepRp=1/无 tasktype/serverOpenTime=172800/buyServerTime=86400/档1 gift 119132",
+    "clientBundle": "ActivityType40Data.init 读取 S25/7：int record,extAward,rechargeRank,backRecord + backTimeMap(backCount 条 index,buyTime,getDay) + dayRewardMap(dayCount) + freeTaskMap(rows 条 index,freeTask,proTask)；getBackDay(t,actDay,buyDay)=actDay-getDay(服务端每次下发当前活动天数) 或 serverOpenTime 模式；isOpen 对任何已购且 backRecord 未置位档位在窗口外仍 true；canReward 首分支持 isFreeKeepRp=1 且 tasktype 存在时免费可领；OSATarget40Item.onBtnTouchEvent 在 tasktype 存在且 freeTask 完成时：taskLimit 存在发 action=2，否则 action=1（不扣 costs）；无 tasktype 发 action=2；getBtn→send40BackAward(C25/41 int id+int index)；ActType40AddedRewardItem.onGetAward→send40Award(C25/31 int id)；OSATarget40RewardItem→send40DayAward(C25/40 int id+int index+int sIdx，本四活动无 everyDayRewards)；ActivityBCC.doAwardChange 读 byte success+int id 后调用数据空 update（多余 short index 无影响）。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/MiscActivityHelpers.cs（Type40Helper 重写：back/ext/backTimeMap 状态与 WriteState 全量编码；BuyC25(action) 仅发 rewards 并按 action=1/2 区分免费任务领取与扣灵符购买，仅 isFreeKeepRp=1 且含 tasktype 档位允许 action=1，写购买时间；ClaimExt C25/31 全档购买后发首档 gift 写 ext；ClaimBack C25/41 按 actDay 当前活动天数或 config.ServerOpenTime+serverOpenTime 判到期后发 mailRewards 写 backRecord；HasPendingReturn 供窗口外返还例外）",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs（IsOpen 追加 Type40Helper 已购未领返还例外）",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs（C25/2 type40 分支读取 body[6..8] short action 传给 BuyC25）",
+    "src/WebGame.Server/Game/Activity/MiscActivityHandler.cs（C25/31/40/41 精确长度校验与真实处理：31=4字节领额外奖励、41=8字节领返还并 CommitGameplayAsync 后推 S25/7；40 保留 12字节只读刷新）"
+  ],
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "exitCode": 0,
+    "log": "analysis/9377/day3-login19-r91-20261220/build.log",
+    "note": "共两次 Release 构建均 0 错误 10 既有警告：首次 85.39s（完整 Type40 对齐）；补正 action=1 仅允许 isFreeKeepRp=1 且含 tasktype 档位后最终构建 84.67s，build.log 为最终构建输出。"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "desc": "baseline 个人第4天：1302 开放(活动第1天)，16/175/1606/1188 已关闭；3 档购买各扣灵符并发 rewards（不含 gift/mailRewards）、backTimeMap.getDay=1；C25/31 领额外奖励 614108；C25/41 返还未到期拒绝；11 项拒绝无副作用。",
+      "checks": {
+        "passed": 28,
+        "total": 28,
+        "failed": []
+      },
+      "client": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "firstRun": "phaseA-firstrun-assert-client.json/.png（首轮 24/28：唯一失败为 buy1/2/3/claimExt 断言 tips.length===0，实际为正常“获得/消耗”提示；业务、DB 与 11 项拒绝全通过；修正断言后重跑 28/28）",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "roleLv": 1000,
+        "job": 3,
+        "hasType40Data": true,
+        "cc40Ready": true,
+        "sys602": true,
+        "bagsStart": {
+          "119132": 0,
+          "380337": 0,
+          "381125": 0,
+          "381447": 0,
+          "382005": 0,
+          "382072": 0,
+          "382203": 0,
+          "614108": 0
+        },
+        "moneyStart": {
+          "m1": 60000,
+          "m33": 20000000
+        },
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "rejects": {
+        "badIndex0": {
+          "tips": [
+            "showCenterTips:该档位不存在。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不存在",
+          "ok": true
+        },
+        "badIndex4": {
+          "tips": [
+            "showCenterTips:该档位不存在。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不存在",
+          "ok": true
+        },
+        "badAction3": {
+          "tips": [
+            "showCenterTips:零元购操作类型无效。"
+          ],
+          "unchanged": true,
+          "expect": "零元购操作类型无效",
+          "ok": true
+        },
+        "freeAction1On1302": {
+          "tips": [
+            "showCenterTips:该档位不支持免费领取。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不支持免费领取",
+          "ok": true
+        },
+        "extBeforeBuy": {
+          "tips": [
+            "showCenterTips:请先购买全部档位。"
+          ],
+          "unchanged": true,
+          "expect": "请先购买全部档位",
+          "ok": true
+        },
+        "backBeforeBuy": {
+          "tips": [
+            "showCenterTips:请先购买该档位。"
+          ],
+          "unchanged": true,
+          "expect": "请先购买该档位",
+          "ok": true
+        },
+        "backBadIndex0": {
+          "tips": [
+            "showCenterTips:该档位不存在。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不存在",
+          "ok": true
+        },
+        "dupBuy1": {
+          "tips": [
+            "showCenterTips:该档位已购买。"
+          ],
+          "unchanged": true,
+          "expect": "该档位已购买",
+          "ok": true
+        },
+        "extDup": {
+          "tips": [
+            "showCenterTips:额外奖励已经领取。"
+          ],
+          "unchanged": true,
+          "expect": "额外奖励已经领取",
+          "ok": true
+        },
+        "backNotReady": {
+          "tips": [
+            "showCenterTips:返还灵符尚未到领取时间。"
+          ],
+          "unchanged": true,
+          "expect": "返还灵符尚未到领取时间",
+          "ok": true
+        },
+        "backBadIndex4": {
+          "tips": [
+            "showCenterTips:该档位不存在。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不存在",
+          "ok": true
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "desc": "fixture 个人第23天（1302 活动第20天）：3 档购买后 backTimeMap.getDay=20/getBackDay=0；C25/41 逐档返还 1,760,000/3,760,000/5,760,000 灵符并写 backRecord 1→3→7、pending 档位从 backTimeMap 移除；C25/31 领额外奖励 614108；重复领/重复购买可读拒绝；窗口内 isOpen=true、完成后 openAct=false（condHide）。",
+      "checks": {
+        "passed": 18,
+        "total": 18,
+        "failed": []
+      },
+      "client": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "firstRun": "phaseB-firstrun-assert-client.json/.png（首轮 10/18：业务与 DB 全正确；8 项失败为成功步骤正常“获得/消耗”提示误判 + 完成后 openAct=false 已完成隐藏口径），修正断言后重跑 18/18",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 23,
+        "roleLv": 1000,
+        "job": 3,
+        "cc40Ready": true,
+        "bagsStart": {
+          "119132": 0,
+          "380337": 0,
+          "381125": 0,
+          "381447": 0,
+          "382005": 0,
+          "382072": 0,
+          "382203": 0,
+          "614108": 0
+        },
+        "moneyStart": {
+          "m1": 60000,
+          "m33": 20000000
+        },
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "rejects": {
+        "backDup1": {
+          "tips": [
+            "showCenterTips:该档位返还灵符已经领取。"
+          ],
+          "unchanged": true,
+          "expect": "该档位返还灵符已经领取",
+          "ok": true
+        },
+        "extDup": {
+          "tips": [
+            "showCenterTips:额外奖励已经领取。"
+          ],
+          "unchanged": true,
+          "expect": "额外奖励已经领取",
+          "ok": true
+        },
+        "dupBuy1": {
+          "tips": [
+            "showCenterTips:该档位已购买。"
+          ],
+          "unchanged": true,
+          "expect": "该档位已购买",
+          "ok": true
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "desc": "保留 Phase B DB 改个人第25天（窗口外）重登：返还已全领+额外已领 → 1302 IsOpen=false 不下发（getActData 不存在/openAct=false）；C25/2 购买、C25/31、C25/41 均拒“该活动尚未开放。”且无副作用；背包 380337/381447/382072/614108 各1与灵符 25,640,000/元宝 60,000 持久；16/175/1606/1188/373/3284/32/1321/1602/1604 均关闭；欢庆周年 8888..8892 仍开放。",
+      "checks": {
+        "passed": 11,
+        "total": 11,
+        "failed": []
+      },
+      "client": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "firstRun": "phaseC-firstrun-assert-client.json/.png（首轮检查脚本在计算 persistItems 时读取不存在的 out.initial.bags 抛出 TypeError，且 anniversaryStillOpen 误含 s8893；业务/三拒绝/持久全通过；修正后重跑 11/11）",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 25,
+        "roleLv": 1000,
+        "job": 3,
+        "cc40Ready": true,
+        "bags": {
+          "119132": 0,
+          "380337": 1,
+          "381125": 0,
+          "381447": 1,
+          "382005": 0,
+          "382072": 1,
+          "382203": 0,
+          "614108": 1
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 25640000
+        },
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "rejects": {
+        "buyClosed1302": {
+          "tips": [
+            "showCenterTips:该活动尚未开放。"
+          ],
+          "unchanged": true,
+          "expect": "该活动尚未开放",
+          "ok": true
+        },
+        "extClosed1302": {
+          "tips": [
+            "showCenterTips:该活动尚未开放。"
+          ],
+          "unchanged": true,
+          "expect": "该活动尚未开放",
+          "ok": true
+        },
+        "backClosed1302": {
+          "tips": [
+            "showCenterTips:该活动尚未开放。"
+          ],
+          "unchanged": true,
+          "expect": "该活动尚未开放",
+          "ok": true
+        }
+      }
+    },
+    "D": {
+      "ok": true,
+      "desc": "fixture 个人第2天：16/175/1606/1188/3284 开放，1302/373/32/1321/1602/1604 未开放；16 档1 action=1 免费领取成功（不扣灵符、+381125，不含 gift/mail）；175/1606 无 tasktype 的 action=1 被拒“该档位不支持免费领取。”，action=2 各扣 1,000,000 灵符并发放 381125/382240/175 C25/41 返还 2,000,000 灵符成功；16 返还未到期拒；1302 未开放拒。",
+      "checks": {
+        "passed": 19,
+        "total": 19,
+        "failed": []
+      },
+      "client": "phaseD-client.json",
+      "screenshot": "phaseD-client.png",
+      "firstRun": "phaseD-firstrun-assert-client.json/.png（首轮 14/19：业务、DB 与 7 项拒绝全通过；5 项失败为 initialType40 断言了 snap40 未暴露的 isBuyOver、175/1606 getDay=2 期望误写 1、成功步骤正常提示误判），修正断言后重跑 19/19",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "anomalies": [],
+      "env": {
+        "muted": true,
+        "openDayAddOne": 2,
+        "roleLv": 1000,
+        "job": 3,
+        "cc40Ready": true,
+        "bagsStart": {
+          "119132": 0,
+          "380337": 0,
+          "381125": 0,
+          "381447": 0,
+          "382005": 0,
+          "382072": 0,
+          "382203": 0,
+          "382240": 0,
+          "614108": 0
+        },
+        "moneyStart": {
+          "m1": 60000,
+          "m33": 20000000
+        },
+        "tipsAtStart": [],
+        "serverOpenTime": 1797642000
+      },
+      "rejects": {
+        "16backNotReady": {
+          "tips": [
+            "showCenterTips:返还灵符尚未到领取时间。"
+          ],
+          "unchanged": true,
+          "expect": "返还灵符尚未到领取时间",
+          "ok": true
+        },
+        "16dup1": {
+          "tips": [
+            "showCenterTips:该档位已购买。"
+          ],
+          "unchanged": true,
+          "expect": "该档位已购买",
+          "ok": true
+        },
+        "16extBeforeAll": {
+          "tips": [
+            "showCenterTips:请先购买全部档位。"
+          ],
+          "unchanged": true,
+          "expect": "请先购买全部档位",
+          "ok": true
+        },
+        "175freeNotAllowed": {
+          "tips": [
+            "showCenterTips:该档位不支持免费领取。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不支持免费领取",
+          "ok": true
+        },
+        "175backDup": {
+          "tips": [
+            "showCenterTips:该档位返还灵符已经领取。"
+          ],
+          "unchanged": true,
+          "expect": "该档位返还灵符已经领取",
+          "ok": true
+        },
+        "1606freeNotAllowed": {
+          "tips": [
+            "showCenterTips:该档位不支持免费领取。"
+          ],
+          "unchanged": true,
+          "expect": "该档位不支持免费领取",
+          "ok": true
+        },
+        "1302closed": {
+          "tips": [
+            "showCenterTips:该活动尚未开放。"
+          ],
+          "unchanged": true,
+          "expect": "该活动尚未开放",
+          "ok": true
+        }
+      }
+    }
+  },
+  "database": {
+    "phaseA": {
+      "stateLen": 98493,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "openSystems": 54,
+      "act40": [
+        "act40:buy:1302:1",
+        "act40:buy:1302:2",
+        "act40:buy:1302:3",
+        "act40:ext:1302=1",
+        "act40:record:1302=7"
+      ],
+      "watch": "380337/381447/382072/614108 各1(bag1 index19..22 uid4194351..4194354)",
+      "currencies": "元宝60,000 / 灵符14,360,000",
+      "itemCount": 36,
+      "nextItemUid": 4194355
+    },
+    "phaseB": {
+      "stateLen": 98538,
+      "createdAt": 1795827600,
+      "openSystems": 59,
+      "act40": "6项：back:1302=7, buy:1302:1/2/3, ext:1302=1, record:1302=7",
+      "watch": "380337/381447/382072/614108 各1",
+      "currencies": "元宝60,000 / 灵符25,640,000",
+      "itemCount": 36,
+      "nextItemUid": 4194355
+    },
+    "phaseC": {
+      "stateLen": 98543,
+      "createdAt": 1795654800,
+      "openSystems": 59,
+      "sameCoreAsPhaseB": true
+    },
+    "phaseD": {
+      "stateLen": 98359,
+      "createdAt": 1797642000,
+      "openSystems": 53,
+      "act40": "7项：back:175=1, buy:16/175/1606:1, record:16/175/1606=1, buy:1606:1",
+      "watch": "381125×2（16 免费 + 175 购买；1606 奖励 382240 客户端自动使用后未留存）",
+      "currencies": "元宝60,000 / 灵符20,000,000",
+      "itemCount": 35,
+      "nextItemUid": 4194354
+    },
+    "restore": {
+      "rows": 5,
+      "sumStateLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "testMarkers": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "openSystems": 54,
+      "act40": [],
+      "watch": {},
+      "currencies": "60,000+74,000",
+      "itemCount": 32,
+      "nextItemUid": 4194351
+    }
+  },
+  "server": {
+    "pid": 4608,
+    "startedAt": "2026-12-20 13:19:37",
+    "http200": true,
+    "statusApi": {
+      "privilegeGift": "200(1135B)",
+      "aiAssist": "200(1992B)",
+      "dailyRechargeTask": "200(732B)",
+      "imperiumBattlePass": "200(35307B)"
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running"
+  },
+  "limitations": [
+    "未做真实鼠标坐标点击 OSATarget40 面板按钮/确认框与截图（使用客户端原生 Activity.sendReward(C25/2)、ActivityType40CC.send40Award(C25/31)、send40BackAward(C25/41) 驱动，get/set 全量断言）",
+    "1302 返还到期通过 fixture 将角色日历推进至个人第23天（1302 活动第20天）实测；未做真实跨日等待；16/175/1606 的 freeTask 仍为本地视任务已完成（未实现 tasktype 354/356/318/360 的真实任务条件进度），仅修正了协议动作区分",
+    "C25/40 每日奖励四个活动配置均无 everyDayRewards，保持只读刷新未构造成功领奖用例；1302 的 taskLimit=1 与客户端免费任务语义只按客户端 onBtnTouchEvent 分支（发 action=2 购买）对齐，未实现 freeTask 条件本身",
+    "未在 1104 开启的受控角色上重测；1302 返还窗口外保留入口仅在“返还已全领”关闭场景实测，未实测“窗口外仍有未领返还时活动仍列出并可领”的正面路径（代码 HasPendingReturn 已接入 IsOpen）",
+    "开服第3天活动剩余未完成：day3 日历 12 必爆神宝/2 沙城争霸仅核对配置 dayList 含 12/2；19 登录奖励未接入（线上 day3 抓包未返回）；373 线上 day4 红点/dayBuy 核对未做；373 第11天关闭/混合购买未测；type8 跨日 nowDay=3/4 仅以第25天窗口关闭验证；3284 第5天关闭已由第25天关闭侧面验证",
+    "登录既有“该客户端设置尚未接通。”提示未处理；其余看板保留：122 图腾魂印完整 Primordial 剩余（商店 PrimordialShopPanel、effAttr/showEffAttr 187/188、245..255 其余成长类型全量、38件魂印逐件穿戴、241 强化满级拒绝、祖灵问卜后续、回收 sort=1/>50 分片、130..132 其余档位/5 图腾全槽位）、族89 可选收尾、霸主神装257 剩余、127/12 剩余、特权其余、怪物刷新/BOSS刷新位置时间/按天活动剩余、皇图霸业128/126/147 剩余、T15 岁典夺宝深入项/T15 其余、T08b/T11/T16/T12/T13"
+  ],
+  "ok": true
+}

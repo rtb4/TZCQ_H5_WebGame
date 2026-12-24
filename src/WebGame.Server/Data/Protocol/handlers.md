@@ -54,21 +54,31 @@ RegisterProtobuf(0, 11, Protocol.c2sEntityMove.Parser, MoveAsync);
 | 30/1 | 频道、GameString及安全校验字段 | Chat |
 | 9/3、31、32、69、70、74、75 | 各任务族固定布局 | Task |
 | 1/68 | 40字节切图正文 | Map |
+| 0/66 | 单int系统点击（doUpdateClickState）；996走始祖法象解锁事实，其余按OpenSystemConfig内任意系统号回执已点击/已开放 | Role/SystemClick |
 | 1/65、69 | short数量及int地面编号列表；int复活方式 | Combat |
 | 80/112 | int礼包编号及GameString兑换码 | Gift |
 | 2/45、47 | 学习五int；神话学习roleId/index两int | Skill |
 | 3/9 | c2sRecycle，重复awardItemProto物品引用 | Item/Recycle |
-| 3/10、11 | int自动状态；flag/type/index三int选择 | Item/Recycle |
+| 3/10、11 | int自动状态；flag/type/index三int选择；开启后服务端每秒兜底回收已勾选背包装备 | Item/Recycle |
 | 127/1、2、55 | 成长查询、四int升级请求、额外转生查询 | Rebirth/ChangeJob |
 | 44/2、3、4、6、8、14、15、16；48/4 | 衣柜激活/幻化/成长及累计成长 | Dress |
 | 38/4、5、6、7、8 | 称号佩戴、聊天展示、成长及升星 | Title |
 | 27/67、68 | 无正文的终身福利日领、漏领补领 | Recharge |
+| 27/76、77、78 | S27/76六int唯一礼包状态；C27/77购买、C27/78免费领（无正文） | Recharge |
+| 27/40、41、110；3/19 | RechargeRewardData状态查询/领取回执与Protobuf购买检查、四int抵扣确认；已接通AddUp66剑魂礼包九阶与RechargeType25通关特权直购(payId17/param1) | Recharge |
+| 27/96、97 | C27/96真充达标领取通关特权(单int档位)；S27/96三int单条状态、S27/97 int数量+N×三int全量状态(RechargeWelfareGiftData)；已购事实同时激活无限传送特权66并放行MapEnterCond53 | Recharge |
+| 27/11、12 | C27/11无正文领取开服活动"每日充值"当前连充档位(MultiDayRechargeConfig)；S27/12 int mRecNum/byte mReward/short mDayNum，登录与每次成功直购后按27/75同批推送，累计次数随AddPurchaseReal递增 | Recharge |
+| 27/101、105 | C27/101 protobuf `c2sHeavenTreasureReq{index}`（0=取状态）；S27/101 `s2cHeavenTreasureInfo{activeIndex[],doubleValue,rechargeCnt,openTime}`，额度=TotalCardAmount+TotalItemAmount（同为元的千倍）；S27/105 `{index}` 领奖回执，领后重推101 | Recharge |
+| 55/1、2、5 | 魂兽领域：55/1 `c2sWarPosOpen{warPos}` 幂等回执（26 战位默认全开）；55/2 `c2sWarPosUpLv{warPos}` 扣 LvConfig 下一级 cost；55/5 `c2sBeastAreaWar{warPos,id}` 出战并回 55/4+55/2；登录必发 55/1 全量，否则客户端 posMap 为空、恒提示“该战位未解锁” | BeastArea |
+| 45/1 | 两int目标格(x,y)的地图内瞬移；校验transferScene=34、ScenesConfig.transferCd>0与可通行格，坐标与冷却同次提交，S45/1回执冷却结束时间戳 | Privilege |
 | 25/7、2、123、124 | 活动查询、目标领奖、七日天档和最终奖 | Activity |
 | 4/133、134 | int套装号或大陆号 | Collection |
 | 27/95、98 | int档位；int卡类型/int档位 | Sponsor |
 | 24/1、2 | job/subJob两int；无正文技能栏回执 | ChangeJob |
 | 58/4 | npcId/dialog两int，验证当前任务目标和附近距离 | ChangeJob |
 | 0/43 | int攻击模式，仅开放有权威判定依据的模式 | Combat/Pk |
+| 1/136 | 无正文的天罚殿当日悬赏领取；下行S1/135为leftCount/huntIndex/state三int32 | Welfare/SmiteTemple |
+| 9/82 | 首int为0时后接payId走黄金抵扣购买(387高级/388至尊)，否则为轮次+等级数+等级列表领奖；下行S9/82为round/level/exp/double截止/档位数与32级段位图 | BattlePass |
 
 自定义布局的字段来源仍见各模块协议说明。
 `c2sUseUpDan`和`c2sUseSkill`定义直接来自固定主包模块425935：

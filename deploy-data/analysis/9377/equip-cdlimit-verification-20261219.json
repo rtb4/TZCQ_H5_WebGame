@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 1,
+  "round": 80,
+  "date": "2026-12-19",
+  "target": "127/12 手动穿戴/卸下与 cdLimitLv 边界复核（cond 第56章前置 / rank50 阈值 / 低阶拒绝 / 同阶与高阶替换 / 槽134 非圣魂与非法部位 / 乾坤袋 BagType=8 isWear 继承与穿脱）+ 修复 cond 不满足提示可读化（对齐 GodsTransformChapterConfig[56].conDesc“完成战意通神章节”）",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Mainland/GameplayConditionHelper.cs：新增 EquipmentRequirementTip(role, config, conditions) 与 ChapterRequirement(config, id)；cond 不满足时按配置生成具体可读提示（type48 读取 GodsTransformChapterConfig[id].conDesc/name；type18/70 提供描述），无描述回退通用提示",
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs：ItemConfig.cond 检查改为 Satisfied 不通过时抛出 GameplayConditionHelper.EquipmentRequirementTip，1111111 未领第56章时返回“尚未满足穿戴条件：完成战意通神章节”"
+  ],
+  "clientBehaviorFinding": {
+    "autowear": "ItemDescConfig[111112].autowear=5（麻痹戒指 1111111..1111160）与 desc36 autowear 使客户端新获得物品约5秒后由 BagQuickEquipTips 的 onAutoWearTimer→onUseTap→comUse→dealSpTypeUse→putOnEquip→sendChangeEquip 自动穿戴最高阶戒（diagC 栈留证）；这是原始客户端行为，非服务端缺陷。测试会话内将 iConf.ItemDescConfig[*].autowear 置 undefined 并推迟 item.autoWearTime=future 以进行手动穿戴边界验证。",
+    "evidence": [
+      "diagA-client.json",
+      "diagB-client.json",
+      "diagC-client.json"
+    ]
+  },
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 109.65,
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "log": "analysis/9377/equip-cdlimit-20261219/build.log"
+  },
+  "phases": {
+    "A": {
+      "note": "baseline + 119/134 测试装备在主包；无 main-chapter:h5:56；乾坤袋未激活",
+      "finalRun": {
+        "pid": 9704,
+        "cdp": 9481,
+        "profile": "r80-profile-9481",
+        "checks": "20/20",
+        "exceptions": [],
+        "consoleErrors": [],
+        "tout": [
+          "showCenterTips:尚未满足穿戴条件：完成战意通神章节"
+        ]
+      },
+      "preFixRun": {
+        "pid": 19472,
+        "cdp": 9476,
+        "profile": "r80-profile-9476",
+        "checks": "19/19"
+      },
+      "steps": {
+        "A1": "native sendChangeEquip(0,119,4194351,1) 1111111 cond未满足：客户端发出，服务端拒绝，槽空，提示“尚未满足穿戴条件：完成战意通神章节”",
+        "A2": "raw changeEquipFun(0,119,4194351,0,1) 服务端强制拒绝，槽空，同提示",
+        "A3": "空槽穿 206050(rank50==cdLimitLv) 成功 uid4194356，bag 206050 1->0",
+        "A4": "rank50<=cdLimitLv 卸下成功，uid4194356 回主包，属性恢复",
+        "A5": "rank50 时换入 1111112(rank52>50) 成功（旧 rank<=50 允许），uid 分别 4194352/4194353，206050 回包",
+        "A6a": "1111112(rank52>50) 原生卸下被客户端 checkCdMaxPos 拦截（返回 false），槽/包不变",
+        "A6b": "raw uid=0 服务端拒绝 cdLimitTip，槽仍 1111112",
+        "A6c": "低阶替换 206001(rank1<52)：客户端返回 false，raw 服务端拒绝，槽仍 1111112",
+        "A6d": "同品阶替换 1111112(uid4194353, rank52==52) 成功，原 uid4194352 回主包",
+        "A6e": "高阶替换 1111160(rank100>=52) 成功，uid4194355，1111112 两件回包",
+        "A6f": "1111160(rank100>50) 卸下与低阶替换(1111113 rank53) 客户端+服务端均拒绝，槽保持",
+        "A7": "槽134：putOnEquip(1000041,134) 客户端pos拒绝；raw 非圣魂 1000041 服务端拒绝；raw 非法部位11 服务端拒绝；合法 208001(desc pos134) 穿戴成功 uuid4194359；占用槽134 换非圣魂 1000041 服务端拒绝；诊断 631014『神圣』·境界(desc pos134, EquipConfig type1 融合材料) 被客户端与服务端按 desc.pos 允许替换到槽134"
+      },
+      "db": {
+        "slot119": "1111160 uid4194355 bagType1",
+        "slot134": "631014 uid4194360 bagType1 (A7f diag)",
+        "bag8Count": 0,
+        "universeLevel": 0,
+        "hasClaim56": false
+      }
+    },
+    "B": {
+      "note": "baseline + Claims main-chapter:h5:56 + 物品主包",
+      "finalRun": {
+        "pid": 14712,
+        "cdp": 9482,
+        "profile": "r80-profile-9482",
+        "checks": "13/13",
+        "exceptions": [],
+        "consoleErrors": []
+      },
+      "preFixRun": {
+        "pid": 12496,
+        "cdp": 9477,
+        "profile": "r80-profile-9477",
+        "checks": "13/13"
+      },
+      "env": {
+        "smallGetStateArr": [
+          56
+        ],
+        "condClientPass": true,
+        "getBestEquip1111111": [
+          3,
+          119
+        ],
+        "isPosOpen119": true,
+        "universeLevel": 0
+      },
+      "steps": {
+        "B1": "claim56 后手动穿 1111111(rank51) 到空槽119 成功，uid4194351 上槽",
+        "B2": "1111111 锁定：客户端卸下 false + raw 服务端拒绝",
+        "B3": "低阶替换 206001(rank1<51) 客户端 false + raw 服务端拒绝",
+        "B4": "同品阶替换 1111111 uid4194352(rank51==51) 成功，原 uid4194351 回主包",
+        "B5": "高阶替换 1111112 uid4194353(rank52>=51) 成功，两件 1111111 回包",
+        "B6": "1111112(rank52>50) 卸下客户端 false + raw 服务端拒绝"
+      },
+      "db": {
+        "slot119": "1111112 uid4194353 bagType1",
+        "bag1111111": "uid4194351/uid4194352 主包",
+        "hasClaim56": true,
+        "universeLevel": 0
+      }
+    },
+    "C": {
+      "note": "baseline + claim56 + universe level1(level-system:227:1=1, capacity96) + bag8 两件 1111111 + 主包 300016×100/1111112/206050；验证 Compose 112/1/2 isWear=1 主材在乾坤袋原位继承与 127/12 bag=8 穿装",
+      "run": {
+        "pid": 784,
+        "cdp": 9479,
+        "profile": "r80-profile-9479",
+        "checks": "7/7",
+        "exceptions": [],
+        "consoleErrors": []
+      },
+      "steps": {
+        "C2": "sendCompoundData(112,1,2) 成功 process=1：bag8 uid4194351(Index1) 1111111 -> 1111112 原位继承（BagType=8,Index1），uid4194352 被消耗；主包 300016 100->50；主包 1111112 uid4194354 与 206050 保留；槽119 仍空",
+        "C3": "sendChangeEquip(0,119,4194351,bag=8) 从乾坤袋穿 1111112 成功：槽119=1111112，bag8 产物消失；主包 1111112 保留；属性变化",
+        "C4": "槽内 1111112(rank52>50) 卸下：客户端 false + raw 服务端拒绝"
+      },
+      "db": {
+        "stateLen": 97664,
+        "universeLevel": 1,
+        "slot119": "1111112 uid4194351 bagType=8 supId=0",
+        "bag8Items": [],
+        "compound112_1_2": "count=1 attempts=1",
+        "bag300016": "uid4194353 count=50",
+        "bag1111112": "uid4194354",
+        "bag206050": "uid4194355",
+        "currencies": "60000/74000"
+      }
+    },
+    "D": {
+      "note": "baseline + claim56 + universe level1 + bag8 206050(rank50) 与 1111111；验证 bag8 穿脱与 rank50 卸下优先回乾坤袋",
+      "run": {
+        "pid": 12148,
+        "cdp": 9480,
+        "profile": "r80-profile-9480",
+        "checks": "9/9",
+        "exceptions": [],
+        "consoleErrors": []
+      },
+      "steps": {
+        "D1": "sendChangeEquip(0,119,4194351,bag=8) 穿 206050 成功，bag8 206050 消失，bag8 1111111 保留",
+        "D2": "卸下 206050(rank50<=50) 成功：服务端 ReturnToInventory 优先乾坤袋，206050 uid4194351 Index1 回 bag8，主包 206050=0，属性恢复",
+        "D3": "从 bag8 穿 1111111(cond满足) 成功，槽119=1111111，bag8 1111111 消失",
+        "D4": "1111111(rank51>50) 卸下客户端 false + raw 服务端拒绝；bag8 206050 保留"
+      },
+      "db": {
+        "stateLen": 97439,
+        "universeLevel": 1,
+        "slot119": "1111111 uid4194352 bagType=8",
+        "bag8Items": [
+          {
+            "itemId": 206050,
+            "uid": 4194351,
+            "index": 1
+          }
+        ],
+        "bag1Ring2": "uid4194353"
+      }
+    }
+  },
+  "restore": {
+    "baselineRows": 5,
+    "sumCharLen": 276029,
+    "id1": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3
+    },
+    "markers": "0/0/0/0/0/0/0",
+    "postRestore": {
+      "stateLen": 64041,
+      "mainBagCount": 18,
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "slot119": null,
+      "slot134": null,
+      "universeLevel": 0,
+      "hasClaim56": false,
+      "currencies": "60000/74000"
+    },
+    "configIni": "ListenIP=127.0.0.1 / Port=18080 / ServerId=1",
+    "tempLeftover": 0,
+    "edgeLeftover": 0
+  },
+  "serverFinal": {
+    "pid": 22112,
+    "startedAt": "2026-12-19 23:30:19 +08:00",
+    "root": 200,
+    "apis": {
+      "privilegeGift": 1317,
+      "aiAssist": 2248,
+      "dailyRechargeTask": 946,
+      "imperiumBattlePass": 47745
+    },
+    "mysql3306": "PID 20796",
+    "port9413Listen": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running"
+  },
+  "limitations": [
+    "Phase C/D 在最终构建前完成验收（最终构建只改动 cond 不满足提示分支与新增提示helper；Phase A/B已在最终构建后重跑回归，Phase B覆盖 cond 满足穿戴路径）。",
+    "客户端 autowear=5 自动穿戴为原始客户端行为；测试内通过测试会话内存抑制（iConf.ItemDescConfig[*].autowear=undefined + item.autoWearTime=future），未修改服务端配置/游戏数据。",
+    "631014『神圣』·境界(desc pos134, EquipConfig type1) 按 ItemDescConfig.pos 被客户端与服务端允许穿到槽134；非槽位物品 1000041 被拒；未测全部 182+82 件槽119/134物品。",
+    "未做原生面板点击/截图；未测乾坤袋满格卸下回退主包边界；未测跨日/重登持久化（本轮槽119锁定时无卸下持久路径）。",
+    "122 魂印槽 150101..151008（EquipTypeConfig 80 槽、bagType PrimordialSoul=20 容器）未接入 SupportedPositions/BagHelper/SendInventory，魂印穿戴仍待 122 补充轮次。",
+    "T15岁典夺宝剩余/T15其余/皇图霸业147剩余/126剩余/T08b/T11/T16/T12/T13/按天活动剩余(3284/32/1321/1602/19)/特权/怪物刷新/BOSS刷新位置时间等保留。"
+  ],
+  "evidenceDir": "analysis/9377/equip-cdlimit-20261219/",
+  "files": [
+    "baseline-roleinfo.sql",
+    "fixture-A/B/C/D.json",
+    "phaseA/B/C/D-client.json/.png",
+    "diagA/B/C-client.json/.png",
+    "dbcheck-*.json/.txt",
+    "restore-final-db.txt",
+    "build.log",
+    "config.ini.bak",
+    "status-api-final.json",
+    "server-pid.txt",
+    "phaseA/B/C/D-server-pid.txt",
+    "scripts/*"
+  ]
+}

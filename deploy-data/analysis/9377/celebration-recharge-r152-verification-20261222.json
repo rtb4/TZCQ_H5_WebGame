@@ -1,0 +1,1565 @@
+{
+  "schemaVersion": 1,
+  "round": 152,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 09:55 +08:00",
+  "endedAt": "2026-12-22 10:21 +08:00",
+  "target": "开服第5天线上解锁活动只读复核 + 本地缺失庆典活动 26 庆典充值（type7 / type14 每日累计真充 9 档）接入与静音无头两阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 29/29、Phase B 24/24 共 53/53 全绿；muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404；A 当日真充 2,577,000 对齐线上 day5 只读实测：26 open=true、startTime=1797868800/endTime=1797955200（当天00:00~次日00:00 每日窗）、9 档 num 1..5=target/6..9=2577000、档1..5 领取成功（灵符+1,900,000、10081+630、201000/202000 各+696、10729+1）、档6 未达与重复领拒绝无副作用；B 跨日（26:day=20261221/claimed=31 昨日、DayCardAmount=6,000,000）重启重登后 26 领取位图清零、档1..7 达成、领档1（跨日重领）/6/7 成功、档8 未达/重复档6拒绝，DB 26:day=20261222/26:claimed=97；restore baseline 一致；正式服务 PID 26680（wrapper 15476）18080 HTTP 200 root 978B、25/25 status API 200；无残留。",
+  "selectionReason": "轮初按 repair-state/看板 nextPriority 第 1 项完成第 5 天线上解锁活动只读复核（复用在线只读 CDP 9237，2026-12-22 09:56 +08：openDayAddOne=5、openIds 93 个含 26/41/2424；26 庆典充值 exists/open=true、startTime=1797868800/endTime=1797955200、9 档 listData 1..5 num=target 已领[1,0]/6..9 num=2577000 未达[0,0]、canReward=false；41 钜惠工资 receivedReward=1；2424 庆典礼包 dailyData[3]=3/sumRMB=7000/canReward=true 同窗口）。比对本地 SupportedIds 发现线上 day4/day5 均开放的庆典系列活动 26（庆典充值 type7）、41（钜惠工资 type63）、2424（庆典礼包 type2）在本地缺失；按 45-60 分钟最小可验证子项选活动 26（配置与协议均可复用 type7 通用分支，进度由本地已有 RechargeHelper.DayRealAmount 提供，无需改动配置/DB schema），本轮只实现 26；41/2424 写入下一轮待办。",
+  "onlineBasis": {
+    "at": "2026-12-22 09:56 +08:00 只读 CDP（在线无头 Edge 9237，线上账号 3820568 只读 Runtime.evaluate，无点击/无写入/无充值，未改动线上驱动）",
+    "evidenceFiles": [
+      "analysis/9377/celebration-recharge-r152-20261222/online-act26-probe-20261222.json",
+      "captures-9377-compare/online-ascended-20261219/online-day5-20261222.json",
+      "captures-9377-compare/online-ascended-20261219/online-day4-20261221.json"
+    ],
+    "online26": "exists=true/open=true/canReward=false；startTime=1797868800/endTime=1797955200；listData 9 档 index1..5 num=target(100000/500000/1000000/1500000/2000000)/rewardState[1,0]/sortN2/isTaskFinsh1，index6..9 num=2577000/rewardState[0,0]/sortN1/isTaskFinsh0；score=0；totNum=-1；isUnlockCostReward=false。",
+    "localConfig": "analysis/9377/decoded-config/tables/ActivityConfig.json[26]（tabName 庆典充值、activityType 7、timeType 3、startTime 2-0:0、endTime 1-1、openLevel 602、pageSkin ActType7Skin1_2）；ActivityBtnConfig.json[26]（type7、classify22、sort21、light1、tableName 庆典充值）；ActivityType7Config.json[26] 9 档 type14 target/reward 与线上进度对齐。",
+    "clientContract": "主包 captures-9377-compare/objects/2d/2d0e0a34...js 模块 696944 ActivityType7Data.updateData 与 295452 ActivityType7ListData（readInts(4)=num/rewardBits/totNum/isTaskFinsh；rewardState[0]=bit0 已领；canReward=达成且未领或 score 达标）。"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Activity/CelebrationRechargeHelper.cs：庆典充值 26/type7/type14；严格校验 ActivityConfig[26]（activityType7/timeType3/2-0:0~1-1/openLevel602）与 ActivityType7Config[26] 九档（index1..9/type14/target>0/reward 数组）；Times 返回个人开服第3天（2-0:0 偏移2天）起每日 UTC+8 00:00~次日00:00 窗口（未到第3天返回未来窗口）；ClaimTarget 按当日累计真充 RechargeHelper.DayRealAmount ≥ target 校验、每档每日一次，写入标准 Activities.Progress 键 26:day(yyyyMMdd)/26:claimed(位图)；WriteState 按 type7 通用布局编码 S25/7（isUnlockCostReward0+档数+每档 index/num=min(target,当日真充)/claimed/ totNum-1/finish+score0/scoreState0）。",
+    "修改 src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 加入 26（注释对齐线上 day5）；Times 增加 CelebrationRechargeHelper.IsSupported 分支；ClaimTarget 开头增加庆典充值分支。",
+    "修改 src/WebGame.Server/Game/Activity/ActivityHandler.cs：SendActivityAsync 增加庆典充值 26 的 type7 WriteState 分支；SendActivityChangesAsync 增加 26 变化比较（RechargeHelper.DayRealAmount 变化或 Progress 中 26: 前缀键变化时重推 S25/7）。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；测试仅通过 fixture 临时写 RoleInfo(Id=1) 的 Recharge 当日真充与 Activities.Progress 26 键，测试后 restore baseline 并校验 SHA256。"
+  ],
+  "config": {
+    "temporaryFixtureOnlyDuringTest": {
+      "phaseA": "RoleInfo Id=1 Recharge: CardDayStamp=20261222、DayCardAmount=2577000、TotalCardAmount=2577000（对齐线上 day5 26 进度 2,577,000）；删除 Activities.Progress 26:*；Counters r152-celebration-marker=1。",
+      "phaseB": "保留 A 存档；Activities.Progress 26:day=20261221、26:claimed=31（昨日已领 1..5 档，模拟跨日）；Recharge: CardDayStamp=20261222、DayCardAmount=6000000、TotalCardAmount=6000000（新日进度 6000 元）。",
+      "portConfig": "临时 config.ini Port=9420（测试后从 config-backup/config.ini 恢复 Port=18080，SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）。"
+    }
+  },
+  "build": {
+    "at": "2026-12-22 10:01 +08:00（源码修改后完整构建）",
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:02:04.12",
+    "log": "build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 29,
+      "total": 29,
+      "failures": [],
+      "anomalies": [],
+      "checks": {
+        "env-muted": true,
+        "env-sendReward": true,
+        "init-has-cls-inList-open": true,
+        "init-window-daily": true,
+        "init-9rows": true,
+        "A-num-target-1to5": true,
+        "A-num-day-6to9": true,
+        "A-finish-1to5": true,
+        "A-canReward-true": true,
+        "A-reject6-ok": true,
+        "A-reject10-ok": true,
+        "A-claim1-m33": true,
+        "A-claim1-bags": true,
+        "A-claim1-row": true,
+        "A-claim2-m33": true,
+        "A-claim2-bags": true,
+        "A-claim2-row": true,
+        "A-claim3-m33": true,
+        "A-claim3-bags": true,
+        "A-claim3-row": true,
+        "A-claim4-m33": true,
+        "A-claim4-bags": true,
+        "A-claim4-row": true,
+        "A-claim5-m33": true,
+        "A-claim5-bags": true,
+        "A-claim5-row": true,
+        "A-reject-dup1": true,
+        "A-final-claimed-1to5": true,
+        "A-final-canReward-false": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\celebration-recharge-r152-20261222\\phaseA-client.png",
+      "dataSummary": {
+        "init": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls7": true,
+          "id": 26,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "score": 0,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 6,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 7,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 8,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        },
+        "final": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls7": true,
+          "id": 26,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": false,
+          "score": 0,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 6,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 7,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 8,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        }
+      },
+      "phaseSummary": {
+        "ok": true,
+        "passed": 29,
+        "total": 29,
+        "failures": [],
+        "init": {
+          "id": 26,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "canReward": true,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 6,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 7,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 8,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        },
+        "final": {
+          "canReward": false,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 6,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 7,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 8,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 2577000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        },
+        "steps": {
+          "A-reject-6-unreached": {
+            "index": 6,
+            "ok": true,
+            "unchanged": true,
+            "tips": [
+              "今日累计充值尚未达到该档条件。"
+            ]
+          },
+          "A-reject-10-no-such-tier": {
+            "index": 10,
+            "ok": true,
+            "unchanged": true,
+            "tips": [
+              "庆典充值档位不存在。"
+            ]
+          },
+          "A-claim-1": {
+            "index": 1,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 30</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font> <font color =\"16657709\"> x 30</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 100000</font>"
+            ],
+            "m33Delta": 100000,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 30,
+              "201000": 30,
+              "202000": 30
+            }
+          },
+          "A-claim-2": {
+            "index": 2,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 88</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 88</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 75</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 300000</font>"
+            ],
+            "m33Delta": 300000,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 75,
+              "201000": 88,
+              "202000": 88
+            }
+          },
+          "A-claim-3": {
+            "index": 3,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 128</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 120</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 600000</font>"
+            ],
+            "m33Delta": 600000,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 120,
+              "201000": 128,
+              "202000": 128
+            }
+          },
+          "A-claim-4": {
+            "index": 4,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 200</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 200</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 180</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 900000</font>"
+            ],
+            "m33Delta": 900000,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 180,
+              "201000": 200,
+              "202000": 200
+            }
+          },
+          "A-claim-5": {
+            "index": 5,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 250</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 250</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 225</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">神宝随机箱</font> "
+            ],
+            "m33Delta": 0,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 225,
+              "10729": 1,
+              "201000": 250,
+              "202000": 250
+            }
+          },
+          "A-reject-dup-1": {
+            "index": 1,
+            "ok": true,
+            "unchanged": true,
+            "tips": [
+              "该档奖励已经领取。"
+            ]
+          }
+        }
+      },
+      "desc": "Phase A（testuser01，Port=9420 测试服务 PID 25968，fixture A 当日真充 2,577,000）：S25/1/activityData[26] open=true、startTime=1797868800/endTime=1797955200（2026-12-22 00:00~12-23 00:00 +08）、9 档 index1..9：num 1..5=target、6..9=2577000、isTaskFinsh 1..5=1、rewardState 全[0,0]、totNum=-1、canReward=true；档6 未达拒「今日累计充值尚未达到该档条件。」、档10 不存在拒「庆典充值档位不存在。」均无副作用；依次领取档1..5 成功：灵符33 +100,000/+300,000/+600,000/+900,000、档5 10729×1，10081 总计+630、201000/202000 各+696，元宝1 不变；重复领档1拒「该档奖励已经领取。」；最终 1..5 rewardState[1,0]/sortN2、6..9 [0,0]/sortN1、canReward=false。"
+    },
+    "B": {
+      "ok": true,
+      "passed": 24,
+      "total": 24,
+      "failures": [],
+      "anomalies": [],
+      "checks": {
+        "env-muted": true,
+        "env-sendReward": true,
+        "init-has-cls-inList-open": true,
+        "init-window-daily": true,
+        "init-9rows": true,
+        "B-num-target-1to7": true,
+        "B-num-day-8to9": true,
+        "B-finish-1to7": true,
+        "B-crossday-reset-unclaimed": true,
+        "B-canReward-true": true,
+        "B-claim1-m33": true,
+        "B-claim1-bags": true,
+        "B-claim1-row": true,
+        "B-claim6-m33": true,
+        "B-claim6-bags": true,
+        "B-claim6-row": true,
+        "B-claim7-m33": true,
+        "B-claim7-bags": true,
+        "B-claim7-row": true,
+        "B-reject-dup6": true,
+        "B-reject8": true,
+        "B-final-claimed-1-6-7": true,
+        "B-final-unclaimed-2to5": true,
+        "B-final-canReward-true": true
+      },
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "D:\\Tianzun\\analysis\\9377\\celebration-recharge-r152-20261222\\phaseB-client.png",
+      "dataSummary": {
+        "init": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls7": true,
+          "id": 26,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "score": 0,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 6,
+              "num": 3000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 7,
+              "num": 5000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 8,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        },
+        "final": {
+          "has": true,
+          "inList": true,
+          "openAct": true,
+          "hasData": true,
+          "hasConf": true,
+          "cls7": true,
+          "id": 26,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "isOpen": true,
+          "condHide": false,
+          "canReward": true,
+          "score": 0,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 6,
+              "num": 3000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 7,
+              "num": 5000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 8,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        }
+      },
+      "phaseSummary": {
+        "ok": true,
+        "passed": 24,
+        "total": 24,
+        "failures": [],
+        "init": {
+          "id": 26,
+          "startTime": 1797868800,
+          "endTime": 1797955200,
+          "canReward": true,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 6,
+              "num": 3000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 7,
+              "num": 5000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 8,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        },
+        "final": {
+          "canReward": true,
+          "listData": [
+            {
+              "index": 1,
+              "num": 100000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 2,
+              "num": 500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 3,
+              "num": 1000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 4,
+              "num": 1500000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 5,
+              "num": 2000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 0
+            },
+            {
+              "index": 6,
+              "num": 3000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 7,
+              "num": 5000000,
+              "rewardState": [
+                1,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 1,
+              "sortN": 2
+            },
+            {
+              "index": 8,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            },
+            {
+              "index": 9,
+              "num": 6000000,
+              "rewardState": [
+                0,
+                0
+              ],
+              "totNum": -1,
+              "isTaskFinsh": 0,
+              "sortN": 1
+            }
+          ]
+        },
+        "steps": {
+          "B-claim-1-after-crossday": {
+            "index": 1,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 30</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 30</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 30</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 100000</font>"
+            ],
+            "m33Delta": 100000,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 30,
+              "201000": 30,
+              "202000": 30
+            }
+          },
+          "B-claim-6": {
+            "index": 6,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 328</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 328</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font><font color =\"16657709\"> x 300</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16741647\">幸运金锤</font> <font color =\"16741647\"> x 8</font>"
+            ],
+            "m33Delta": 0,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10081": 300,
+              "20444": 8,
+              "201000": 328,
+              "202000": 328
+            }
+          },
+          "B-claim-7": {
+            "index": 7,
+            "tips": [
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 328</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 328</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"13779707\">玄级神宝自选箱</font> ",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1000元充值卡</font> "
+            ],
+            "m33Delta": 0,
+            "m1Delta": 0,
+            "bagDelta": {
+              "10732": 1,
+              "201000": 328,
+              "202000": 328,
+              "270330": 1
+            }
+          },
+          "B-reject-dup-6": {
+            "index": 6,
+            "ok": true,
+            "unchanged": true,
+            "tips": [
+              "该档奖励已经领取。"
+            ]
+          },
+          "B-reject-8-unreached": {
+            "index": 8,
+            "ok": true,
+            "unchanged": true,
+            "tips": [
+              "今日累计充值尚未达到该档条件。"
+            ]
+          }
+        }
+      },
+      "desc": "Phase B（保留 A 存档，测试服务 PID 24260，fixture B：26:day=20261221/26:claimed=31 昨日、DayCardAmount=6,000,000 新业务日）：重登后 26 open=true、同每日窗口；9 档 index1..7 num=target 且 isTaskFinsh=1、index8/9 num=6000000 且 isTaskFinsh=0、rewardState 全[0,0]（跨日领取位图清零）、canReward=true；跨日重领档1成功（灵符+100,000、10081+30、201000/202000 各+30）；领档6 成功（20444×8、10081+300、201000/202000 各+328）；领档7 成功（10732×1、270330×1、201000/202000 各+328）；重复领档6 拒「该档奖励已经领取。」、档8 未达拒「今日累计充值尚未达到该档条件。」均无副作用；最终档1/6/7 rewardState[1,0]/sortN2，档2..5 达成未领[0,0]/sortN0，档8/9 [0,0]/sortN1，canReward=true。"
+    }
+  },
+  "db": {
+    "preA": {
+      "rows": 5,
+      "sumLen": 276005,
+      "id1StateLen": 64017,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 2577000,
+        "TotalCardAmount": 2577000
+      },
+      "progress26": {},
+      "trackedItems": {
+        "i10081": 0,
+        "i201000": 5,
+        "i202000": 5,
+        "i10729": 0,
+        "i20444": 0,
+        "i10732": 0,
+        "i10733": 0,
+        "i10734": 0,
+        "i10737": 0,
+        "i10739": 0,
+        "i119131": 0,
+        "i270330": 0
+      },
+      "itemsCount": 32,
+      "marker": 1
+    },
+    "A": {
+      "rows": 5,
+      "sumLen": 315555,
+      "id1StateLen": 103567,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 1974000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 2577000,
+        "TotalCardAmount": 2577000
+      },
+      "progress26": {
+        "26:day": 20261222,
+        "26:claimed": 31
+      },
+      "trackedItems": {
+        "i10081": 630,
+        "i201000": 701,
+        "i202000": 701,
+        "i10729": 1,
+        "i20444": 0,
+        "i10732": 0,
+        "i10733": 0,
+        "i10734": 0,
+        "i10737": 0,
+        "i10739": 0,
+        "i119131": 0,
+        "i270330": 0
+      },
+      "itemsCount": 34,
+      "marker": 1
+    },
+    "B": {
+      "rows": 5,
+      "sumLen": 316219,
+      "id1StateLen": 104231,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 2074000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261222,
+        "DayCardAmount": 6000000,
+        "TotalCardAmount": 6000000
+      },
+      "progress26": {
+        "26:day": 20261222,
+        "26:claimed": 97
+      },
+      "trackedItems": {
+        "i10081": 960,
+        "i201000": 1387,
+        "i202000": 1387,
+        "i10729": 1,
+        "i20444": 8,
+        "i10732": 1,
+        "i10733": 0,
+        "i10734": 0,
+        "i10737": 0,
+        "i10739": 0,
+        "i119131": 0,
+        "i270330": 1
+      },
+      "itemsCount": 37,
+      "marker": 1
+    },
+    "restore": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Map=7003/50003/330/332",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Recharge={\"ItemDayStamp\":0,\"DayItemAmount\":0,\"TotalItemAmount\":0,\"CardDayStamp\":20261218,\"DayCardAmount\":2000,\"DayGoldShoppingAmount\":0,\"GoldShoppingDayStamp\":0,\"TotalCardAmount\":2000,\"RealClaimDay\":0,\"RealBackfillPaidAmount\":0,\"NormalFirstPurchases\":[],\"GoldFirstPurchases\":[],\"PurchaseSequence\":0,\"LastPurchaseKey\":\"\",\"NormalLimitGifts\":{},\"AddUpBought\":{},\"AddUpClaimed\":{},\"TenfoldRechargeIds\":[],\"TokenFirstPurchases\":[]}",
+      "Id1Progress26={}",
+      "Id1Marker=0",
+      "ConfigPort=Port=18080",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    ],
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Position": "7003/50003/330/332",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "recharge": {
+        "CardDayStamp": 20261218,
+        "DayCardAmount": 2000,
+        "TotalCardAmount": 2000
+      },
+      "progress26": {},
+      "trackedItems": {
+        "i10081": 0,
+        "i201000": 5,
+        "i202000": 5,
+        "i10729": 0,
+        "i20444": 0,
+        "i10732": 0,
+        "i10733": 0,
+        "i10734": 0,
+        "i10737": 0,
+        "i10739": 0,
+        "i119131": 0,
+        "i270330": 0
+      },
+      "itemsCount": 32,
+      "marker": 0
+    }
+  },
+  "statusApi": {
+    "root": {
+      "bytes": 978,
+      "status": 200
+    },
+    "pid": 26680,
+    "wrapper": 15476,
+    "apiCount": 25,
+    "all200": true,
+    "apis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4173,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 22516,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    }
+  },
+  "server": {
+    "formalPid": 26680,
+    "formalWrapper": 15476,
+    "startedAt": "2026-12-22 10:19:43 +08:00 wrapper=15476 return=0",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "mysql3306": 15804,
+    "headlessEdgeResidue": 0,
+    "tempCleaned": true,
+    "configPortRestored": 18080,
+    "evidenceNote": "注：REST/控制台输出中的中文文件名/说明按 UTF-8 读取；status-api-final.json 中 25 个 /api/*/status 均 200。"
+  },
+  "limitations": [
+    "线上仅只读 Runtime.evaluate 读取活动 26/41/2424 运行时状态与配置（未登录线上账号做写操作、未点击、未充值）；未对线上 C25/2 领奖回包抓包核对。",
+    "本轮只实现 26 庆典充值；同日线上已开放的 41 钜惠工资（type63，线上 receivedReward=1）与 2424 庆典礼包（type2，线上 dailyData[3]=3/sumRMB=7000/canReward=true）尚未实现，列入下一轮优先。",
+    "Phase A/B 的当日真充和跨日（26:day 昨日）通过测试 fixture 修改 RoleId=1 StateJson 注入，未真实充值/未等待真实跨日；正式服务不设置任何 override，RechargeHelper.DayRealAmount 真实按 UTC+8 业务日读取。",
+    "仅实测 testuser01（ActorId=1）；未测 2+ 账号并发、非开放时段（个人第1~2天）拒绝与跨零点真实时刻；未测 C25/7 主动查询与 S25/1 首次登录之外的重登界面（B 已覆盖重登后持久数据与跨日重置）。",
+    "阶段失败记录留档 attempts/attempt1：首跑启动失败因 fixture 只改 DayCardAmount 未同步 TotalCardAmount 触发 RechargeInfo.Validate（已改为同值）；第二次 B 仅 init-9rows 断言把 B 已达成档 6/7 的 sortN 预期写成 1（实际 0，已修正为 finish?0:1）；最终 attempt 全绿。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归；未触碰用户可见 Edge/线上驱动 v5.4 与线上 Edge 9237。"
+  ],
+  "nextRoundPriority": [
+    "1) 继续开服第5天/庆典活动线上缺失项：41 钜惠工资（type63，线上 day4/day5 开放 receivedReward=1，需先分析客户端 41 协议/消费逻辑）与 2424 庆典礼包（type2/showType3，15档 cond type3 按天解锁、dayCount、灵符购买+payId 直购），按最小可验证子项逐项接入。",
+    "2) T15 其余项（80/223..230 为 2025 年固定日期线上已过期未开放；9/86..87 已支持；战令边界 r128、战魂冻结 r130、147 Imperium 全项已完成勿重复；剩余确认项）",
+    "3) T11 行会扩展后续剩余（行会任务 C37/19/20/21、S37/32 累计捐献奖励无客户端入口、管理记录事件 type6/9/10/12-16、行会战/商店/图腾/红包/跨服/PK；勿重复 r150 C37/10、r149 C37/22、r148 C37/26、r147 C37/31、r146 C37/14、r145 C37/9）",
+    "4) T08b 剩余（210011 悬赏列表已对齐但 HuntTask 三表缺失保持阻塞）",
+    "5) T16 全量点击抓包对照",
+    "6) T12/T13 剩余细节",
+    "7) 霸主神装257 剩余（cond=12 治疗龙珠/subCond=7 麻痹&复活龙戒保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；其余黑盒/边界）",
+    "8) 127/12 剩余细节、特权其余（503 已过期、192 开服第27~34天）、怪物/BOSS按天活动、皇图128/126"
+  ],
+  "evidenceDir": "analysis/9377/celebration-recharge-r152-20261222/",
+  "evidenceFiles": [
+    "online-act26-probe-20261222.json",
+    "build.log",
+    "phaseA-client.json",
+    "phaseB-client.json",
+    "phaseA-client.png",
+    "phaseB-client.png",
+    "phaseA-server-log.txt",
+    "phaseB-server-log.txt",
+    "phaseA-server-pid.txt",
+    "phaseB-server-pid.txt",
+    "fixture-A.json",
+    "fixture-B.json",
+    "dbcheck-pre-A.json",
+    "dbcheck-A-final.json",
+    "dbcheck-pre-B.json",
+    "dbcheck-B-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "run-all-raw.log",
+    "scripts",
+    "attempts/attempt1"
+  ]
+}

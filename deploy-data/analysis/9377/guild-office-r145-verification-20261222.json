@@ -1,0 +1,722 @@
+{
+  "schemaVersion": 1,
+  "round": 145,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 04:10 +08:00（首跑 attempt1 04:11–04:19 留档 tests 断言修正；修正 steps.js 后终跑 Phase A 04:20:11、B 04:22:08、C 04:23:47、D 04:25:53，正式服务 04:27:53 启动，04:29 收尾）",
+  "endedAt": "2026-12-22 04:29 +08:00",
+  "target": "T11 行会扩展后续剩余 — 职位变更 C37/9（任命/降职/广播/名额/权限）接入 + 静音无头四阶段实测",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 20/20、B 3/3、C 21/21、D 11/11 共 55/55 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon 404；Release 构建 0 错误 10 既有警告 00:01:56.78；正式服务 PID 21632（wrapper 16000）18080 HTTP 200 root 978B，25/25 status API 200（guild 8409B 含 C37/9/S37/9 与 rules.office）；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位处理“霸主神装257 其余剩余”。逐项核对：cond=12 治疗龙珠与 subCond=7 麻痹/复活龙戒原服语义未恢复（保持关闭、不臆造）；56016000 暴怒等经核对仅在 LevelTemplate80.json 的坐骑模板 skills 中提供（本地坐骑系统未接入）；满包/乾坤袋(8)边界按当前配置不可达（槽0..9 基座 ItemConfig 均无 ringLv，乾坤袋只收纳 ringLv>0 且角色未激活 974）；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 属独立黑盒，suit75 range 676..683 与至尊槽无交集。该首位项无新的可交付代码缺口，按“写明阻塞并完成一个可独立验证的替代具体子项”，顺延至 nextRoundTargets 第 8 项 T11 行会扩展后续剩余，选择客户端存在完整入口与协议定义、服务端尚未接入的 C37/9 职位变更。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击、未写线上；复用既有抓包/配置与客户端主包证据）",
+    "evidence": [
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js（1460 主包，模块 72250 Guild：regNetMsg(9,e.doChangeOffice)、sendChangeOffice(t,e){getBytes(9);writeDouble(t);writeByte(e);sendToServer}、getMyPermission()、maxCapacity(office)、GuildOffice 枚举 601085）",
+      "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js（线上同版本主包同模块核验一致）",
+      "analysis/9377/guild-r132-20261221/extract/call_sendChangeOffice_1.txt（GuildMemberTipWin 任命调用栈与 maxCapacity 文案“人数已达上限”）、obs_sendJoin_1.txt、obs_postProcessJoin_2.txt",
+      "analysis/9377/decoded-config/tables/GuildConfig.json（posCounts=[[1,2,2,2,2,4],[1,2,2,2,2,4],[1,2,2,2,3,6],[1,2,2,2,3,6],[1,2,2,2,4,8],[1,2,2,2,4,8]]、maxMember、buildingNames）"
+    ]
+  },
+  "config": {
+    "guildOffice": {
+      "MEMBER": 0,
+      "JINGYING": 1,
+      "TANGZHU": 2,
+      "HUFA": 3,
+      "ZHANGLAO": 4,
+      "FUBANGZHU": 5,
+      "BANGZHU": 6,
+      "max": 7
+    },
+    "guildOfficeNames": [
+      "成员",
+      "精英",
+      "堂主",
+      "护法",
+      "长老",
+      "副帮主",
+      "帮主"
+    ],
+    "posCountsLv1": [
+      1,
+      2,
+      2,
+      2,
+      2,
+      4
+    ],
+    "posCountIndexRule": "posCounts[hallLevel-1][6-office]；office>0 时校验已占名额（排除目标自己）"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildPublicState.cs：新增 GuildPublicState.ChangeOffice(guildId, operatorActorId, targetActorId, office, posCounts, officeNames) 与 GuildOfficeResult；Gate 内权限校验（Office>=5；帮主可任免 0..5；副帮主仅 0..4 且不能操作其他副帮主，可自降；帮主职位不可经本协议变更）、按 GuildConfig.posCounts[hallLevel-1][6-office] 校验名额（已满拒绝「{职位}人数已达上限。」）、同职位幂等成功、Copy/Save 发布成员 Office 并收集通知账号",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 9, ChangeGuildOfficeAsync)；解析 C37/9 9 字节（double roleId + byte office），校验目标编号/职位范围，SyncRoleGuildAsync 后调用 store.ChangeOffice，回 S37/9(double roleId+byte office) 并向在线同会成员广播 S37/9 + S37/12(2) 刷新",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 OfficeNames 与 PosCounts(config)；Status 更新 protocols.c2s/s2c 加入 9、rules.office、clientContract.changeOffice、notImplemented 移除 C37/9 保留禅让/公告/改名/任务/管理记录/消息、verification 指向本轮",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；测试夹具仅本轮临时写入并已 restore baseline"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:56.78",
+    "log": "build.log"
+  },
+  "testMethod": {
+    "headless": "Edge --headless=new --mute-audio --disable-gpu --extensions --window-size=1280,720；Port=9420 临时 config（config.ini.bak 备份）；CDP 9510/9511/9512/9513；profile TEMP/opencode/r145 已清理",
+    "phaseA": "testuser01 ActorId1：无行会拒绝 → sendCreate(1,测试行会,1,2,3) 建会（guildID1/HallLevel1/money0/office6）→ 目标不存在/帮主自降/自封帮主/非法职位/非法目标拒绝 → GET /api/guild/status 200 + protocols9/rules.office/contract → openWin(GuildActDonatePanel) 冒烟",
+    "phaseB": "testuser02 ActorId3：无行会 sendChangeOffice 拒绝；sendJoin(1) 提交入会申请",
+    "phaseC": "testuser01 ActorId1：登录持久行会 → sendProcessJoin(3,1) 批准入会 → sendChangeOffice(3, office) 依次 1/1/2/3/4/5/5/0/5（S37/9 直接更新、幂等）→ 拒绝：A→帮主、office7、目标99、帮主→0 → refreshGuild 一致 → 冒烟",
+    "phaseD": "testuser02 ActorId3：重登持久 myOffice=5/permission[0..4] → 拒绝：帮主→长老、自封帮主、越权自封副帮主 → 自降长老(4) 成功 → 无权限拒绝：升副帮主/变更帮主/自降成员 → refreshGuild 一致"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 20,
+      "total": 20,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A_initial_no_guild": true,
+        "A_no_guild_rejected": true,
+        "A_no_guild_no_side_effect": true,
+        "A_created_ok": true,
+        "A_created_base": true,
+        "A_created_members": true,
+        "A_created_skills": true,
+        "A_created_res_baseline": true,
+        "A_reject_target_missing": true,
+        "A_reject_self_demote": true,
+        "A_reject_self_bangzhu": true,
+        "A_reject_bad_office": true,
+        "A_reject_bad_target": true,
+        "A_rejects_no_side_effect": true,
+        "A_api_200": true,
+        "A_api_protocols": true,
+        "A_api_rules_office": true,
+        "A_api_contract": true,
+        "A_api_notimpl": true,
+        "A_panel_smoke": true
+      },
+      "serverPid": 21008,
+      "evidence": [
+        "phaseA-client.json",
+        "phaseA-client.png",
+        "dbcheck-A-final.json"
+      ],
+      "data": {
+        "initialNoGuild": true,
+        "created": {
+          "guildID": 1,
+          "guildName": "测试行会",
+          "guildLv": 1,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "money": 0,
+          "myOffice": 6,
+          "members": 1,
+          "skills3": "0/0/0"
+        },
+        "rejects": [
+          "目标成员不存在。",
+          "不能变更帮主职位。",
+          "不能变更帮主职位。",
+          "行会职位无效。",
+          "目标角色编号无效。"
+        ],
+        "noGuildReject": "您尚未加入行会。",
+        "api": {
+          "status": 200,
+          "bytes": 6707,
+          "implemented": true,
+          "systemId": 37,
+          "c2sIncludes9": true,
+          "s2cIncludes9": true,
+          "rulesOfficeIncludesC37_9": true,
+          "clientContractChangeOffice": true
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 3,
+      "total": 3,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B_initial_no_guild": true,
+        "B_no_guild_rejected": true,
+        "B_apply_sent": true
+      },
+      "serverPid": 20188,
+      "evidence": [
+        "phaseB-client.json",
+        "phaseB-client.png",
+        "dbcheck-B-final.json"
+      ]
+    },
+    "C": {
+      "ok": true,
+      "passed": 21,
+      "total": 21,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "C_initial_guild": true,
+        "C_before_single": true,
+        "C_join_ok": true,
+        "C_permission_bangzhu": true,
+        "C_maxCapacity_lv1": true,
+        "C_office_1": true,
+        "C_office_1_repeat_idempotent": true,
+        "C_office_2": true,
+        "C_office_3": true,
+        "C_office_4": true,
+        "C_office_5": true,
+        "C_office_5_repeat_idempotent": true,
+        "C_office_0": true,
+        "C_office_5_again": true,
+        "C_reject_target_bangzhu": true,
+        "C_reject_bad_office": true,
+        "C_reject_target_missing": true,
+        "C_reject_helpzhu_demote": true,
+        "C_rejects_no_side_effect": true,
+        "C_refresh_consistent": true,
+        "C_panel_smoke": true
+      },
+      "serverPid": 21828,
+      "evidence": [
+        "phaseC-client.json",
+        "phaseC-client.png",
+        "dbcheck-C-final.json"
+      ],
+      "data": {
+        "join": "sendProcessJoin(3,1) 批准 ActorId3 入会 → members=2（Id1 office6, Id3 office0）",
+        "transitions": [
+          1,
+          1,
+          2,
+          3,
+          4,
+          5,
+          5,
+          0,
+          5
+        ],
+        "rejects": [
+          "A-6 不能变更帮主职位。",
+          "7 行会职位无效。",
+          "99 目标成员不存在。",
+          "1→0 不能变更帮主职位。"
+        ],
+        "final": {
+          "members": [
+            {
+              "actorId": 1,
+              "office": 6
+            },
+            {
+              "actorId": 3,
+              "office": 5
+            }
+          ],
+          "myOffice": 6
+        }
+      }
+    },
+    "D": {
+      "ok": true,
+      "passed": 11,
+      "total": 11,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "D_initial_guild": true,
+        "D_persist_fubangzhu": true,
+        "D_permission_fubangzhu": true,
+        "D_maxCapacity_view": true,
+        "D_reject_helpzhu": true,
+        "D_reject_self_bangzhu": true,
+        "D_reject_self_fubangzhu": true,
+        "D_self_demote_zhanglao": true,
+        "D_after_demote_no_permission": true,
+        "D_after_rejects_state": true,
+        "D_final_consistent": true
+      },
+      "serverPid": 8952,
+      "evidence": [
+        "phaseD-client.json",
+        "phaseD-client.png",
+        "dbcheck-D-final.json"
+      ],
+      "data": {
+        "initial": {
+          "myOffice": 5,
+          "permission": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "members": [
+            {
+              "actorId": 1,
+              "office": 6
+            },
+            {
+              "actorId": 3,
+              "office": 5
+            }
+          ],
+          "maxCapacity": {
+            "0": true,
+            "5": true,
+            "6": false
+          }
+        },
+        "rejectsBeforeDemote": [
+          "帮主→长老 不能变更帮主职位。",
+          "自封帮主 不能变更帮主职位。",
+          "自封副帮主 您没有任命行会成员的权限。"
+        ],
+        "selfDemote": {
+          "office": 4,
+          "myOffice": 4
+        },
+        "rejectsAfterDemote": [
+          "升回副帮主 您没有任命行会成员的权限。",
+          "变更帮主 您没有任命行会成员的权限。",
+          "自降成员 您没有任命行会成员的权限。"
+        ],
+        "final": {
+          "members": [
+            {
+              "actorId": 1,
+              "office": 6
+            },
+            {
+              "actorId": 3,
+              "office": 4
+            }
+          ],
+          "myOffice": 4,
+          "permission": []
+        }
+      }
+    }
+  },
+  "db": {
+    "A-final": {
+      "rows": 5,
+      "sumLen": 315046,
+      "id1StateLen": 103087,
+      "id3StateLen": 51452,
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r145-guild-office-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "B-final": {
+      "rows": 5,
+      "sumLen": 361550,
+      "id1StateLen": 103087,
+      "id3StateLen": 97956,
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r145-guild-office-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "1",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0",
+      "applyRows": "1|3|4|閸曞洤锛?787|1|0|254",
+      "guildCommit": 1
+    },
+    "C-final": {
+      "rows": 5,
+      "sumLen": 361554,
+      "id1StateLen": 103091,
+      "id3StateLen": 97956,
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r145-guild-office-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0\r\n1|3|4|閸曞洤锛?787|5|1|0|0|0|0|254|3600",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "D-final": {
+      "rows": 5,
+      "sumLen": 361562,
+      "id1StateLen": 103091,
+      "id3StateLen": 97964,
+      "id1GuildId": 1,
+      "id3GuildId": 1,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {
+        "r145-guild-office-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|测试行会|1|1|1|1|0|60|1|2|3|1",
+      "memberRows": "1|1|1|?????185|6|3|0|0|0|0|1000|0\r\n1|3|4|閸曞洤锛?787|4|1|0|0|0|0|254|3600",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "post-formal-start": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1GuildId": 1,
+      "id3GuildId": null,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id1Counters": {},
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "applyRows": "",
+      "guildCommit": 1
+    }
+  },
+  "restore": {
+    "output": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Guild=1|?????????",
+      "Id3Guild=undefined|",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Counters={}",
+      "Id3Counters={}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables=0",
+      "PublicCommit=0"
+    ],
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configSha256EqualsRound144": true,
+    "rulesSame": true,
+    "baselineNote": "恢复 r144 baseline-roleinfo.sql 后：RowsCnt=5/SUM=276029/Id1=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373/Id1Currencies=60000+74000/Id1Counters={}/PublicTables=0/PublicCommit=0；正式服务启动后公共 18 表重建空图 commit=1，RoleInfo baseline 与 r144 一致（其中 Id1.GuildId 历史残留值=1、Id3 无该字段，本轮未改动）。"
+  },
+  "server": {
+    "formalPid": 21632,
+    "wrapperPid": 16000,
+    "startedAt": "2026-12-22 04:27:53 +08:00 wrapper=16000 return=0",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": "25/25 status API 200",
+    "statusApis": {
+      "fire-dragon-task": {
+        "status": 200,
+        "bytes": 9234
+      },
+      "chuangguan-gift": {
+        "status": 200,
+        "bytes": 8555
+      },
+      "fire-dragon-direct": {
+        "status": 200,
+        "bytes": 6469
+      },
+      "fire-dragon-gift": {
+        "status": 200,
+        "bytes": 5314
+      },
+      "fire-dragon-treasury": {
+        "status": 200,
+        "bytes": 6213
+      },
+      "lucky-wheel": {
+        "status": 200,
+        "bytes": 7328
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19996
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 8409
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "guildStatus": {
+      "bytes": 8409,
+      "implemented": true,
+      "systemId": 37,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          11,
+          13,
+          15,
+          16,
+          17,
+          25,
+          27
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          11,
+          12,
+          13,
+          15,
+          16,
+          17,
+          25,
+          27,
+          31,
+          59
+        ]
+      },
+      "officeRule": "C37/9(double roleId+byte office)：GuildOffice MEMBER=0/JINGYING=1/TANGZHU=2/HUFA=3/ZHANGLAO=4/FUBANGZHU=5/BANGZHU=6；仅帮主可任命 0..5、副帮主可任命 0..4 且不能操作其他副帮主/帮主（客户端 getMyPermission）；帮主不可被变更；非成员职位按 GuildConfig.posCounts[hallLevel-1][6-office] 校验名额，已占满拒绝「{职位}人数已达上限。」；同职位重复请求幂等成功；成功回 S37/9(double roleId+byte office) 向在线同会成员广播并推 S37/12(2) 刷新",
+      "clientContractChangeOffice": "C37/9：sendChangeOffice(roleID double, office byte) 写 9 字节 double+byte；S37/9 doChangeOffice 读 double roleID + readUnsignedByte office，更新 members[].office 与自身 myOffice；GuildMemberTipWin 用 getMyPermission()（帮主[0..5]/副帮主[0..4]/其他空）与 maxCapacity()（无一置顶 posCounts[guildLv-1][6-office]）",
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9 已实现（任命/降职/广播/名额）；剩余禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19/20/21、管理记录 C37/22、消息 C37/26",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+      ],
+      "verification": "analysis/9377/guild-office-r145-verification-20261222.json"
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r145 已清理；本轮无头 Edge 残留 0；9420/9510/9511/9512/9513 无监听；可见 Edge 11 进程与线上驱动未触碰；TianzunAutoRepairWatchdog Running/enabled（PT1M）"
+  },
+  "limitations": [
+    "名额达上限拒绝路径（「{职位}人数已达上限。」）仅按配置与代码核对：单行会需至少 3 名成员才能触发 lv1 的最小上限 2（帮主上限 1 由帮主不可变更规则覆盖），本轮实测仅有 testuser01/testuser02 两名成员，未构造第 3 成员实测。",
+    "未并行双浏览器会话观察另一在线成员实时收到 S37/9 广播；DB 公共成员表 Office 持久化（C-final Id3 office=5、D-final office=4）与 testuser02 重登 myOffice=5 已复核。",
+    "未实测非法长度的原始 C37/9 请求（仅经客户端 sendChangeOffice 正常 9 字节）；未做客户端 GuildMemberTipWin 真实鼠标点击截图（仅 openWin(GuildActDonatePanel) 冒烟 + 协议/状态断言 + 截图）。",
+    "testuser02 客户端 iCurrency 基线未解析显示（m1/m33=0），货币事实以 DB 审计与 testuser01 客户端为准；Id3 角色名基线为历史乱码（未修改）。",
+    "未实现剩余行会协议：C37/10 禅让、C37/14 公告、C37/31 改名、C37/19/20/21 行会任务、C37/22 管理记录、C37/26 消息、S37/32 累计捐献奖励领取（客户端主包仅有 sendGetDonateData 定义、无调用入口）。",
+    "未登录线上 9377、未写线上；未回归其它玩法全量（本轮仅构建 + 行会四阶段实测）。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 其余剩余（cond=12/subCond=7 保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界；原生UI；勿重复 r144 族18 与 r136 63005000）",
+    "2) 127/12 剩余细节（乾坤袋…）",
+    "3) 特权其余（503/192…）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续玩法依赖）",
+    "5) 皇图霸业128/126剩余类型/type",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（C37/9 职位变更 r145 已完成勿重复；剩余 GuildDonRewardConfig 累计奖励领取 S37/32（客户端无调用入口）、禅让 C37/10、公告 C37/14、改名 C37/31、行会任务 C37/19-21、管理记录 C37/22、聊天/消息 C37/26/27、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）"
+  ],
+  "evidenceDir": "analysis/9377/guild-office-r145-20261222/",
+  "evidenceFiles": [
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "phaseC-client.json",
+    "phaseC-client.png",
+    "phaseD-client.json",
+    "phaseD-client.png",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-C-final.json",
+    "dbcheck-D-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "status-api-guild-body.json",
+    "fixture-A.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "formal-server-pid.txt",
+    "formal-server-started-at.txt",
+    "attempts/attempt1/"
+  ]
+}

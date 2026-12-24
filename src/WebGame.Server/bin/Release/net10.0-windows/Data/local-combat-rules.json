@@ -1,0 +1,50 @@
+{
+  "note": "这里只保存本地战斗参数和实录补充掉落。统一刷新点、数量、逐点周期与来源在 monster-spawns.json，不再维护第二套场景布置。487满血首刀只按MonstersConfig.type=1近似部分BOSS范围；UI未提供具体BOSS名单，本地规则未经原服实测。",
+  "localRuleSources": {
+    "BecomeStrongerPKConf.sysParam487": {
+      "behavior": "真实玩家主动命中满血目标时追加目标最大生命15%；反射和持续伤害不触发。",
+      "monsterTypes": [1],
+      "source": "UI说明：对玩家以及部分BOSS生效；配置未列出BOSS编号。",
+      "localApproximation": "仅MonstersConfig.type=1；未经原服实测。"
+    },
+    "reviveRingCooldownSeconds": {
+      "seconds": 15,
+      "source": "本地规则：当前UI和配置未提供复活戒指冷却时长；AttrPowerConfig[0][142]为复活次数恢复CD，不用作戒指冷却。"
+    }
+  },
+  "rules": {
+    "MonsterAttackIntervalMs": 1500, "DefenseFactor": 0.5, "MinimumDamage": 1,
+    "DropLifetimeSeconds": 120, "DropProtectionSeconds": 60, "PickDistance": 2, "ReviveWaitSeconds": 3
+  },
+  "dropRules": {
+    "playerBonusSaturationBps": 20000,
+    "playerBonusMaximumMultiplier": 3.0,
+    "families": {
+      "common": { "baseBps": 10000, "maximumBps": 10000 },
+      "tierLow": { "baseBps": 10000, "maximumBps": 10000 },
+      "tierHigh": { "baseBps": 1000, "maximumBps": 10000 },
+      "silence": { "baseBps": 500, "maximumBps": 1500 },
+      "swordImmortal": { "baseBps": 100, "maximumBps": 500 },
+      "swordGod": { "baseBps": 10, "maximumBps": 50 },
+      "pangu": { "baseBps": 2, "maximumBps": 20 },
+      "celestialDao": { "baseBps": 1, "maximumBps": 10 },
+      "asuraDao": { "baseBps": 1, "maximumBps": 10 },
+      "beastDao": { "baseBps": 1, "maximumBps": 10 },
+      "ascension": { "baseBps": 2, "maximumBps": 20 },
+      "dragonGod": { "baseBps": 1, "maximumBps": 10 },
+      "limited": { "baseBps": 1, "maximumBps": 10 },
+      "otherRare": { "baseBps": 1, "maximumBps": 10 }
+    },
+    "allowedMonsterIds": [],
+    "deniedInstanceIds": [],
+    "fireDragonTokens": [ "火龙", "fire-dragon" ],
+    "instanceNameDenyTokens": [ "剑气城", "轮回", "秘境", "试炼", "挑战", "国战", "龙殿" ],
+    "deniedMapNameTokens": [ "swordwall", "countrywar" ]
+  },
+  "extraDropCandidates": [
+    {
+      "monster": 101001, "item": 612012, "count": 1,
+      "source": "session-20261122-192801-dc137c20:8683,8686,8801,8812,8821,8851；候选有实录，概率按用户本地规则"
+    }
+  ]
+}

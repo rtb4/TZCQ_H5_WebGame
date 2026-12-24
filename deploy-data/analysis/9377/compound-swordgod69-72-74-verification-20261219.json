@@ -1,0 +1,328 @@
+{
+  "round": 72,
+  "date": "2026-12-19",
+  "title": "合成与锻造系统 — [剑神]永恒〆飞剑族 69/72/74 共3条主动合成接入（chooseCostItemTxt 仅展示、等级/个人日门槛、确定合成；静音无头三阶段+DB 实测）",
+  "summary": "合成与锻造系统·[剑神]永恒〆飞剑族 69/72/74 共 3 条主动合成接入。配置依据：ComposeTabConfig[16]={id:16,name:'[剑神]永恒〆飞剑',compSkin:'SimpleCompoundMakePanelSkin',compTypes:[69,72,74]}；ComposeConfig[69] type2/isJob0/role[0,1]/secTab[合成方式一,合成方式二,合成方式三]/unlockCond 等级1、个人日1/id69/firstTab 永恒〆飞剑；[72] secTab[合成方式一,合成方式二]/unlockCond 等级27000、个人日1/id72/firstTab 九天帝尊〆甲；[74] secTab[合成方式一,合成方式二]/unlockCond 等级1、个人日38/id74/firstTab 永恒〆葫芦；三族均无 sysId。ItemComposeCostConfig 各 1 条共 3 条：69/1/1={tab:1,index:1,comType:69,thirdTab:'[剑神]永恒〆飞剑',chooseCostItemTxt:'放入寂灭沉默十一阶神降盔.链.甲',costItem:[2041004×1,2041005×1,2041006×1,300015×120,灵符(type0,id33)×28880000],giveItem:2050108×1,isRed:1,levelLimit:0}；72/1/2={tab:1,index:2,comType:72,thirdTab:'[剑神]九天帝尊〆甲',chooseCostItemTxt:'放入寂灭沉默十二阶圣耀戒.靴.带',costItem:[2041101×1,2041102×1,2041103×1,2030109×1,300015×200,270330×2],giveItem:2050109×1,isRed:1,levelLimit:0}；74/1/2={tab:1,index:2,comType:74,thirdTab:'[剑神]永恒〆葫芦',chooseCostItemTxt:'放入寂灭沉默十三阶渊龙剑.镯.护膝',costItem:[2041301×1,2041302×1,2041303×1,2030111×1,300015×300,270330×3],giveItem:2050110×1,isRed:1,levelLimit:0}；三族全部确定合成、无 randomShow/baseRate/failRate/failCost/supplement/investment/limitMerge/limitMergeGroup/openCond/hideCond/properyLimit/costItem2/currency2/currency/isWear 字段。物品核对：2041004 [剑仙]神谕〆飞剑 rank107 descIndex6015 pos[1089]、2041005 [剑仙]天命〆靴 rank107 descIndex6011 pos[1085]、2041006 [剑仙]天命〆带 rank107 descIndex6010 pos[1084]、2041101 [剑仙]天命〆甲 rank108 descIndex6009 pos[1083]、2041102 [剑仙]天命〆镯 rank108 descIndex6004 pos[1078,1079]、2041103 [剑仙]天命〆链 rank108 descIndex6003 pos[1077]、2030109 [特殊沉默]灭世-戒 rank209 descIndex5128 pos[690,691]、2041301 [剑仙]天命〆剑 rank109 descIndex6008 pos[1082]、2041302 [剑仙]神谕〆葫芦 rank109 descIndex6014 pos[1088]、2041303 [剑仙]天命〆戒 rank109 descIndex6006 pos[1080,1081]、2030111 [特殊沉默]灭世-面罩 rank210 descIndex5134 pos[121]，均 EquipConfig 装备类每实例 count=1；产物 2050108 [剑神]永恒〆飞剑 rank307 descIndex6015、2050109 [剑神]九天帝尊〆甲 rank308 descIndex6009、2050110 [剑神]永恒〆葫芦 rank309 descIndex6014 均装备类；300015 赤火仙玉 overlay 99999999、270330 1000元充值卡 overlay 9999 为普通物品。客户端主包核对：setCostData/getHaveSelectMat/getMatCostArr 仅在 costItem2 时生成选材槽；sMergeDesc.textFlow=(0,u.TF)(t.chooseCostItemTxt) 仅展示提示文本；MainlandWeaponBaseWin.getCompoundConfig 读取 i.costItem||i.costItem2 并以 chooseCostItemTxt 构造描述项；无 costItem2 时 CompoundCC.sendCompoundData 发送 selectCosts=[]、Currency=1。服务端改动：CompoundHelper.Types 新增 69、72、74 并补注释；复用 Recipe/Costs/RequireRecipe/Merge/Validate 与 CompoundHandler C3/20/S3/20/S3/26/S3/27/登录全量/变更差量/存档校验；无新增类/协议/配置，未改游戏配置/decoded-config/WebRoot/客户端/协议生成文件。Release 构建 0 错误 10 既有警告（00:01:53.09）。静音无头三阶段（--headless=new --mute-audio --disable-gpu，__localAudioMuted=true，testuser01 Id=1 1000级道士 Job=3，测试服务临时 Port=9405（config.ini.bak 备份），PID 3808/22004/15376，profile r72-profile-9435/9436/9437；fixture 每阶段注入 2041004/2041005/2041006/2041101/2041102/2041103/2030109/2041301/2041302/2041303/2030111 各1件独立实例 + 300015×620 + 270330×5，NextItemUid 4194351→4194364，元宝60000、灵符28,980,000）：Phase A 个人日3/ExtraLevel0（PID 3808）配置/门槛/字段核对通过，69/1/1 成功1202ms（扣2041004/5/6+300015 620→500+灵符28,980,000→100,000，产绑定2050108×1，process69=1），72/1/2 被等级27000门槛拒2088ms、74/1/2 被个人日38门槛拒1811ms、69耗尽再提拒1806ms均无副作用；checks全true、exceptions/consoleErrors=[]（仅favicon404）；DB StateLen=98364、CreatedAt=1797504144、ExtraLevel=0、compound 仅69:1:1 count=1/attempts=1、2050108(uid4194364,idx19,bindtrue)、itemCount=43、NextItemUid=4194365、货币60000/100000。Phase B 个人日38/ExtraLevel28000（CreatedAt=1794412800，显示等级29000，PID 22004）openDayAddOne=38；69/1/1(1266ms)、72/1/2(1283ms)、74/1/2(1433ms) 依次成功，成本装备与300015×620/270330×5清零、灵符余100000、元宝60000，产物2050108/2050109/2050110各1，process全1；材料耗尽重提69/72/74均拒（1809/1813/1826ms）无变化；DB StateLen=97487、CreatedAt=1794412800、ExtraLevel=28000、compound:69:1:1/72:1:2/74:1:2 各 count=1/attempts=1、产物 uid4194364/65/66 idx19/20/21 bindtrue、itemCount=35、NextItemUid=4194367、货币60000/100000。Phase C 重登（停22004→WMI重启15376保留DB，新profile）openDayAddOne=38，产物各1/材料0/灵符100000/元宝60000/process全1/fail均0，sendServerData(69/72/74) 前后一致，再次提交均拒（1935/1934/1985ms），DB 与 Phase B 完全一致；三阶段 checks 全 true、exceptions/consoleErrors=[]（仅favicon404）。测后停测试服务PID 3808/22004/15376（CloseMainWindow均退出）；restore.mjs TRUNCATE+按字节导入baseline-roleinfo.sql（316480 bytes）→rows=5/SUM=276029/Id1 StateLen=64041 CreatedAt=1797504144/Id2-5=50312/51481/56822/53373/TestMarkers全0；post-restore-baseline一致（StateLen=64041、ExtraLevel=0、compoundCounters=[]、itemCount=32、NextItemUid=4194351、货币60000/74000）；bin config.ini恢复Port=18080；TEMP/opencode/r72与r72-profile-*清理、r72无头Edge残留0；未改游戏配置；未触碰用户可见Edge与线上采集profile online-9377-profile-3820568（CDP 9237）。WMI无override启动正式服务 PID 16028（2026-12-19 17:51:57 +08:00启动，17:52:06 服务已启动 http://127.0.0.1:18080；18080 HTTP 200；回归 privilege-gift/ai-assist/daily-recharge-task/imperium-battle-pass status 均200）；MySQL 3306 PID 20796；9405无监听；计划任务 Running（PT1M/IgnoreNew；watchdog.lock round=72 pid=23308），下一轮 round 73。未完成（不虚报）：未做 SimpleCompoundMakePanelSkin 原生面板人工点击；未单独测试成本装备位于乾坤袋(BagType=8)或已穿戴槽位时的边界；未单独记录门槛与材料不足同时存在时的提示文案优先级；族89的12条ItemComposeCostConfig带cond（type18+type70），GameplayConditionHelper未接入type70且无ComposeConfig[89]，入口与条件语义待核对；ComposeConfig剩余29族未接入（合成页13个编号1401条：3,18,26,94,95,96,97,98,99,100,101,112,122，其中26因51物品ID缺失暂缓；非ComposeTabConfig16族475条：13,52,62,63,64,65,66,67,108,115,116,117,118,119,120,121）；下一轮优先112麻痹合成50条（openMap/needNextJump为UI跳转展示，细节待核对）→94-101帝器炼制1238条→3神格觉醒/18诸神霸主→122图腾魂印→89入口核对；线上账号未操作；特权系统其余项、怪物刷新机制、BOSS刷新位置/时间、3284每日必买、32/1321/1602超倍返利、19登录奖励、原T15/T08b/T11/T16/T12/T13全部保留。",
+  "completed": [
+    "T15-compound-sect69-swordgod-feiyue-1-recipe-72",
+    "T15-compound-sect72-swordgod-jiutiandizun-1-recipe-72",
+    "T15-compound-sect74-swordgod-hengyuanhulu-1-recipe-72",
+    "T15-compound-69-72-74-choose-cost-item-txt-display-only-main-package-72",
+    "T15-compound-69-72-74-config-no-risk-fields-72",
+    "T15-compound-69-72-74-phaseA-day3-level1000-gates-72",
+    "T15-compound-69-72-74-phaseB-day38-level29000-all-success-72",
+    "T15-compound-69-72-74-insufficient-material-reject-no-side-effect-72",
+    "T15-compound-69-72-74-phaseC-relogin-persistence-query-same-72",
+    "T15-compound-69-72-74-db-counters-bindtrue-items-currencies-72",
+    "T15-compound-69-72-74-silent-headless-3-phase-baseline-restore-server-16028-72"
+  ],
+  "changes": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs（Types 数组新增 69, 72, 74 及注释；复用通用 Recipe/Costs/RequireRecipe/Merge/Validate 与 CompoundHandler 的 C3/20、S3/20、S3/26、S3/27、登录全量状态、变更差量、存档校验；无新增协议/配置）",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md（新增“[剑神]永恒〆飞剑族 69/72/74（2026-12-19 第72轮接入）”章节；剩余未接入更新为 29 族并注明 89 族 cond 含 type70 待核对）",
+    "analysis/9377/compound-swordgod69-72-74-verification-20261219.json",
+    "analysis/9377/compound-swordgod69-72-74-20261219/*（baseline-roleinfo.sql、baseline-db.txt、fixture-A/B.json、build.log、phaseA-closed-client.json/.png、phaseB-open-client.json/.png、phaseC-relogin-client.json/.png、dbcheck-phaseA-closed/B-open/C-relogin/post-restore-baseline.json/.txt、restore-final-db.txt、config.ini.bak、server-log-tail40.txt、status-api-final.json、server-pid.txt、phaseA/B/C-server-pid.txt、scripts/*、snippets/*）",
+    "REPAIR-TARGETS.md / analysis/9377/repair-state.json / DEPLOY-LOCAL.md / analysis/9377/COMPARE-1460-20261218.md（第72轮记录）"
+  ],
+  "configEvidence": {
+    "ComposeTabConfig16": {
+      "id": 16,
+      "name": "[剑神]永恒〆飞剑",
+      "compSkin": "SimpleCompoundMakePanelSkin",
+      "compTypes": [
+        69,
+        72,
+        74
+      ]
+    },
+    "ComposeConfig": {
+      "69": {
+        "type": 2,
+        "isJob": 0,
+        "role": [
+          0,
+          1
+        ],
+        "secTab": [
+          "合成方式一",
+          "合成方式二",
+          "合成方式三"
+        ],
+        "unlockCond": [
+          {
+            "value": 1,
+            "type": 1
+          },
+          {
+            "value": 1,
+            "type": 2
+          }
+        ],
+        "id": 69,
+        "rpShow": 0,
+        "firstTab": "永恒〆飞剑"
+      },
+      "72": {
+        "type": 2,
+        "isJob": 0,
+        "role": [
+          0,
+          1
+        ],
+        "secTab": [
+          "合成方式一",
+          "合成方式二"
+        ],
+        "unlockCond": [
+          {
+            "value": 27000,
+            "type": 1
+          },
+          {
+            "value": 1,
+            "type": 2
+          }
+        ],
+        "id": 72,
+        "rpShow": 0,
+        "firstTab": "九天帝尊〆甲"
+      },
+      "74": {
+        "type": 2,
+        "isJob": 0,
+        "role": [
+          0,
+          1
+        ],
+        "secTab": [
+          "合成方式一",
+          "合成方式二"
+        ],
+        "unlockCond": [
+          {
+            "value": 1,
+            "type": 1
+          },
+          {
+            "value": 38,
+            "type": 2
+          }
+        ],
+        "id": 74,
+        "rpShow": 0,
+        "firstTab": "永恒〆葫芦"
+      }
+    },
+    "recipes": {
+      "69/1/1": {
+        "tab": 1,
+        "index": 1,
+        "comType": 69,
+        "thirdTab": "[剑神]永恒〆飞剑",
+        "chooseCostItemTxt": "放入寂灭沉默十一阶神降盔.链.甲",
+        "costItem": [
+          {
+            "id": 2041004,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2041005,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2041006,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 300015,
+            "type": 1,
+            "count": 120
+          },
+          {
+            "id": 33,
+            "type": 0,
+            "count": 28880000
+          }
+        ],
+        "giveItem": {
+          "id": 2050108,
+          "type": 1,
+          "count": 1
+        },
+        "isRed": 1,
+        "levelLimit": 0
+      },
+      "72/1/2": {
+        "tab": 1,
+        "index": 2,
+        "comType": 72,
+        "thirdTab": "[剑神]九天帝尊〆甲",
+        "chooseCostItemTxt": "放入寂灭沉默十二阶圣耀戒.靴.带",
+        "costItem": [
+          {
+            "id": 2041101,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2041102,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2041103,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2030109,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 300015,
+            "type": 1,
+            "count": 200
+          },
+          {
+            "id": 270330,
+            "type": 1,
+            "count": 2
+          }
+        ],
+        "giveItem": {
+          "id": 2050109,
+          "type": 1,
+          "count": 1
+        },
+        "isRed": 1,
+        "levelLimit": 0
+      },
+      "74/1/2": {
+        "tab": 1,
+        "index": 2,
+        "comType": 74,
+        "thirdTab": "[剑神]永恒〆葫芦",
+        "chooseCostItemTxt": "放入寂灭沉默十三阶渊龙剑.镯.护膝",
+        "costItem": [
+          {
+            "id": 2041301,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2041302,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2041303,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 2030111,
+            "type": 1,
+            "count": 1
+          },
+          {
+            "id": 300015,
+            "type": 1,
+            "count": 300
+          },
+          {
+            "id": 270330,
+            "type": 1,
+            "count": 3
+          }
+        ],
+        "giveItem": {
+          "id": 2050110,
+          "type": 1,
+          "count": 1
+        },
+        "isRed": 1,
+        "levelLimit": 0
+      }
+    },
+    "noSpecialFields": [
+      "randomShow",
+      "baseRate",
+      "failRate",
+      "failCost",
+      "supplement",
+      "investment",
+      "limitMerge",
+      "limitMergeGroup",
+      "openCond",
+      "hideCond",
+      "properyLimit",
+      "costItem2",
+      "currency2",
+      "currency",
+      "isWear"
+    ],
+    "clientPackageEvidence": "固定主包 captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js：setCostData/getHaveSelectMat/getMatCostArr 只在 costItem2 时构造选材槽；sMergeDesc.textFlow=(0,u.TF)(t.chooseCostItemTxt) 仅展示提示文本；MainlandWeaponBaseWin.getCompoundConfig 读取 i.costItem||i.costItem2 并以 chooseCostItemTxt 构造描述项；无 costItem2 时 CompoundCC.sendCompoundData 发送 selectCosts=[]、Currency=1。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs（Types 数组新增 69, 72, 74 及注释；复用通用 Recipe/Costs/RequireRecipe/Merge/Validate 与 CompoundHandler 的 C3/20、S3/20、S3/26、S3/27、登录全量状态、变更差量、存档校验；无新增协议/配置）",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md（新增“[剑神]永恒〆飞剑族 69/72/74（2026-12-19 第72轮接入）”章节；剩余未接入更新为 29 族并注明 89 族 cond 含 type70 待核对）",
+    "analysis/9377/compound-swordgod69-72-74-verification-20261219.json",
+    "analysis/9377/compound-swordgod69-72-74-20261219/*（baseline-roleinfo.sql、baseline-db.txt、fixture-A/B.json、build.log、phaseA-closed-client.json/.png、phaseB-open-client.json/.png、phaseC-relogin-client.json/.png、dbcheck-phaseA-closed/B-open/C-relogin/post-restore-baseline.json/.txt、restore-final-db.txt、config.ini.bak、server-log-tail40.txt、status-api-final.json、server-pid.txt、phaseA/B/C-server-pid.txt、scripts/*、snippets/*）",
+    "REPAIR-TARGETS.md / analysis/9377/repair-state.json / DEPLOY-LOCAL.md / analysis/9377/COMPARE-1460-20261218.md（第72轮记录）"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:53.09",
+    "log": "analysis/9377/compound-swordgod69-72-74-20261219/build.log"
+  },
+  "testEnvironment": "测试服务 bin/Release/net10.0-windows/WebGame.Server.exe + 临时 bin config.ini Port=9405（config.ini.bak 备份，测后恢复 Port=18080）；WMI 启动 Phase A PID 3808、Phase B PID 22004、Phase C PID 15376，均 CloseMainWindow 停止；Edge --headless=new --mute-audio --disable-gpu 独立 profile r72-profile-9435/9436/9437（CDP 9435/9436/9437，base 9405），window.__localAudioMuted=true；testuser01/test123456 Id=1 ActorId=1 1000级道士 Job=3；Phase A CreatedAt=1797504144（个人日3）/ExtraLevel=0；Phase B/C CreatedAt=1794412800（个人日38）/ExtraLevel=28000（显示等级29000）；fixture 每阶段注入 13 项：2041004/2041005/2041006/2041101/2041102/2041103/2030109/2041301/2041302/2041303/2030111 各1件独立实例 + 300015×620 + 270330×5，NextItemUid 4194351→4194364，元宝60000、灵符28,980,000",
+  "phases": {
+    "phaseA": {
+      "client": "phaseA-closed-client.json/.png ok=true steps.ok=true; muted=true; openDayAddOne=3; tab16={name:'[剑神]永恒〆飞剑',compSkin:'SimpleCompoundMakePanelSkin',compTypes:[69,72,74]}; unlockCfg 69 等级1/个人日1、72 等级27000、74 个人日38; cfg69/72/74 costLen 5/6/6、give 2050108/2050109/2050110、chooseCostItemTxt 核对、risky 全 false、无 isWear; initial 11 件装备各1/300015=620/270330=5/产物0/元宝60000/灵符28980000/process全0; R69_success waitOk=true 1202ms → 2041004/5/6=0、300015=500、灵符=100000、元宝60000、2050108=1、process 69-1-1=1，72/74 材料完整保留; R72_level_closed rejected=true 2088ms、R74_day_closed rejected=true 1811ms、R69_exhausted rejected=true 1806ms 前后快照均与 R69.after 一致; checks(muted/openDay/tab16/configRows/noRiskFields/unlockCfg/initialState/R69/R72_closed/R74_closed/R69_exhausted) 全 true; exceptions=[]、consoleErrors=[]（仅 favicon 404）",
+      "database": "dbcheck-phaseA-closed：StateLen=98364,CreatedAt=1797504144,Level=1000,Job=3,ExtraLevel=0；compoundCounters=[compound:69:1:1:count=1, compound:69:1:1:attempts=1]；2050108 x1(uid4194364,idx19,bag1,slot-1,bindtrue)；2041101/2041102/2041103/2030109/2041301/2041302/2041303/2030111 各1未动；300015 x500(uid4194362,idx30)、270330 x5(uid4194363,idx31)；itemCount=43、NextItemUid=4194365；Currencies 60000/100000"
+    },
+    "phaseB": {
+      "client": "phaseB-open-client.json/.png ok=true steps.ok=true; muted=true; openDayAddOne=38; configPresent=true; initial 同夹具（11件装备各1/300015=620/270330=5/产物0/元宝60000/灵符28980000/process全0）; A69_success 1266ms、B72_success 1283ms、C74_success 1433ms 依次成功，成本装备全扣、300015 620→0、270330 5→0、灵符→100000、元宝60000，产物2050108/2050109/2050110 各1，process全1; D69_exhausted 1809ms、E72_exhausted 1813ms、F74_exhausted 1826ms 均 rejected=true 且与 C74.after 完全一致; checks(muted/openDay/configPresent/initialState/A69/B72/C74/D69_reject/E72_reject/F74_reject/finalExact) 全 true; exceptions=[]、consoleErrors=[]（仅 favicon 404）",
+      "database": "dbcheck-phaseB-open：StateLen=97487,CreatedAt=1794412800,Level=1000,Job=3,ExtraLevel=28000；compoundCounters=[compound:69:1:1:count=1, attempts=1, compound:72:1:2:count=1, attempts=1, compound:74:1:2:count=1, attempts=1]；产物 2050108(uid4194364,idx19,bindtrue)、2050109(uid4194365,idx20,bindtrue)、2050110(uid4194366,idx21,bindtrue)；成本装备/300015/270330 全部消耗移除；itemCount=35、NextItemUid=4194367；Currencies 60000/100000"
+    },
+    "phaseC": {
+      "client": "phaseC-relogin-client.json/.png（停PID 22004→WMI重启测试服务PID 15376保留DB，新profile r72-profile-9437）ok=true steps.ok=true; muted=true; openDayAddOne=38; configPresent=true；初始产物2050108/2050109/2050110各1、所有材料0、元宝60000/灵符100000、process 69-1-1/72-1-2/74-1-2全1、fail均0；sendServerData(69/72/74) 后 afterQuery 与 initial 完全一致 querySame=true；G69_exhausted 1935ms、G72_exhausted 1934ms、G74_exhausted 1985ms 均 rejected=true 且 final=initial；checks(muted/openDay/configPresent/productsPersisted/materialsGone/money/processPersisted/failCleared/querySame/G69_reject/G72_reject/G74_reject/finalExact) 全 true；exceptions=[]、consoleErrors=[]（仅 favicon 404）",
+      "database": "dbcheck-phaseC-relogin：与Phase B完全一致 StateLen=97487、CreatedAt=1794412800、ExtraLevel=28000、compound:69:1:1/72:1:2/74:1:2 各 count=1/attempts=1、2050108/2050109/2050110 各1(uid4194364/65/66,idx19/20/21,bindtrue)、材料全无、itemCount=35、NextItemUid=4194367、货币60000/100000"
+    }
+  },
+  "restore": "停全部测试服务 PID 3808/22004/15376（CloseMainWindow均退出）；restore.mjs TRUNCATE RoleInfo + 按字节导入 baseline-roleinfo.sql(316480 bytes) => restore-final-db.txt：RowsCnt=5、SUM(CHAR_LENGTH(StateJson))=276029、Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3、Id2-5=50312/51481/56822/53373（CreatedAt 1797553433/1797557197/1797557662/1797558847）、TestMarkers 全0；post-restore-baseline（正式服务启动后只读dbcheck-post-restore-baseline）：StateLen=64041、CreatedAt=1797504144、Level=1000、Job=3、ExtraLevel=0、compoundCounters=[]、itemCount=32、NextItemUid=4194351、货币元宝60000/灵符74000、无任何 watched items；bin config.ini 从 config.ini.bak 恢复 Port=18080；TEMP/opencode/r72 删除、r72-profile-* 与 r72 无头 Edge 残留0；未触碰用户可见 Edge、线上采集 profile online-9377-profile-3820568（CDP 9237）、MySQL 3306 PID 20796",
+  "serverFinal": "WMI Win32_Process.Create 无 override 启动正式服务 PID 16028（2026-12-19 17:51:57 +08:00 启动；17:52:06 服务已启动 http://127.0.0.1:18080，启动段 0 异常；18080 HTTP 200；回归 /api/privilege-gift/status、/api/ai-assist/status、/api/daily-recharge-task/status、/api/imperium-battle-pass/status 均 200；status-api-final.json、server-log-tail40.txt）；MySQL 3306 LISTEN PID 20796；9405 无监听；计划任务 TianzunAutoRepairWatchdog Running（PT1M/IgnoreNew；watchdog.lock round=72 pid=23308），下一轮 round 73",
+  "limitation": "族69/72/74各仅1条配方已3/3接入并三阶段实测；未做SimpleCompoundMakePanelSkin原生面板人工点击；未单独测试成本装备位于乾坤袋(BagType=8)或已穿戴槽位时的边界（本轮成本为背包主容器）；未单独记录门槛与材料不足同时存在时的提示文案优先级；族89（ItemComposeCostConfig 12条cond含type18/type70，GameplayConditionHelper未接入type70且无ComposeConfig[89]）入口与条件语义待核对；ComposeConfig剩余29族未接入（合成页13个编号1401条：3,18,26,94,95,96,97,98,99,100,101,112,122，其中26因51物品ID缺失暂缓；非ComposeTabConfig 16族475条：13,52,62,63,64,65,66,67,108,115,116,117,118,119,120,121）；下一轮优先112麻痹合成50条、94-101帝器炼制1238条、3神格觉醒/18诸神霸主、122图腾魂印、89入口核对；线上账号未操作；特权系统其余项、怪物刷新机制、BOSS刷新位置/时间、3284每日必买、32/1321/1602超倍返利、19登录奖励、原T15/T08b/T11/T16/T12/T13全部保留",
+  "evidenceDir": "analysis/9377/compound-swordgod69-72-74-20261219/",
+  "evidenceFiles": [
+    "baseline-roleinfo.sql",
+    "baseline-db.txt",
+    "fixture-A.json",
+    "fixture-B.json",
+    "build.log",
+    "phaseA-closed-client.json",
+    "phaseA-closed-client.png",
+    "phaseB-open-client.json",
+    "phaseB-open-client.png",
+    "phaseC-relogin-client.json",
+    "phaseC-relogin-client.png",
+    "dbcheck-phaseA-closed.json/.txt",
+    "dbcheck-phaseB-open.json/.txt",
+    "dbcheck-phaseC-relogin.json/.txt",
+    "dbcheck-post-restore-baseline.json/.txt",
+    "restore-final-db.txt",
+    "config.ini.bak",
+    "server-log-tail40.txt",
+    "status-api-final.json",
+    "server-pid.txt",
+    "phaseA/B/C-server-pid.txt",
+    "scripts/*",
+    "snippets/*"
+  ]
+}

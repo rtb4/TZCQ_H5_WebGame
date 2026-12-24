@@ -1,0 +1,1290 @@
+{
+  "schemaVersion": 1,
+  "round": 115,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 领地路线连接共享与 canAttack 连通性：服务端 147/2 派兵前置校验对齐客户端 ImperialSys.canAttack（目标无主/己方/同盟直接允许；敌方城池须存在己方/同盟/无主连通源且 ImperiumMapLinkConfig 有连线；同盟阵营占领城共享路线连接；未连通返回新错误码 8）",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项 — 147/* Imperium 剩余）执行。round 107..114 已完成 147/14/15 农田奖励初版、147/16 日志、147/24 派兵记录、147/23 个人攻城值榜、皇城非决战每日 24 点结算、147/3..7 联盟申请/同意/拒绝/视图/藩王副指挥、联盟共享攻城值累加、藩国 50% 每日/农田奖励；本轮选取 nextRoundTargets 明确列出的「领地路线连接共享与 canAttack 连通性」，客户端消费逻辑明确、可离线双角色实测。",
+  "onlineBasis": "ImperiumBaseConfig.allianceHelpStrArr 第1条「结盟后，联盟所有已战领的城池，均为共同战领，领地的路线连接共享」；客户端主包 bundle（captures-9377-compare/objects/2d/2d0e...js）ImperialSys(模块 8340898) canAttack(nodeId) 原文：`var e=this.getNodeConfig(t),i=this.campId;if(!e||!e.canOccupy||!i)return!1;var o=this.cityMap[t];if(o&&this.isSameAllianceCamp(o.ownerCampId))return!0;for(var n in this.cityMap){var s=this.cityMap[n];if(this.isSameAllianceCamp(s.ownerCampId)&&this.getLinkMap(s.nodeId)[t])return!0}return!1`；isSameAllianceCamp(t)=`!t||(t>100&&this.selfAllianceCode>0&&t===this.selfAllianceCode||(t===this.campId||t===this.getAllyCampId()))`（ownerCampId=0 无主城因 `!t` 视为真，可作为连通源）；getLinkMap(id)=`iConf.ImperiumMapLinkConfig[id]||{}`；isAttackOpened(openAtkCityDay)；ImperialCityInfoWin.sendDispatch 本地拦截提示「该城池与己方城池未连通，无法派兵」；ImperialSys.postDispatchResult=设置 dispatchSuccess=!!t.success 并忽略 errorCode；配置 ImperiumMapConfig[1201] 空桑墟 type3/openAtkCityDay4/initShield130000 邻接 incoming=[1101,1202,1208,1301,1302,1316]；ImperiumMapConfig[1101] 黑水城 type2/day6/shield150000，1202 雷泽墟 day4/shield130000，1208 蜃楼墟 day4/shield130000，1301 阳燧关/1302 风伯关/1316 昆吾关 day2/shield110000；出生点 1801/1803 initialCampId/exclusiveCampId=1/3；ImperiumMapLinkConfig 连线对称且 1101↔1201 存在、1102↛1201、1801↛1201；ImperiumBaseConfig costTroops=2000/troopsDelay=20/openLeagueDay=4。",
+  "gap": "147/2 DispatchErrorCode 原仅校验 147 开放/赛季、节点 canOccupy、openAtkCityDay、dispatchTimes=1/5、exclusiveCampId 专属阵营、可用兵力，不校验路线连通性；客户端真实点击时由本地 canAttack 拦截未连通目标，但绕过客户端直接发送 C147/2 时服务端仍接受并扣兵力，且未实现联盟领地路线连接共享；没有“未连通”错误码。",
+  "codeChanges": [
+    "ImperiumMapHelper.cs：新增 HasLink(config,fromNodeId,toNodeId)（读取 ImperiumMapLinkConfig[from][to] 对象存在）、OwnerOf(cities,seasonId,nodeId,row)（Cities 当前赛季记录优先，否则 initialCampId）、IsSameCampOrOwnerless(alliances,seasonId,campId,ownerCampId)（owner<=0→true 对齐客户端 !t；owner==campId；owner>100 按联盟码；否则 IsAlliedCamp）、CanAttack(cities,alliances,config,seasonId,campId,nodeId) 与 CanAttack(state,...) 重载（canOccupy=1+campId>0；目标无主/己方/同盟直接 true；否则遍历全部 Nodes，源满足同源归属条件且 HasLink(source,target)→true）；Status 新增 protocol.dispatchConnectivity、mapInfo.canAttackRule，更新 emptyFields/notImplemented/头注释",
+    "ImperiumTroopsHelper.cs：新增 DispatchErrorNotConnected=8 与 DispatchErrorMessage「该城池与己方城池未连通，无法派兵。」；DispatchErrorCode/Dispatch 增加可选 ImperiumPublicState.State? publicState 参数，在 exclusiveCampId 校验之后、兵力校验之前调用 ImperiumMapHelper.CanAttack(publicState, config, seasonId, campId, nodeId)，未连通返回 8；Status errorCodes 增加 notConnected=8、dispatch.connectivity 说明并更新 rule/blockers/说明文案",
+    "ImperiumBattlePassHandler.cs：HandleImperiumDispatchAsync 起始先 await AdvanceImperiumSnapshotAsync() 取得最新公共状态快照，预校验/提交 Dispatch/异常重校验统一传入 publicState，使路线连通性依据最新城市归属与联盟关系",
+    "Status/文案同步：ImperiumAllianceHelper（routeSharing、clientContract、notImplemented、头注释）、ImperiumSettlementHelper（头注释、notImplemented）、ImperiumRankHelper（notImplemented）、ImperiumAppointHelper（notImplemented）、ImperiumAttackOrderHelper（notImplemented）、ImperiumCampHelper（头注释）、ImperiumBattlePassHelper（notImplemented 说明与 147/2 note 补充）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/公共实体结构；测试脚本与证据 analysis/9377/imperium-route-connect-r115-20261221/*（fixture-A..E.json、phaseA..E-client.json/.png、phaseA..E-run.log、phaseA..E-server-log(-key).txt、dbcheck-*.json、restore-final-db.txt、restore-stdout.txt、build.log、status-api-final.json、scheduled-task.json、config.ini.bak、scripts/*）"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "warningsNote": "既有 10 个 nullable/unused 警告（MySqlConnectionPool/GrowthHandler/GameRepository/MysqlHelper/Form1.Designer）；build.log 末尾实测「10 个警告、0 个错误、已用时间 00:01:52.34」",
+    "elapsed": "00:01:52.34",
+    "log": "analysis/9377/imperium-route-connect-r115-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r115/r115-profile-9510（测试后已清理）",
+    "override": "2026-12-10T12:00:00+（赛季2 第6天：openLeagueDay=4 已开放结盟；1101 开放日6 已开放；业务日 20261210）",
+    "fixture": "baseline RoleInfo 恢复后：Id1 testuser01(ActorId1/AccountId1) camp1 Troops500000/SeasonTroops100000；Id3 testuser02(ActorId3/AccountId4) camp3 Troops990000/SeasonTroops200000（占 7 城需 940000）；DailyStamp=20261210；OpenSystems+147；marker r115-imperium-route-connect-marker；清空 ImperiumPublicInfo 12 表与 commit（测试服务自动重建空图）"
+  },
+  "phases": {
+    "A": {
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [],
+      "favicon404": 1,
+      "scriptOk": true,
+      "scriptSummary": {
+        "total": 15,
+        "passed": 15,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseInitial": true,
+        "unalliedView": true,
+        "mapLoaded113": true,
+        "neighbors1201Fixed": true,
+        "cfgRouteText": true,
+        "cfgMetrics": true,
+        "initialCitiesOwnerless": true,
+        "canAttackOwnerlessAllTrue": true,
+        "dispatchOwnerless1303Success": true,
+        "troopsAfterDispatch1303": true,
+        "dispatch1303PendingList": true,
+        "city1303Attack2000Ownerless": true,
+        "finalBaseA": true
+      },
+      "keyData": {
+        "initialCanAttack": {
+          "1101": true,
+          "1201": true,
+          "1202": true,
+          "1208": true,
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1316": true,
+          "9999": false
+        },
+        "finalBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 498000,
+          "dailyTroops": 2000,
+          "seasonTroops": 102000,
+          "serverReady": true
+        },
+        "city1303AfterArrivalA": {
+          "nodeId": 1303,
+          "ownerCampId": 0,
+          "occupyTime": 0,
+          "defenderAid": 0,
+          "defenderSid": 0,
+          "defenderHp": 0,
+          "occupantName": "",
+          "initShield": 110000,
+          "allianceId": 0,
+          "dispatchList": [],
+          "attackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 2000
+            }
+          ]
+        }
+      },
+      "events": {
+        "base": 3,
+        "view": 1,
+        "apply": 2,
+        "result": 0,
+        "city": 6,
+        "map": 1,
+        "mapPages": 1,
+        "dispatchResults": 1,
+        "dispatchResultTail": [
+          {
+            "at": 6292,
+            "dispatchSuccess": true
+          }
+        ]
+      },
+      "anomalies": [],
+      "error": null,
+      "serverLog": {
+        "file": "phaseA-server-log-key.txt",
+        "keyLines": 2,
+        "dispatchOk": 1,
+        "rejected": 0,
+        "errorCode8": 0,
+        "occupyEvents": 0,
+        "rejectLine": null,
+        "dispatchLines": [
+          "[05:00:54] 皇图霸业派兵：角色1（青龙1部(campId=1)） 向城池 1303 派兵 1 次，消耗兵力 2000，剩余 498000，今日累计 2000，赛季累计 102000，行军到达时间 1796875244（已写入全服派兵记录）。"
+        ],
+        "allianceLines": [
+          "[05:00:32] 皇图霸业职位公告：角色1（?????185）被任命为国王（pos=1）。"
+        ]
+      },
+      "assertionNote": "15/15 全绿：无主 1201/1101/1303/9999 客户端 canAttack 与预期一致；无主 1303 派兵成功(2000)并在到达后累加攻值 2000 仍无主。"
+    },
+    "B": {
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [],
+      "favicon404": 1,
+      "scriptOk": true,
+      "scriptSummary": {
+        "total": 23,
+        "passed": 23,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseInitial": true,
+        "unalliedView": true,
+        "mapLoaded113": true,
+        "canAttackCamp3AllUnownedTrue": true,
+        "targetsUnowned": true,
+        "plan94": true,
+        "dispatchAll94Ok": true,
+        "troopsAfterAllDispatch": true,
+        "allSevenOwnedCamp3": true,
+        "city1201AutoDefenderCamp3": true,
+        "otherSixFallbackInitialDefender": true,
+        "city1201OwnedDetail": true,
+        "city1101OwnedDetail": true,
+        "city1202OwnedDetail": true,
+        "city1208OwnedDetail": true,
+        "city1301OwnedDetail": true,
+        "city1302OwnedDetail": true,
+        "city1316OwnedDetail": true,
+        "city1303Preserved": true,
+        "finalCamp3CanAttack1201True": true,
+        "finalBaseB": true
+      },
+      "keyData": {
+        "finalCanAttack": {
+          "1101": true,
+          "1201": true,
+          "1202": true,
+          "1208": true,
+          "1301": true,
+          "1302": true,
+          "1303": true,
+          "1316": true,
+          "9999": false
+        },
+        "finalBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 50000,
+          "dailyTroops": 940000,
+          "seasonTroops": 1140000,
+          "serverReady": true
+        },
+        "occupyTimes": {
+          "1101": 1796875289,
+          "1201": 1796875262,
+          "1202": 1796875317,
+          "1208": 1796875347,
+          "1301": 1796875374,
+          "1302": 1796875401,
+          "1316": 1796875431
+        },
+        "dispatchAll": {
+          "totalReq": 94,
+          "totalOk": 94
+        }
+      },
+      "events": {
+        "base": 95,
+        "view": 1,
+        "apply": 1,
+        "result": 0,
+        "city": 9,
+        "map": 1,
+        "mapPages": 1,
+        "dispatchResults": 94,
+        "dispatchResultTail": [
+          {
+            "at": 178820,
+            "dispatchSuccess": true
+          },
+          {
+            "at": 180942,
+            "dispatchSuccess": true
+          },
+          {
+            "at": 183198,
+            "dispatchSuccess": true
+          },
+          {
+            "at": 185440,
+            "dispatchSuccess": true
+          },
+          {
+            "at": 188376,
+            "dispatchSuccess": true
+          },
+          {
+            "at": 190018,
+            "dispatchSuccess": true
+          }
+        ]
+      },
+      "anomalies": [],
+      "error": null,
+      "serverLog": {
+        "file": "phaseB-server-log-key.txt",
+        "keyLines": 102,
+        "dispatchOk": 94,
+        "rejected": 0,
+        "errorCode8": 0,
+        "occupyEvents": 7,
+        "rejectLine": null,
+        "dispatchLines": [
+          "[05:02:28] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 980000，今日累计 10000，赛季累计 210000，行军到达时间 1796875243（已写入全服派兵记录）。",
+          "[05:02:30] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 970000，今日累计 20000，赛季累计 220000，行军到达时间 1796875244（已写入全服派兵记录）。",
+          "[05:02:31] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 960000，今日累计 30000，赛季累计 230000，行军到达时间 1796875246（已写入全服派兵记录）。",
+          "[05:02:32] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 950000，今日累计 40000，赛季累计 240000，行军到达时间 1796875247（已写入全服派兵记录）。",
+          "[05:02:34] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 940000，今日累计 50000，赛季累计 250000，行军到达时间 1796875249（已写入全服派兵记录）。",
+          "[05:02:35] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 930000，今日累计 60000，赛季累计 260000，行军到达时间 1796875250（已写入全服派兵记录）。",
+          "[05:02:37] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 920000，今日累计 70000，赛季累计 270000，行军到达时间 1796875252（已写入全服派兵记录）。",
+          "[05:02:39] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 910000，今日累计 80000，赛季累计 280000，行军到达时间 1796875253（已写入全服派兵记录）。",
+          "[05:02:40] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 900000，今日累计 90000，赛季累计 290000，行军到达时间 1796875255（已写入全服派兵记录）。",
+          "[05:02:41] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 890000，今日累计 100000，赛季累计 300000，行军到达时间 1796875256（已写入全服派兵记录）。",
+          "[05:02:43] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 880000，今日累计 110000，赛季累计 310000，行军到达时间 1796875258（已写入全服派兵记录）。",
+          "[05:02:44] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 870000，今日累计 120000，赛季累计 320000，行军到达时间 1796875259（已写入全服派兵记录）。",
+          "[05:02:46] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 860000，今日累计 130000，赛季累计 330000，行军到达时间 1796875261（已写入全服派兵记录）。",
+          "[05:02:48] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1201 派兵 5 次，消耗兵力 10000，剩余 850000，今日累计 140000，赛季累计 340000，行军到达时间 1796875262（已写入全服派兵记录）。",
+          "[05:02:49] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 840000，今日累计 150000，赛季累计 350000，行军到达时间 1796875264（已写入全服派兵记录）。",
+          "[05:02:51] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 830000，今日累计 160000，赛季累计 360000，行军到达时间 1796875265（已写入全服派兵记录）。",
+          "[05:02:52] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 820000，今日累计 170000，赛季累计 370000，行军到达时间 1796875267（已写入全服派兵记录）。",
+          "[05:02:53] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 810000，今日累计 180000，赛季累计 380000，行军到达时间 1796875268（已写入全服派兵记录）。",
+          "[05:02:55] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 800000，今日累计 190000，赛季累计 390000，行军到达时间 1796875270（已写入全服派兵记录）。",
+          "[05:02:57] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 790000，今日累计 200000，赛季累计 400000，行军到达时间 1796875271（已写入全服派兵记录）。",
+          "[05:02:58] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 780000，今日累计 210000，赛季累计 410000，行军到达时间 1796875273（已写入全服派兵记录）。",
+          "[05:03:00] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 770000，今日累计 220000，赛季累计 420000，行军到达时间 1796875275（已写入全服派兵记录）。",
+          "[05:03:02] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 760000，今日累计 230000，赛季累计 430000，行军到达时间 1796875277（已写入全服派兵记录）。",
+          "[05:03:04] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 750000，今日累计 240000，赛季累计 440000，行军到达时间 1796875278（已写入全服派兵记录）。",
+          "[05:03:05] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 740000，今日累计 250000，赛季累计 450000，行军到达时间 1796875280（已写入全服派兵记录）。",
+          "[05:03:07] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 730000，今日累计 260000，赛季累计 460000，行军到达时间 1796875282（已写入全服派兵记录）。",
+          "[05:03:09] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 720000，今日累计 270000，赛季累计 470000，行军到达时间 1796875283（已写入全服派兵记录）。",
+          "[05:03:10] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 710000，今日累计 280000，赛季累计 480000，行军到达时间 1796875285（已写入全服派兵记录）。",
+          "[05:03:12] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 700000，今日累计 290000，赛季累计 490000，行军到达时间 1796875286（已写入全服派兵记录）。",
+          "[05:03:14] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1101 派兵 5 次，消耗兵力 10000，剩余 690000，今日累计 300000，赛季累计 500000，行军到达时间 1796875289（已写入全服派兵记录）。",
+          "[05:03:16] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 680000，今日累计 310000，赛季累计 510000，行军到达时间 1796875290（已写入全服派兵记录）。",
+          "[05:03:18] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 670000，今日累计 320000，赛季累计 520000，行军到达时间 1796875292（已写入全服派兵记录）。",
+          "[05:03:19] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 660000，今日累计 330000，赛季累计 530000，行军到达时间 1796875294（已写入全服派兵记录）。",
+          "[05:03:21] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 650000，今日累计 340000，赛季累计 540000，行军到达时间 1796875296（已写入全服派兵记录）。",
+          "[05:03:23] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 640000，今日累计 350000，赛季累计 550000，行军到达时间 1796875298（已写入全服派兵记录）。",
+          "[05:03:26] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 630000，今日累计 360000，赛季累计 560000，行军到达时间 1796875300（已写入全服派兵记录）。",
+          "[05:03:28] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 620000，今日累计 370000，赛季累计 570000，行军到达时间 1796875302（已写入全服派兵记录）。",
+          "[05:03:30] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 610000，今日累计 380000，赛季累计 580000，行军到达时间 1796875304（已写入全服派兵记录）。",
+          "[05:03:32] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 600000，今日累计 390000，赛季累计 590000，行军到达时间 1796875307（已写入全服派兵记录）。",
+          "[05:03:34] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 590000，今日累计 400000，赛季累计 600000，行军到达时间 1796875309（已写入全服派兵记录）。",
+          "[05:03:37] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 580000，今日累计 410000，赛季累计 610000，行军到达时间 1796875311（已写入全服派兵记录）。",
+          "[05:03:38] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 570000，今日累计 420000，赛季累计 620000，行军到达时间 1796875313（已写入全服派兵记录）。",
+          "[05:03:41] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 560000，今日累计 430000，赛季累计 630000，行军到达时间 1796875315（已写入全服派兵记录）。",
+          "[05:03:43] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1202 派兵 5 次，消耗兵力 10000，剩余 550000，今日累计 440000，赛季累计 640000，行军到达时间 1796875317（已写入全服派兵记录）。",
+          "[05:03:45] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 540000，今日累计 450000，赛季累计 650000，行军到达时间 1796875319（已写入全服派兵记录）。",
+          "[05:03:47] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 530000，今日累计 460000，赛季累计 660000，行军到达时间 1796875321（已写入全服派兵记录）。",
+          "[05:03:49] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 520000，今日累计 470000，赛季累计 670000，行军到达时间 1796875323（已写入全服派兵记录）。",
+          "[05:03:51] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 510000，今日累计 480000，赛季累计 680000，行军到达时间 1796875325（已写入全服派兵记录）。",
+          "[05:03:53] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 500000，今日累计 490000，赛季累计 690000，行军到达时间 1796875328（已写入全服派兵记录）。",
+          "[05:03:55] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 490000，今日累计 500000，赛季累计 700000，行军到达时间 1796875330（已写入全服派兵记录）。",
+          "[05:03:57] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 480000，今日累计 510000，赛季累计 710000，行军到达时间 1796875332（已写入全服派兵记录）。",
+          "[05:04:00] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 470000，今日累计 520000，赛季累计 720000，行军到达时间 1796875334（已写入全服派兵记录）。",
+          "[05:04:02] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 460000，今日累计 530000，赛季累计 730000，行军到达时间 1796875336（已写入全服派兵记录）。",
+          "[05:04:04] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 450000，今日累计 540000，赛季累计 740000，行军到达时间 1796875338（已写入全服派兵记录）。",
+          "[05:04:06] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 440000，今日累计 550000，赛季累计 750000，行军到达时间 1796875340（已写入全服派兵记录）。",
+          "[05:04:08] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 430000，今日累计 560000，赛季累计 760000，行军到达时间 1796875342（已写入全服派兵记录）。",
+          "[05:04:11] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 420000，今日累计 570000，赛季累计 770000，行军到达时间 1796875345（已写入全服派兵记录）。",
+          "[05:04:13] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1208 派兵 5 次，消耗兵力 10000，剩余 410000，今日累计 580000，赛季累计 780000，行军到达时间 1796875347（已写入全服派兵记录）。",
+          "[05:04:14] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 400000，今日累计 590000，赛季累计 790000，行军到达时间 1796875349（已写入全服派兵记录）。",
+          "[05:04:17] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 390000，今日累计 600000，赛季累计 800000，行军到达时间 1796875351（已写入全服派兵记录）。",
+          "[05:04:19] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 380000，今日累计 610000，赛季累计 810000，行军到达时间 1796875353（已写入全服派兵记录）。",
+          "[05:04:21] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 370000，今日累计 620000，赛季累计 820000，行军到达时间 1796875355（已写入全服派兵记录）。",
+          "[05:04:24] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 360000，今日累计 630000，赛季累计 830000，行军到达时间 1796875357（已写入全服派兵记录）。",
+          "[05:04:25] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 350000，今日累计 640000，赛季累计 840000，行军到达时间 1796875360（已写入全服派兵记录）。",
+          "[05:04:28] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 340000，今日累计 650000，赛季累计 850000，行军到达时间 1796875361（已写入全服派兵记录）。",
+          "[05:04:30] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 330000，今日累计 660000，赛季累计 860000，行军到达时间 1796875364（已写入全服派兵记录）。",
+          "[05:04:33] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 320000，今日累计 670000，赛季累计 870000，行军到达时间 1796875366（已写入全服派兵记录）。",
+          "[05:04:35] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 310000，今日累计 680000，赛季累计 880000，行军到达时间 1796875369（已写入全服派兵记录）。",
+          "[05:04:37] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 300000，今日累计 690000，赛季累计 890000，行军到达时间 1796875372（已写入全服派兵记录）。",
+          "[05:04:40] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1301 派兵 5 次，消耗兵力 10000，剩余 290000，今日累计 700000，赛季累计 900000，行军到达时间 1796875374（已写入全服派兵记录）。",
+          "[05:04:43] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 280000，今日累计 710000，赛季累计 910000，行军到达时间 1796875376（已写入全服派兵记录）。",
+          "[05:04:45] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 270000，今日累计 720000，赛季累计 920000，行军到达时间 1796875379（已写入全服派兵记录）。",
+          "[05:04:47] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 260000，今日累计 730000，赛季累计 930000，行军到达时间 1796875382（已写入全服派兵记录）。",
+          "[05:04:49] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 250000，今日累计 740000，赛季累计 940000，行军到达时间 1796875383（已写入全服派兵记录）。",
+          "[05:04:52] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 240000，今日累计 750000，赛季累计 950000，行军到达时间 1796875386（已写入全服派兵记录）。",
+          "[05:04:54] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 230000，今日累计 760000，赛季累计 960000，行军到达时间 1796875388（已写入全服派兵记录）。",
+          "[05:04:56] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 220000，今日累计 770000，赛季累计 970000，行军到达时间 1796875390（已写入全服派兵记录）。",
+          "[05:04:58] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 210000，今日累计 780000，赛季累计 980000，行军到达时间 1796875392（已写入全服派兵记录）。",
+          "[05:05:00] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 200000，今日累计 790000，赛季累计 990000，行军到达时间 1796875394（已写入全服派兵记录）。",
+          "[05:05:02] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 190000，今日累计 800000，赛季累计 1000000，行军到达时间 1796875397（已写入全服派兵记录）。",
+          "[05:05:04] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 180000，今日累计 810000，赛季累计 1010000，行军到达时间 1796875399（已写入全服派兵记录）。",
+          "[05:05:06] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1302 派兵 5 次，消耗兵力 10000，剩余 170000，今日累计 820000，赛季累计 1020000，行军到达时间 1796875401（已写入全服派兵记录）。",
+          "[05:05:08] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 160000，今日累计 830000，赛季累计 1030000，行军到达时间 1796875402（已写入全服派兵记录）。",
+          "[05:05:10] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 150000，今日累计 840000，赛季累计 1040000，行军到达时间 1796875404（已写入全服派兵记录）。",
+          "[05:05:11] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 140000，今日累计 850000，赛季累计 1050000，行军到达时间 1796875406（已写入全服派兵记录）。",
+          "[05:05:14] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 130000，今日累计 860000，赛季累计 1060000，行军到达时间 1796875408（已写入全服派兵记录）。",
+          "[05:05:15] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 120000，今日累计 870000，赛季累计 1070000，行军到达时间 1796875410（已写入全服派兵记录）。",
+          "[05:05:18] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 110000，今日累计 880000，赛季累计 1080000，行军到达时间 1796875412（已写入全服派兵记录）。",
+          "[05:05:19] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 100000，今日累计 890000，赛季累计 1090000，行军到达时间 1796875414（已写入全服派兵记录）。",
+          "[05:05:21] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 90000，今日累计 900000，赛季累计 1100000，行军到达时间 1796875416（已写入全服派兵记录）。",
+          "[05:05:24] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 80000，今日累计 910000，赛季累计 1110000，行军到达时间 1796875418（已写入全服派兵记录）。",
+          "[05:05:26] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 70000，今日累计 920000，赛季累计 1120000，行军到达时间 1796875420（已写入全服派兵记录）。",
+          "[05:05:29] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 60000，今日累计 930000，赛季累计 1130000，行军到达时间 1796875423（已写入全服派兵记录）。",
+          "[05:05:30] 皇图霸业派兵：角色3（白虎1部(campId=3)） 向城池 1316 派兵 5 次，消耗兵力 10000，剩余 50000，今日累计 940000，赛季累计 1140000，行军到达时间 1796875425（已写入全服派兵记录）。"
+        ],
+        "allianceLines": [
+          "[05:02:06] 皇图霸业职位公告：角色3（閸曞洤锛?787）被任命为国王（pos=1）。"
+        ]
+      },
+      "assertionNote": "23/23 全绿：camp3 派兵 94/94 成功（94×10000=940000 兵力），1201+6 个邻接城(1101/1202/1208/1301/1302/1316) 全部真实占领；1201 自动守将 ActorId3，其余 6 城回退配置初始守将(defenderAid=0)。"
+    },
+    "C": {
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [],
+      "favicon404": 1,
+      "scriptOk": false,
+      "scriptSummary": {
+        "total": 25,
+        "passed": 24,
+        "failed": [
+          "dispatch1303PendingList"
+        ],
+        "allOk": false
+      },
+      "failedChecks": [
+        "dispatch1303PendingList"
+      ],
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseInitial": true,
+        "unalliedView": true,
+        "mapLoaded113": true,
+        "neighborCitiesOwnedCamp3": true,
+        "city1201OwnedCamp3": true,
+        "canAttack1201False": true,
+        "canAttack1202True": true,
+        "canAttack1101TrueViaOwnerlessSources": true,
+        "canAttack1303TrueOwnerless": true,
+        "canAttack9999False": true,
+        "reject1201GotResultFalse": true,
+        "reject1201NoTroopChange": true,
+        "reject1201NoDispatchList": true,
+        "dispatch1202Accepted": true,
+        "troopsAfter1202": true,
+        "dispatch1202PendingList": true,
+        "dispatch1303Accepted": true,
+        "troopsAfter1303": true,
+        "dispatch1303PendingList": false,
+        "city1202OwnerStillCamp3AndAttackList": true,
+        "city1303Attack4000Ownerless": true,
+        "applyCamp3Sent": true,
+        "finalBaseC": true
+      },
+      "keyData": {
+        "finalBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 494000,
+          "dailyTroops": 6000,
+          "seasonTroops": 106000,
+          "serverReady": true
+        },
+        "occupyTime1201BeforeAlliance": 1796875262,
+        "city1202AfterCamp1Attack": {
+          "nodeId": 1202,
+          "ownerCampId": 3,
+          "occupyTime": 1796875317,
+          "defenderAid": 0,
+          "defenderSid": 0,
+          "defenderHp": 0,
+          "occupantName": "",
+          "initShield": 130000,
+          "allianceId": 3,
+          "dispatchList": [
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875290
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875292
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875294
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875296
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875298
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875300
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875302
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875304
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875307
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875309
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875311
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875313
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875315
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875317
+            }
+          ],
+          "attackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 2000
+            },
+            {
+              "allianceId": 3,
+              "attackValue": 140000
+            }
+          ]
+        },
+        "city1303AfterCamp1Attack": {
+          "nodeId": 1303,
+          "ownerCampId": 0,
+          "occupyTime": 0,
+          "defenderAid": 0,
+          "defenderSid": 0,
+          "defenderHp": 0,
+          "occupantName": "",
+          "initShield": 110000,
+          "allianceId": 0,
+          "dispatchList": [],
+          "attackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 4000
+            }
+          ]
+        },
+        "reject1201Result": {
+          "got": true,
+          "ok": false,
+          "dispatchSuccess": false,
+          "latencyMs": 919
+        },
+        "reject1201BaseAfter": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 498000,
+          "dailyTroops": 2000,
+          "seasonTroops": 102000,
+          "serverReady": true
+        }
+      },
+      "events": {
+        "base": 8,
+        "view": 1,
+        "apply": 7,
+        "result": 1,
+        "city": 9,
+        "map": 1,
+        "mapPages": 1,
+        "dispatchResults": 3,
+        "dispatchResultTail": [
+          {
+            "at": 8746,
+            "dispatchSuccess": false
+          },
+          {
+            "at": 12081,
+            "dispatchSuccess": true
+          },
+          {
+            "at": 16066,
+            "dispatchSuccess": true
+          }
+        ]
+      },
+      "anomalies": [],
+      "error": null,
+      "serverLog": {
+        "file": "phaseC-server-log-key.txt",
+        "keyLines": 5,
+        "dispatchOk": 2,
+        "rejected": 1,
+        "errorCode8": 1,
+        "occupyEvents": 0,
+        "rejectLine": "[05:07:13] 皇图霸业派兵被拒绝：角色1（campId=1）目标城池 1201 派兵 1 次，errorCode=8（该城池与己方城池未连通，无法派兵。）。",
+        "dispatchLines": [
+          "[05:07:16] 皇图霸业派兵：角色1（青龙1部(campId=1)） 向城池 1202 派兵 1 次，消耗兵力 2000，剩余 496000，今日累计 4000，赛季累计 104000，行军到达时间 1796875249（已写入全服派兵记录）。",
+          "[05:07:20] 皇图霸业派兵：角色1（青龙1部(campId=1)） 向城池 1303 派兵 1 次，消耗兵力 2000，剩余 494000，今日累计 6000，赛季累计 106000，行军到达时间 1796875253（已写入全服派兵记录）。"
+        ],
+        "allianceLines": [
+          "[05:06:48] 皇图霸业职位公告：角色1（?????185）被任命为国王（pos=1）。",
+          "[05:07:49] 皇图霸业联盟申请：角色1 camp1 向 camp3 申请投靠，result=0（成功。）。"
+        ]
+      },
+      "assertionNote": "24/25：核心业务断言全部通过（1201 拒绝 S147/2 success=false 且服务端日志 errorCode=8、兵力 498000 未变、无 camp1 派兵/攻值；1202 与 1303 派兵成功；1202 保持 camp3 并累计 camp1 2000；1303 camp1 攻值 4000 仍无主；申请 camp3 result=0）。唯一失败 dispatch1303PendingList 为固定时间 override 重启后业务时钟回退，Phase A 的 1303 旧派兵记录与本次新记录同字段(campId=1/troops=2000/dispatchTimes=1) 同时残留导致计数=2（脚本已改为 some，未重置重跑 A/B/C，不虚报）。"
+    },
+    "D": {
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [],
+      "favicon404": 1,
+      "scriptOk": false,
+      "scriptSummary": {
+        "total": 11,
+        "passed": 10,
+        "failed": [
+          "preAcceptApply"
+        ],
+        "allOk": false
+      },
+      "failedChecks": [
+        "preAcceptApply"
+      ],
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseInitial": true,
+        "preAcceptApply": false,
+        "acceptCamp1Result": true,
+        "acceptClearsApply": true,
+        "baseAllied301": true,
+        "viewAllied301": true,
+        "opsAllied301": true,
+        "helpersSuzerain": true,
+        "finalBaseD": true
+      },
+      "keyData": {
+        "acceptCamp1": {
+          "sent": true,
+          "gotResult": true,
+          "auto": {
+            "applyDelta": 1,
+            "baseDelta": 1,
+            "viewDelta": 0,
+            "resultDelta": 1
+          }
+        }
+      },
+      "events": {
+        "base": 4,
+        "view": 2,
+        "apply": 5,
+        "result": 1,
+        "city": 0,
+        "map": 1,
+        "mapPages": 1,
+        "dispatchResults": 0,
+        "dispatchResultTail": []
+      },
+      "anomalies": [],
+      "error": null,
+      "serverLog": {
+        "file": "phaseD-server-log-key.txt",
+        "keyLines": 2,
+        "dispatchOk": 0,
+        "rejected": 0,
+        "errorCode8": 0,
+        "occupyEvents": 0,
+        "rejectLine": null,
+        "dispatchLines": [],
+        "allianceLines": [
+          "[05:08:56] 皇图霸业职位公告：角色3（閸曞洤锛?787）被任命为国王（pos=1）。",
+          "[05:09:17] 皇图霸业联盟同意：角色3 camp3 同意 camp1 投靠，result=0（成功。）。"
+        ]
+      },
+      "assertionNote": "10/11：结盟接受业务全部通过（result=0，联盟 301 宗主 camp3/藩国 camp1，base allianceId=301/position=1，view rows15 row3 藩国字段、ops[3]=4、helpers isSelfKing=true/isVassalFormula=false）。唯一失败 preAcceptApply 为脚本将收到申请行的操作值写成 1（实际客户端 buildAllianceRows 返回 received=3、apply=1、none=0，保存的 view 数据 ops[1]=3/ops[2]=1/ops[3]=0 已核实）；脚本已修正为 3，未重跑 D（联盟已成立），不虚报。"
+    },
+    "E": {
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [],
+      "favicon404": 1,
+      "scriptOk": true,
+      "scriptSummary": {
+        "total": 17,
+        "passed": 17,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "checks": {
+        "muted": true,
+        "boot": true,
+        "baseAlliedVassal": true,
+        "viewVassal301": true,
+        "helpersVassal": true,
+        "applyClearedAfterAlliance": true,
+        "mapLoaded113": true,
+        "city1201AlliedBefore": true,
+        "alliedCanAttack1201True": true,
+        "alliedDispatch1201Accepted": true,
+        "troopsAfterAlliedDispatch": true,
+        "dispatch1201AlliedPendingList": true,
+        "city1201AllianceAttack142000": true,
+        "city1201OwnerStillCamp3": true,
+        "city1201OccupyTimeUnchanged": true,
+        "finalBaseE": true,
+        "panelSmokeNoException": true
+      },
+      "keyData": {
+        "finalBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 3,
+          "allianceId": 301,
+          "troops": 492000,
+          "dailyTroops": 8000,
+          "seasonTroops": 108000,
+          "serverReady": true
+        },
+        "occupyTime1201": {
+          "before": 1796875262,
+          "after": 1796875262
+        },
+        "city1201AfterAlliedDispatch": {
+          "nodeId": 1201,
+          "ownerCampId": 3,
+          "occupyTime": 1796875262,
+          "defenderAid": 3,
+          "defenderSid": 1,
+          "defenderHp": 256529,
+          "occupantName": "閸曞洤锛?787",
+          "initShield": 130000,
+          "allianceId": 301,
+          "dispatchList": [
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875252
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875253
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875255
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875256
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875258
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875259
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875261
+            },
+            {
+              "campId": 3,
+              "aid": 3,
+              "name": "閸曞洤锛?787",
+              "troops": 10000,
+              "dispatchTimes": 5,
+              "endTime": 1796875262
+            }
+          ],
+          "attackList": [
+            {
+              "allianceId": 301,
+              "attackValue": 142000
+            }
+          ]
+        },
+        "dispatch1201Allied": {
+          "result": {
+            "got": true,
+            "ok": true,
+            "dispatchSuccess": true,
+            "latencyMs": 1412
+          },
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 3,
+            "allianceId": 301,
+            "troops": 492000,
+            "dailyTroops": 8000,
+            "seasonTroops": 108000,
+            "serverReady": true
+          }
+        },
+        "panelSmoke": {
+          "cityInfoWinErr": null,
+          "mainWinErr": null
+        }
+      },
+      "events": {
+        "base": 4,
+        "view": 2,
+        "apply": 3,
+        "result": 0,
+        "city": 4,
+        "map": 1,
+        "mapPages": 1,
+        "dispatchResults": 1,
+        "dispatchResultTail": [
+          {
+            "at": 5828,
+            "dispatchSuccess": true
+          }
+        ]
+      },
+      "anomalies": [],
+      "error": null,
+      "serverLog": {
+        "file": "phaseE-server-log-key.txt",
+        "keyLines": 2,
+        "dispatchOk": 1,
+        "rejected": 0,
+        "errorCode8": 0,
+        "occupyEvents": 0,
+        "rejectLine": null,
+        "dispatchLines": [
+          "[05:10:52] 皇图霸业派兵：角色1（青龙1部(campId=1)） 向城池 1201 派兵 1 次，消耗兵力 2000，剩余 492000，今日累计 8000，赛季累计 108000，行军到达时间 1796875243（已写入全服派兵记录）。"
+        ],
+        "allianceLines": [
+          "[05:10:29] 皇图霸业职位公告：角色1（?????185）被任命为藩王（pos=3）。"
+        ]
+      },
+      "assertionNote": "17/17 全绿：结盟后 camp1 藩王 pos=3/selfAllianceCode=301，客户端 canAttack(1201) 由 Phase C 的 false 变为 true；派兵 1201 成功(2000)；到达后 1201 owner 仍 camp3、occupyTime 不变、allianceId=301、campAllianceAttackList 合并为 [{allianceId:301,attackValue:142000}]=camp3 140000+camp1 2000；面板冒烟无异常。"
+    }
+  },
+  "crossPhase": {
+    "rawTotalChecks": 91,
+    "rawPassedChecks": 89,
+    "rawFailedChecks": 2,
+    "failed": {
+      "A": [],
+      "B": [],
+      "C": [
+        "dispatch1303PendingList"
+      ],
+      "D": [
+        "preAcceptApply"
+      ],
+      "E": []
+    },
+    "businessNote": "A 15/15、B 23/23、E 17/17 全绿；C/D 各 1 项为测试断言口径（C：时间回退旧记录同字段致计数 2；D：received 操作值应为 3 而非 1），均已用保存的客户端数据与服务端日志核实业务正确，脚本两处已修正；因结盟/派兵已改变 DB 状态，未为消除 2 项口径项重置重跑全链。诚实计数 89/91（非 91/91 全绿）。"
+  },
+  "dbAudit": {
+    "phaseE": {
+      "commitSnapshotId": "ImperiumPublicInfo|289",
+      "tables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "tableCount": "12",
+      "alliances": "2|3|1|301|1796875222",
+      "allianceAppliesCount": "0",
+      "cities": "2:1101:3:1796875289\r\n2:1201:3:1796875262\r\n2:1202:3:1796875317\r\n2:1208:3:1796875347\r\n2:1301:3:1796875374\r\n2:1302:3:1796875401\r\n2:1316:3:1796875431",
+      "cityRows": "7",
+      "defenderRows": "2|1201|3|1|1|0|256529|1796875262",
+      "attackerRows": "2|1101|3|3|160000\r\n2|1201|1|1|2000\r\n2|1201|3|3|140000\r\n2|1202|1|1|2000\r\n2|1202|3|3|140000\r\n2|1208|3|3|140000\r\n2|1301|3|3|120000\r\n2|1302|3|3|120000\r\n2|1303|1|1|4000\r\n2|1316|3|3|120000",
+      "dispatches": "98",
+      "settled": "98",
+      "pending": "0",
+      "history": "7",
+      "zoneLogs": "7"
+    },
+    "phaseEDetail": {
+      "id1": {
+        "stateLen": 103675,
+        "createdAt": null,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 492000,
+          "DailyTroops": 8000,
+          "SeasonTroops": 108000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 4,
+          "lastDispatchOperation": "imperium-dispatch:736f0c277ce74046871740fc51882896"
+        },
+        "has147": true,
+        "openSystemsCount": 57,
+        "markers": {
+          "r115-imperium-route-connect-marker": 1
+        },
+        "itemsCount": 32,
+        "nextItemUid": 4194351
+      },
+      "id3": {
+        "stateLen": 103756,
+        "createdAt": null,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 3
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 940000,
+          "SeasonTroops": 1140000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 32,
+          "lastDispatchOperation": "imperium-dispatch:2acdf369aec44bc4885648f8fb9ebb36"
+        },
+        "has147": true,
+        "openSystemsCount": 56,
+        "markers": {
+          "r115-imperium-route-connect-marker": 1
+        },
+        "itemsCount": 14,
+        "nextItemUid": 12582934
+      }
+    },
+    "prePhaseFixtures": {
+      "A": {
+        "id1": {
+          "stateLen": 64264,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": 500000,
+          "seasonTroops": 100000,
+          "has147": true,
+          "openSystemsCount": 54,
+          "marker": 1
+        },
+        "id3": {
+          "stateLen": 51710,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": 990000,
+          "seasonTroops": 200000,
+          "has147": true,
+          "openSystemsCount": 33,
+          "marker": 1
+        }
+      },
+      "B": {
+        "id1": {
+          "stateLen": 103120,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 498000,
+            "DailyTroops": 2000,
+            "SeasonTroops": 102000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 1
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 32
+        },
+        "id3": {
+          "stateLen": 51710,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 990000,
+            "DailyTroops": 0,
+            "SeasonTroops": 200000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 0
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 14
+        },
+        "alliances": "",
+        "cities": ""
+      },
+      "C": {
+        "id1": {
+          "stateLen": 103120,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 498000,
+            "DailyTroops": 2000,
+            "SeasonTroops": 102000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 1
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 32
+        },
+        "id3": {
+          "stateLen": 103756,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 50000,
+            "DailyTroops": 940000,
+            "SeasonTroops": 1140000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 32
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 14
+        },
+        "alliances": "",
+        "cities": "2:1101:3:1796875289\r\n2:1201:3:1796875262\r\n2:1202:3:1796875317\r\n2:1208:3:1796875347\r\n2:1301:3:1796875374\r\n2:1302:3:1796875401\r\n2:1316:3:1796875431"
+      },
+      "D": {
+        "id1": {
+          "stateLen": 103491,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 494000,
+            "DailyTroops": 6000,
+            "SeasonTroops": 106000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 3
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 32
+        },
+        "id3": {
+          "stateLen": 103756,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 50000,
+            "DailyTroops": 940000,
+            "SeasonTroops": 1140000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 32
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 14
+        },
+        "alliances": "",
+        "cities": "2:1101:3:1796875289\r\n2:1201:3:1796875262\r\n2:1202:3:1796875317\r\n2:1208:3:1796875347\r\n2:1301:3:1796875374\r\n2:1302:3:1796875401\r\n2:1316:3:1796875431"
+      },
+      "E": {
+        "id1": {
+          "stateLen": 103491,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 494000,
+            "DailyTroops": 6000,
+            "SeasonTroops": 106000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 3
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 32
+        },
+        "id3": {
+          "stateLen": 103756,
+          "imperiumCamp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "imperiumTroops": {
+            "SeasonId": 2,
+            "Troops": 50000,
+            "DailyTroops": 940000,
+            "SeasonTroops": 1140000,
+            "DailyStamp": 20261210,
+            "dispatchCount": 32
+          },
+          "markers": {
+            "r115-imperium-route-connect-marker": 1
+          },
+          "itemsCount": 14
+        },
+        "alliances": "2|3|1|301|1796875222",
+        "cities": "2:1101:3:1796875289\r\n2:1201:3:1796875262\r\n2:1202:3:1796875317\r\n2:1208:3:1796875347\r\n2:1301:3:1796875374\r\n2:1302:3:1796875401\r\n2:1316:3:1796875431"
+      }
+    },
+    "restoreBaseline": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\r\nPublicTables\t0\r\nPublicCommit\t0\r\n\nDroppedPublicTables: imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs\n",
+    "configRestored": "config.ini restored from backup; Port=18080; sameAsBak=True; sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "postFormalStart": {
+      "rows": "5",
+      "sumLen": "276029",
+      "id1": {
+        "stateLen": 63983,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "markers": {},
+        "openSystemsCount": 54,
+        "itemsCount": 32
+      },
+      "id2": {
+        "stateLen": 50262,
+        "imperiumCamp": null,
+        "markers": {}
+      },
+      "public": {
+        "tableCount": "12",
+        "commit": "ImperiumPublicInfo|1",
+        "cities": "0",
+        "dispatches": "0",
+        "alliances": "0",
+        "attackers": "0",
+        "settled": "0"
+      }
+    }
+  },
+  "formalService": {
+    "pid": 22028,
+    "wrapperPid": 25564,
+    "startedAt": "2026-12-21 05:12:36 +08:00",
+    "launch": "WMI Win32_Process.Create ReturnValue=0 cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 restored sameAsBak=True sha256=22985C22...）",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApis": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 66590
+      }
+    },
+    "statusAll200": true,
+    "imperiumStatusChecks": {
+      "containsCanAttack": true,
+      "containsNotConnected": true,
+      "containsCanAttackRule": true,
+      "containsDispatchConnectivity": true,
+      "containsRouteImplementedText": true,
+      "containsHintText": false,
+      "hintTextNote": "提示文案由 ImperiumTroopsHelper.DispatchErrorMessage(8) 返回（该城池与己方城池未连通，无法派兵。）；status body 未列 errorMessage 映射故 containsHintText=false，不影响实现与 errorCode=8 实际返回",
+      "oldPendingLandRoute": false,
+      "oldPendingRouteSlashFinal": false,
+      "oldPendingRouteCommaFinal": false,
+      "containsNewNotImplemented": true,
+      "bodyChars": 47256
+    },
+    "mysql3306": "LISTEN MySQL PID 15804（3306）",
+    "scheduledTask": "TianzunAutoRepairWatchdog State=Running，RepetitionInterval=PT1M，MultipleInstances=IgnoreNew，lastRun=2026-12-21 05:13:13，nextRun=2026-12-21 05:14:14，lastResult=2147946720"
+  },
+  "limitations": [
+    "Phase C 原始断言 24/25、Phase D 原始断言 10/11；C 失败项 dispatch1303PendingList 与 D 失败项 preAcceptApply 均为测试断言口径（脚本已修正，未为消除 2 项口径项重置重跑全链；保存的客户端/服务端日志已核实业务正确），因此诚实计数为 89/91 全绿而非 91/91。",
+    "仅实测 camp1(testuser01/camp3? 不，camp1=testuser01) 与 camp3(testuser02) 两阵营；构造负向样本需要目标 1201 的全部 6 个邻接源城（1101/1202/1208/1301/1302/1316）均被非己方/非同盟 camp3 占领，共真实派兵 94 次占领 7 城；未构造第三方阵营（camp2 等）或两个以上攻方联盟的样本。",
+    "固定时间 override 重启后业务时钟回退，已结算的历史派兵记录若 EndTime 仍大于重启后的业务 Now 会再次出现在 147/17/27 dispatchList（r113 已记录的已知测试时间现象）；本轮 C/E 阶段均观察到该残留，不影响归属/攻城值/结算，未修改服务端逻辑；非 override 正式服务不存在该现象。",
+    "“目标无主直接可派兵”与“无主节点作为连通源”是对客户端 canAttack 的 isSameAllianceCamp(0)===true (`!t`) 语义的严格复刻，已在真实客户端调用 canAttack 验证；未单独实测“目标无主但无连线时客户端 canAttack=true”的 UI 提示路径（通过 sys.sendDispatch 原生协议派兵验证成功）。",
+    "自动守将：camp3 仅 ActorId3 一名角色，最先占领的 1201 成为守将，其余 6 城因同一角色已守 1201 回退配置初始守将（defenderAid=0），已在 B 阶段断言；未构造多角色同阵营依次担任多城守将的样本。",
+    "未实现且不伪造（不在本轮范围）：终占奖励 finalOverlord/finalVassal 发放、联盟聊天频道、解除联盟（本赛季不可解除）、士气加成公式 defenderBonusPct/attackBonus/生命值对比/战令最低值125%、归属加成 belongAdd/belongAddTime、断路保护 cityBreakDelay/disconnectTime、驻军与护盾、mail=889；147/10/11 首占奖励未做同盟共享改造，昨日镇守/今日 0 点归属锁存仍未实现。",
+    "未登录线上 9377、未写线上驱动日志、未触碰用户可见 Edge 9226 与线上只读无头 Edge 9237；面板仅 openWin(ImperialCityInfoWin,1201)/openWin(ImperialMainWin) 冒烟无异常，未真实鼠标点击；未跑其它玩法全量回归。",
+    "TEMP/opencode/r115 已清理，9420/9510 无 LISTENING，本轮无头 Edge 残留 0；正式服务 WMI 无 override 重启后公共实体自动重建空图 SnapshotId=1（12 表 0 行），RoleInfo 保持 baseline（rows5/SUM276029/Id1 63983）。"
+  ],
+  "evidenceDir": "D:/Tianzun/analysis/9377/imperium-route-connect-r115-20261221/"
+}

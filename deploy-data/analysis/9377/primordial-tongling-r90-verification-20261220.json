@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "round": 90,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 通灵套装技能 1534001/1534002/1534003 永久效果补全 + 128..132 通灵激活/S127-79/属性/技能/卸装撤销/重登持久化",
+  "summary": "round 90 按看板/state 首位继续 122 图腾魂印完整 Primordial 剩余，接管此前被中断轮次遗留在源码中的通灵套装（128..132）实现，补齐真实缺口：通灵技能 1534001/1534002/1534003 原先只作为技能号被 EquipHelper.SkillIds/AllSkillIds 识别，没有任何永久效果计算。本轮在 PrimordialTonglingHelper 新增 ApplySkillEffects，严格解析 SkillsDescConfig 三条说明并按现有属性/伤害体系落地：1534001 生命永久提高40%→属性54（万分比作用于2）、攻魔道永久提高40%→181（作用于4..9）；1534002 绝对防御永久提高10%→最终乘区173/281、受到玩家的伤害永久降低6%→PK减伤94；1534003 真实伤害永久提高12%→最终乘区172/280、对玩家造成的伤害永久提高8%→PK增伤93。仅当对应通灵档位已激活且当前魂印件数仍满足时生效，卸装/掉件数立即撤销、重装恢复、重登持久。RoleAttrHelper.BuildPermanentLayers 在统一技能属性后接入。同步复核 128..132 C127/78 激活（needAct=1 顺序与图腾解封校验）、S127/79 全量、C127/12 魂印穿脱、红点顺序与面板打开。静音无头三阶段 A 19/19、B 46/46、C 21/21，构建 0 错误 10 既有警告（89.71s）。",
+  "clientAndConfigEvidence": {
+    "suitConfig": "EquipTypeSuitConfig[128..132].range 各 8 槽（150101..150508）；EquipTypeSuitLevelConfig[128..132] 每套 level4/5 × point2/4/6/8 共 8 档，均 needAct=1；技能：4/8=1534001、5/4=1534002、5/8=1534003；PrimordialBaseConfig.noShowsuitType 含 128..132",
+    "skills": {
+      "1534001": "SkillsDescConfig: 生命加成 | 生命永久提高40%；攻魔道永久提高40%",
+      "1534002": "SkillsDescConfig: 攻魔道加成 | 绝对防御永久提高10%；受到玩家的伤害永久降低6%",
+      "1534003": "SkillsDescConfig: 绝防加成 | 真实伤害永久提高12%；对玩家造成的伤害永久提高8%"
+    },
+    "attributes": {
+      "54": "RoleWinAttrConf 生命加成，经 RoleAttrHelper.AddSource 缩放到属性2",
+      "181": "综合攻魔道加成，经 RoleAttrHelper.AddSource 缩放到属性4..9",
+      "94": "RoleWinAttrConf PK减伤；CombatAttackHandler / SkillDamageHandler 使用来源93-目标94差值",
+      "93": "RoleWinAttrConf PK增伤",
+      "173/281": "绝对防御（旧/新魂印属性）；PermanentCombatHelper 以 target.173+target.281 抵扣总伤害",
+      "172/280": "真实伤害（旧/新魂印属性）；PermanentCombatHelper 以 source.172+source.280 追加真伤"
+    },
+    "clientModules": [
+      "733555 ZhouTianXingCC（sendActivateSuit→C127/78、postActivateSuitInfo 处理 S127/79、isSuitActivated）",
+      "802208 PrimordialTotemRedPoint（postTonglingRP 顺序红点、getTonglingRedPoint）",
+      "724903 PrimordialTongLingPanel（canActivate 顺序激活按钮、属性/技能展示）",
+      "360965 PrimordiaTonglingAttrWin（isSuitEffective 与技能展示）",
+      "811066 isTotemActivated（图腾解封判定）"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Equip/PrimordialTonglingHelper.cs（新增 LifeSkillId=1534001/DefenseSkillId=1534002/TrueDamageSkillId=1534003、严格说明正则与 ApplySkillEffects/ParseSkill/PercentValue；基于生效 SkillIds 动态应用技能永久效果）",
+    "src/WebGame.Server/Game/Role/RoleAttrHelper.cs（BuildPermanentLayers 在 SkillHelper.GetAttributes 后调用 PrimordialTonglingHelper.ApplySkillEffects，接入 Base.Fixed/Base.Percent/Base.FinalPercent）",
+    "src/WebGame.Server/Game/Equip/PROTOCOL.md（追记第90轮通灵套装技能永久效果口径）"
+  ],
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 89.71,
+    "exitCode": 0,
+    "log": "analysis/9377/primordial-tongling-r90-20261220/build.log",
+    "summaryLine": "最终日志尾行显示 10 个警告 / 0 个错误，已用时间 00:01:28.00"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": { "passed": 19, "total": 19, "failed": [] },
+      "serverPid": 15476,
+      "client": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "detail": "baseline 未开1104：S127/79空、无激活/无属性变化；C127/78 128/4/2 拒“皇图霸业尚未开启，无法激活通灵套装。”；非法品阶9/件数3拒“通灵套装激活参数无效。”；133走星盘拒“星盘套装激活参数无效。”；0帧S127/79，openWin(PrimordialTongLingPanel/PrimordiaTonglingAttrWin)无异常"
+    },
+    "B": {
+      "ok": true,
+      "checks": { "passed": 46, "total": 46, "failed": [] },
+      "serverPid": 22192,
+      "firstRunServerPid": 276,
+      "firstRun": "phaseB-firstrun-assert-client.json/.png（39/46，7项为旧断言口径：initialRed未等待红点缓存、卸下54混入150508魂印装备属性8000、propsOk未允许技能最终百分比、cfgRawCheck未展开179/180/14/15、d48overD42未排除技能影响的2/4..9）",
+      "client": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "skillChecks": {
+        "lifeSkill": true,
+        "lifeSkillOff": true,
+        "defenseSkill": true,
+        "trueDamageSkill": true,
+        "evidence": "1534001：4/8激活 delta54=+4000、delta181=+4000；卸下150508后 delta181=-4000且54整体-12000（技能-4000 + 150508装备属性54=8000），重装恢复完全一致；1534002：5/4激活 delta94=+600、delta281=trunc(277500000*10%)=+27750000、173无来源时0；1534003：5/8激活 delta93=+800、delta280=trunc(297500000*12%)=+35700000、172无来源时0；5/6与129/4/2、129/4/4的280/281增量同步体现12%/10%最终乘区"
+      },
+      "detail": "fixture B（day90/ExtraLevel9000/ExtraRebirth100/land15，totem1/2/4/5解封，16件红魂印在150101..150108与150201..150208，8件远古魂印150501..150508在bag20）：7项拒绝全部可读无帧无副作用；128逐档4/2,4/4,4/6,4/8与5/2,5/4,5/6,5/8激活成功、红点顺序正确、S127/79 12帧；8槽红→古替换成功（count 128_4=8,128_5=8）；卸150108后4/8技能撤销（count 7、红点全灭、181归零），重装恢复；129/4/2、129/4/4激活成功；重复128/4/2幂等1帧无提示；面板打开无异常"
+    },
+    "C": {
+      "ok": true,
+      "checks": { "passed": 21, "total": 21, "failed": [] },
+      "serverPid": 22012,
+      "firstRunServerPid": 24280,
+      "secondRunServerPid": 17756,
+      "firstRun": "phaseC-firstrun-progressassert-client.json/.png（20/21，仅progressLogged在mark(done)之前按>=4断言，实际start/ready两条）",
+      "secondRun": "phaseC-secondrun-progressassert-client.json/.png（20/21，阈值改>=3仍早于mark(done)仅2条）",
+      "client": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "detail": "保留Phase B DB重启新测试进程重登：恢复10档通灵激活（128 4/2..5/8全8档+129 4/2,4/4）、16槽魂印、8件备用魂印；属性持久 attrs 54=103000/181=4000/94=1000/93=1200/280=351120000/281=344850000（与Phase B最终一致）；拒绝：129/4/8前置不足、130/4/2需解封图腾3、128/4/3无效、133星盘无效；重复128/4/2幂等1帧无提示；无异常tips（仅登录既有设置/自动治疗提示）"
+    }
+  },
+  "database": {
+    "phaseA": {
+      "stateLen": 97695,
+      "createdAt": 1797504144,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "tonglingCounters": 0,
+      "slotted150": 0,
+      "bag20": 0,
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [{ "Type": 1, "Amount": 60000 }, { "Type": 33, "Amount": 74000 }]
+    },
+    "phaseB": {
+      "stateLen": 103100,
+      "createdAt": 1790050670,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "tonglingCounters": [
+        "primordial-tongling:128002004=1",
+        "primordial-tongling:128002005=1",
+        "primordial-tongling:128004004=1",
+        "primordial-tongling:128004005=1",
+        "primordial-tongling:128006004=1",
+        "primordial-tongling:128006005=1",
+        "primordial-tongling:128008004=1",
+        "primordial-tongling:128008005=1",
+        "primordial-tongling:129002004=1",
+        "primordial-tongling:129004004=1"
+      ],
+      "totemCounters": ["level-system:240:1=1", "level-system:240:2=1", "level-system:240:4=1", "level-system:240:5=1"],
+      "slotted150": 16,
+      "bag20": 8,
+      "itemCount": 56,
+      "nextItemUid": 4194375,
+      "currencies": [{ "Type": 1, "Amount": 60000 }, { "Type": 33, "Amount": 74000 }]
+    },
+    "phaseC": {
+      "stateLen": 103105,
+      "createdAt": 1790050670,
+      "sameCoreAsPhaseB": true
+    },
+    "restore": {
+      "rows": 5,
+      "sumStateLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "testMarkers": [0, 0, 0, 0, 0]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "has1104": false,
+      "openSystemsCount": 54,
+      "tonglingCounters": 0,
+      "slotted150": 0,
+      "bag20": 0,
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [{ "Type": 1, "Amount": 60000 }, { "Type": 33, "Amount": 74000 }]
+    }
+  },
+  "cleanup": {
+    "testServerPidsStopped": [15476, 276, 22192, 24280, 17756, 22012],
+    "binConfigRestored": true,
+    "binConfigSameAsBackup": true,
+    "binPort": 18080,
+    "listenersRemaining": { "9420": false, "9510": false },
+    "r90HeadlessEdgeResidual": 0,
+    "testScriptsEvidenceRetained": "D:/Tianzun/analysis/9377/primordial-tongling-r90-20261220/",
+    "tempCleaned": ["C:/Users/Administrator/AppData/Local/Temp/opencode/r90-profile-9510", "C:/Users/Administrator/AppData/Local/Temp/opencode/r90"]
+  },
+  "server": {
+    "pid": 14624,
+    "startedAt": "2026-12-20 12:31:50 +08:00",
+    "http200": true,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override）",
+    "statusApi": {
+      "privilegeGift": "200(1317B)",
+      "aiAssist": "200(2248B)",
+      "dailyRechargeTask": "200(946B)",
+      "imperiumBattlePass": "200(47745B)"
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew）"
+  },
+  "limitations": [
+    "技能永久效果以客户端 getAtt 原始增量与持久化实测；未做真实玩家PK/怪物伤害黑盒对照（10%绝防/6%受玩家伤害/12%真伤/8%对玩家伤害通过现有 PermanentCombatHelper 与PK 93/94差值口径结算，未单独构造战斗伤害样本）",
+    "未做真实鼠标坐标点击面板按钮，使用客户端原生 ZhouTianXingCC.sendActivateSuit、EquipTypeAttrSystem.sendChangeEquip、面板 openWin 截图验证",
+    "仅实测128全部8档、129 4/2与4/4激活；130/131/132其余档位与5图腾全槽位/全部38件魂印逐件穿戴未逐一实测，规则同源按配置校验",
+    "绝对防御最终乘区覆盖旧173与新281、真实伤害覆盖旧172与新280；若需仅显示新魂印属性口径可在后续与线上面板核对",
+    "122 Primordial 其余仍未完成：商店 PrimordialShopPanel、effAttr/showEffAttr 187/188 核对、245..255 其余成长类型全量、241 强化满级拒绝、祖灵问卜后续、回收 sort=1/>50分片；登录既有“该客户端设置尚未接通。”与自动治疗提示保留",
+    "看板其余保留：开服第3天活动剩余（day3日历12必爆神宝/2沙城争霸重测、16/175/1606边界、第4天1302购买实测、19登录奖励、373线上day4红点/dayBuy核对、type8跨日nowDay=3/4窗口关闭）→ 族89可选收尾 → 霸主神装257剩余 → 127/12剩余 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动剩余 → 皇图霸业128/126/147剩余 → T15岁典夺宝深入项/T15其余 → T08b/T11/T16/T12/T13",
+    "过程留档不虚报：Phase B首轮39/46、Phase C首轮与次轮20/21为测试断言时序/口径问题，均保留于证据目录，修正后重跑全绿"
+  ]
+}

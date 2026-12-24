@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "round": 95,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — effAttr/showEffAttr 187/188 专门核对与装备属性修复（魂印 150501/150502/150601/150602 最终增伤/最终减免）",
+  "selectionReason": "按看板/state currentWork.nextPriority 与 nextRoundTargets：首位“开服第3天活动剩余”中 373 线上 day4 抓包仍受线上 9377 今日 openDayAddOne=3 阻塞；type8 跨日 nowDay=3/4 与第7天关闭、373 第11天关闭/混合购买为本地待测项（实现已存在）。按替代交付规则选择 nextRoundTargets 第2位“122 图腾魂印完整 Primordial 剩余”中明确待办“effAttr/showEffAttr 187/188 专门核对”。核对发现真实缺口：ItemConfig[150501/150502/150601/150602] 的 effAttr/showEffAttr 分别提供 187 最终增伤/188 最终减免（500/500/1200/1200），客户端角色面板合并 c.effAttr、PermanentCombatHelper.Apply 使用 source[187]/target[188] 最终乘区，但服务端 EquipHelper.ConfiguredItemAttributes 仅读取 attrs/addAttr，未读取 effAttr；修复前静音无头实测 4 件魂印穿戴/替换后 getAtt(187/188) 增量均为 0。",
+  "firstPriorityStatus": {
+    "topPriority": "开服第3天活动剩余（373 线上 day4 红点/dayBuy 核对；type8 跨日 nowDay=3/4 与第7天关闭；373 第11天关闭/混合购买）",
+    "blocker": "线上 9377 只读快照仍为 openDayAddOne=3（2026-12-20），373 第4天起开放，不可篡改线上时间；故 day4 线上抓包核对仍阻塞。",
+    "localPending": [
+      "type8 跨日 nowDay=3/4 与第7天窗口关闭本地实测",
+      "373 第11天窗口关闭与先买部分付费档后买合集（混合购买）本地实测"
+    ],
+    "alternativeDelivered": "122 Primordial effAttr/showEffAttr 187/188 装备属性真实缺口修复与静音无头验收"
+  },
+  "clientConfigEvidence": {
+    "itemConfig": {
+      "150501": {"name": "[远古]主魂印·生", "bagType": 20, "quality": 6, "descIndex": 581, "pos": [150101,150201,150301,150401,150501,150601,150701,150801,150901,151001], "effAttr": [{"type": 187, "value": 500}], "showEffAttr": [{"type": 187, "value": 500}], "showEffAttrTitle": "祖灵"},
+      "150502": {"name": "[远古]主魂印·死", "bagType": 20, "quality": 6, "descIndex": 582, "pos": [150102,150202,150302,150402,150502,150602,150702,150802,150902,151002], "effAttr": [{"type": 188, "value": 500}], "showEffAttr": [{"type": 188, "value": 500}], "showEffAttrTitle": "祖灵"},
+      "150601": {"name": "[永恒]主魂印·生", "bagType": 20, "quality": 7, "descIndex": 581, "effAttr": [{"type": 187, "value": 1200}], "showEffAttr": [{"type": 187, "value": 1200}], "showEffAttrTitle": "祖灵"},
+      "150602": {"name": "[永恒]主魂印·死", "bagType": 20, "quality": 7, "descIndex": 582, "effAttr": [{"type": 188, "value": 1200}], "showEffAttr": [{"type": 188, "value": 1200}], "showEffAttrTitle": "祖灵"}
+    },
+    "attrNames": {"187": "最终增伤", "188": "最终减免", "source": "RoleWinAttrConf[187/188].attrName；AttrPowerConfig[0][187/188] attrName 最终伤害加成/最终伤害减免"},
+    "clientConsumption": "客户端角色面板 updateView 执行 mergeAttr(t, getAttrWithJob(c.effAttr))；NormalTipsAttrHelper.buildEffAttrs / ShowEffAttrCom 读取 effAttr/showEffAttr 仅作 tips 展示；服务端 PermanentCombatHelper.Apply 使用 Math.Max(0, 1 + source[187]/10000) 与 Math.Max(0, 1 - target[188]/10000) 作为最终伤害乘区。",
+    "mirrorDedupEvidence": "全量 ItemConfig 中 1084 件带顶层 effAttr（bagType=8 帝器 1000 件、bagType=20 魂印 4 件、其余 80 件）；其中 51 件与 attrs/addAttr/exclusiveAttr/exAttr 同号同值重叠（如 451061 的 587:5000、621011 的 206:100、621061 的 188:100、621071 的 187:100），必须沿用 duplicates 去重。621071 EquipConfig.exAttr 与 ItemConfig.effAttr 均含 187:100。",
+    "serverOldGap": "src/WebGame.Server/Game/Equip/EquipHelper.cs ConfiguredItemAttributes 原字段循环为 new[] { \"attrs\", \"addAttr\" }，未读取 effAttr；魂印穿戴后 54/55/56/57/60/276/280 等正常变化但 187/188 不增加。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs：ConfiguredItemAttributes 字段循环由 attrs/addAttr 扩展为 attrs/addAttr/effAttr，并注释说明对齐客户端角色面板 mergeAttr(getAttrWithJob(c.effAttr))、showEffAttr 仅 tips 不重复计入、与 exclusiveAttr/exAttr 同号同值镜像由 duplicates 抵扣",
+    "src/WebGame.Server/Game/Equip/PROTOCOL.md：追加“魂印装备 effAttr/showEffAttr 187/188（2026-12-20 第95轮）”小节",
+    "未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 85.13,
+    "dotnetElapsed": "00:01:24.76",
+    "log": "build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456",
+    "cdpPort": 9510,
+    "testServerPort": 9420,
+    "profile": "r95-profile-9510（测试后已清理）",
+    "openDayAddOne": 4,
+    "isSysOpen1104": false,
+    "isSysOpen642": true,
+    "roleLv": 1000,
+    "currencies": "60000+74000",
+    "fixture": "baseline + bag20 注入 150501/150502/150601/150602 各1（uid 4194351..4194354，index 1..4）+ bag1 注入 621071×1（uid 4194355，index 19）；NextItemUid=4194356；stateLen=64813"
+  },
+  "preFixProbe": {
+    "clientJson": "phaseA-prefix-client.json",
+    "screenshot": "phaseA-prefix-client.png",
+    "ok": false,
+    "checks": {
+      "cfg_effAttr_4items": true,
+      "cfg_attr_names": true,
+      "cfg_621071_mirror": true,
+      "env_muted": true,
+      "initial_no_eff": true,
+      "wear_150501_187_plus500": false,
+      "wear_150502_188_plus500": false,
+      "replace_150601_187_plus700": false,
+      "replace_150602_188_plus700": false,
+      "wear_621071_187_plus100_dedup": true,
+      "unequip_150601_187_minus1200": false,
+      "unequip_621071_187_minus100": true,
+      "unequip_150602_188_minus1200": false,
+      "rewear_150601_187_plus1200": false,
+      "rewear_150602_188_plus1200": false,
+      "rewear_621071_187_plus100": true,
+      "final_state_187_1300_188_1200": false,
+      "tips_no_error": true
+    },
+    "observed": "4 件魂印穿戴/替换/卸下/重穿后 187/188 增量均为 0（其余属性 54/55/56/57/60/276/280/281/292 等正常变化）；621071 穿戴 187 +100、卸下 -100（来自 exAttr，镜像 effAttr 未计，与修复前一致）；exceptions=[]、consoleErrors=[]，仅既有 favicon 404。",
+    "exceptions": [],
+    "consoleErrors": []
+  },
+  "phases": {
+    "A": {
+      "desc": "修复后 baseline+fixture：配置核对、穿戴 150501→150101（187 +500）、穿戴 150502→150102（188 +500）、替换 150601（187 +700 到 1200）、替换 150602（188 +700 到 1200）、穿戴 621071→718（187 仅 +100 到 1300，去重）、卸下 150601（-1200）、卸下 621071（-100）、卸下 150602（-1200）、重穿 150601/150602/621071 保留持久化状态",
+      "ok": true,
+      "passed": 18,
+      "total": 18,
+      "failed": [],
+      "checks": {
+        "cfg_effAttr_4items": true,
+        "cfg_attr_names": true,
+        "cfg_621071_mirror": true,
+        "env_muted": true,
+        "initial_no_eff": true,
+        "wear_150501_187_plus500": true,
+        "wear_150502_188_plus500": true,
+        "replace_150601_187_plus700": true,
+        "replace_150602_188_plus700": true,
+        "wear_621071_187_plus100_dedup": true,
+        "unequip_150601_187_minus1200": true,
+        "unequip_621071_187_minus100": true,
+        "unequip_150602_188_minus1200": true,
+        "rewear_150601_187_plus1200": true,
+        "rewear_150602_188_plus1200": true,
+        "rewear_621071_187_plus100": true,
+        "final_state_187_1300_188_1200": true,
+        "tips_no_error": true
+      },
+      "initialAttrs": {"2": 413630, "4": 6442, "5": 7974, "6": 6442, "7": 7974, "8": 6442, "9": 7974, "10": 6743, "11": 7179, "12": 6743, "13": 7179, "60": 100, "68": 500, "83": 10000, "234": 100, "187": 0, "188": 0},
+      "final": {"a187": 1300, "a188": 1200, "slots": {"150101": 150601, "150102": 150602, "718": 621071}},
+      "steps": {
+        "wear_150501_187_plus500": {"187": "0->500", "188": "0->0", "diff187": 500},
+        "wear_150502_188_plus500": {"187": "500->500", "188": "0->500", "diff188": 500},
+        "replace_150601_187_plus700": {"187": "500->1200", "188": "500->500", "diff187": 700},
+        "replace_150602_188_plus700": {"187": "1200->1200", "188": "500->1200", "diff188": 700},
+        "wear_621071_187_plus100_dedup": {"187": "1200->1300", "188": "1200->1200", "diff187": 100},
+        "unequip_150601_187_minus1200": {"187": "1300->100", "diff187": -1200},
+        "unequip_621071_187_minus100": {"187": "100->0", "diff187": -100},
+        "unequip_150602_188_minus1200": {"188": "1200->0", "diff188": -1200},
+        "rewear_150601_187_plus1200": {"187": "0->1200", "diff187": 1200},
+        "rewear_150602_188_plus1200": {"188": "0->1200", "diff188": 1200},
+        "rewear_621071_187_plus100": {"187": "1200->1300", "diff187": 100}
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"],
+      "clientJson": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "serverPid": 24372
+    },
+    "B": {
+      "desc": "保留 Phase A DB 重启新测试服务重登：槽 150101=150601/150102=150602/718=621071 与 187=1300/188=1200 持久；卸下 150601（-1200）、621071（-100）、150602（-1200）回 0；重穿 150501（+500）/150502（+500）再卸下回 0；最终物品回背包、无穿戴",
+      "ok": true,
+      "passed": 13,
+      "total": 13,
+      "failed": [],
+      "checks": {
+        "env_muted": true,
+        "relogin_slots_restored": true,
+        "relogin_attrs_persist_187_1300_188_1200": true,
+        "unequip_150601_187_minus1200": true,
+        "unequip_621071_187_minus100": true,
+        "unequip_150602_188_minus1200": true,
+        "back_to_zero_after_unequip": true,
+        "wear_150501_187_plus500": true,
+        "wear_150502_188_plus500": true,
+        "unequip_150501_187_minus500": true,
+        "unequip_150502_188_minus500": true,
+        "final_zero_and_bags": true,
+        "tips_no_error": true
+      },
+      "reloginInitial": {"a187": 1300, "a188": 1200, "attrs": {"2": 2163377913, "4": 38910920, "5": 38929120, "6": 38910920, "7": 38929120, "8": 38910920, "9": 38929120, "10": 21039611, "11": 21042408, "12": 21039611, "13": 21042408, "54": 78800, "55": 60000, "56": 60000, "57": 60000, "60": 78900, "68": 900500, "83": 10000, "181": 18800, "187": 1300, "188": 1200, "234": 2100, "276": 2000, "280": 279000000, "281": 211500000, "282": 8100000000, "292": 2000, "343": 5000}},
+      "final": {"a187": 0, "a188": 0, "slots": {"150101": 0, "150102": 0, "718": 0}},
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": ["Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"],
+      "clientJson": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "serverPid": 27264
+    }
+  },
+  "phaseTotals": {"passed": 31, "total": 31},
+  "tips": "Phase A tipsAll 仅既有 showCenterTips:该客户端设置尚未接通。与正常 获得/消耗 提示；Phase B tipsAll 另含既有 已完成自动治疗；无失败/无效/尚未开放/错误提示。",
+  "databaseAudit": {
+    "phaseA": {
+      "label": "phaseA-final",
+      "stateLen": 98570,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "openSystemsCount": 56,
+      "has1104": false,
+      "watch": {"150501": "bag20 index3 slot-1", "150502": "bag20 index4 slot-1", "150601": "bag20 index-1 slot150101", "150602": "bag20 index-1 slot150102", "621071": "bag1 index-1 slot718"},
+      "equippedRelevant": [{"slot": 150101, "item": 150601, "bag": 20}, {"slot": 150102, "item": 150602, "bag": 20}, {"slot": 718, "item": 621071, "bag": 1}],
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "currencies": "60000+74000"
+    },
+    "phaseB": {
+      "label": "phaseB-final",
+      "stateLen": 98560,
+      "createdAt": 1797504144,
+      "openSystemsCount": 56,
+      "has1104": false,
+      "watch": {"150501": "bag20 index3 slot-1", "150502": "bag20 index4 slot-1", "150601": "bag20 index1 slot-1", "150602": "bag20 index2 slot-1", "621071": "bag1 index19 slot-1"},
+      "equippedRelevant": [],
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "currencies": "60000+74000"
+    },
+    "restore": {
+      "rows": 5,
+      "sumStateLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "testMarkers": "0 0 0 0 0 0",
+      "raw": "RowsCnt 5 276029; Id1 64041 1797504144 1000 3 1 1; Id2-5 50312/51481/56822/53373; TestMarkers 0 0 0 0 0 0"
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "watch": {},
+      "equippedRelevant": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": "60000+74000"
+    }
+  },
+  "server": {
+    "pid": 22184,
+    "startedAt": "2026-12-20 15:39:59 +08:00",
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080）",
+    "http200": true,
+    "rootBytes": 929,
+    "statusApi": {"privilege-gift": "200(1317B)", "ai-assist": "200(2248B)", "daily-recharge-task": "200(946B)", "imperium-battle-pass": "200(47745B)"},
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 96）",
+    "formalConfigRestored": "bin config.ini Port=18080 sameAsBak=True（sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）"
+  },
+  "cleanup": {
+    "testServerPids": [23936, 24372, 27264],
+    "tempProfileRemoved": "TEMP/opencode/r95-profile-9510、TEMP/opencode/r95 与 r95-probe*.cjs/r95-dbcheck.cjs 清理",
+    "listeners9420_9510": "无监听",
+    "headlessEdgeResidual": 0,
+    "visibleEdge9226": "保留（PID 7536）",
+    "onlineHeadless9237": "保留未触碰（PID 15224）"
+  },
+  "limitations": [
+    "仅实测 testuser01（Id1），未测其他角色/服务器。",
+    "通用 effAttr 纳入后，1000 件帝器（bagType=8，effAttr 545..554 防爆概率/783..792 基础属性加成）与 99999 测试武器等也会进入角色属性；本轮仅实测 4 件魂印与 621071 镜像去重，未逐件实测帝器 effAttr 的玩法/面板效果。",
+    "51 件与 exclusiveAttr/exAttr 同号同值重叠物品沿用 duplicates 机制（实测 621071 187 仅 +100），未逐件穿戴全部 51 件验证。",
+    "187/188 通过服务端下发的角色面板 getAtt(187/188) 与 PermanentCombatHelper.Apply 代码路径核对最终伤害乘区，未做真实玩家/怪物伤害黑盒样本。",
+    "未做真实鼠标点击角色/魂印面板，使用客户端原生 EquipTypeAttrSystem.sendChangeEquip 驱动 + open 页面截图；showEffAttr 仅客户端 tips 展示，配置逐项核对 showEffAttr 与 effAttr 一致，未做 tips 截图逐项断言。",
+    "首位目标中 373 线上 day4 抓包仍受线上今日 day3 阻塞；type8 跨日 nowDay=3/4 与第7天关闭、373 第11天关闭/混合购买本地实测本轮未做，仍留 nextRoundTargets。",
+    "其余看板保留：122 Primordial 剩余（245..255 其余成长类型全量、38件魂印逐件穿戴、241 强化满级拒绝、祖灵问卜后续、回收 sort=1/>50 分片、130..132 其余档位与5图腾全槽位）、族89 可选收尾、霸主神装257 剩余、127/12 剩余、特权其余、怪物刷新/BOSS刷新位置时间/按天活动剩余、皇图霸业128/126/147 剩余、T15 岁典夺宝深入项/T15 其余、T08b/T11/T16/T12/T13；登录既有“该客户端设置尚未接通。”/“已完成自动治疗”提示未处理。"
+  ],
+  "ok": true
+}

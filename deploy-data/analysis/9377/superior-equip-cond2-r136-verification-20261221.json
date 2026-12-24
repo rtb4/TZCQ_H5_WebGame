@@ -1,0 +1,853 @@
+{
+  "schemaVersion": 1,
+  "round": 136,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-21 23:32 +08:00",
+  "endedAt": "2026-12-21T16:14:44.433Z",
+  "target": "????(257) ?? ? ?? passive.cond=2 ????????????? 634011..634016/63005000..63005005 ?????234?? + ??30s????? GET /api/superior-equip/status ????",
+  "status": "completed",
+  "ok": true,
+  "okNote": "????(?bin) 15/15?Phase A 26/26?Phase B 17/17 ???muted=true?exceptions=[]?consoleErrors=[]?logErrors ??? favicon.ico 404?????????? /api/superior-equip/status 404???? 0 ?? 10 ?????00:01:48.60??634011 ???? 63005000 Buff(args.b/d=234,c=2000,duration=2000)???234 +2000 ???2s??????????????????????31.3s???????????????????????????? PID 10432?19/19 status API 200??? superior-equip 19365B?18??/18?????",
+  "selectionReason": "??(2026-12-21 23:32) ?? ???3????? ? 373 ?? day5 ?????????????? nextPriority ???? ????257 ????? cond=2 ??????????????????????????? 2026-12-22??? day5/373 ????????",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Skill/Scripts/PassiveSkillHelper.cs??????????cond0/1/2/10/13?TryCandidate??switch?? 2 => SkillEventKind.CriticalHit???????????rate/subCond/???subCond=7?cond=12????????",
+    "src/WebGame.Server/Game/Skill/Framework/IMPLEMENTATION.md?????????cond2??????56016000???56021000?????63005000..63005005?????",
+    "src/WebGame.Server/Game/Equip/SuperiorEquipStatusHelper.cs????????????497???60???633001..633096?24????634001..634036?6?????????18??/18????????/??/???????clientContract?notImplemented 6??knownLimitations?",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs??? GET /api/superior-equip/status",
+    "src/WebGame.Server/Game/Equip/PROTOCOL.md????136? cond=2 ???????",
+    "??????/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:48.60",
+    "log": "build.log"
+  },
+  "phases": {
+    "GAP": {
+      "ok": true,
+      "checks": "15/15",
+      "serverPid": 17000,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico",
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/api/superior-equip/status"
+      ],
+      "screenshot": "gap-client.png",
+      "evidence": "gap-client.json",
+      "data": {
+        "slot118Before": 205001,
+        "slot118After": 634011,
+        "att79": 51000,
+        "att234Before": 100,
+        "att234Peak": null,
+        "att234After": 100,
+        "hitSeen": true,
+        "buffSeen": false,
+        "apiStatus": 404
+      }
+    },
+    "A": {
+      "ok": true,
+      "checks": "26/26",
+      "serverPid": 7204,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseA-client.png",
+      "evidence": "phaseA-client.json",
+      "data": {
+        "slot118Before": 0,
+        "slot118After": 634011,
+        "att79": 51000,
+        "att234BeforeAttack": 0,
+        "firstBuff": {
+          "key": 63005000,
+          "effId": 63005000,
+          "group": 63005000,
+          "type": 3,
+          "args": {
+            "i": 0,
+            "a": 0,
+            "b": 234,
+            "c": 2000,
+            "d": 234
+          },
+          "sourceHandle": 3,
+          "addTime": 1797869396069,
+          "endTime": 1797869398069,
+          "duration": 2000
+        },
+        "firstGoneAtMs": 2025,
+        "firstAttrPeak": 2000,
+        "firstAttrAfter": 0,
+        "secondHit": true,
+        "secondBuff": false,
+        "thirdBuff": {
+          "key": 63005000,
+          "effId": 63005000,
+          "group": 63005000,
+          "type": 3,
+          "args": {
+            "i": 0,
+            "a": 0,
+            "b": 234,
+            "c": 2000,
+            "d": 234
+          },
+          "sourceHandle": 3,
+          "addTime": 1797869429621,
+          "endTime": 1797869431621,
+          "duration": 2000
+        },
+        "thirdGoneAtMs": 1994,
+        "thirdAttrPeak": 2000,
+        "thirdAttrAfter": 0,
+        "cooldownWaitMs": 24109,
+        "apiStatus": 200,
+        "apiSummary": {
+          "implemented": true,
+          "systemId": 257,
+          "mergeableCount": 60,
+          "accessoryCount": 24,
+          "groupCount": 6,
+          "supported": 18,
+          "unsupported": 18,
+          "notImplementedCount": 6,
+          "g5": {
+            "firstSkillId": 63005000,
+            "cond": 2,
+            "supported": true,
+            "cd": 30000,
+            "equipIds": [
+              634011
+            ]
+          },
+          "g6": {
+            "firstSkillId": 63006000,
+            "cond": 12,
+            "supported": false
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "checks": "17/17",
+      "serverPid": 20340,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseB-client.png",
+      "evidence": "phaseB-client.json",
+      "data": {
+        "slot118AtLogin": 634011,
+        "bag634011AtLogin": null,
+        "att79": 51000,
+        "buff": {
+          "key": 63005000,
+          "effId": 63005000,
+          "group": 63005000,
+          "type": 3,
+          "args": {
+            "i": 0,
+            "a": 0,
+            "b": 234,
+            "c": 2000,
+            "d": 234
+          },
+          "sourceHandle": 3,
+          "addTime": 1797869491449,
+          "endTime": 1797869493449,
+          "duration": 2000
+        },
+        "buffGoneAtMs": 2121,
+        "attrPeak": 2000,
+        "attrAfter": 0,
+        "apiStatus": 200,
+        "apiSummary": {
+          "implemented": true,
+          "systemId": 257,
+          "mergeableCount": 60,
+          "accessoryCount": 24,
+          "groupCount": 6,
+          "supported": 18,
+          "unsupported": 18,
+          "notImplementedCount": 6,
+          "g5": {
+            "firstSkillId": 63005000,
+            "cond": 2,
+            "supported": true,
+            "cd": 30000,
+            "equipIds": [
+              634011
+            ]
+          },
+          "g6": {
+            "firstSkillId": 63006000,
+            "cond": 12,
+            "supported": false
+          }
+        }
+      }
+    }
+  },
+  "rootCause": "PassiveSkillHelper.TryCandidate ?????????? cond=2???????? 63005000..63005005??????634011..634016 ?118????/????? cond=2 ??????????CriticalHit ?????? SkillDamageHandler ??????????",
+  "testNote": "????????118??205001?? ItemDescConfig[35].autowear=5 ????????2????? autoWear ???????634011???63005000?????????????118?????? C127/12 ???634011????118???????+?????BOSS 250101 ???????3???1000??????????????2=6e9??Hp/HpMax=6e9???????",
+  "database": {
+    "A": {
+      "tag": "A-final",
+      "rows": 5,
+      "sumLen": 315078,
+      "id1StateLen": 103090,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 3000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "slot118": {
+        "uid": 4194351,
+        "itemId": 634011,
+        "supId": 0,
+        "bind": true
+      },
+      "bag634011": [
+        {
+          "uid": 4194351,
+          "index": -1,
+          "bagType": 1,
+          "equipSlot": 118
+        }
+      ],
+      "worn3": {
+        "uid": 4194310,
+        "itemId": 1000004,
+        "attributes": {
+          "2": 6000000000,
+          "79": 50000
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "openSystemsHas497": true,
+      "markers": {
+        "r136-superior-cond2-marker": 1
+      }
+    },
+    "B": {
+      "tag": "B-final",
+      "rows": 5,
+      "sumLen": 315078,
+      "id1StateLen": 103090,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 3000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "slot118": {
+        "uid": 4194351,
+        "itemId": 634011,
+        "supId": 0,
+        "bind": true
+      },
+      "bag634011": [
+        {
+          "uid": 4194351,
+          "index": -1,
+          "bagType": 1,
+          "equipSlot": 118
+        }
+      ],
+      "worn3": {
+        "uid": 4194310,
+        "itemId": 1000004,
+        "attributes": {
+          "2": 6000000000,
+          "79": 50000
+        }
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "openSystemsHas497": true,
+      "markers": {
+        "r136-superior-cond2-marker": 1
+      }
+    },
+    "postFormalStart": {
+      "tag": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "slot118": {
+        "uid": 4194319,
+        "itemId": 205001,
+        "supId": 0,
+        "bind": false
+      },
+      "bag634011": [],
+      "worn3": {
+        "uid": 4194310,
+        "itemId": 1000004,
+        "attributes": {}
+      },
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "openSystemsHas497": false,
+      "markers": {}
+    },
+    "restore": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Markers={}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+    ],
+    "rules": "?? local-game-rules.json???? RulesSame=true SHA A4928653...",
+    "config": {
+      "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "port": 18080,
+      "restoredFromBak": true
+    }
+  },
+  "formalServer": {
+    "pid": 10432,
+    "wrapperPid": 21784,
+    "startedAt": "2026-12-22 00:11:59 +08:00 wrapper=21784 return=0",
+    "http200": true,
+    "rootBytes": 978,
+    "statusApisTotal": 19,
+    "statusApisAll200": true,
+    "newStatusApi": "superior-equip 19365B",
+    "superiorEquipSummary": {
+      "implemented": true,
+      "systemId": 257,
+      "mergeableCount": 60,
+      "accessoryCount": 24,
+      "type2Count": 174,
+      "supported": 18,
+      "unsupported": 18,
+      "group5": {
+        "tier": 1,
+        "skillId": 63005000,
+        "equipIds": [
+          634011
+        ],
+        "passive": {
+          "rate": 10000,
+          "cond": 2,
+          "subCond": null,
+          "s1": null
+        },
+        "conditionSupported": true,
+        "cooldownMilliseconds": 30000,
+        "selfEffectIds": [
+          63005000
+        ],
+        "targetEffectIds": [],
+        "effects": [
+          {
+            "id": 63005000,
+            "type": 3,
+            "duration": 2000,
+            "interval": 0,
+            "group": 63005000,
+            "isBuff": 1,
+            "args": {
+              "a": 0,
+              "d": 234,
+              "c": 2000,
+              "b": 234
+            }
+          }
+        ]
+      },
+      "group6": {
+        "tier": 1,
+        "skillId": 63006000,
+        "equipIds": [
+          634031
+        ],
+        "passive": {
+          "rate": 10000,
+          "cond": 12,
+          "subCond": null,
+          "s1": null
+        },
+        "conditionSupported": false,
+        "cooldownMilliseconds": 30000,
+        "selfEffectIds": [
+          63006000
+        ],
+        "targetEffectIds": [],
+        "effects": [
+          {
+            "id": 63006000,
+            "type": 3,
+            "duration": 2000,
+            "interval": 0,
+            "group": 63006000,
+            "isBuff": 1,
+            "args": {
+              "i": 1,
+              "c": 2000,
+              "b": 226,
+              "d": 226,
+              "a": 0
+            }
+          }
+        ]
+      },
+      "notImplementedCount": 6
+    },
+    "statusApis": {
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19365,
+        "summary": {
+          "implemented": true,
+          "systemId": 257,
+          "mergeableCount": 60,
+          "mergeableRange": [
+            633001,
+            633096
+          ],
+          "accessoryCount": 24,
+          "type2Count": 174,
+          "groupCount": 6,
+          "supportedPassiveSkillCount": 18,
+          "unsupportedPassiveSkillCount": 18,
+          "group5": {
+            "group": 5,
+            "skillBase": 63005000,
+            "effectHints": "至尊龙鼓（槽118）：暴击时 100% 概率自身属性234增加，独立冷却30秒（cond=2 本轮接入）",
+            "skills": [
+              {
+                "tier": 1,
+                "skillId": 63005000,
+                "equipIds": [
+                  634011
+                ],
+                "passive": {
+                  "rate": 10000,
+                  "cond": 2,
+                  "subCond": null,
+                  "s1": null
+                },
+                "conditionSupported": true,
+                "cooldownMilliseconds": 30000,
+                "selfEffectIds": [
+                  63005000
+                ],
+                "targetEffectIds": [],
+                "effects": [
+                  {
+                    "id": 63005000,
+                    "type": 3,
+                    "duration": 2000,
+                    "interval": 0,
+                    "group": 63005000,
+                    "isBuff": 1,
+                    "args": {
+                      "a": 0,
+                      "d": 234,
+                      "c": 2000,
+                      "b": 234
+                    }
+                  }
+                ]
+              },
+              {
+                "tier": 2,
+                "skillId": 63005001,
+                "equipIds": [
+                  634012
+                ],
+                "passive": {
+                  "rate": 10000,
+                  "cond": 2,
+                  "subCond": null,
+                  "s1": null
+                },
+                "conditionSupported": true,
+                "cooldownMilliseconds": 30000,
+                "selfEffectIds": [
+                  63005001
+                ],
+                "targetEffectIds": [],
+                "effects": [
+                  {
+                    "id": 63005001,
+                    "type": 3,
+                    "duration": 2000,
+                    "interval": 0,
+                    "group": 63005000,
+                    "isBuff": 1,
+                    "args": {
+                      "a": 0,
+                      "d": 234,
+                      "c": 3000,
+                      "b": 234
+                    }
+                  }
+                ]
+              },
+              {
+                "tier": 3,
+                "skillId": 63005002,
+                "equipIds": [
+                  634013
+                ],
+                "passive": {
+                  "rate": 10000,
+                  "cond": 2,
+                  "subCond": null,
+                  "s1": null
+                },
+                "conditionSupported": true,
+                "cooldownMilliseconds": 30000,
+                "selfEffectIds": [
+                  63005002
+                ],
+                "targetEffectIds": [],
+                "effects": [
+                  {
+                    "id": 63005002,
+                    "type": 3,
+                    "duration": 2000,
+                    "interval": 0,
+                    "group": 63005000,
+                    "isBuff": 1,
+                    "args": {
+                      "a": 0,
+                      "d": 234,
+                      "c": 4000,
+                      "b": 234
+                    }
+                  }
+                ]
+              },
+              {
+                "tier": 4,
+                "skillId": 63005003,
+                "equipIds": [
+                  634014
+                ],
+                "passive": {
+                  "rate": 10000,
+                  "cond": 2,
+                  "subCond": null,
+                  "s1": null
+                },
+                "conditionSupported": true,
+                "cooldownMilliseconds": 30000,
+                "selfEffectIds": [
+                  63005003
+                ],
+                "targetEffectIds": [],
+                "effects": [
+                  {
+                    "id": 63005003,
+                    "type": 3,
+                    "duration": 2000,
+                    "interval": 0,
+                    "group": 63005000,
+                    "isBuff": 1,
+                    "args": {
+                      "a": 0,
+                      "d": 234,
+                      "c": 5000,
+                      "b": 234
+                    }
+                  }
+                ]
+              },
+              {
+                "tier": 5,
+                "skillId": 63005004,
+                "equipIds": [
+                  634015
+                ],
+                "passive": {
+                  "rate": 10000,
+                  "cond": 2,
+                  "subCond": null,
+                  "s1": null
+                },
+                "conditionSupported": true,
+                "cooldownMilliseconds": 30000,
+                "selfEffectIds": [
+                  63005004
+                ],
+                "targetEffectIds": [],
+                "effects": [
+                  {
+                    "id": 63005004,
+                    "type": 3,
+                    "duration": 2000,
+                    "interval": 0,
+                    "group": 63005000,
+                    "isBuff": 1,
+                    "args": {
+                      "a": 0,
+                      "d": 234,
+                      "c": 6000,
+                      "b": 234
+                    }
+                  }
+                ]
+              },
+              {
+                "tier": 6,
+                "skillId": 63005005,
+                "equipIds": [
+                  634016
+                ],
+                "passive": {
+                  "rate": 10000,
+                  "cond": 2,
+                  "subCond": null,
+                  "s1": null
+                },
+                "conditionSupported": true,
+                "cooldownMilliseconds": 30000,
+                "selfEffectIds": [
+                  63005005
+                ],
+                "targetEffectIds": [],
+                "effects": [
+                  {
+                    "id": 63005005,
+                    "type": 3,
+                    "duration": 2000,
+                    "interval": 0,
+                    "group": 63005000,
+                    "isBuff": 1,
+                    "args": {
+                      "a": 0,
+                      "d": 234,
+                      "c": 7000,
+                      "b": 234
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "group6": {
+            "tier": 1,
+            "skillId": 63006000,
+            "equipIds": [
+              634031
+            ],
+            "passive": {
+              "rate": 10000,
+              "cond": 12,
+              "subCond": null,
+              "s1": null
+            },
+            "conditionSupported": false,
+            "cooldownMilliseconds": 30000,
+            "selfEffectIds": [
+              63006000
+            ],
+            "targetEffectIds": [],
+            "effects": [
+              {
+                "id": 63006000,
+                "type": 3,
+                "duration": 2000,
+                "interval": 0,
+                "group": 63006000,
+                "isBuff": 1,
+                "args": {
+                  "i": 1,
+                  "c": 2000,
+                  "b": 226,
+                  "d": 226,
+                  "a": 0
+                }
+              }
+            ]
+          },
+          "notImplemented": [
+            "63003000..63003005 与 63004000..63004005 的 passive.subCond=7 原服语义未恢复（保持关闭）",
+            "63006000..63006005 治疗龙珠 passive.cond=12（槽120）原服触发条件未恢复（保持关闭）",
+            "原生 SuperiorEquipPanel/MergeWin/SplitWin 真实鼠标点击与 UI 截图未自动化（原生协议+openWin 冒烟+截图）",
+            "满包替换底座/乾坤袋(8)内底座或材料/死亡掉落/回收真实边界未做端到端实测（至尊装 ItemConfig 未配置 ringLv，不能存入乾坤袋；死亡爆装本地未实现）",
+            "族18诸神霸主槽位 SupId 原位升阶客户端入口受 unlockCond 个人日99999 隐藏，未做真实可达入口实测",
+            "ExclusiveSkillSourceUid 与 EquipSuitHelper top SupId 判阶仅源码构建，未单独黑盒触发/构造 rank 差异"
+          ],
+          "knownLimitations": [
+            "本轮实测 cond=2 对至尊龙鼓（634011 槽118 / 63005000）的暴击触发、buff 到期与30秒冷却；未逐一实测全部 cond=2 被动（56016xxx 暴怒/56021xxx 狂暴余震等依赖各自系统道具/技能获取）",
+            "未修改配置/decoded-config/WebRoot/proto/Generated/DB schema"
+          ],
+          "rulesKeys": 6,
+          "verification": {
+            "round": 136,
+            "date": "2026-12-21",
+            "evidence": "analysis/9377/superior-equip-cond2-r136-verification-20261221.json",
+            "evidenceDir": "analysis/9377/superior-equip-cond2-r136-20261221/"
+          }
+        }
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 7460
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "mysql3306Pid": 15804,
+    "watchdog": "Running/enabled (PT1M/IgnoreNew)",
+    "postFormalBaseline": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "slot118": {
+        "uid": 4194319,
+        "itemId": 205001,
+        "supId": 0,
+        "bind": false
+      },
+      "markers": {}
+    }
+  },
+  "limitations": [
+    "????????????/??UI???????????+??????+Buff/????+???",
+    "?? 63005000?1??????????????63005001..63005005?2..6?????56016000../????56021000..???cond=2?????????????????",
+    "63003000..63003005 ?????63004000..63004005 ???? passive.subCond=7 ????????????????63006000..63006005 ???? passive.cond=12 ????????????????API notImplemented/knownLimitations ?????",
+    "?????????????/???(8)??????/????/?????ExclusiveSkillSourceUid/EquipSuitHelper top SupId ????????18 SupId ?????????????????",
+    "??? testuser01?Id=1?????? Level=3000???2=6e9???79=50000????118?205001?????634011????? restore.cjs ?? baseline??????9377?????????2026-12-21????????????",
+    "???????????????/decoded-config/WebRoot/proto/Generated/DB schema????/?? Edge ??"
+  ],
+  "attempts": {
+    "attempt1": "?????????118??205001?Hp??67??????205001 autowear????????Boss????????????????????",
+    "attempt2": "???? + ??2=6e9?phaseA2??????? before118=634011 cand118=205001?????? autowear ?????CriticalHit ????63005000?????? attempts/phaseA2-client.json?attempts/dbcheck-A2-final.json?",
+    "attempt3": "???? + ???????118???phaseA3??????/??/??????????????? group=5/6 ???API?? group=63005/63006 ?? apiFields=false??? attempts/phaseA3-client.json?attempts/dbcheck-A3-final.json?",
+    "equipProbe": "???????+??C127/12??634011????DB???118=634011?????? attempts/equip-client.json?attempts/dbcheck-equip-final.json?",
+    "final": "?????????API group??1..6???Release???GAP 15/15?A 26/26?B 17/17 ???"
+  },
+  "evidenceDir": "analysis/9377/superior-equip-cond2-r136-20261221/",
+  "evidenceFile": "analysis/9377/superior-equip-cond2-r136-verification-20261221.json"
+}

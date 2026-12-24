@@ -1,0 +1,1165 @@
+{
+  "schemaVersion": 1,
+  "round": 217,
+  "project": "D:/Tianzun",
+  "completedAt": "2026-12-24 04:15 +08:00",
+  "title": "T15/开服玩法 — 740 次元挖矿 C49/10 复仇 / C49/13 帮助战斗 S49/9 实时伤害无头补齐 + 复仇 PlunderPlan.ActorSid 修复 + C49/17 主包证据核对",
+  "ok": true,
+  "summary": {
+    "clientAssertions": {
+      "P": "guildId=1 C37/4 prepare ok (no passed/total counters)",
+      "A": 19,
+      "B": 18,
+      "C": 17,
+      "D": 18,
+      "totalPassed": 72
+    },
+    "aggregate": "61/61",
+    "logcheckOk": true,
+    "logcheckLines": 8,
+    "api": {
+      "total": 37,
+      "ok": 37,
+      "statusOk": true
+    }
+  },
+  "changes": [
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs：顶部注释 r217；Revenge 增加 int serverId 参数并修正 PlunderPlan.ActorSid=serverId（原误填 actor.Job，S49/13 未消费该字段）；Status protocols.note、rules.revenge（补 S49/9 与 r217 ActorSid）、新增 rules.curse（C49/17 主包证据）、rules.helpFight、rules.realtimeDamage、notImplemented[0]、onlineBasis（追加主包 529134/808356/587452/268217 依据）、verification（r217 实测）。",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHandler.cs：RevengeDimensionLodeAsync 调用传入 settings.ServerId；头注 r217。",
+    "src/WebGame.Server/Game/DimensionLode/dimension-lode.proto：头部注释更新（r215 S49/9 已接入；r217 主包核对 C49/17 sendCurse 无调用点、日志/雇佣/战果面板“怼一下/诅咒”均走 sendRevenge C49/10 + DimensionLodeCurseResultWin 预览，保持不注册）。未改 WebRoot/WebServiceEngine/游戏配置/DB schema（GET /api 仍 37）。"
+  ],
+  "build": {
+    "log": "build.log",
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:57.63"
+  },
+  "phases": {
+    "P": {
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "ok": true,
+        "guildId": 1,
+        "muted": true,
+        "before": {
+          "guildID": 0,
+          "name": ""
+        },
+        "after": {
+          "guildID": 1,
+          "name": "复仇测试行会",
+          "members": -1
+        }
+      }
+    },
+    "A": {
+      "clientOk": true,
+      "muted": true,
+      "passed": 19,
+      "total": 19,
+      "checks": {
+        "A_actor_id": true,
+        "A_muted": true,
+        "A_init_town": true,
+        "A_init_damage_empty": true,
+        "A_init_times_zero": true,
+        "A_init_own_miner": true,
+        "A_init_log_flag1": true,
+        "A_init_plunderer": true,
+        "A_c2s_sent": true,
+        "A_s49_9_two_aids_only": true,
+        "A_s49_9_actor_power": true,
+        "A_s49_9_target_power": true,
+        "A_s49_9_winner_power": true,
+        "A_s49_13_warresult": true,
+        "A_times_after": true,
+        "A_reward_exact": true,
+        "A_log_after": true,
+        "A_own_plunderer_removed": true,
+        "A_reject_no_change": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "init": {
+          "damageInfo": {},
+          "times": [
+            0,
+            0,
+            0
+          ],
+          "base": [
+            {
+              "lv": 1,
+              "war": 0,
+              "endTime": 1798057070,
+              "x": 10,
+              "y": 9,
+              "nameLen": 8,
+              "aid": 1,
+              "sid": 1,
+              "job": 3,
+              "guildNameLen": 6,
+              "power": 96862,
+              "doubleFlag": 0,
+              "specAttr": false,
+              "plunderer": [
+                {
+                  "aid": 5,
+                  "sid": 1,
+                  "nameLen": 4,
+                  "plunderCnt": 1
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "damageInfo": {
+            "1": {
+              "aid": 1,
+              "damage": 96862
+            },
+            "5": {
+              "aid": 5,
+              "damage": 100
+            }
+          },
+          "times": [
+            0,
+            0,
+            0
+          ],
+          "results": [
+            {
+              "panel": "revenge",
+              "warType": 2,
+              "result": 1,
+              "nameLen": 4,
+              "workerLv": 2,
+              "double": 1,
+              "at": 1798056504641
+            }
+          ],
+          "money": {
+            "m1": 1260000,
+            "m33": 194000
+          },
+          "bag": {
+            "i274602": 8,
+            "i300014": 0,
+            "i21158": 0,
+            "i274601": 0,
+            "i50001": 0
+          },
+          "logInfo": [
+            {
+              "time": 1798056470,
+              "textLen": 19,
+              "revengeFlag": 2,
+              "aid": 5,
+              "sid": 1,
+              "job": 2,
+              "power": 100,
+              "nameLen": 4,
+              "workerLv": 2,
+              "double": 1
+            }
+          ]
+        },
+        "joined": null,
+        "reject": {
+          "before": {
+            "1": {
+              "aid": 1,
+              "damage": 96862
+            },
+            "5": {
+              "aid": 5,
+              "damage": 100
+            }
+          },
+          "after": {
+            "1": {
+              "aid": 1,
+              "damage": 96862
+            },
+            "5": {
+              "aid": 5,
+              "damage": 100
+            }
+          },
+          "results": 1,
+          "money": {
+            "m1": 1260000,
+            "m33": 194000
+          },
+          "bag": {
+            "i274602": 8,
+            "i300014": 0,
+            "i21158": 0,
+            "i274601": 0,
+            "i50001": 0
+          }
+        }
+      }
+    },
+    "B": {
+      "clientOk": true,
+      "muted": true,
+      "passed": 18,
+      "total": 18,
+      "checks": {
+        "B_actor_id": true,
+        "B_muted": true,
+        "B_init_town": true,
+        "B_init_damage_empty": true,
+        "B_init_times_zero": true,
+        "B_init_own_miner": true,
+        "B_init_helper_log_empty": true,
+        "B_c2s_sent": true,
+        "B_s49_9_two_aids_only": true,
+        "B_s49_9_actor_power": true,
+        "B_s49_9_target_power": true,
+        "B_s49_9_winner_power": true,
+        "B_s49_13_warresult": true,
+        "B_times_after": true,
+        "B_reward_exact": true,
+        "B_helper_log_new": true,
+        "B_own_plunderer_empty": true,
+        "B_reject_no_change": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "init": {
+          "damageInfo": {},
+          "times": [
+            0,
+            0,
+            0
+          ],
+          "base": [
+            {
+              "lv": 1,
+              "war": 0,
+              "endTime": 1798057112,
+              "x": 10,
+              "y": 9,
+              "nameLen": 8,
+              "aid": 1,
+              "sid": 1,
+              "job": 3,
+              "guildNameLen": 6,
+              "power": 96862,
+              "doubleFlag": 0,
+              "specAttr": false,
+              "plunderer": [
+                {
+                  "aid": 5,
+                  "sid": 1,
+                  "nameLen": 4,
+                  "plunderCnt": 1
+                }
+              ]
+            },
+            {
+              "lv": 2,
+              "war": 0,
+              "endTime": 1798057112,
+              "x": 8,
+              "y": 11,
+              "nameLen": 8,
+              "aid": 3,
+              "sid": 1,
+              "job": 1,
+              "guildNameLen": 6,
+              "power": 4208,
+              "doubleFlag": 0,
+              "specAttr": false,
+              "plunderer": []
+            }
+          ]
+        },
+        "after": {
+          "damageInfo": {
+            "3": {
+              "aid": 3,
+              "damage": 4214
+            },
+            "5": {
+              "aid": 5,
+              "damage": 100
+            }
+          },
+          "times": [
+            0,
+            0,
+            1
+          ],
+          "results": [
+            {
+              "panel": "revenge",
+              "warType": 3,
+              "result": 1,
+              "nameLen": 4,
+              "workerLv": 2,
+              "double": 0,
+              "at": 1798056548637
+            }
+          ],
+          "money": {
+            "m1": 300000,
+            "m33": 130000
+          },
+          "bag": {
+            "i274602": 2,
+            "i300014": 0,
+            "i21158": 0,
+            "i274601": 0,
+            "i50001": 0
+          },
+          "logInfo": [
+            {
+              "time": 1798056548,
+              "textLen": 24,
+              "revengeFlag": 0,
+              "aid": 5,
+              "sid": 1,
+              "job": 2,
+              "power": 100,
+              "nameLen": 4,
+              "workerLv": 2,
+              "double": 0
+            }
+          ]
+        },
+        "joined": {
+          "beforeJoin": {
+            "guildID": 0,
+            "name": ""
+          },
+          "ok": true,
+          "after": {
+            "guildID": 1,
+            "name": "复仇测试行会"
+          }
+        },
+        "reject": {
+          "results": 1,
+          "helpTimes": 1,
+          "money": {
+            "m1": 300000,
+            "m33": 130000
+          },
+          "bag": {
+            "i274602": 2,
+            "i300014": 0,
+            "i21158": 0,
+            "i274601": 0,
+            "i50001": 0
+          }
+        }
+      }
+    },
+    "C": {
+      "clientOk": true,
+      "muted": true,
+      "passed": 17,
+      "total": 17,
+      "checks": {
+        "C_actor_id": true,
+        "C_muted": true,
+        "C_init_town": true,
+        "C_init_damage_empty": true,
+        "C_init_times_zero": true,
+        "C_init_own_miner": true,
+        "C_init_helper_log_empty": true,
+        "C_c2s_sent": true,
+        "C_s49_9_two_aids_only": true,
+        "C_s49_9_actor_power": true,
+        "C_s49_9_target_power": true,
+        "C_s49_9_winner_power": true,
+        "C_s49_13_warresult": true,
+        "C_times_after": true,
+        "C_reward_exact": true,
+        "C_helper_log_new": true,
+        "C_own_plunderer_empty": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "init": {
+          "damageInfo": {},
+          "times": [
+            0,
+            0,
+            0
+          ],
+          "base": [
+            {
+              "lv": 1,
+              "war": 0,
+              "endTime": 1798057156,
+              "x": 10,
+              "y": 9,
+              "nameLen": 8,
+              "aid": 1,
+              "sid": 1,
+              "job": 3,
+              "guildNameLen": 6,
+              "power": 96862,
+              "doubleFlag": 0,
+              "specAttr": false,
+              "plunderer": [
+                {
+                  "aid": 5,
+                  "sid": 1,
+                  "nameLen": 2,
+                  "plunderCnt": 1
+                }
+              ]
+            },
+            {
+              "lv": 2,
+              "war": 0,
+              "endTime": 1798057156,
+              "x": 8,
+              "y": 11,
+              "nameLen": 8,
+              "aid": 3,
+              "sid": 1,
+              "job": 1,
+              "guildNameLen": 6,
+              "power": 4322,
+              "doubleFlag": 0,
+              "specAttr": false,
+              "plunderer": []
+            }
+          ]
+        },
+        "after": {
+          "damageInfo": {
+            "3": {
+              "aid": 3,
+              "damage": 4325
+            },
+            "5": {
+              "aid": 5,
+              "damage": 999999999
+            }
+          },
+          "times": [
+            0,
+            0,
+            1
+          ],
+          "results": [
+            {
+              "panel": "revenge",
+              "warType": 3,
+              "result": 0,
+              "nameLen": 2,
+              "workerLv": 2,
+              "double": 0,
+              "at": 1798056592297
+            }
+          ],
+          "money": {
+            "m1": 0,
+            "m33": 100000
+          },
+          "bag": {
+            "i274602": 0,
+            "i300014": 0,
+            "i21158": 0,
+            "i274601": 0,
+            "i50001": 0
+          },
+          "logInfo": [
+            {
+              "time": 1798056591,
+              "textLen": 22,
+              "revengeFlag": 0,
+              "aid": 5,
+              "sid": 1,
+              "job": 2,
+              "power": 999999999,
+              "nameLen": 2,
+              "workerLv": 2,
+              "double": 0
+            }
+          ]
+        },
+        "joined": null,
+        "reject": null
+      }
+    },
+    "D": {
+      "clientOk": true,
+      "muted": true,
+      "passed": 18,
+      "total": 18,
+      "checks": {
+        "D_actor_id": true,
+        "D_muted": true,
+        "D_init_town": true,
+        "D_init_damage_empty": true,
+        "D_init_times_zero": true,
+        "D_init_own_miner": true,
+        "D_init_log_flag1": true,
+        "D_init_plunderer": true,
+        "D_c2s_sent": true,
+        "D_s49_9_two_aids_only": true,
+        "D_s49_9_actor_power": true,
+        "D_s49_9_target_power": true,
+        "D_s49_9_winner_power": true,
+        "D_s49_13_warresult": true,
+        "D_times_after": true,
+        "D_reward_exact": true,
+        "D_log_kept_flag1": true,
+        "D_own_plunderer_kept": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "init": {
+          "damageInfo": {},
+          "times": [
+            0,
+            0,
+            0
+          ],
+          "base": [
+            {
+              "lv": 1,
+              "war": 0,
+              "endTime": 1798057198,
+              "x": 10,
+              "y": 9,
+              "nameLen": 8,
+              "aid": 1,
+              "sid": 1,
+              "job": 3,
+              "guildNameLen": 6,
+              "power": 96862,
+              "doubleFlag": 0,
+              "specAttr": false,
+              "plunderer": [
+                {
+                  "aid": 5,
+                  "sid": 1,
+                  "nameLen": 2,
+                  "plunderCnt": 1
+                }
+              ]
+            }
+          ]
+        },
+        "after": {
+          "damageInfo": {
+            "1": {
+              "aid": 1,
+              "damage": 96862
+            },
+            "5": {
+              "aid": 5,
+              "damage": 999999999
+            }
+          },
+          "times": [
+            0,
+            0,
+            0
+          ],
+          "results": [
+            {
+              "panel": "revenge",
+              "warType": 2,
+              "result": 0,
+              "nameLen": 2,
+              "workerLv": 2,
+              "double": 0,
+              "at": 1798056633388
+            }
+          ],
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "bag": {
+            "i274602": 0,
+            "i300014": 0,
+            "i21158": 0,
+            "i274601": 0,
+            "i50001": 0
+          },
+          "logInfo": [
+            {
+              "time": 1798056598,
+              "textLen": 17,
+              "revengeFlag": 1,
+              "aid": 5,
+              "sid": 1,
+              "job": 2,
+              "power": 999999999,
+              "nameLen": 2,
+              "workerLv": 2,
+              "double": 0
+            }
+          ]
+        },
+        "joined": null,
+        "reject": null
+      }
+    }
+  },
+  "checkPhases": {
+    "checkedAt": "2026-12-23T20:10:59.977Z",
+    "ok": true,
+    "passed": 61,
+    "total": 61,
+    "failures": [],
+    "checks": {
+      "phaseP_guild_created": true,
+      "phaseP_no_js_errors": true,
+      "phaseA_client_ok": true,
+      "phaseA_no_js_errors": true,
+      "phaseA_log_only_favicon": true,
+      "phaseB_client_ok": true,
+      "phaseB_no_js_errors": true,
+      "phaseB_log_only_favicon": true,
+      "phaseC_client_ok": true,
+      "phaseC_no_js_errors": true,
+      "phaseC_log_only_favicon": true,
+      "phaseD_client_ok": true,
+      "phaseD_no_js_errors": true,
+      "phaseD_log_only_favicon": true,
+      "db_phaseA_exists": true,
+      "db_phaseB_exists": true,
+      "db_phaseC_exists": true,
+      "db_phaseD_exists": true,
+      "A_db_id1_win_state": true,
+      "A_db_id1_plunderer_removed": true,
+      "A_db_id1_rewards": true,
+      "A_db_id1_miner_counters": true,
+      "A_db_id3_untouched_no_reward": true,
+      "A_db_id1_pos_guild": true,
+      "B_db_victim_log_flag2_plunderer_removed": true,
+      "B_db_victim_no_reward_no_cur_change": true,
+      "B_db_helper_success_state": true,
+      "B_db_helper_rewards": true,
+      "B_db_helper_help_counter": true,
+      "C_db_victim_kept_flag1_plunderer": true,
+      "C_db_victim_no_reward_no_cur_change": true,
+      "C_db_helper_fail_log_and_help": true,
+      "C_db_helper_no_reward_help1": true,
+      "D_db_id1_fail_kept_flag1_plunderer": true,
+      "D_db_id1_no_reward_no_cur_change": true,
+      "D_db_id3_untouched_no_reward": true,
+      "db_post_formal_exists": true,
+      "prepare_exists": true,
+      "post_formal_rows3_ids135": true,
+      "post_formal_id1_baseline": true,
+      "post_formal_id3_baseline": true,
+      "post_formal_id5_baseline": true,
+      "logcheck_ok": true,
+      "api_all_200": true,
+      "api_dimensionlode_status_r217": true,
+      "restore_rows3": true,
+      "restore_ids135": true,
+      "restore_sum208010": true,
+      "restore_idLens": true,
+      "restore_accountsSame": true,
+      "restore_id1Created": true,
+      "restore_id3Created": true,
+      "restore_id1StateSame": true,
+      "restore_id3StateSame": true,
+      "restore_id1OpenSame": true,
+      "restore_id3OpenSame": true,
+      "restore_id1Priv": true,
+      "restore_id3Priv": true,
+      "restore_noMarkers": true,
+      "restore_publicZero": true,
+      "restore_configRestored": true
+    },
+    "phaseAssertions": {
+      "A": "19/19",
+      "B": "18/18",
+      "C": "17/17",
+      "D": "18/18"
+    },
+    "dbSummary": {
+      "A": {
+        "id1": {
+          "cur": {
+            "1": 1260000,
+            "33": 194000
+          },
+          "logs": [
+            {
+              "time": 1798056470,
+              "flag": 2,
+              "aid": 5,
+              "sid": 1,
+              "workerLv": 2,
+              "double": 1,
+              "power": 100,
+              "name": "敌人五号",
+              "text": "玩家敌人五号掠夺了你的矿工，可怼一下。"
+            }
+          ],
+          "pl": {},
+          "watch": {
+            "21158": 0,
+            "50001": 0,
+            "270123": 0,
+            "274601": 0,
+            "274602": 8,
+            "300014": 0
+          },
+          "dim": {
+            "dimension-lode:day": 20261224,
+            "dimension-lode:miner-double": 0,
+            "dimension-lode:miner-end": 1798057070,
+            "dimension-lode:miner-lv": 1
+          }
+        },
+        "id3": {
+          "cur": {}
+        }
+      },
+      "B": {
+        "id1": {
+          "cur": {
+            "1": 60000,
+            "33": 74000
+          },
+          "logs": [
+            {
+              "time": 1798056512,
+              "flag": 2,
+              "aid": 5,
+              "sid": 1,
+              "workerLv": 2,
+              "double": 0,
+              "power": 100,
+              "name": "敌人五号",
+              "text": "玩家敌人五号掠夺了你的矿工，可怼一下。"
+            }
+          ],
+          "pl": {}
+        },
+        "id3": {
+          "cur": {
+            "1": 300000,
+            "33": 130000
+          },
+          "logs": [
+            {
+              "time": 1798056548,
+              "flag": 0,
+              "aid": 5,
+              "sid": 1,
+              "workerLv": 2,
+              "double": 0,
+              "power": 100,
+              "name": "敌人五号",
+              "text": "你帮助?????185复仇成功，击败了敌人五号。"
+            }
+          ],
+          "watch": {
+            "21158": 0,
+            "50001": 0,
+            "270123": 0,
+            "274601": 0,
+            "274602": 2,
+            "300014": 0
+          },
+          "dim": {
+            "dimension-lode:day": 20261224,
+            "dimension-lode:help": 1,
+            "dimension-lode:miner-double": 0,
+            "dimension-lode:miner-end": 1798057112,
+            "dimension-lode:miner-lv": 2
+          }
+        }
+      },
+      "C": {
+        "id1": {
+          "logs": [
+            {
+              "time": 1798056556,
+              "flag": 1,
+              "aid": 5,
+              "sid": 1,
+              "workerLv": 2,
+              "double": 0,
+              "power": 999999999,
+              "name": "强敌",
+              "text": "玩家强敌掠夺了你的矿工，可怼一下。"
+            }
+          ],
+          "pl": {
+            "5": {
+              "cnt": 1,
+              "sid": 1,
+              "name": "强敌",
+              "time": 1798056556
+            }
+          }
+        },
+        "id3": {
+          "cur": {
+            "33": 100000
+          },
+          "logs": [
+            {
+              "time": 1798056591,
+              "flag": 0,
+              "aid": 5,
+              "sid": 1,
+              "workerLv": 2,
+              "double": 0,
+              "power": 999999999,
+              "name": "强敌",
+              "text": "你帮助?????185复仇失败，强敌太强了。"
+            }
+          ],
+          "dim": {
+            "dimension-lode:day": 20261224,
+            "dimension-lode:help": 1,
+            "dimension-lode:miner-double": 0,
+            "dimension-lode:miner-end": 1798057156,
+            "dimension-lode:miner-lv": 2
+          }
+        }
+      },
+      "D": {
+        "id1": {
+          "cur": {
+            "1": 60000,
+            "33": 74000
+          },
+          "logs": [
+            {
+              "time": 1798056598,
+              "flag": 1,
+              "aid": 5,
+              "sid": 1,
+              "workerLv": 2,
+              "double": 0,
+              "power": 999999999,
+              "name": "强敌",
+              "text": "玩家强敌掠夺了你的矿工，可怼一下。"
+            }
+          ],
+          "pl": {
+            "5": {
+              "cnt": 1,
+              "sid": 1,
+              "name": "强敌",
+              "time": 1798056598
+            }
+          },
+          "dim": {
+            "dimension-lode:day": 20261224,
+            "dimension-lode:miner-double": 0,
+            "dimension-lode:miner-end": 1798057198,
+            "dimension-lode:miner-lv": 1
+          }
+        }
+      }
+    },
+    "restoreChecks": {
+      "rows3": true,
+      "ids135": true,
+      "sum208010": true,
+      "idLens": true,
+      "accountsSame": true,
+      "id1Created": true,
+      "id3Created": true,
+      "id1StateSame": true,
+      "id3StateSame": true,
+      "id1OpenSame": true,
+      "id3OpenSame": true,
+      "id1Priv": true,
+      "id3Priv": true,
+      "noMarkers": true,
+      "publicZero": true,
+      "configRestored": true
+    },
+    "logcheck": {
+      "ok": true,
+      "checks": {
+        "s49_9_total_four": true,
+        "s49_9_A_revenge_win": true,
+        "s49_9_B_help_win": true,
+        "s49_9_C_help_fail": true,
+        "s49_9_D_revenge_fail": true,
+        "s49_9_r215_tag": true,
+        "rev_total_two": true,
+        "rev_A_success_reward": true,
+        "rev_D_fail_no_reward": true,
+        "help_total_two": true,
+        "help_B_success_reward": true,
+        "help_C_fail_no_reward": true
+      },
+      "counts": {
+        "damage": 4,
+        "revenge": 2,
+        "help": 2,
+        "hiddenLines": 105
+      },
+      "parsed": {
+        "damage": [
+          {
+            "actor": 1,
+            "actorPower": 96862,
+            "target": 5,
+            "targetPower": 100
+          },
+          {
+            "actor": 3,
+            "actorPower": 4214,
+            "target": 5,
+            "targetPower": 100
+          },
+          {
+            "actor": 3,
+            "actorPower": 4325,
+            "target": 5,
+            "targetPower": 999999999
+          },
+          {
+            "actor": 1,
+            "actorPower": 96862,
+            "target": 5,
+            "targetPower": 999999999
+          }
+        ]
+      }
+    },
+    "api": {
+      "total": 37,
+      "ok": 37,
+      "statusOk": true
+    }
+  },
+  "logcheck": {
+    "checkedAt": "2026-12-23T20:10:59.926Z",
+    "source": "D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows\\Log\\Log_20261224.txt",
+    "startLine": 1668,
+    "totalLines": 1781,
+    "freshLines": 113,
+    "lines": 8,
+    "counts": {
+      "damage": 4,
+      "revenge": 2,
+      "help": 2,
+      "hiddenLines": 105
+    },
+    "parsed": {
+      "damage": [
+        {
+          "actor": 1,
+          "actorPower": 96862,
+          "target": 5,
+          "targetPower": 100
+        },
+        {
+          "actor": 3,
+          "actorPower": 4214,
+          "target": 5,
+          "targetPower": 100
+        },
+        {
+          "actor": 3,
+          "actorPower": 4325,
+          "target": 5,
+          "targetPower": 999999999
+        },
+        {
+          "actor": 1,
+          "actorPower": 96862,
+          "target": 5,
+          "targetPower": 999999999
+        }
+      ]
+    },
+    "checks": {
+      "s49_9_total_four": true,
+      "s49_9_A_revenge_win": true,
+      "s49_9_B_help_win": true,
+      "s49_9_C_help_fail": true,
+      "s49_9_D_revenge_fail": true,
+      "s49_9_r215_tag": true,
+      "rev_total_two": true,
+      "rev_A_success_reward": true,
+      "rev_D_fail_no_reward": true,
+      "help_total_two": true,
+      "help_B_success_reward": true,
+      "help_C_fail_no_reward": true
+    },
+    "ok": true
+  },
+  "apiSummary": {
+    "systemId": 740,
+    "packageId": 49,
+    "protocols": {
+      "implementedC2s": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "implementedS2c": [
+        6,
+        7,
+        8,
+        9,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "pendingC2s": [
+        17
+      ],
+      "pendingS2c": []
+    },
+    "realtimeDamageRule": "r215 S49/9 s2cCrossOreWarDamage：主包 damageProto{required double aid=1, required double damage=2} 与 s2cCrossOreWarDamage{repeated damageProto damage=1}；DimensionLodeCC.regPb(9, postFightDamage) 逐项写 damageInfo[n.aid]=n，DimensionLodeFightView.updateAtk→updateTimingHp 刷新血条。本服务在掠夺(actor vs target)/复仇(actor vs 掠夺者)/帮助战斗(帮助者 vs 掠夺者)事务提交后、S49/13 之前推送 3 条 S49/9，每段伤害按 panel power×i/3 累计（第3段=总战力），并写 r215 日志；不改结算胜负、奖励与 DB 状态。r217",
+    "curseRule": "C49/17 c2sCrossOrePlunderProfanity{time} 不注册：r217 核对主包 DimensionLodeCC.sendCurse(C49/17) 无调用点；日志 DimensionLodeLogItem.onCurse（mod-529134，revengeFlag=1 时显示 curseLab/curseRp）、DimensionLodeHirePanel.goRevenge（mod-808356）、DimensionLodeDigResultItem.onRevengeLab（mod-587452）均调用 sendRevenge(aid,sid,time) 即 C49/10，并本地打开 DimensionLodeCurseResultWin(workerLv,name) 预览 CrossOerConfig[workerLv].successRewards；服务端复仇成功奖励按日志 double>0 翻倍（与 DimensionLodeRevengeWin/RuleView/RevengeResultPanel 的 double 展示一致），CurseResultWin 文案 DimensionLode50 仅提示找回部分奖励。C49/10 已覆盖该入口，不另造 C49/17。",
+    "note": "r217：C49/10 复仇与 C49/13 帮助战斗（成功/失败）S49/9 实时伤害已静音无头实测；r217 核实主包“怼一下/诅咒”按钮（DimensionLogItem.onCurse / DimensionLodeHirePanel.goRevenge / DimensionLodeDigResultItem.onRevengeLab）均调用 sendRevenge(C49/10) 并本地打开 DimensionLodeCurseResultWin（预览 CrossOerConfig.successRewards），DimensionLodeCC.sendCurse(C49/17) ",
+    "notImplementedFirst": "C49/17 c2sCrossOrePlunderProfanity{time} 诅咒保持不注册（r217 主包核对：sendCurse 无调用点；日志/雇佣/战果面板“怼一下/诅咒”按钮均调用 sendRevenge C49/10 并本地打开 DimensionLodeCurseResultWin 预览 successRewards，C49/10 已覆盖）；r215 已接入并 r217 补齐 C49/9/C49/10/C49/13 实测的 S49/9 实时伤害序列（三段累计 panel power），真实1v1克隆角色实体战斗场景/逐技能伤害未实现（当前按 panel power 立即结算）。",
+    "notImplementedCount": 4,
+    "verificationHead": "r217：修正 C49/10 复仇 PlunderPlan.ActorSid=serverId（原误填 actor.Job；S49/13 未消费该字段）；静音无头 4 阶段实测（A 复仇成功/ B 帮助成功/ C 帮助失败/ D 复仇失败）S49/9 实时伤害 damageInfo 最终等于双方 panel power/日志掠夺者 power，先 S49/9 后 S49/13；A 奖励 lv2 successRewards×double=1：33+120000/1+1200000/274602+8，日志 flag2 且 plunderer 移除；D 失败无奖励保留 flag1 与 plunderer；B 帮助成功 lv2 helpR"
+  },
+  "prepare": {
+    "accounts": "1:testuser01/3:3820568/4:testuser02/6:testuser03",
+    "rows": 3,
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "id1CreatedAt": 1797504144,
+    "id3CreatedAt": 1797557197,
+    "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "restore": [
+    "RowsCnt=3",
+    "Ids=1,3,5",
+    "SUM=208010",
+    "IdLens=1:103156/3:51481/5:53373",
+    "AccountKeys=1:testuser01/3:3820568/4:testuser02/6:testuser03",
+    "AccountsSameAsPrepare=true",
+    "Id1CreatedAtSameAsPrepare=true",
+    "Id3CreatedAtSameAsPrepare=true",
+    "Id1Position=7003/50003/330/327",
+    "Id3Position=7003/50003/328/335",
+    "Id5Position=7003/50003/330/332",
+    "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies=[]",
+    "Id5Currencies=[{\"Type\":1,\"Amount\":42000},{\"Type\":33,\"Amount\":252300}]",
+    "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id5StateSha256=F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+    "Id1StateSameAsPrepare=true",
+    "Id3StateSameAsPrepare=true",
+    "Id1OpenSystemsSameAsPrepare=true",
+    "Id3OpenSystemsSameAsPrepare=true",
+    "Id1Privileges=[\"5\",\"7\",\"391\"]",
+    "Id3Privileges=[\"5\",\"7\",\"391\"]",
+    "Id1SilentFbCounters={}",
+    "Id3SilentFbCounters={}",
+    "Id1SilentFirstCounters={}",
+    "Id3SilentFirstCounters={}",
+    "Id1Level155_180={}",
+    "Id3Level155_180={}",
+    "Id1Markers214={}",
+    "Id3Markers214={}",
+    "Id1WatchItems=[]",
+    "Id3WatchItems=[]",
+    "Id1ItemCount=32",
+    "Id3ItemCount=14",
+    "RulesSame=true",
+    "ServerCalendarRulesSame=true",
+    "ConfigPort=Port=18080",
+    "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare=true",
+    "PublicTablesGuild=0",
+    "PublicTablesSilentFirst=0",
+    "PublicCommit=0",
+    "DroppedTables=10"
+  ],
+  "postFormal": {
+    "rows": 3,
+    "ids": "1,3,5",
+    "sumLen": 208010,
+    "id1": {
+      "pos": "7003/50003/330/327",
+      "items": 32,
+      "cur": {
+        "1": 60000,
+        "33": 74000
+      }
+    },
+    "id3": {
+      "pos": "7003/50003/328/335",
+      "items": 14
+    },
+    "id5": {
+      "pos": "7003/50003/330/332",
+      "items": 28
+    }
+  },
+  "formalServer": {
+    "pid": 24532,
+    "wrapperPid": 20228,
+    "startedAt": "2026-12-24 04:10:40 +08:00",
+    "listeners": "18080(24532)/3306(11156)"
+  },
+  "limits": [
+    "未登录线上 9377/未写线上/未做 CDP 探针/未触碰 9237 与驱动日志。",
+    "真实1v1克隆角色实体战斗/逐技能伤害仍未实现，S49/9 为双方权威 panel power 三段累计序列；C49/17 保持不注册（主包 sendCurse 无调用点，日志/雇佣/战果面板“怼一下/诅咒”均 sendRevenge C49/10 并本地打开 DimensionLodeCurseResultWin 预览 successRewards）。",
+    "帮助成功时被帮助者在线的 S49/15+S49/7+S49/6 推送本轮未做双会话重测（r203 已实现并实测）；本轮 B/C 为离线受害者持久化路径。",
+    "测试用 P 阶段 Id1 真实创建 1 号行会（C37/4）、B 阶段 Id3 真实加入行会 1（C37/6）；fixture 直接改写测试角色日志/Plunderer/矿工/货币/物品/离线角色 Game.GuildId/GuildName，仅测试进程/测试数据，正式不设置；已恢复 3 行 baseline。",
+    "过程：attempt1 B 阶段 9/18（fixture 将行会写到 StateJson 顶层 GuildId，Id3 登录 C37/1 同步清 0 导致被拒）→ 改 Game.GuildId 并增加 P 阶段真实创建行会 1、B 阶段真实加入；attempt2 B 17/18（入会后角色属性重算 power 4208→4214，断言改用最终 baseInfo power；B_db_helper_help_counter 允许客户端自动回城 330/327）→ 修正；attempt3 总 60/61（D 阶段 Id3 残留 C 阶段日志/状态）→ fixture D 清 Id3 dimension/物品后 61/61 全绿。"
+  ],
+  "artifacts": {
+    "dir": "analysis/9377/dimensionlode-war-help-r217-20261224/",
+    "verification": "analysis/9377/dimensionlode-war-help-r217-verification-20261224.json",
+    "serverLog": "analysis/9377/dimensionlode-war-help-r217-20261224/server-log-r217.txt",
+    "checkPhases": "analysis/9377/dimensionlode-war-help-r217-20261224/check-phases.json",
+    "statusApi": "analysis/9377/dimensionlode-war-help-r217-20261224/status-api-final.json",
+    "restore": "analysis/9377/dimensionlode-war-help-r217-20261224/restore-final-db.txt"
+  }
+}

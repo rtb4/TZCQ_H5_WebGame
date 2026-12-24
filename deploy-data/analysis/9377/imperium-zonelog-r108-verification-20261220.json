@@ -1,0 +1,1365 @@
+{
+  "schemaVersion": 1,
+  "round": 108,
+  "date": "2026-12-20/21",
+  "target": "T15 其余项 — 147/* Imperium 剩余：147/16 全服日志（占城 type=1 / 罢免守将 type=2 / 任命守将 type=3，公共实体持久化、worldLogLimit=100 倒序下发、赛季过滤）",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—147/* Imperium 剩余）执行。147/16 是客户端皇图霸业日志窗口 ImperialLogWin 的真实消费协议：open 时触发 sys.sendZoneLogList(C147/16)，postZoneLogList 读取 logs[{type,time,params}] 并按 time 降序截取 ImperiumBaseConfig.worldLogLimit(100)；服务端原注册为 SendImperiumEmptyListAsync 恒回空列表且无日志生成/持久化，属真实缺口。本轮选择 147/16 真实日志作为最小可验证子项；147/24 攻击令仍保持空列表留待下一轮。",
+  "onlineBasis": {
+    "clientBundle": "主包 ImperialSys（模块 8340898，window.ImperialSys，sysId=PackageID.Imperial=147）：regPb(16,e.postZoneLogList)；sendZoneLogList 发 sendPb(16,{})；postZoneLogList 读取 t.logs（type/time/params），构造 ImperialZoneLog（模块 306754：type=0,time=0,params=[]，compare=(e.time-t.time) 降序），this.zoneLogs=o.slice(0, ImperiumBaseConfig.worldLogLimit)",
+    "protobuf": "bundle protobufjs：imperiumZoneLogProto{type int32=1, time double=2, params repeated string=3}；s2cImperiumZoneLogList{logs repeated imperiumZoneLogProto=1}；c2sImperiumZoneLogList 空消息（route 147/16）",
+    "logWindow": "ImperialLogWin（模块 540624）open：observe(sys.postZoneLogList,updateList)、updateList()、sys.sendZoneLogList()；list.itemRenderer=ImperialLogItem；updateList setList(sys.zoneLogs)",
+    "logItemTemplate": "ImperialLogItem（模块 583796）getTemplate()：#f0ce13=params[2]，#3fb3e8=操作者/被任命者；type=2 → params[0]+\"罢免了\"+params[1]+\"的\"+params[2]+\"守将职位\"；type=3 → params[0]+\"任命\"+params[1]+\"为\"+params[2]+\"的守将职位，望不负所托，浴血奋战！\"；其他 type → params[1] 非空时 params[0]+\"击败了\"+params[1]+\"，成功占领了\"+params[2]+\"，\"+params[3]+\"在本次进攻中贡献卓越，成为本城守将\"；params[1] 为空时 params[0]+\"成功占领了\"+params[2]+\"，\"+params[3]+\"在本次进攻中贡献卓越，成为本城守将\"；阵营颜色按 params[0] 与 getCampName(campId)（campName %d 替换 zoneId，如 青龙1部）比较",
+    "config": "ImperiumBaseConfig.worldLogLimit=100；ImperiumMapConfig[1202] 雷泽墟 nodeName=雷泽墟/nodeType=3/initialCampId=0/initShield=130000/defenderName=雷泽墟·火翼镇墟将；1101 initialCampId=0 未占（ErrorNodeNotOwned）；赛季 ImperiumSeasonConfig[1]=2026-11-11~11-23、[2]=2026-12-05 12:00~12-17 00:00",
+    "serverBefore": "ImperiumBattlePassHandler 注册 147/16 为 session=>SendImperiumEmptyListAsync(16) 恒空列表；无日志生成、无公共实体持久化、无 Validate；Status notImplemented 明示 147/16 空列表。"
+  },
+  "gapAnalysis": {
+    "gapsFixed": [
+      "新增 ImperiumZoneLogHelper：占城/任命/罢免日志参数构造（type=1 params 4 段、type=2/3 params 3 段，\\u001F 分隔并清洗控制字符/截断120）、Append 自动清理旧赛季并分配 Seq、超过 MaxZoneLogs=1000 保留最新、IsValidLog 校验、BuildResponse 仅当前赛季按 LogTime 倒序/Seq 倒序取 worldLogLimit=100 条、WorldLogLimit/Status",
+      "imperium.proto 追加 ImperiumZoneLogEntry{type=1,time=2,params=3}/ImperiumZoneLogListResponse{logs=1} 并生成 Generated/Imperium.cs",
+      "ImperiumPublicInfo 新增 ListSafe<ImperiumZoneLogRecord> ZoneLogs 与 ImperiumZoneLogRecord{Id,SeasonId,LogType,LogTime,Seq,Params}；ImperiumPublicState 读写/复制/Save/Validate 接入并新增 State.ZoneLogs/ZoneLogRecord/MaxZoneLogs=1000",
+      "ImperiumSettlementHelper.ResolveCity 成功占领后 RecordOccupy(type=1：占领方阵营全名/被击败方阵营全名(可为空)/城池名/自动守将名)；Advance 赛季切换清理旧赛季 ZoneLogs 并计入 before 计数",
+      "147/8 任命成功同次公共保存追加 RecordAssign(type=3：操作者名/被任命者名/城池名)；147/9 罢免成功追加 RecordDismiss(type=2：操作者名/被罢免者名/城池名)；147/16 注册改为 HandleImperiumZoneLogListAsync（保留 RegisterEmpty 空请求严格校验，推进到达结算后下发 S147/16）",
+      "ImperiumMapHelper/DailyRewardHelper/FarmRewardHelper/FirstOccupyHelper/RankHelper/TroopsHelper/AppointHelper Status 与 notImplemented 文案同步更新"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumZoneLogHelper.cs（新增：147/16 占城/罢免/任命日志追加、Validate、BuildResponse、WorldLogLimit、Status）",
+    "src/WebGame.Server/Game/Imperium/imperium.proto（追加 ImperiumZoneLogEntry/ImperiumZoneLogListResponse）",
+    "src/WebGame.Server/Game/Imperium/Generated/Imperium.cs（Grpc.Tools 构建自动重新生成）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs（新增 ListSafe<ImperiumZoneLogRecord> ZoneLogs 与 ImperiumZoneLogRecord 类）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs（ZoneLogs 读取/复制/保存/校验，State.ZoneLogs/ZoneLogRecord，MaxZoneLogs=1000）",
+    "src/WebGame.Server/Game/Imperium/ImperiumSettlementHelper.cs（ResolveCity 记录占城日志、Advance 清理旧赛季日志、Status 文案）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（147/16 改真实日志 HandleImperiumZoneLogListAsync；147/8/147/9 成功后追加日志；头部注释）",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs、ImperiumDailyRewardHelper.cs、ImperiumFarmRewardHelper.cs、ImperiumFirstOccupyHelper.cs、ImperiumRankHelper.cs、ImperiumTroopsHelper.cs、ImperiumAppointHelper.cs（Status/notImplemented/storage 文案同步）",
+    "未改游戏配置/decoded-config/WebRoot"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:45.24",
+    "log": "analysis/9377/imperium-zonelog-r108-20261220/build.log",
+    "logTail": [
+      "    10 个警告",
+      "    0 个错误",
+      "已用时间 00:01:45.24"
+    ]
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu",
+    "muted": true,
+    "account": "testuser01/test123456（Id=1 ActorId=1 AccountId=1；角色名保留 baseline 原值；夹具 ImperiumCamp={SeasonId:2,ZoneId:1,CampId:1}、ImperiumTroops={SeasonId:2,Troops:200000,DailyStamp:20261210,SeasonTroops:0}、Counter r108-imperium-zonelog-marker；无 Level/技能/装备改动）",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r108/r108-profile-9510（每阶段清理）",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "timeOverride": {
+      "A": "2026-12-10T12:00:00+",
+      "B": "2026-12-10T12:00:00+",
+      "C": "2026-12-17T12:00:00+（赛季2结束后赛季外）"
+    },
+    "fixtureA": {
+      "label": "imperium-zonelog-r108-phaseA",
+      "phase": "A",
+      "createdAt": 1797504144,
+      "job": 3,
+      "level": 1000,
+      "name": "?????185",
+      "stateLenAfter": 64253,
+      "openSystemsCount": 54,
+      "has147": true,
+      "imperiumCamp": {
+        "SeasonId": 2,
+        "ZoneId": 1,
+        "CampId": 1
+      },
+      "imperiumTroops": {
+        "SeasonId": 2,
+        "Troops": 200000,
+        "DailyTroops": 0,
+        "SeasonTroops": 0,
+        "DailyStamp": 20261210,
+        "YesterdayTroops": 0,
+        "YesterdayStamp": 0,
+        "LastDispatchOperation": "",
+        "Dispatches": []
+      },
+      "counters": {
+        "r108-imperium-zonelog-marker": 1
+      }
+    },
+    "fixtureB": {
+      "label": "imperium-zonelog-r108-phaseB",
+      "phase": "B",
+      "id1": {
+        "stateLen": 105706,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32
+      },
+      "publicCities": "1",
+      "publicDefenders": "1",
+      "publicZoneLogs": "3",
+      "zoneLogRows": "2|1|1796875266|1|青龙1部\u001f\u001f雷泽墟\u001f?????185\r\n2|2|1796875270|2|?????185\u001f?????185\u001f雷泽墟\r\n2|3|1796875275|3|?????185\u001f?????185\u001f雷泽墟",
+      "publicCommit": "34"
+    },
+    "fixtureC": {
+      "label": "imperium-zonelog-r108-phaseC",
+      "phase": "C",
+      "id1": {
+        "stateLen": 105709,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32
+      },
+      "publicCities": "1",
+      "publicDefenders": "1",
+      "publicZoneLogs": "3",
+      "zoneLogRows": "2|1|1796875266|1|青龙1部\u001f\u001f雷泽墟\u001f?????185\r\n2|2|1796875270|2|?????185\u001f?????185\u001f雷泽墟\r\n2|3|1796875275|3|?????185\u001f?????185\u001f雷泽墟",
+      "publicCommit": "34"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "total": 34,
+      "passed": 34,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "initialSeasonCamp": true,
+        "initialLogsEmpty": true,
+        "initialPositionNotKing": true,
+        "rejectAssignInvalidNodeNoLog": true,
+        "rejectDismissUnoccupiedNoLog": true,
+        "dispatch15AllSuccess": true,
+        "troopsAfterDispatch": true,
+        "city1202OwnedCamp1": true,
+        "autoDefenderIsRole": true,
+        "positionKing": true,
+        "occupyLogCount1": true,
+        "occupyLogParams": true,
+        "occupyLogTime": true,
+        "occupyLogTemplate": true,
+        "occupyLogLimit": true,
+        "dismissApplied": true,
+        "dismissNoticeNode1202": true,
+        "dismissLogCount2": true,
+        "dismissLogParams": true,
+        "dismissLogTemplate": true,
+        "dismissLogTimeOrder": true,
+        "assignApplied": true,
+        "assignNoticeNode1202": true,
+        "assignLogCount3": true,
+        "assignLogParams": true,
+        "assignLogTemplate": true,
+        "assignLogTimeOrder": true,
+        "assignLogLimit": true,
+        "duplicateAssignRejectedNoLog": true,
+        "dismissNoDefenderRejectedNoLog": true,
+        "logWinNoException": true,
+        "logWinRefreshWhenTriggered": true,
+        "finalLogState": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "actorId": 1,
+        "roleName": "?????185",
+        "roleProbe": {
+          "Actor": {
+            "actorID": 1,
+            "myName": "?????185",
+            "name": "e"
+          },
+          "roleKeys": [
+            "attrData",
+            "attrExData",
+            "zhuangbei",
+            "rune",
+            "thirteenEquipLv",
+            "subJob",
+            "changeAttrArr",
+            "changeTime",
+            "isMy",
+            "isFirstGet",
+            "titleId",
+            "index",
+            "job",
+            "sex",
+            "power",
+            "lv",
+            "exp",
+            "zsLv",
+            "zsExp",
+            "pkValue",
+            "pkTimestamp"
+          ],
+          "roleBrief": {
+            "job": 3,
+            "sex": 0
+          },
+          "iActor": [
+            "_level",
+            "_extraLevel",
+            "powerRank",
+            "offline",
+            "roleLv",
+            "roleZsLv",
+            "serverMaxLv",
+            "serverMaxZs",
+            "sysId",
+            "_myName",
+            "_exp",
+            "createTime",
+            "_job",
+            "lastLv",
+            "lastZs",
+            "msgId"
+          ]
+        },
+        "sysId": 147,
+        "hasLogWin": true,
+        "hasLogItem": true,
+        "serverTimeS": 1796875215
+      },
+      "cfg": {
+        "worldLogLimit": 100,
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "defenderName": "雷泽墟·火翼镇墟将",
+          "initShield": 130000,
+          "openAtkCityDay": 4,
+          "canOccupy": 1
+        },
+        "map1101": {
+          "nodeName": "黑水城",
+          "initialCampId": 0,
+          "canOccupy": 1
+        }
+      },
+      "steps": {
+        "initial": {
+          "ok": true,
+          "got": true,
+          "logs": 0,
+          "count": 0,
+          "entries": [],
+          "templates": [],
+          "strippedTemplates": []
+        },
+        "rejectAssignInvalidNode": {
+          "ok": true,
+          "got": true,
+          "logs": 0,
+          "count": 0,
+          "entries": [],
+          "templates": [],
+          "strippedTemplates": []
+        },
+        "rejectDismissUnoccupied": {
+          "ok": true,
+          "got": true,
+          "logs": 0,
+          "count": 0,
+          "entries": [],
+          "templates": [],
+          "strippedTemplates": []
+        },
+        "dispatch15": {
+          "total": 15,
+          "successCount": 15,
+          "latencies": [
+            1105,
+            850,
+            969,
+            1029,
+            1086,
+            1367,
+            1112,
+            1075,
+            949,
+            961,
+            1043,
+            1194,
+            1060,
+            765,
+            1434
+          ],
+          "failures": [],
+          "troopsAfter": 50000,
+          "dailyTroops": 150000,
+          "seasonTroops": 150000,
+          "noticeCount1202": 15
+        },
+        "afterArrivalCity": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "occupyTime": 1796875266,
+          "initShield": 130000,
+          "defenderAid": 1,
+          "defenderName": "",
+          "occupantName": "?????185",
+          "campAllianceAttack": [
+            {
+              "allianceId": 1,
+              "attackValue": 150000
+            }
+          ]
+        },
+        "afterArrivalBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 50000,
+          "dailyTroops": 150000,
+          "seasonTroops": 150000,
+          "serverReady": true,
+          "baseInfosEvents": 16
+        },
+        "afterOccupy": {
+          "ok": true,
+          "got": true,
+          "logs": 1,
+          "count": 1,
+          "entries": [
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        },
+        "afterDismissCity": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "occupyTime": 1796875266,
+          "initShield": 130000,
+          "defenderAid": 0,
+          "defenderName": "",
+          "occupantName": "",
+          "campAllianceAttack": [
+            {
+              "allianceId": 1,
+              "attackValue": 150000
+            }
+          ]
+        },
+        "afterDismiss": {
+          "ok": true,
+          "got": true,
+          "logs": 2,
+          "count": 2,
+          "entries": [
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "?????185罢免了?????185的雷泽墟守将职位",
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        },
+        "afterAssignCity": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "occupyTime": 1796875266,
+          "initShield": 130000,
+          "defenderAid": 1,
+          "defenderName": "",
+          "occupantName": "?????185",
+          "campAllianceAttack": [
+            {
+              "allianceId": 1,
+              "attackValue": 150000
+            }
+          ]
+        },
+        "afterAssign": {
+          "ok": true,
+          "got": true,
+          "logs": 3,
+          "count": 3,
+          "entries": [
+            {
+              "type": 3,
+              "time": 1796875275,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>任命<font color =\"#3fb3e8\">?????185</font>为<font color =\"#f0ce13\">雷泽墟</font>的守将职位，望不负所托，浴血奋战！",
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "?????185任命?????185为雷泽墟的守将职位，望不负所托，浴血奋战！",
+            "?????185罢免了?????185的雷泽墟守将职位",
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        },
+        "rejectDuplicateAssign": {
+          "ok": true,
+          "got": true,
+          "logs": 3,
+          "count": 3,
+          "entries": [
+            {
+              "type": 3,
+              "time": 1796875275,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>任命<font color =\"#3fb3e8\">?????185</font>为<font color =\"#f0ce13\">雷泽墟</font>的守将职位，望不负所托，浴血奋战！",
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "?????185任命?????185为雷泽墟的守将职位，望不负所托，浴血奋战！",
+            "?????185罢免了?????185的雷泽墟守将职位",
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        },
+        "rejectDismissNoDefender": {
+          "ok": true,
+          "got": true,
+          "logs": 3,
+          "count": 3,
+          "entries": [
+            {
+              "type": 3,
+              "time": 1796875275,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>任命<font color =\"#3fb3e8\">?????185</font>为<font color =\"#f0ce13\">雷泽墟</font>的守将职位，望不负所托，浴血奋战！",
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "?????185任命?????185为雷泽墟的守将职位，望不负所托，浴血奋战！",
+            "?????185罢免了?????185的雷泽墟守将职位",
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        },
+        "logWinOpen": {
+          "openCalled": true,
+          "err": null,
+          "zoneLogDelta": 1,
+          "waitedMs": 1008,
+          "zoneLogsCountAfterOpen": 3,
+          "lastEntryType": 3
+        },
+        "finalLogs": {
+          "count": 3,
+          "entries": [
+            {
+              "type": 3,
+              "time": 1796875275,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>任命<font color =\"#3fb3e8\">?????185</font>为<font color =\"#f0ce13\">雷泽墟</font>的守将职位，望不负所托，浴血奋战！",
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ]
+        }
+      },
+      "events": {
+        "zoneLogEvents": 9,
+        "baseInfoEvents": 16,
+        "dispatchSuccess": 15,
+        "noticeCount": 18,
+        "troopsChanges": [
+          {
+            "at": 7556,
+            "troops": 200000
+          },
+          {
+            "at": 8610,
+            "troops": 190000
+          },
+          {
+            "at": 10088,
+            "troops": 180000
+          },
+          {
+            "at": 11289,
+            "troops": 160000
+          },
+          {
+            "at": 12408,
+            "troops": 160000
+          },
+          {
+            "at": 13929,
+            "troops": 140000
+          },
+          {
+            "at": 15318,
+            "troops": 140000
+          },
+          {
+            "at": 16603,
+            "troops": 130000
+          },
+          {
+            "at": 18068,
+            "troops": 110000
+          },
+          {
+            "at": 19162,
+            "troops": 110000
+          },
+          {
+            "at": 20297,
+            "troops": 90000
+          },
+          {
+            "at": 21641,
+            "troops": 80000
+          },
+          {
+            "at": 23403,
+            "troops": 70000
+          },
+          {
+            "at": 24423,
+            "troops": 60000
+          },
+          {
+            "at": 26010,
+            "troops": 50000
+          }
+        ]
+      },
+      "resultOk": true
+    },
+    "B": {
+      "ok": true,
+      "total": 10,
+      "passed": 10,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "reloginSeasonCamp": true,
+        "reloginLogCount3": true,
+        "reloginLogOrder": true,
+        "reloginLogParams": true,
+        "reloginLogTimes": true,
+        "reloginLogTemplates": true,
+        "reloginCityDefenderRestored": true,
+        "reloginDuplicateRejectedNoLog": true,
+        "reloginLimit": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "actorId": 1,
+        "roleName": "?????185",
+        "roleProbe": {
+          "Actor": {
+            "actorID": 1,
+            "myName": "?????185",
+            "name": "e"
+          },
+          "roleKeys": [
+            "attrData",
+            "attrExData",
+            "zhuangbei",
+            "rune",
+            "thirteenEquipLv",
+            "subJob",
+            "changeAttrArr",
+            "changeTime",
+            "isMy",
+            "isFirstGet",
+            "titleId",
+            "index",
+            "job",
+            "sex",
+            "power",
+            "lv",
+            "exp",
+            "zsLv",
+            "zsExp",
+            "pkValue",
+            "pkTimestamp"
+          ],
+          "roleBrief": {
+            "job": 3,
+            "sex": 0
+          },
+          "iActor": [
+            "_level",
+            "_extraLevel",
+            "powerRank",
+            "offline",
+            "roleLv",
+            "roleZsLv",
+            "serverMaxLv",
+            "serverMaxZs",
+            "sysId",
+            "_myName",
+            "_exp",
+            "createTime",
+            "_job",
+            "lastLv",
+            "lastZs",
+            "msgId"
+          ]
+        },
+        "sysId": 147,
+        "hasLogWin": true,
+        "hasLogItem": true,
+        "serverTimeS": 1796875215
+      },
+      "cfg": {
+        "worldLogLimit": 100,
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "defenderName": "雷泽墟·火翼镇墟将",
+          "initShield": 130000,
+          "openAtkCityDay": 4,
+          "canOccupy": 1
+        },
+        "map1101": {
+          "nodeName": "黑水城",
+          "initialCampId": 0,
+          "canOccupy": 1
+        }
+      },
+      "steps": {
+        "reloginInitial": {
+          "ok": true,
+          "got": true,
+          "logs": 3,
+          "count": 3,
+          "entries": [
+            {
+              "type": 3,
+              "time": 1796875275,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>任命<font color =\"#3fb3e8\">?????185</font>为<font color =\"#f0ce13\">雷泽墟</font>的守将职位，望不负所托，浴血奋战！",
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "?????185任命?????185为雷泽墟的守将职位，望不负所托，浴血奋战！",
+            "?????185罢免了?????185的雷泽墟守将职位",
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        },
+        "reloginCity": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "occupyTime": 1796875266,
+          "initShield": 130000,
+          "defenderAid": 1,
+          "defenderName": "",
+          "occupantName": "?????185",
+          "campAllianceAttack": [
+            {
+              "allianceId": 1,
+              "attackValue": 150000
+            }
+          ]
+        },
+        "reloginBase": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "troops": 50000,
+          "dailyTroops": 150000,
+          "seasonTroops": 150000,
+          "serverReady": true,
+          "baseInfosEvents": 1
+        },
+        "reloginRejectDuplicateAssign": {
+          "ok": true,
+          "got": true,
+          "logs": 3,
+          "count": 3,
+          "entries": [
+            {
+              "type": 3,
+              "time": 1796875275,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 2,
+              "time": 1796875270,
+              "params": [
+                "?????185",
+                "?????185",
+                "雷泽墟"
+              ]
+            },
+            {
+              "type": 1,
+              "time": 1796875266,
+              "params": [
+                "青龙1部",
+                "",
+                "雷泽墟",
+                "?????185"
+              ]
+            }
+          ],
+          "templates": [
+            "<font color =\"#3fb3e8\">?????185</font>任命<font color =\"#3fb3e8\">?????185</font>为<font color =\"#f0ce13\">雷泽墟</font>的守将职位，望不负所托，浴血奋战！",
+            "<font color =\"#3fb3e8\">?????185</font>罢免了<font color =\"#3fb3e8\">?????185</font>的<font color =\"#f0ce13\">雷泽墟</font>守将职位",
+            "<font color =\"#17ea30\">青龙1部</font>成功占领了<font color =\"#f0ce13\">雷泽墟</font>，<font color =\"#3fb3e8\">?????185</font>在本次进攻中贡献卓越，成为本城守将"
+          ],
+          "strippedTemplates": [
+            "?????185任命?????185为雷泽墟的守将职位，望不负所托，浴血奋战！",
+            "?????185罢免了?????185的雷泽墟守将职位",
+            "青龙1部成功占领了雷泽墟，?????185在本次进攻中贡献卓越，成为本城守将"
+          ]
+        }
+      },
+      "events": {
+        "zoneLogEvents": 2,
+        "baseInfoEvents": 1,
+        "dispatchSuccess": 0,
+        "noticeCount": 0,
+        "troopsChanges": []
+      },
+      "resultOk": true
+    },
+    "C": {
+      "ok": true,
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "checks": {
+        "muted": true,
+        "offseasonBaseNotReady": true,
+        "offseasonLogsEmpty": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "muted": true,
+      "env": {
+        "muted": true,
+        "openDayAddOne": 5,
+        "actorId": 1,
+        "roleName": "?????185",
+        "roleProbe": {
+          "Actor": {
+            "actorID": 1,
+            "myName": "?????185",
+            "name": "e"
+          },
+          "roleKeys": [
+            "attrData",
+            "attrExData",
+            "zhuangbei",
+            "rune",
+            "thirteenEquipLv",
+            "subJob",
+            "changeAttrArr",
+            "changeTime",
+            "isMy",
+            "isFirstGet",
+            "titleId",
+            "index",
+            "job",
+            "sex",
+            "power",
+            "lv",
+            "exp",
+            "zsLv",
+            "zsExp",
+            "pkValue",
+            "pkTimestamp"
+          ],
+          "roleBrief": {
+            "job": 3,
+            "sex": 0
+          },
+          "iActor": [
+            "_level",
+            "_extraLevel",
+            "powerRank",
+            "offline",
+            "roleLv",
+            "roleZsLv",
+            "serverMaxLv",
+            "serverMaxZs",
+            "sysId",
+            "_myName",
+            "_exp",
+            "createTime",
+            "_job",
+            "lastLv",
+            "lastZs",
+            "msgId"
+          ]
+        },
+        "sysId": 147,
+        "hasLogWin": true,
+        "hasLogItem": true,
+        "serverTimeS": 1797480016
+      },
+      "cfg": {
+        "worldLogLimit": 100,
+        "map1202": {
+          "nodeName": "雷泽墟",
+          "nodeType": 3,
+          "defenderName": "雷泽墟·火翼镇墟将",
+          "initShield": 130000,
+          "openAtkCityDay": 4,
+          "canOccupy": 1
+        },
+        "map1101": {
+          "nodeName": "黑水城",
+          "initialCampId": 0,
+          "canOccupy": 1
+        }
+      },
+      "steps": {
+        "offseasonInitial": {
+          "ok": true,
+          "got": true,
+          "logs": 0,
+          "count": 0,
+          "entries": [],
+          "templates": [],
+          "strippedTemplates": []
+        },
+        "offseasonBase": {
+          "seasonId": 0,
+          "lastState": 0,
+          "campId": 0,
+          "zoneId": 0,
+          "position": 0,
+          "troops": 0,
+          "dailyTroops": 0,
+          "seasonTroops": 0,
+          "serverReady": false,
+          "baseInfosEvents": 1
+        }
+      },
+      "events": {
+        "zoneLogEvents": 1,
+        "baseInfoEvents": 1,
+        "dispatchSuccess": 0,
+        "noticeCount": 0,
+        "troopsChanges": []
+      },
+      "resultOk": true
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "label": "phaseA-final",
+      "rows": 5,
+      "sumLen": 317752,
+      "id1": {
+        "stateLen": 105706,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15,
+          "lastDispatchOperation": "imperium-dispatch:858c718ac37a4422b091ac845765d183"
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {
+          "r108-imperium-zonelog-marker": 1
+        }
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t34",
+        "dispatches": "15",
+        "cities": "1202:1:1796875266:2",
+        "defenders": "1",
+        "attackers": "1",
+        "zonedLogsCount": "3",
+        "zoneLogRows": "2|1|1796875266|1|青龙1部\u001f\u001f雷泽墟\u001f?????185\r\n2|2|1796875270|2|?????185\u001f?????185\u001f雷泽墟\r\n2|3|1796875275|3|?????185\u001f?????185\u001f雷泽墟"
+      },
+      "sqlMarkers": {
+        "r108Marker": 1,
+        "zonelogTable": "1"
+      }
+    },
+    "phaseB_final": {
+      "label": "phaseB-final",
+      "rows": 5,
+      "sumLen": 317755,
+      "id1": {
+        "stateLen": 105709,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15,
+          "lastDispatchOperation": "imperium-dispatch:858c718ac37a4422b091ac845765d183"
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {
+          "r108-imperium-zonelog-marker": 1
+        }
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t34",
+        "dispatches": "15",
+        "cities": "1202:1:1796875266:2",
+        "defenders": "1",
+        "attackers": "1",
+        "zonedLogsCount": "3",
+        "zoneLogRows": "2|1|1796875266|1|青龙1部\u001f\u001f雷泽墟\u001f?????185\r\n2|2|1796875270|2|?????185\u001f?????185\u001f雷泽墟\r\n2|3|1796875275|3|?????185\u001f?????185\u001f雷泽墟"
+      },
+      "sqlMarkers": {
+        "r108Marker": 1,
+        "zonelogTable": "1"
+      }
+    },
+    "phaseC_final": {
+      "label": "phaseC-final",
+      "rows": 5,
+      "sumLen": 317751,
+      "id1": {
+        "stateLen": 105705,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "imperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 50000,
+          "DailyTroops": 150000,
+          "SeasonTroops": 150000,
+          "DailyStamp": 20261210,
+          "dispatchCount": 15,
+          "lastDispatchOperation": "imperium-dispatch:858c718ac37a4422b091ac845765d183"
+        },
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {
+          "r108-imperium-zonelog-marker": 1
+        }
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t34",
+        "dispatches": "15",
+        "cities": "1202:1:1796875266:2",
+        "defenders": "1",
+        "attackers": "1",
+        "zonedLogsCount": "3",
+        "zoneLogRows": "2|1|1796875266|1|青龙1部\u001f\u001f雷泽墟\u001f?????185\r\n2|2|1796875270|2|?????185\u001f?????185\u001f雷泽墟\r\n2|3|1796875275|3|?????185\u001f?????185\u001f雷泽墟"
+      },
+      "sqlMarkers": {
+        "r108Marker": 1,
+        "zonelogTable": "1"
+      }
+    },
+    "restore_baseline": {
+      "label": "dbcheck-restore-baseline",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1": {
+        "stateLen": 63983,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {}
+      },
+      "public": {
+        "tables": "0",
+        "tableNames": "NULL",
+        "commit": "",
+        "dispatches": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT COUNT(*) FROM imperiumpublicinfo_dispatches;\nmysql: [Warning] Using a password on the command line interface can be insecure.\r\nERROR 1146 (42S02) at line 1: Table 'tzcq_local.imperiumpublicinfo_dispatches' doesn't exist\r\n",
+        "cities": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT CONCAT(NodeId, \":\", OwnerCampId, \":\", OccupyTime, \":\", SeasonId) FROM imperiumpublicinfo_cities ORDER BY NodeId;\nmysql: [Warning] Using a password on the command line interface can be insecure.\r\nERROR 1146 (42S02) at line 1: Table 'tzcq_local.imperiumpublicinfo_cities' doesn't exist\r\n",
+        "defenders": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT COUNT(*) FROM imperiumpublicinfo_defenders;\nmysql: [Warning] Using a password on the command line interface can be insecure.\r\nERROR 1146 (42S02) at line 1: Table 'tzcq_local.imperiumpublicinfo_defenders' doesn't exist\r\n",
+        "attackers": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT COUNT(*) FROM imperiumpublicinfo_attackers;\nmysql: [Warning] Using a password on the command line interface can be insecure.\r\nERROR 1146 (42S02) at line 1: Table 'tzcq_local.imperiumpublicinfo_attackers' doesn't exist\r\n",
+        "zonedLogsCount": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT COUNT(*) FROM imperiumpublicinfo_zonelogs;\nmysql: [Warning] Using a password on the command line interface can be insecure.\r\nERROR 1146 (42S02) at line 1: Table 'tzcq_local.imperiumpublicinfo_zonelogs' doesn't exist\r\n",
+        "zoneLogRows": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT CONCAT(SeasonId,'|',LogType,'|',LogTime,'|',Seq,'|',Params) FROM imperiumpublicinfo_zonelogs ORDER BY Seq;\nmysql: [Warning] Using a password on the command line interface can be insecure.\r\nERROR 1146 (42S02) at line 1: Table 'tzcq_local.imperiumpublicinfo_zonelogs' doesn't exist\r\n"
+      },
+      "sqlMarkers": {
+        "r108Marker": 0,
+        "zonelogTable": "0"
+      }
+    },
+    "post_formal_start": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1": {
+        "stateLen": 63983,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "mapId": 7003,
+        "instanceId": 50003,
+        "x": 330,
+        "y": 332,
+        "imperiumCamp": null,
+        "imperiumTroops": null,
+        "nextItemUid": 4194351,
+        "itemsCount": 32,
+        "markers": {}
+      },
+      "public": {
+        "tables": "9",
+        "tableNames": "imperiumpublicinfo,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "commit": "ImperiumPublicInfo\t1\t1",
+        "dispatches": "0",
+        "cities": "",
+        "defenders": "0",
+        "attackers": "0",
+        "zonedLogsCount": "0",
+        "zoneLogRows": ""
+      },
+      "sqlMarkers": {
+        "r108Marker": 0,
+        "zonelogTable": "1"
+      }
+    },
+    "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\t0\t0\r\nPublicTables\t0\r\nPublicCommit\t0\r\n"
+  },
+  "processIterations": [
+    "Phase A 第1次（PID 26060）：步骤 34 项中 13 项失败原因为测试脚本取值问题——iSubRoles.getRole().name/iActor.actorID 不存在导致 roleName=\"\"/actorId=0（Actor.myName/Actor.actorID 才有效，后来以占城后服务端下发 city.occupantName/defenderAid 为准），sendAssignDefender(1202,0) 目标无效被拒（DB 只有占城+罢免 2 条日志）；服务端占城/罢免日志内容与文案已验证正确。同时修正 dismissLogTemplate 断言（type=2 文案不含配置初始守将名）。",
+    "Phase A 第2次（PID 21400）重新 setup：34/34 全绿；DB zonelogs 3 条（type 1/2/3），defenders=1，commit SnapshotId=34。",
+    "Phase B 第1次（PID 9236）：run-cdp.mjs 中阶段变量仍为大写 __R107_PHASE 未被替换，导致 B 阶段误执行 A 分支（多派兵 15 次、新增日志 seq4/5）；修正 run-cdp.mjs 为 __R108_PHASE 后重新从 Phase A 开始。",
+    "Phase A 第3次（PID 8068）34/34 全绿；Phase B（PID 23308）10/10 全绿；Phase C（PID 25032）3/3 全绿；A/B/C exceptions=[]/consoleErrors=[]，仅既有 favicon 404。"
+  ],
+  "cleanup": {
+    "testServerPids": [
+      26060,
+      21400,
+      9236,
+      8068,
+      23308,
+      25032
+    ],
+    "testServersClosed": "全部 CloseMainWindow 优雅退出（run-phase stop-test）",
+    "configRestored": "config-port.mjs restore；Port=18080；sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE 与备份一致",
+    "tempCleaned": true,
+    "listening9420_9510": 0,
+    "r108HeadlessEdgeResidual": 0,
+    "untouched": "用户可见 Edge 9226 与线上只读无头 Edge 9237 未触碰；未登录线上；未写线上驱动日志；未改游戏配置/decoded-config/WebRoot"
+  },
+  "server": {
+    "pid": 7508,
+    "wrapperPid": 2272,
+    "startedAt": "2026-12-21 00:13:34 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "http200": true,
+    "rootBytes": 978,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override）",
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 52303
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 109）",
+    "publicStateAfterStart": {
+      "tables": 9,
+      "tablesList": "imperiumpublicinfo,attackers,cities,defenders,dispatches,history,pending,settled,zonelogs",
+      "commit": "ImperiumPublicInfo SnapshotId=1",
+      "dispatches": 0,
+      "cities": "",
+      "defenders": 0,
+      "attackers": 0,
+      "zoneLogs": 0
+    },
+    "roleInfoAfterStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 63983,
+      "id1CreatedAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "mapId": 7003,
+      "instanceId": 50003,
+      "x": 330,
+      "y": 332,
+      "markers": {}
+    }
+  },
+  "limitations": [
+    "147/24 攻击令/派兵记录（ImperialDispatchLogPanel→C147/24）仍为只读空列表，未在本轮实现，留待下一轮；147/3..6/9 联盟操作、藩王/副指挥、士气/归属/断路/皇城24点结算仍保持未实现",
+    "占城日志仅实测 previousOwnerCampId=0（无主城 1202 雷泽墟）的「X成功占领了Z，V…」模板；previousOwner>0 的「X击败了Y…」参数（params[1]=原阵营全名）仅代码路径与客户端模板核对，未做二次易主实测",
+    "任命/罢免仅用单一角色 testuser01（夹具 SeasonTroops=150000 成为本阵营国王 pos=1）实测成功路径与拒绝路径（非法节点/未占城/重复任命）；未测总指挥/藩王/副指挥任命权限分支（藩王/副指挥依赖联盟未实现）",
+    "各日志操作间隔 1.2s 保证秒级 time 严格递增；同秒多条依赖服务端 Seq 倒序 + 客户端稳定排序，未做同秒并发压测",
+    "客户端 openWin('ImperialLogWin') 冒烟：open 无异常并观测到 1 次 C147/16 回包且 zoneLogs 刷新为 3 条，但未做真实鼠标点击（日志数据经原生 sys.sendZoneLogList()/postZoneLogList/ImperialLogItem.prototype.getTemplate 调用实测）",
+    "日志存储上限 MaxZoneLogs=1000 与下发上限 worldLogLimit=100 仅配置/代码核对，未生成超限压测；赛季切换清理旧赛季日志仅通过 Phase C 赛季外返回空列表与代码路径核对，未在下一新赛季配置下实测清理",
+    "未登录线上 9377 对照日志窗口；未写线上驱动日志；未跑其它玩法全量回归（改动仅新增 147/16 日志与公共实体新子表，旧公共实体升级需重新初始化公共表——本轮 restore 已 drop 并由正式服务启动重建空图 SnapshotId=1）"
+  ],
+  "evidenceDir": "analysis/9377/imperium-zonelog-r108-20261220/",
+  "evidenceFile": "analysis/9377/imperium-zonelog-r108-verification-20261220.json",
+  "ok": true
+}

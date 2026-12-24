@@ -1,0 +1,1682 @@
+{
+  "schemaVersion": 1,
+  "round": 87,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 魂印回收/自动回收（bagType=20 + 4145/4146/4147/5151 + primordialSoulAutoRecycle）",
+  "summary": "round 87 完成 122 图腾魂印完整 Primordial 剩余 — 魂印回收/自动回收（PrimordialSoulRecycle，bagType=20 + 4145/4146/4147/5151 + primordialSoulAutoRecycle）并对齐客户端真实回收链路。 ① 客户端/配置依据：RecycleCC（344856）sendRecycleToServer(items,bagType,param) 与 sendActAutoRecycle(20,false)；PrimordialSoulRecycle（244303）onRecycleTap → sendRecycleToServer(e,BagType.PrimordialSoul=20)；PrimordialTotemSys（753308）initLogin/setAutoRecycle 读取 ClientDataKey.primordialSoulAutoRecycle=369，以 BagBaseConfig.autoRecycleCD=1s 计时器每秒调用 RecycleCC.sendActAutoRecycle(20,false)；RecycleCC.checkItemCanRecycle 对 EquipTypeEnum.tutengEquip=40 直接放行（EquipRecycleType.TuTem=85 不涉及魂印）。PrimordialBaseConfig.bagRecycleType=[4145,4146,4147,5151]；ItemRecycleConfig 4145(蓝150103..150108,6项)/4146(紫150203..150208,6项)/4147(橙150303..150308,6项)/5151(红150401..150408,8项) cond=[[type:3,value:1]] 个人开服日≥1；ItemConfig.recycleRewards 150902×300/500/1000/8000；远古150501..150508/永恒150601..150608 无 recycle 不可回收。 ② 服务端改动：RecycleHelper.Apply 容器校验允许 bag=20 仅 param=0（offline/param=1/param=1001 仍拒绝），并在普通类别校验处要求 bag20 物品 BagHelper.IsPrimordialSoulItem 且类别属于 PrimordialBaseConfig.bagRecycleType（新增 PrimordialRecycleCategory）；StorageHelper.Sort 新增 RequireSortContainer 允许魂印袋20整理（普通移动仍不放开20）。C3/11 整类/单项选择、S3/11 全量、S3/55 单项、登录 SendRecycleStateAsync 已遍历全部 ItemRecycleConfig（含4145/4146/4147/5151），复用现实现。 ③ Phase A（baseline 未开1104，无bag20/无150902，22/22）：RecycleCC.bagTypes=[1,8,18,19,20]；typeRecycleDataMap 四项加载、初始 flag 全 false；openWin(PrimordialSoulRecycle/PrimordialRecycleSettingPanel) 无异常；setAutoRecycle(true) 本地设置369=true、2.7s 空转 0 个 S3/9 帧 0 错误 tips、off 后回 null；sendRecycleTypeSelect(1,4145,0) → S3/11 state=[63] 6位全真；单项取消 index=1 → S3/55 → [62] bits[0]=false 其余 true 且 flag 仍 true；整类取消 → [0] 全 false；无效类别 9999 → “回收类别配置不存在。”无副作用。 ④ Phase B（fixture B：未开1104；bag20 注入12件=4145×5(150103×2/150104/150105/150106)+4146×1(150203)+4147×1(150303)+5151×3(150401/150402/150403)+不可回收150502/150601；槽150101穿戴150501，34/34）：7项边界全部拒绝且无副作用（param=1“回收容器或奖励参数无效，物品已保留。”；bag1用bag20 UID/bag20用主包UID/未知UID“回收物品不存在、数量不足或参数不符。”；空items“单次回收应为1至50件。”；不可回收150502“该物品没有已确认的普通回收奖励。”；重复UID“回收物品编号无效或重复，物品已保留。”）；勾选4145后 checkAllItemsSelectByBagType(20) 选中5件仅4145；手动原生 RecycleCC.sendRecycleToServer([goods150104],20) 成功（nativeOk=true 未走fallback；goodsProbe handle=uid=4194353/configID=150104/count=1/bagType=20）→ S3/9 150902×300 入主包、150104移除、bag20剩11、selected清空、tips正常获得；自动回收1仅4145：setAutoRecycle(true) 设置369=true → 客户端1s计时器一次回收剩余4件 → S3/9 150902×1200、累计1500、bag20剩7件（150203/150303/150401/150402/150403/150502/150601）、槽150501保留、off后369=null；勾选4146/4147/5151后自动回收2：S3/9 150902×25500、累计27000、bag20仅剩不可回收150502/150601、槽150501保留；取消4145整类→flag false/[0]，4146/4147/5151仍true；面板 openWin 均无异常。 ⑤ Phase C（保留 Phase B 存档新进程重登，17/17）：恢复150902=27000(主包)/bag20=2件(150502/150601)/槽150501/4145 flag=false、4146/4147/5151 flag=true 且 bits 6/6/8 全真；4145重选/取消 S3/11 正常；setAutoRecycle(true) 仅剩不可回收魂印 3.2s → 0 帧、无错误 tips、状态不变、off后369=null；面板打开无异常。 ⑥ DB/恢复/服务：phaseA-final stateLen97697/recycleCounters仅既有recycle:auto=1/itemCount32/NextItemUid4194351；phaseB-final与phaseC-final stateLen98892/recycleCounters 4146:1..6+4147:1..6+5151:1..8 共20项(无4145)/reward150902=27000(uid4194364 idx19 bag1 bindtrue)/bag20 150502@11+150601@12+穿戴150501@150101(slot)/itemCount36/NextItemUid4194365/货币60000+74000；恢复 baseline（RowsCnt5/SUM276029/Id1 StateLen64041/CreatedAt1797504144/Level1000/Job3/Id2-5=50312/51481/56822/53373/TestMarkers 4项全0）；post-restore stateLen64041/recycleCounters仅既有recycle:auto=1/itemCount32/NextItemUid4194351/货币60000+74000；bin config.ini restored sameAsBak Port=18080；测试服务 PID 2376/19492/23092/14176 全部 CloseMainWindow 优雅退出；r87 TEMP/profile清理、9420/9510无监听、r87 Edge残留0；WMI 无 override 启动正式服务 PID 17888（2026-12-20 07:19:58 +08:00，18080 200，四 status API 200：1317/2248/946/47745B，battle-pass overrideActive=false/activeSeasonId=0/now 2026-12-20 07:20:09 +08:00）；MySQL 3306 PID 20796；计划任务 TianzunAutoRepairWatchdog Running，下一轮 round 88。 ⑦ 构建：dotnet build -c Release 0错误10既有警告，112.74s（dotnet 00:01:51.87，build.log）。 ⑧ 限制（不虚报）：未做真实鼠标点击面板按钮（以 openWin 打开无异常 + 原生协议函数/计时器驱动）；getView(\"PrimordialSoulRecycle\") 返回 false（类名/skin 映射未进一步核对，openWin 无异常）；未构造 sort=1 bag20 回收整理与 50 件分片成功用例；魂印无 secRecycleRewards（42 件 0 件）未测特权35额外组；未在真实开启1104下的受控面板点击入口；其余 Primordial（通灵套装128..132、商店PrimordialShopPanel、effAttr/showEffAttr187/188、245..255全量、38件魂印、241满级、祖灵问卜后续）未实现；登录既有“该客户端设置尚未接通。”18条与“已完成自动治疗”提示未处理；族89可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13 保留。",
+  "build": {
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 112.74,
+    "dotnetElapsed": "00:01:51.87",
+    "exitCode": 0,
+    "log": "analysis/9377/primordial-r87-20261220/build.log",
+    "tail": []
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Item/RecycleHelper.cs（Apply 允许 bag=20 且仅 param=0、offline/其他param拒绝；bag20 物品须 IsPrimordialSoulItem 且类别属于 PrimordialBaseConfig.bagRecycleType；新增 PrimordialRecycleCategory）",
+    "src/WebGame.Server/Game/Item/Storage/StorageHelper.cs（Sort 改用 RequireSortContainer 允许魂印专用袋20，普通移动 RequireContainer 不放开20）",
+    "src/WebGame.Server/Game/Item/RECYCLE.md（追加第87轮魂印容器20回收/自动回收口径与依据）"
+  ],
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": {
+        "passed": 22,
+        "total": 22,
+        "failed": []
+      },
+      "serverPid": 2376,
+      "client": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "summary": "baseline 未开1104、无bag20：登录 S3/11 四类加载、bagTypes含20；openWin 两面板无异常；自动回收空转0帧0错误；4145整类选择[63]、单项取消 S3/55 [62]、整类取消[0]、无效类别拒绝",
+      "details": {
+        "env": {
+          "muted": true,
+          "isSysOpen1104": false,
+          "openDayAddOne": 4,
+          "roleLv": 1000,
+          "bagTypes": [
+            1,
+            8,
+            18,
+            19,
+            20
+          ],
+          "recycleConfigTypes": [
+            "4145",
+            "4146",
+            "4147",
+            "5151"
+          ],
+          "baseBagRecycleType": [
+            4145,
+            4146,
+            4147,
+            5151
+          ],
+          "autoRecycleCD": 1,
+          "dataReady": true,
+          "tipsHook": {
+            "showColorTips": true,
+            "showCenterTips": true,
+            "showTips": true
+          }
+        },
+        "initial": {
+          "bag20": 0,
+          "bag150902": 0,
+          "flags": {
+            "4145": false,
+            "4146": false,
+            "4147": false,
+            "5151": false
+          },
+          "state4145": [
+            0
+          ],
+          "state4146": [
+            0
+          ],
+          "state4147": [
+            0
+          ],
+          "state5151": [
+            0
+          ],
+          "selected20": 0,
+          "setting369": null
+        },
+        "autoEmpty": {
+          "frames39": 0,
+          "setting369WhileOn": true,
+          "setting369AfterOff": null,
+          "tips": []
+        },
+        "select4145On": {
+          "arrived": true,
+          "flags": {
+            "4145": true,
+            "4146": false,
+            "4147": false,
+            "5151": false
+          },
+          "state4145": [
+            63
+          ],
+          "bits": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "singleOff": {
+          "arrived": true,
+          "frames55": [
+            {
+              "call": true
+            }
+          ],
+          "flags": {
+            "4145": true,
+            "4146": false,
+            "4147": false,
+            "5151": false
+          },
+          "state4145": [
+            62
+          ],
+          "bits": [
+            false,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "wholeOff": {
+          "arrived": true,
+          "flags": {
+            "4145": false,
+            "4146": false,
+            "4147": false,
+            "5151": false
+          },
+          "state4145": [
+            0
+          ],
+          "bits": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tips": []
+        },
+        "invalidCategory": {
+          "tips": [
+            "showCenterTips:回收类别配置不存在。"
+          ],
+          "before": {
+            "bag20": 0,
+            "bag150902": 0,
+            "flags": {
+              "4145": false,
+              "4146": false,
+              "4147": false,
+              "5151": false
+            },
+            "state4145": [
+              0
+            ],
+            "state4146": [
+              0
+            ],
+            "state4147": [
+              0
+            ],
+            "state5151": [
+              0
+            ],
+            "selected20": 0,
+            "setting369": null
+          },
+          "after": {
+            "bag20": 0,
+            "bag150902": 0,
+            "flags": {
+              "4145": false,
+              "4146": false,
+              "4147": false,
+              "5151": false
+            },
+            "state4145": [
+              0
+            ],
+            "state4146": [
+              0
+            ],
+            "state4147": [
+              0
+            ],
+            "state5151": [
+              0
+            ],
+            "selected20": 0,
+            "setting369": null
+          },
+          "unchanged": true
+        },
+        "panelOpen": {
+          "PrimordialSoulRecycle": {
+            "opened": true,
+            "view": false,
+            "viewKey": false,
+            "closeSkipped": "closeWin not global"
+          },
+          "PrimordialRecycleSettingPanel": {
+            "opened": true,
+            "view": true,
+            "viewKey": false,
+            "closeSkipped": "closeWin not global"
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "checks": {
+        "passed": 34,
+        "total": 34,
+        "failed": []
+      },
+      "serverPid": 23092,
+      "client": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "summary": "fixture B（12件bag20+槽150501，未开1104）：7边界全部拒绝；手动原生 sendRecycleToServer([goods150104],20) 成功 300；自动回收1 4145×4→1200；自动回收2 4146/4147/5151→25500；累计150902=27000入主包；不可回收150502/150601与穿戴150501保留；取消4145保留其他类",
+      "details": {
+        "env": {
+          "muted": true,
+          "isSysOpen1104": false,
+          "openDayAddOne": 4,
+          "roleLv": 1000,
+          "bagTypes": [
+            1,
+            8,
+            18,
+            19,
+            20
+          ],
+          "dataReady": true,
+          "tipsHook": {
+            "showColorTips": true,
+            "showCenterTips": true,
+            "showTips": true
+          }
+        },
+        "initial": {
+          "bag20": [
+            "150103#4194351",
+            "150103#4194352",
+            "150104#4194353",
+            "150105#4194354",
+            "150106#4194355",
+            "150203#4194356",
+            "150303#4194357",
+            "150401#4194358",
+            "150402#4194359",
+            "150403#4194360",
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "b902": 0,
+          "slot150101": {
+            "exists": true,
+            "itemId": 150501,
+            "hasEquip": true,
+            "openState": true
+          },
+          "flags": {
+            "4145": false,
+            "4146": false,
+            "4147": false,
+            "5151": false
+          },
+          "state4145": [
+            0
+          ],
+          "state4146": [
+            0
+          ],
+          "state4147": [
+            0
+          ],
+          "state5151": [
+            0
+          ],
+          "selected20": 0,
+          "setting369": null
+        },
+        "cfg": {
+          "baseBagRecycleType": [
+            4145,
+            4146,
+            4147,
+            5151
+          ],
+          "maxBagCount": 100,
+          "recycleTypes": {
+            "4145": {
+              "itemList": [
+                150103,
+                150104,
+                150105,
+                150106,
+                150107,
+                150108
+              ],
+              "cond": [
+                [
+                  {
+                    "value": 1,
+                    "type": 3
+                  }
+                ]
+              ],
+              "touchCond": null,
+              "typeName": "蓝色魂印",
+              "tab": null
+            },
+            "4146": {
+              "itemList": [
+                150203,
+                150204,
+                150205,
+                150206,
+                150207,
+                150208
+              ],
+              "cond": [
+                [
+                  {
+                    "value": 1,
+                    "type": 3
+                  }
+                ]
+              ],
+              "touchCond": null,
+              "typeName": "紫色魂印",
+              "tab": null
+            },
+            "4147": {
+              "itemList": [
+                150303,
+                150304,
+                150305,
+                150306,
+                150307,
+                150308
+              ],
+              "cond": [
+                [
+                  {
+                    "value": 1,
+                    "type": 3
+                  }
+                ]
+              ],
+              "touchCond": null,
+              "typeName": "橙色魂印",
+              "tab": null
+            },
+            "5151": {
+              "itemList": [
+                150401,
+                150402,
+                150403,
+                150404,
+                150405,
+                150406,
+                150407,
+                150408
+              ],
+              "cond": [
+                [
+                  {
+                    "value": 1,
+                    "type": 3
+                  }
+                ]
+              ],
+              "touchCond": null,
+              "typeName": "红色魂印",
+              "tab": null
+            }
+          },
+          "items": {
+            "150103": {
+              "bagType": 20,
+              "itemRank": 1,
+              "equipType": 40,
+              "recycle": 4145,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 300
+                }
+              ],
+              "recycleCond": null
+            },
+            "150104": {
+              "bagType": 20,
+              "itemRank": 1,
+              "equipType": 40,
+              "recycle": 4145,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 300
+                }
+              ],
+              "recycleCond": null
+            },
+            "150105": {
+              "bagType": 20,
+              "itemRank": 1,
+              "equipType": 40,
+              "recycle": 4145,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 300
+                }
+              ],
+              "recycleCond": null
+            },
+            "150106": {
+              "bagType": 20,
+              "itemRank": 1,
+              "equipType": 40,
+              "recycle": 4145,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 300
+                }
+              ],
+              "recycleCond": null
+            },
+            "150203": {
+              "bagType": 20,
+              "itemRank": 2,
+              "equipType": 40,
+              "recycle": 4146,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 500
+                }
+              ],
+              "recycleCond": null
+            },
+            "150303": {
+              "bagType": 20,
+              "itemRank": 3,
+              "equipType": 40,
+              "recycle": 4147,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 1000
+                }
+              ],
+              "recycleCond": null
+            },
+            "150401": {
+              "bagType": 20,
+              "itemRank": 4,
+              "equipType": 40,
+              "recycle": 5151,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 8000
+                }
+              ],
+              "recycleCond": null
+            },
+            "150402": {
+              "bagType": 20,
+              "itemRank": 4,
+              "equipType": 40,
+              "recycle": 5151,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 8000
+                }
+              ],
+              "recycleCond": null
+            },
+            "150403": {
+              "bagType": 20,
+              "itemRank": 4,
+              "equipType": 40,
+              "recycle": 5151,
+              "recycleRewards": [
+                {
+                  "id": 150902,
+                  "type": 1,
+                  "count": 8000
+                }
+              ],
+              "recycleCond": null
+            },
+            "150502": {
+              "bagType": 20,
+              "itemRank": 5,
+              "equipType": 40,
+              "recycle": null,
+              "recycleRewards": null,
+              "recycleCond": null
+            },
+            "150601": {
+              "bagType": 20,
+              "itemRank": 6,
+              "equipType": 40,
+              "recycle": null,
+              "recycleRewards": null,
+              "recycleCond": null
+            }
+          }
+        },
+        "goodsProbe": {
+          "keys": [
+            "jadeExp",
+            "isInsure",
+            "isRedPoint",
+            "wear",
+            "showAwaken",
+            "isTaskAutoUse",
+            "soulLv",
+            "from",
+            "isFirst",
+            "rechargeNum",
+            "isShowNormal",
+            "dragonPreShowId",
+            "isPreAwake",
+            "isCDEMakePre",
+            "isCDEQualityPre",
+            "isCompare",
+            "titleName",
+            "goldStar",
+            "whiteStar",
+            "_type",
+            "uid",
+            "_configID",
+            "itemConfig",
+            "itemDescConfig",
+            "count",
+            "bagType",
+            "isBind",
+            "index",
+            "attCompare",
+            "extAttCompare",
+            "msgType",
+            "mergeItemId",
+            "randQuality",
+            "deifyRate",
+            "isGodSkill",
+            "hsJewelerLv",
+            "hsJewelerExp",
+            "expireTime",
+            "blessLv"
+          ],
+          "handle": 4194353,
+          "uid": 4194353,
+          "configID": 150104,
+          "id": null,
+          "count": 1,
+          "type": 0,
+          "bagType": 20
+        },
+        "edges": {
+          "edgeParam1": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:回收容器或奖励参数无效，物品已保留。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          },
+          "edgeCrossBag1UsesBag20Uid": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:回收物品不存在、数量不足或参数不符。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          },
+          "edgeBag20UsesMainBagUid": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:回收物品不存在、数量不足或参数不符。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          },
+          "edgeUnknownUid": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:回收物品不存在、数量不足或参数不符。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          },
+          "edgeEmptyItems": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:单次回收应为1至50件。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          },
+          "edgeNonRecyclable150502": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:该物品没有已确认的普通回收奖励。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          },
+          "edgeDuplicateUid": {
+            "ok": true,
+            "tips": [
+              "showCenterTips:回收物品编号无效或重复，物品已保留。"
+            ],
+            "frames": 0,
+            "unchanged": true
+          }
+        },
+        "select4145": {
+          "arrived": true,
+          "flags": {
+            "4145": true,
+            "4146": false,
+            "4147": false,
+            "5151": false
+          },
+          "state4145": [
+            63
+          ],
+          "bits": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "selectedCount": 5,
+          "selectedIds": [
+            {
+              "handle": 4194351,
+              "id": 150103,
+              "count": 1
+            },
+            {
+              "handle": 4194352,
+              "id": 150103,
+              "count": 1
+            },
+            {
+              "handle": 4194353,
+              "id": 150104,
+              "count": 1
+            },
+            {
+              "handle": 4194354,
+              "id": 150105,
+              "count": 1
+            },
+            {
+              "handle": 4194355,
+              "id": 150106,
+              "count": 1
+            }
+          ],
+          "tips": []
+        },
+        "manual": {
+          "nativeSent": true,
+          "nativeOk": true,
+          "fallbackRaw": false,
+          "rewardDelta": 300,
+          "frames": [
+            {
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150902,
+                  "count": 300
+                }
+              ],
+              "param": 0
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 300</font>"
+          ],
+          "bag902": 300,
+          "selectedAfter": 0,
+          "beforeBag20": [
+            "150103#4194351",
+            "150103#4194352",
+            "150104#4194353",
+            "150105#4194354",
+            "150106#4194355",
+            "150203#4194356",
+            "150303#4194357",
+            "150401#4194358",
+            "150402#4194359",
+            "150403#4194360",
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "afterBag20": [
+            "150103#4194351",
+            "150103#4194352",
+            "150105#4194354",
+            "150106#4194355",
+            "150203#4194356",
+            "150303#4194357",
+            "150401#4194358",
+            "150402#4194359",
+            "150403#4194360",
+            "150502#4194361",
+            "150601#4194362"
+          ]
+        },
+        "auto1": {
+          "arrived": true,
+          "settingOn": true,
+          "settingOff": null,
+          "rewardDelta": 1200,
+          "frames": [
+            {
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150902,
+                  "count": 1200
+                }
+              ],
+              "param": 0
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 1200</font>"
+          ],
+          "afterBag20": [
+            "150203#4194356",
+            "150303#4194357",
+            "150401#4194358",
+            "150402#4194359",
+            "150403#4194360",
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "after902": 1500
+        },
+        "selectOthers": {
+          "arrived": true,
+          "flags": {
+            "4145": true,
+            "4146": true,
+            "4147": true,
+            "5151": true
+          },
+          "bits4146": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "bits4147": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "bits5151": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "tips": []
+        },
+        "auto2": {
+          "arrived": true,
+          "settingOn": true,
+          "settingOff": null,
+          "rewardDelta": 25500,
+          "frames": [
+            {
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150902,
+                  "count": 25500
+                }
+              ],
+              "param": 0
+            }
+          ],
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 25500</font>"
+          ],
+          "afterBag20": [
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "after902": 27000
+        },
+        "deselect4145": {
+          "arrived": true,
+          "flags": {
+            "4145": false,
+            "4146": true,
+            "4147": true,
+            "5151": true
+          },
+          "state4145": [
+            0
+          ],
+          "bits": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "tips": []
+        },
+        "panelOpen": {
+          "PrimordialSoulRecycle": {
+            "opened": true,
+            "view": false,
+            "closeSkipped": "closeWin not global"
+          },
+          "PrimordialRecycleSettingPanel": {
+            "opened": true,
+            "view": true,
+            "closeSkipped": "closeWin not global"
+          }
+        },
+        "final": {
+          "bag20": [
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "b902": 27000,
+          "slot150101": {
+            "exists": true,
+            "itemId": 150501,
+            "hasEquip": true,
+            "openState": true
+          },
+          "flags": {
+            "4145": false,
+            "4146": true,
+            "4147": true,
+            "5151": true
+          },
+          "state4145": [
+            0
+          ],
+          "state4146": [
+            63
+          ],
+          "state4147": [
+            63
+          ],
+          "state5151": [
+            255
+          ],
+          "selected20": 0,
+          "setting369": null
+        },
+        "tipsAll": [
+          "showCenterTips:已完成自动治疗",
+          "showCenterTips:回收容器或奖励参数无效，物品已保留。",
+          "showCenterTips:回收物品不存在、数量不足或参数不符。",
+          "showCenterTips:回收物品不存在、数量不足或参数不符。",
+          "showCenterTips:回收物品不存在、数量不足或参数不符。",
+          "showCenterTips:单次回收应为1至50件。",
+          "showCenterTips:该物品没有已确认的普通回收奖励。",
+          "showCenterTips:回收物品编号无效或重复，物品已保留。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font> <font color =\"13779707\"> x 300</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 1200</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"13779707\">[强化]蕴灵石</font><font color =\"13779707\"> x 25500</font>"
+        ]
+      }
+    },
+    "C": {
+      "ok": true,
+      "checks": {
+        "passed": 17,
+        "total": 17,
+        "failed": []
+      },
+      "serverPid": 14176,
+      "client": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "summary": "保留Phase B存档重登：150902=27000/bag20=2/槽150501/4146+4147+5151位图恢复；4145重选取消正常；自动回收仅不可回收魂印空转0帧无错误状态不变",
+      "details": {
+        "env": {
+          "muted": true,
+          "isSysOpen1104": false,
+          "openDayAddOne": 4,
+          "roleLv": 1000,
+          "dataReady": true,
+          "tipsHook": {
+            "showColorTips": true,
+            "showCenterTips": true,
+            "showTips": true
+          }
+        },
+        "initial": {
+          "bag20": [
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "b902": 27000,
+          "b8_902": 0,
+          "slot150101": {
+            "exists": true,
+            "itemId": 150501,
+            "hasEquip": true,
+            "openState": true
+          },
+          "flags": {
+            "4145": false,
+            "4146": true,
+            "4147": true,
+            "5151": true
+          },
+          "state4145": [
+            0
+          ],
+          "state4146": [
+            63
+          ],
+          "state4147": [
+            63
+          ],
+          "state5151": [
+            255
+          ],
+          "setting369": null
+        },
+        "initialBits": {
+          "4146": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "4147": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ],
+          "5151": [
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true,
+            true
+          ]
+        },
+        "toggle4145": {
+          "on": {
+            "arrived": true,
+            "flags": {
+              "4145": true,
+              "4146": true,
+              "4147": true,
+              "5151": true
+            },
+            "bits": [
+              true,
+              true,
+              true,
+              true,
+              true,
+              true
+            ]
+          },
+          "off": {
+            "arrived": true,
+            "flags": {
+              "4145": false,
+              "4146": true,
+              "4147": true,
+              "5151": true
+            },
+            "bits": [
+              false,
+              false,
+              false,
+              false,
+              false,
+              false
+            ],
+            "tips": []
+          }
+        },
+        "autoNoop": {
+          "settingOn": true,
+          "settingOff": null,
+          "frames": [],
+          "tips": [],
+          "unchanged": true
+        },
+        "panelOpen": {
+          "PrimordialSoulRecycle": {
+            "opened": true,
+            "view": false,
+            "closeSkipped": "closeWin not global"
+          },
+          "PrimordialRecycleSettingPanel": {
+            "opened": true,
+            "view": true,
+            "closeSkipped": "closeWin not global"
+          }
+        },
+        "final": {
+          "bag20": [
+            "150502#4194361",
+            "150601#4194362"
+          ],
+          "b902": 27000,
+          "b8_902": 0,
+          "slot150101": {
+            "exists": true,
+            "itemId": 150501,
+            "hasEquip": true,
+            "openState": true
+          },
+          "flags": {
+            "4145": false,
+            "4146": true,
+            "4147": true,
+            "5151": true
+          },
+          "state4145": [
+            0
+          ],
+          "state4146": [
+            63
+          ],
+          "state4147": [
+            63
+          ],
+          "state5151": [
+            255
+          ],
+          "setting369": null
+        },
+        "tipsAll": [
+          "showCenterTips:已完成自动治疗"
+        ]
+      }
+    }
+  },
+  "fixture": {
+    "label": "primordial-soul-recycle-r87-phaseB",
+    "phase": "B",
+    "createdAtBefore": 1797504144,
+    "createdAtAfter": 1797504144,
+    "nextItemUid": 4194364,
+    "injectedCount": 13,
+    "currencies": [
+      {
+        "Type": 1,
+        "Amount": 60000
+      },
+      {
+        "Type": 33,
+        "Amount": 74000
+      }
+    ],
+    "injected": [
+      {
+        "uid": 4194351,
+        "id": 150103,
+        "count": 1,
+        "index": 1,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194352,
+        "id": 150103,
+        "count": 1,
+        "index": 2,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194353,
+        "id": 150104,
+        "count": 1,
+        "index": 3,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194354,
+        "id": 150105,
+        "count": 1,
+        "index": 4,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194355,
+        "id": 150106,
+        "count": 1,
+        "index": 5,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194356,
+        "id": 150203,
+        "count": 1,
+        "index": 6,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194357,
+        "id": 150303,
+        "count": 1,
+        "index": 7,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194358,
+        "id": 150401,
+        "count": 1,
+        "index": 8,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194359,
+        "id": 150402,
+        "count": 1,
+        "index": 9,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194360,
+        "id": 150403,
+        "count": 1,
+        "index": 10,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194361,
+        "id": 150502,
+        "count": 1,
+        "index": 11,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194362,
+        "id": 150601,
+        "count": 1,
+        "index": 12,
+        "bag": 20,
+        "slot": -1
+      },
+      {
+        "uid": 4194363,
+        "id": 150501,
+        "count": 1,
+        "index": -1,
+        "bag": 20,
+        "slot": 150101
+      }
+    ],
+    "stateLenAfter": 66149
+  },
+  "database": {
+    "phaseAFinal": {
+      "stateLen": 97697,
+      "recycleCounters": [
+        [
+          "recycle:auto",
+          1
+        ]
+      ],
+      "bag20": [],
+      "reward150902": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseBFinal": {
+      "stateLen": 98892,
+      "recycleCounters": [
+        [
+          "recycle:auto",
+          1
+        ],
+        [
+          "recycle:choice:4146:1",
+          1
+        ],
+        [
+          "recycle:choice:4146:2",
+          1
+        ],
+        [
+          "recycle:choice:4146:3",
+          1
+        ],
+        [
+          "recycle:choice:4146:4",
+          1
+        ],
+        [
+          "recycle:choice:4146:5",
+          1
+        ],
+        [
+          "recycle:choice:4146:6",
+          1
+        ],
+        [
+          "recycle:choice:4147:1",
+          1
+        ],
+        [
+          "recycle:choice:4147:2",
+          1
+        ],
+        [
+          "recycle:choice:4147:3",
+          1
+        ],
+        [
+          "recycle:choice:4147:4",
+          1
+        ],
+        [
+          "recycle:choice:4147:5",
+          1
+        ],
+        [
+          "recycle:choice:4147:6",
+          1
+        ],
+        [
+          "recycle:choice:5151:1",
+          1
+        ],
+        [
+          "recycle:choice:5151:2",
+          1
+        ],
+        [
+          "recycle:choice:5151:3",
+          1
+        ],
+        [
+          "recycle:choice:5151:4",
+          1
+        ],
+        [
+          "recycle:choice:5151:5",
+          1
+        ],
+        [
+          "recycle:choice:5151:6",
+          1
+        ],
+        [
+          "recycle:choice:5151:7",
+          1
+        ],
+        [
+          "recycle:choice:5151:8",
+          1
+        ]
+      ],
+      "bag20": [
+        {
+          "itemId": 150502,
+          "count": 1,
+          "uid": 4194361,
+          "index": 11,
+          "bagType": 20,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150601,
+          "count": 1,
+          "uid": 4194362,
+          "index": 12,
+          "bagType": 20,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150501,
+          "count": 1,
+          "uid": 4194363,
+          "index": -1,
+          "bagType": 20,
+          "slot": 150101,
+          "bind": true
+        }
+      ],
+      "reward150902": [
+        {
+          "itemId": 150902,
+          "count": 27000,
+          "uid": 4194364,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        }
+      ],
+      "slotted": [
+        {
+          "itemId": 150501,
+          "count": 1,
+          "uid": 4194363,
+          "index": -1,
+          "bagType": 20,
+          "slot": 150101
+        }
+      ],
+      "itemCount": 36,
+      "nextItemUid": 4194365,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseCFinal": {
+      "stateLen": 98892,
+      "recycleCounters": [
+        [
+          "recycle:auto",
+          1
+        ],
+        [
+          "recycle:choice:4146:1",
+          1
+        ],
+        [
+          "recycle:choice:4146:2",
+          1
+        ],
+        [
+          "recycle:choice:4146:3",
+          1
+        ],
+        [
+          "recycle:choice:4146:4",
+          1
+        ],
+        [
+          "recycle:choice:4146:5",
+          1
+        ],
+        [
+          "recycle:choice:4146:6",
+          1
+        ],
+        [
+          "recycle:choice:4147:1",
+          1
+        ],
+        [
+          "recycle:choice:4147:2",
+          1
+        ],
+        [
+          "recycle:choice:4147:3",
+          1
+        ],
+        [
+          "recycle:choice:4147:4",
+          1
+        ],
+        [
+          "recycle:choice:4147:5",
+          1
+        ],
+        [
+          "recycle:choice:4147:6",
+          1
+        ],
+        [
+          "recycle:choice:5151:1",
+          1
+        ],
+        [
+          "recycle:choice:5151:2",
+          1
+        ],
+        [
+          "recycle:choice:5151:3",
+          1
+        ],
+        [
+          "recycle:choice:5151:4",
+          1
+        ],
+        [
+          "recycle:choice:5151:5",
+          1
+        ],
+        [
+          "recycle:choice:5151:6",
+          1
+        ],
+        [
+          "recycle:choice:5151:7",
+          1
+        ],
+        [
+          "recycle:choice:5151:8",
+          1
+        ]
+      ],
+      "bag20": [
+        {
+          "itemId": 150502,
+          "count": 1,
+          "uid": 4194361,
+          "index": 11,
+          "bagType": 20,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150601,
+          "count": 1,
+          "uid": 4194362,
+          "index": 12,
+          "bagType": 20,
+          "slot": -1,
+          "bind": true
+        },
+        {
+          "itemId": 150501,
+          "count": 1,
+          "uid": 4194363,
+          "index": -1,
+          "bagType": 20,
+          "slot": 150101,
+          "bind": true
+        }
+      ],
+      "reward150902": [
+        {
+          "itemId": 150902,
+          "count": 27000,
+          "uid": 4194364,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": true
+        }
+      ],
+      "slotted": [
+        {
+          "itemId": 150501,
+          "count": 1,
+          "uid": 4194363,
+          "index": -1,
+          "bagType": 20,
+          "slot": 150101
+        }
+      ],
+      "itemCount": 36,
+      "nextItemUid": 4194365,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "recycleCounters": [
+        [
+          "recycle:auto",
+          1
+        ]
+      ],
+      "bag20": [],
+      "reward150902": [],
+      "slotted": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "restore": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0",
+  "serverFinal": {
+    "fetchedAt": "2026-12-19T23:21:11.516Z",
+    "pid": 17888,
+    "startedAt": "2026-12-20 07:19:58 +08:00",
+    "root200": true,
+    "launch": "Invoke-CimMethod Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\" (no override)",
+    "apis": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "battlePass": {
+      "overrideActive": false,
+      "activeSeasonId": 0,
+      "now": "2026-12-20 07:20:09 +08:00"
+    },
+    "mysql3306": {
+      "name": "mysqld",
+      "pid": 20796
+    },
+    "scheduledTask": {
+      "name": "TianzunAutoRepairWatchdog",
+      "state": "Running"
+    },
+    "configPort": {
+      "port": 18080,
+      "sameAsBak": true
+    },
+    "cleanup": {
+      "r87EdgeResidual": 0,
+      "listeners9420_9510": 0,
+      "tempRemoved": true
+    }
+  },
+  "statusApi": {
+    "fetchedAt": "2026-12-19T23:20:08.996Z",
+    "apis": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 47745
+      }
+    }
+  },
+  "scriptCorrections": "Phase A 首次（留档 phaseA-firstrun-settingoff-client.json/.png）：21/23，仅测试脚本把 setAutoRecycle(false) 后 iSetting.getDataByKey(369) 返回 null 误判为必须 === false，且 closeWin 非全局函数被记录 closeError；改为 falsy 判定并跳过非全局 closeWin 后重跑 22/22。Phase B 首次（留档 phaseB-firstrun-scriptassert-client.json/.png 与 dbcheck-phaseB-firstrun-scriptassert.*）：业务与DB全部正确（31/34），仅 dataReady 等待条件在 bag20 局部函数定义前引用触发 TDZ 返回 false，以及 auto1/auto2 settingOff===false 对 null 误判；修正后重跑 34/34。",
+  "limitations": [
+    "未做真实鼠标点击面板按钮/行（以 openWin 打开 PrimordialSoulRecycle/PrimordialRecycleSettingPanel 无异常 + 原生协议函数 RecycleCC.sendRecycleTypeSelect/checkAllItemsSelectByBagType/sendRecycleToServer 与 PrimordialTotemSys.setAutoRecycle 计时器驱动）。",
+    "getView(\"PrimordialSoulRecycle\") 返回 false（openWin 未抛异常、未见内部控件）；PrimordialRecycleSettingPanel getView 返回 true。",
+    "未构造 sort=1 bag20 回收成功用例（StorageHelper.Sort 已允许容器20但本轮 sort 均为0）；未测单次>50件分片上限路径。",
+    "魂印 42 件配置均无 secRecycleRewards，未触发特权35额外奖励组；未测 bag20 回收到乾坤袋（baseline 未激活乾坤袋，150902 入主包）。",
+    "未在真实开启 1104 的受控面板场景点击入口（本轮在未开1104 baseline 下验证 3/9 bag20 回收与客户端计时器路径可用）。",
+    "其余 Primordial 未实现：通灵套装 EquipTypeSuitConfig[128..132]/EquipTypeSuitLevelConfig 与 ZhouTianXingCC（127/78 激活、S127/79 全量、EquipSuitHelper 128..132 属性/技能、needAct=1）、商店 PrimordialShopPanel、effAttr/showEffAttr 187/188、245..255 其余类型与全槽位、其余38件魂印逐件穿戴、241强化满级拒绝、祖灵问卜后续（自动升降档概率/池2-3抽样/跨角色全服记录）。",
+    "登录既有“该客户端设置尚未接通。”18条与“已完成自动治疗”提示未处理。",
+    "其他看板保留：族89可选收尾、霸主神装(257)剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余(3284/32/1321/1602/19)、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13。"
+  ]
+}

@@ -1,0 +1,1521 @@
+{
+  "schemaVersion": 1,
+  "round": 106,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 战魂战斗剩余实测/细节：soul3..soul6（1106103 流血/1106104 护盾+1106204 嘲讽/1106105 周期+1106205 概率冰冻/1106106 灼烧+1106206 减速）实测；S80/221 冷却到期 state=0 主动推送与持久化清零；1106104 嘲讽接入怪物强制仇恨（EffectsConfig type=4 args.i=17）；重登时仍在 lastTime 窗口内 220=1 + 到期清理 + 重登后再次释放 soul6",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—战魂战斗剩余实测/细节）执行：r102 战魂前置、r103 协议、r104 战魂殿采集、r105 soul1/soul2 战斗已通过；本轮补齐客户端已消费但服务端缺失的 PB221 state=0 冷却到期推送、1106204 嘲讽怪物仇恨接入，并对 soul3..soul6 与重登窗口做真实实测。",
+  "gapAnalysis": {
+    "clientBundle": "客户端 WarSoulFurnaceCC（模块956777，sysId=80）regPb 221：postWarSoulSkillState(t){ e=soulMap[t.soulId]; e && (e.skillCountDown = 1==t.state ? t.remainMs : 0, postSkillStateChange()) }；WarSoulPointCom 监听 postWarSoulInfo/postWarSoulSingleInfo/postWarSoulSkillState 并在 getRemainSec()<=0 时切换为战意点显示。客户端 buffList 按 EffectsConfig.group 登记；AIUtil.getTauntTarget(entity) 遍历 buffList 取 effConfig.args.i==StatusType.Taunt(17) 的 sourceHandle。",
+    "config": "WarSoulFurnaceConfig 3..6：maxWarSpirit=5/5/7/7、lastTime=12/12/15/15、monster=3001003..3001006、skillId=[1106103,1106203]..[1106106,1106206]；SkillsConfig 1106103 tarEff=[1106103,1106203]、1106104 castType=3 selfEff=[1106104] tarEff=[1106204] affectRange[2,360]、1106105 tarEff=[1106105,1106205,1106405,1106505] affectRange[5,1]、1106106 tarEff=[1106106,1106206] affectRange[3,360]；EffectsConfig：1106103 type1 a1.6 d12000；1106104 type4 i2 a0.1 duration12000；1106105 type1 a1.2 interval3000 duration15000；1106106 type1 a1.8 interval1000 duration3100；1106203 type1 a0.6 interval1000 duration3100；1106204 type4 i17 duration12000；1106205/1106405/1106505 type4 i9 probabilityBuff6000 duration1000 group1106205；1106206 type3 b76 a-0.3 duration3000。",
+    "serverBefore": "r105 的 AdvanceWarSoulCombatAsync 只清理战斗窗口（0/42 220=0），不清理到期的 Soul.SkillCountDown、不发送 S80/221 state=0；RefreshMonsterThreat 只把 effect.Id==89970000 的嘲讽（召唤憎恶）当作强制仇恨来源，EffectsConfig type=4 args.i=17 的通用嘲讽（含战魂 1106204、1310103、52000000）不生效。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/WarSoul/WarSoulCombatHandler.cs：AdvanceWarSoulCombatAsync 在 100ms 角色时钟中新增技能冷却到期清理（Soul.SkillCountDown > 0 且 <= 当前 Unix 秒时清零并随统一差分持久化），并在 NotifyCommittedGameplayAsync 之后逐个魂发送原生 S80/221 s2cWarSoulSkillState{SoulId=soulId, State=0, RemainMs=0}（客户端 postWarSoulSkillState 置 skillCountDown=0 并触发 postSkillStateChange，WarSoulPointCom 立即切回战意点）；战斗窗口到期清理/0/42 220=0 保持原逻辑。",
+    "src/WebGame.Server/Game/Skill/SkillThreatHandler.cs：新增 IsTauntEffect(CombatEffectInfo)（Id==89970000 或 EffectsConfig type==4 且 args.i==17），RefreshMonsterThreat 的嘲讽来源筛选改用 IsTauntEffect；使战魂 1106104 的 1106204（12 秒）等同状态效果成为怪物强制仇恨来源，仍校验来源账号/角色/召唤存活、同图、父子效果与隐匿。",
+    "src/WebGame.Server/Game/WarSoul/WARSOUL.md：追加第 106 轮记录。未改游戏配置/decoded-config/WebRoot/协议生成类型。"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:40.61",
+    "log": "analysis/9377/warsoul-r106-20261220/build.log",
+    "logExit": "0",
+    "logTail": [
+      "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00005\u0000,\u00002\u00001\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �ma\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000L\u0000a\u0000s\u0000t\u0000L\u0000o\u0000g\u0000i\u0000n\u0000A\u0000t\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000",
+      "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000.\u0000c\u0000s\u0000(\u00005\u00009\u0000,\u00002\u00007\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000`m�^mn5ppt�t\bZ�x� �my\u0000s\u0000q\u0000l\u0000H\u0000e\u0000l\u0000p\u0000e\u0000r\u0000s\u0000.\u0000M\u0000y\u0000s\u0000q\u0000l\u0000C\u0000o\u0000l\u0000u\u0000m\u0000n\u0000I\u0000n\u0000f\u0000o\u0000.\u0000F\u0000i\u0000e\u0000l\u0000d\u0000%��otyJ�wx\u001d}\u001bpAi��Op�U�z)��Z~��xO�S�i?j{�J�?\u0000n\u0000u\u0000l\u0000l\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000",
+      "\u0000\r\u0000",
+      "\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00004\u00000\u0000.\u00006\u00001\u0000\r\u0000",
+      "\u0000"
+    ]
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1；夹具 Job=1/SubJob=3 影武者、Skills 10 项、Claims/Tasks task:SystemTypeTaskConfig/124/1/1 State=2、Level=3000、counter r106-warsoul-combat2-marker)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r106/r106-profile-9510 (cleaned after each run)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "map": "瑶池仙境 198001/26912 玄霄丹阁（InstanceType=51 且 YaochiFairylandHelper.IsMap；入口 96,18；3000 级 + openDay>=2；最近 Boss 250101 碧涛玄鳄 HP 6066900000 位于 84,40；单次反击 385200）",
+    "fixtureA": {
+      "label": "warsoul-combat2-r106-phaseA",
+      "phase": "A",
+      "nowSec": 1797779655,
+      "createdAtBefore": 1797504144,
+      "createdAtAfter": 1797504144,
+      "jobAfter": 1,
+      "levelAfter": 3000,
+      "unequippedCount": 0,
+      "subJobAfter": 3,
+      "stateLenAfter": 64512,
+      "openSystemsCount": 54,
+      "has1095Before": false,
+      "claim124": true,
+      "task124": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/124/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "counters": {
+        "r106-warsoul-combat2-marker": 1
+      }
+    },
+    "fixtureB": {
+      "label": "warsoul-combat2-r106-phaseB",
+      "phase": "B",
+      "nowMs": 1797779797023,
+      "nowSec": 1797779797,
+      "before": {
+        "curSoulId": 6,
+        "battleSoulId": 6,
+        "battleEndUnixMs": 1797779786607,
+        "assistEndUnixMs": 0,
+        "souls": {
+          "3": {
+            "skillCountDown": 0,
+            "slots": 5,
+            "warSpirit": 5
+          },
+          "4": {
+            "skillCountDown": 1797779784,
+            "slots": 5,
+            "warSpirit": 5
+          },
+          "5": {
+            "skillCountDown": 1797779790,
+            "slots": 7,
+            "warSpirit": 7
+          },
+          "6": {
+            "skillCountDown": 1797779801,
+            "slots": 7,
+            "warSpirit": 7
+          }
+        }
+      },
+      "after": {
+        "curSoulId": 6,
+        "battleSoulId": 6,
+        "battleEndUnixMs": 1797779872023,
+        "battleRemainMs": 75000,
+        "assistEndUnixMs": 0,
+        "soul4SkillCountDown": 1797779872,
+        "soul4CdRemainSec": 75,
+        "soul6SkillCountDown": 1797779801
+      },
+      "beforePos": "26912\t198001\t72\t39",
+      "afterPos": "7003\t50003\t330\t332"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "summary": {
+        "total": 42,
+        "passed": 42,
+        "failed": []
+      },
+      "checks": {
+        "cfgBase": true,
+        "cfgActive": true,
+        "cfgAssist": true,
+        "cfgEffects": true,
+        "muted": true,
+        "warriorFixture": true,
+        "sys1095Open": true,
+        "initialNoSoul": true,
+        "canOpenPanel": true,
+        "startInMainCity": true,
+        "slotsAllFull": true,
+        "soul3Wake": true,
+        "entered400007": true,
+        "soul3Active": true,
+        "soul3Broadcast": true,
+        "soul3CooldownSpirit": true,
+        "soul3BleedBuff": true,
+        "soul3BleedDamage": true,
+        "soul3BleedExpired": true,
+        "soul3AssistOnly": true,
+        "soul3AssistDamage": true,
+        "soul4Wake": true,
+        "soul4Active": true,
+        "soul4Broadcast": true,
+        "soul4CooldownSpirit": true,
+        "soul4ShieldBuff": true,
+        "soul4TauntBuff": true,
+        "soul4TauntTarget": true,
+        "soul5Wake": true,
+        "soul5Active": true,
+        "soul5Broadcast": true,
+        "soul5CooldownSpirit": true,
+        "soul5PeriodicBuff": true,
+        "soul5PeriodicDamage": true,
+        "soul5FrostConfig": true,
+        "soul6Wake": true,
+        "soul6Active": true,
+        "soul6Broadcast": true,
+        "soul6CooldownSpirit": true,
+        "soul6BurnBuff": true,
+        "soul6BurnDamage": true,
+        "soul6SlowBuff": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "keySteps": {
+        "env": {
+          "muted": true,
+          "openDayAddOne": 4,
+          "job": 1,
+          "subJob": 3,
+          "cond26912": 1,
+          "sys1095": false,
+          "canOpenPanel": false,
+          "hasAIUtil": true,
+          "hasAIUtilGetTaunt": true,
+          "statusTypeTaunt": null
+        },
+        "initial": {
+          "curSoulId": 0,
+          "prop219": 0,
+          "prop220": 0,
+          "children": 0,
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797779697,
+            "nowS": 1797779700
+          }
+        },
+        "slotted": {
+          "curSoulId": 0,
+          "prop219": 0,
+          "prop220": 0
+        },
+        "wokenSoul3": {
+          "woke3": true,
+          "curSoulId": 3,
+          "prop219": 3,
+          "prop220": 0,
+          "children": [
+            {
+              "handle": 26173,
+              "masterHandle": 3,
+              "configId": 3001003,
+              "x": 15864,
+              "y": 10507.99852933104
+            }
+          ]
+        },
+        "entered": {
+          "entered": true,
+          "hasMon7": true,
+          "map": {
+            "fubenId": 198001,
+            "mapId": 26912,
+            "serverTimeS": 1797779718,
+            "nowS": 1797779721
+          },
+          "role": {
+            "handle": 3,
+            "posX": 94,
+            "posY": 20
+          },
+          "nearest": {
+            "handle": 1000000000001,
+            "configId": 250101,
+            "posX": 84,
+            "posY": 40,
+            "hp": 6066900000,
+            "hpMax": 6066900000,
+            "buffGroups": []
+          }
+        },
+        "soul3Attack": {
+          "attacked": true,
+          "got1106103": true,
+          "bleedSeen": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 46834
+            },
+            {
+              "skillId": 1106103,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 46834
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000001,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 47139
+            },
+            {
+              "skillId": 81060000,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 48079
+            },
+            {
+              "skillId": 81060000,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 49228
+            },
+            {
+              "skillId": 81060000,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 49895
+            }
+          ],
+          "newFloat": [
+            {
+              "img": 1106103,
+              "targetHdl": 26173,
+              "at": 46836
+            }
+          ],
+          "monsterEvents": 1,
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "serverNowS": 1797779742,
+          "cdRemain": 29,
+          "childHdl": 26173,
+          "monHpBefore": 6066900000,
+          "hpImm3": 6060650876,
+          "hpEnd3": 6060445874,
+          "bleedDrops": 3,
+          "bleedGone": true
+        },
+        "soul3BleedSamples": [
+          {
+            "at": 47589,
+            "hp": 6060650876,
+            "delta": 0
+          },
+          {
+            "at": 48002,
+            "hp": 6060582542,
+            "delta": -68334
+          },
+          {
+            "at": 48520,
+            "hp": 6060582542,
+            "delta": 0
+          },
+          {
+            "at": 49095,
+            "hp": 6060582542,
+            "delta": 0
+          },
+          {
+            "at": 49526,
+            "hp": 6060514208,
+            "delta": -68334
+          },
+          {
+            "at": 49922,
+            "hp": 6060445874,
+            "delta": -68334
+          },
+          {
+            "at": 50308,
+            "hp": 6060445874,
+            "delta": 0
+          },
+          {
+            "at": 50741,
+            "hp": 6060445874,
+            "delta": 0
+          },
+          {
+            "at": 51091,
+            "hp": 6060445874,
+            "delta": 0
+          }
+        ],
+        "soul3BleedBuffs": {
+          "1106103": {
+            "key": 1106103,
+            "effId": 1106103,
+            "group": 1106103,
+            "type": 1,
+            "args": {
+              "i": 0,
+              "a": 1.6,
+              "b": 165,
+              "c": 0,
+              "d": 0
+            },
+            "sourceHandle": 3,
+            "addTime": 1797779741352,
+            "endTime": 1797779753352,
+            "duration": 12000
+          },
+          "1106203": {
+            "key": 1106203,
+            "effId": 1106203,
+            "group": 1106203,
+            "type": 1,
+            "args": {
+              "i": 0,
+              "a": 0.6,
+              "b": 165,
+              "c": 0,
+              "d": 0
+            },
+            "sourceHandle": 3,
+            "addTime": 1797779741486,
+            "endTime": 1797779744586,
+            "duration": 3100
+          }
+        },
+        "soul3Second": {
+          "attacked": true,
+          "got1106203": true,
+          "newSkills": [
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000001,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 54527
+            },
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 54958
+            },
+            {
+              "skillId": 1106203,
+              "attackerHdl": 3,
+              "attackerWarSoul": 3,
+              "attackerWarSoulState": 1,
+              "at": 54958
+            }
+          ],
+          "hpBefore": 6060445874,
+          "hpAfter": 6054369445
+        },
+        "wokenSoul4": {
+          "woke4": true,
+          "curSoulId": 4,
+          "prop219": 4,
+          "prop220": 1,
+          "children": [
+            {
+              "handle": 26173,
+              "masterHandle": 3,
+              "configId": 3001004,
+              "x": 3530.00176583592,
+              "y": 1292.0012740018694
+            }
+          ]
+        },
+        "soul4Attack": {
+          "attacked": true,
+          "got1106104": true,
+          "shieldSeen4": true,
+          "tauntSeen4": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 4,
+              "attackerWarSoulState": 0,
+              "at": 59166
+            },
+            {
+              "skillId": 1106104,
+              "attackerHdl": 3,
+              "attackerWarSoul": 4,
+              "attackerWarSoulState": 1,
+              "at": 59247
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000001,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 59360
+            }
+          ],
+          "newFloat": [
+            {
+              "img": 1106104,
+              "targetHdl": 26173,
+              "at": 59247
+            }
+          ],
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "serverNowS": 1797779755,
+          "cdRemain": 29,
+          "roleBuffs": {
+            "1106104": {
+              "key": 1106104,
+              "effId": 1106104,
+              "group": 1106104,
+              "type": 4,
+              "args": {
+                "i": 2,
+                "a": 0.1,
+                "b": 2,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779753811,
+              "endTime": 1797779765811,
+              "duration": 12000
+            }
+          },
+          "monBuffs": {
+            "1106204": {
+              "key": 1106204,
+              "effId": 1106204,
+              "group": 1106204,
+              "type": 4,
+              "args": {
+                "i": 17,
+                "a": 0,
+                "b": 0,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779753876,
+              "endTime": 1797779765876,
+              "duration": 12000
+            }
+          },
+          "tauntTarget": 3,
+          "roleHandle": 3
+        },
+        "wokenSoul5": {
+          "woke5": true,
+          "curSoulId": 5,
+          "prop219": 5
+        },
+        "soul5Attack": {
+          "attacked": true,
+          "got1106105": true,
+          "periodicSeen5": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 5,
+              "attackerWarSoulState": 1,
+              "at": 65187
+            },
+            {
+              "skillId": 1106204,
+              "attackerHdl": 3,
+              "attackerWarSoul": 5,
+              "attackerWarSoulState": 1,
+              "at": 65187
+            },
+            {
+              "skillId": 1106105,
+              "attackerHdl": 3,
+              "attackerWarSoul": 5,
+              "attackerWarSoulState": 1,
+              "at": 65187
+            }
+          ],
+          "newFloat": [
+            {
+              "img": 1106105,
+              "targetHdl": 26173,
+              "at": 65188
+            }
+          ],
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "serverNowS": 1797779761,
+          "cdRemain": 29,
+          "hpImm5": 6042215583,
+          "hpEnd5": 6041805579,
+          "periodicDrops": 3,
+          "frostHit": false,
+          "monBuffs": {
+            "1106105": {
+              "key": 1106105,
+              "effId": 1106105,
+              "group": 1106105,
+              "type": 1,
+              "args": {
+                "i": 0,
+                "a": 1.2,
+                "b": 165,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779759685,
+              "endTime": 1797779774685,
+              "duration": 15000
+            },
+            "1106204": {
+              "key": 1106204,
+              "effId": 1106204,
+              "group": 1106204,
+              "type": 4,
+              "args": {
+                "i": 17,
+                "a": 0,
+                "b": 0,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779753876,
+              "endTime": 1797779765876,
+              "duration": 12000
+            }
+          }
+        },
+        "soul5Samples": [
+          {
+            "at": 66150,
+            "hp": 6042215583,
+            "delta": 0
+          },
+          {
+            "at": 66598,
+            "hp": 6042215583,
+            "delta": 0
+          },
+          {
+            "at": 67033,
+            "hp": 6042215583,
+            "delta": 0
+          },
+          {
+            "at": 67976,
+            "hp": 6042215583,
+            "delta": 0
+          },
+          {
+            "at": 68460,
+            "hp": 6042078915,
+            "delta": -136668
+          },
+          {
+            "at": 68889,
+            "hp": 6042078915,
+            "delta": 0
+          },
+          {
+            "at": 69399,
+            "hp": 6042078915,
+            "delta": 0
+          },
+          {
+            "at": 69853,
+            "hp": 6042078915,
+            "delta": 0
+          },
+          {
+            "at": 70431,
+            "hp": 6042078915,
+            "delta": 0
+          },
+          {
+            "at": 70824,
+            "hp": 6042078915,
+            "delta": 0
+          },
+          {
+            "at": 71392,
+            "hp": 6041942247,
+            "delta": -136668
+          },
+          {
+            "at": 71811,
+            "hp": 6041942247,
+            "delta": 0
+          },
+          {
+            "at": 72274,
+            "hp": 6041942247,
+            "delta": 0
+          },
+          {
+            "at": 72723,
+            "hp": 6041942247,
+            "delta": 0
+          },
+          {
+            "at": 73159,
+            "hp": 6041942247,
+            "delta": 0
+          },
+          {
+            "at": 73576,
+            "hp": 6041942247,
+            "delta": 0
+          },
+          {
+            "at": 74016,
+            "hp": 6041942247,
+            "delta": 0
+          },
+          {
+            "at": 74422,
+            "hp": 6041805579,
+            "delta": -136668
+          }
+        ],
+        "wokenSoul6": {
+          "woke6": true,
+          "curSoulId": 6,
+          "prop219": 6
+        },
+        "healBefore6": {
+          "aliveBefore6": true,
+          "hp": 1192834,
+          "mapBefore6": {
+            "fubenId": 198001,
+            "mapId": 26912,
+            "serverTimeS": 1797779770,
+            "nowS": 1797779771
+          },
+          "reentered6": false,
+          "mapAfter": {
+            "fubenId": 198001,
+            "mapId": 26912,
+            "serverTimeS": 1797779770,
+            "nowS": 1797779771
+          }
+        },
+        "soul6Attack": {
+          "attacked": true,
+          "got1106106": true,
+          "burnSeen6": true,
+          "slowSeen6": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 6,
+              "attackerWarSoulState": 1,
+              "at": 76531
+            },
+            {
+              "skillId": 1106205,
+              "attackerHdl": 3,
+              "attackerWarSoul": 6,
+              "attackerWarSoulState": 1,
+              "at": 76531
+            },
+            {
+              "skillId": 1106106,
+              "attackerHdl": 3,
+              "attackerWarSoul": 6,
+              "attackerWarSoulState": 1,
+              "at": 76532
+            },
+            {
+              "skillId": 50000,
+              "attackerHdl": 1000000000001,
+              "attackerWarSoul": 0,
+              "attackerWarSoulState": 0,
+              "at": 77537
+            }
+          ],
+          "newFloat": [
+            {
+              "img": 1106106,
+              "targetHdl": 26173,
+              "at": 76532
+            }
+          ],
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "serverNowS": 1797779772,
+          "cdRemain": 29,
+          "hpImm6": 6035587277,
+          "hpEnd6": 6034835603,
+          "burnDrops": 4,
+          "monBuffs": {
+            "1106105": {
+              "key": 1106105,
+              "effId": 1106105,
+              "group": 1106105,
+              "type": 1,
+              "args": {
+                "i": 0,
+                "a": 1.2,
+                "b": 165,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779759685,
+              "endTime": 1797779774685,
+              "duration": 15000
+            },
+            "1106106": {
+              "key": 1106106,
+              "effId": 1106106,
+              "group": 1106106,
+              "type": 1,
+              "args": {
+                "i": 0,
+                "a": 1.8,
+                "b": 165,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779771077,
+              "endTime": 1797779774177,
+              "duration": 3100
+            },
+            "1106206": {
+              "key": 1106206,
+              "effId": 1106206,
+              "group": 1106206,
+              "type": 3,
+              "args": {
+                "i": 1,
+                "a": -0.3,
+                "b": 76,
+                "c": 0,
+                "d": 76
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779771077,
+              "endTime": 1797779774077,
+              "duration": 3000
+            }
+          }
+        },
+        "soul6Samples": [
+          {
+            "at": 77620,
+            "hp": 6035587277,
+            "delta": 0
+          },
+          {
+            "at": 78115,
+            "hp": 6035382275,
+            "delta": -205002
+          },
+          {
+            "at": 78503,
+            "hp": 6035382275,
+            "delta": 0
+          },
+          {
+            "at": 78885,
+            "hp": 6035177273,
+            "delta": -205002
+          },
+          {
+            "at": 79274,
+            "hp": 6035177273,
+            "delta": 0
+          },
+          {
+            "at": 79701,
+            "hp": 6034972271,
+            "delta": -205002
+          },
+          {
+            "at": 80088,
+            "hp": 6034972271,
+            "delta": 0
+          },
+          {
+            "at": 80417,
+            "hp": 6034835603,
+            "delta": -136668
+          },
+          {
+            "at": 80830,
+            "hp": 6034835603,
+            "delta": 0
+          },
+          {
+            "at": 81185,
+            "hp": 6034835603,
+            "delta": 0
+          },
+          {
+            "at": 81621,
+            "hp": 6034835603,
+            "delta": 0
+          },
+          {
+            "at": 82018,
+            "hp": 6034835603,
+            "delta": 0
+          },
+          {
+            "at": 82428,
+            "hp": 6034835603,
+            "delta": 0
+          }
+        ],
+        "heals": {
+          "healBefore3": {
+            "ok": false,
+            "start": 413628,
+            "end": 413628,
+            "elapsed": 41624
+          },
+          "healBefore3b": {
+            "ok": true,
+            "start": 1606462,
+            "end": 1606462,
+            "elapsed": 51911
+          },
+          "healBefore4": {
+            "ok": true,
+            "start": 996132,
+            "end": 996132,
+            "elapsed": 58469
+          },
+          "healBefore5": {
+            "ok": true,
+            "start": 885135,
+            "end": 885135,
+            "elapsed": 64467
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "summary": {
+        "total": 19,
+        "passed": 19,
+        "failed": []
+      },
+      "checks": {
+        "cfgBase": true,
+        "cfgActive": true,
+        "cfgAssist": true,
+        "cfgEffects": true,
+        "muted": true,
+        "warriorFixture": true,
+        "sys1095Open": true,
+        "reloginCurSoul6": true,
+        "reloginProp220On": true,
+        "reloginChild6": true,
+        "reloginSoulsPersist": true,
+        "reloginSoul3CooldownCleared": true,
+        "cooldownPushState0": true,
+        "reloginExpire220Off": true,
+        "reloginExpireChildKept": true,
+        "reloginRecast1106106": true,
+        "reloginRecastCooldownSpirit": true,
+        "reloginRecastProp": true,
+        "reloginRecastBuffs": true
+      },
+      "anomalies": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "keySteps": {
+        "initial": {
+          "curSoulId": 6,
+          "prop219": 6,
+          "prop220": 1,
+          "children": [
+            {
+              "handle": 10284,
+              "masterHandle": 3,
+              "configId": 3001006,
+              "x": 15769.999999998423,
+              "y": 10667.999999999116
+            }
+          ],
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797779838,
+            "nowS": 1797779840
+          },
+          "soul3": {
+            "id": 3,
+            "skillCountDown": 0,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "spiritCount": 5,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 5
+          },
+          "soul4": {
+            "id": 4,
+            "skillCountDown": 1797779872,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "spiritCount": 5,
+            "activating": true,
+            "slotsFull": true,
+            "validCount": 5
+          },
+          "soul5": {
+            "id": 5,
+            "skillCountDown": 0,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            },
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "spiritCount": 7,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 7
+          },
+          "soul6": {
+            "id": 6,
+            "skillCountDown": 0,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            },
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "spiritCount": 7,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 7
+          }
+        },
+        "initialDiag": {
+          "nowS": 1797779840,
+          "cd1Remain": -1797779840,
+          "cd3Remain": -1797779840,
+          "cd4Remain": 32,
+          "cd5Remain": -1797779840,
+          "cd6Remain": -1797779840,
+          "battleProp220": 1,
+          "info": 0,
+          "all": 0
+        },
+        "cooldownPush": {
+          "cd4BeforeWait": 1797779872,
+          "pushWaitStartNowS": 1797779840,
+          "cleared4": true,
+          "stateBefore4": 1,
+          "stateAfter4": 2,
+          "stateDelta4": 1,
+          "infoDelta4": 0,
+          "singleDelta4": 0,
+          "elapsedMs": 32651,
+          "soul4After": {
+            "id": 4,
+            "skillCountDown": 0,
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "spiritCount": 5,
+            "activating": false,
+            "slotsFull": true,
+            "validCount": 5
+          }
+        },
+        "expire": {
+          "expireOk": true,
+          "prop220": 0,
+          "prop219": 6,
+          "children": [
+            {
+              "handle": 10284,
+              "masterHandle": 3,
+              "configId": 3001006,
+              "x": 15770,
+              "y": 10668
+            }
+          ]
+        },
+        "recast": {
+          "cd6Ready": true,
+          "enteredB": true,
+          "hasMonB": true,
+          "attacked": true,
+          "got1106106": true,
+          "recastBuffWait": true,
+          "newSkills": [
+            {
+              "skillId": 10001,
+              "attackerHdl": 3,
+              "attackerWarSoul": 6,
+              "attackerWarSoulState": 0,
+              "at": 46931
+            },
+            {
+              "skillId": 1106106,
+              "attackerHdl": 3,
+              "attackerWarSoul": 6,
+              "attackerWarSoulState": 1,
+              "at": 47107
+            }
+          ],
+          "newFloat": [
+            {
+              "img": 1106106,
+              "targetHdl": 10284,
+              "at": 47109
+            }
+          ],
+          "monsterEvents": 1,
+          "stateEventDelta": 1,
+          "infoEventDelta": 1,
+          "serverNowS": 1797779880,
+          "cdRemain": 29,
+          "childHdl": 10284,
+          "prop220": 1,
+          "prop219": 6,
+          "children": [
+            {
+              "handle": 10284,
+              "masterHandle": 3,
+              "configId": 3001006,
+              "x": 4104.739560623692,
+              "y": 1236.5595111544123
+            }
+          ],
+          "soul6": {
+            "id": 6,
+            "skillCountDown": 1797779909,
+            "warSpirit": {
+              "1": 2,
+              "2": 2,
+              "3": 2,
+              "4": 2,
+              "5": 2,
+              "6": 2,
+              "7": 2
+            },
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "spiritCount": 7,
+            "activating": true,
+            "slotsFull": true,
+            "validCount": 7
+          },
+          "monBuffs": {
+            "1106106": {
+              "key": 1106106,
+              "effId": 1106106,
+              "group": 1106106,
+              "type": 1,
+              "args": {
+                "i": 0,
+                "a": 1.8,
+                "b": 165,
+                "c": 0,
+                "d": 0
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779880028,
+              "endTime": 1797779883128,
+              "duration": 3100
+            },
+            "1106206": {
+              "key": 1106206,
+              "effId": 1106206,
+              "group": 1106206,
+              "type": 3,
+              "args": {
+                "i": 1,
+                "a": -0.3,
+                "b": 76,
+                "c": 0,
+                "d": 76
+              },
+              "sourceHandle": 3,
+              "addTime": 1797779880029,
+              "endTime": 1797779883029,
+              "duration": 3000
+            }
+          }
+        }
+      }
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "mapId": 26912,
+      "instanceId": 198001,
+      "x": 72,
+      "y": 39,
+      "stateLen": 103927,
+      "openSystemsCount": 59,
+      "has1095": true,
+      "warSoulSummary": {
+        "curSoulId": 6,
+        "publicSkillCd": 0,
+        "collectMark": 0,
+        "battleSoulId": 6,
+        "battleEndUnixMs": 1797779786607,
+        "assistEndUnixMs": 0,
+        "souls": {
+          "3": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "skillCountDown": 0
+          },
+          "4": {
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "skillCountDown": 1797779784
+          },
+          "5": {
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            },
+            "skillCountDown": 1797779790
+          },
+          "6": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            },
+            "skillCountDown": 1797779801
+          }
+        }
+      }
+    },
+    "phaseB_final": {
+      "mapId": 26912,
+      "instanceId": 198001,
+      "x": 77,
+      "y": 39,
+      "stateLen": 103909,
+      "openSystemsCount": 59,
+      "has1095": true,
+      "warSoulSummary": {
+        "curSoulId": 6,
+        "publicSkillCd": 0,
+        "collectMark": 0,
+        "battleSoulId": 6,
+        "battleEndUnixMs": 1797779894930,
+        "assistEndUnixMs": 0,
+        "souls": {
+          "3": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "skillCountDown": 0
+          },
+          "4": {
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1
+            },
+            "skillCountDown": 0
+          },
+          "5": {
+            "slotSkills": {
+              "1": 81040000,
+              "2": 81150000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "warSpirit": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 1,
+              "5": 1,
+              "6": 1,
+              "7": 1
+            },
+            "skillCountDown": 0
+          },
+          "6": {
+            "slotSkills": {
+              "1": 81010000,
+              "2": 81040000,
+              "3": 81050000,
+              "4": 81060000,
+              "5": 81090000,
+              "6": 81110000,
+              "7": 81140000
+            },
+            "warSpirit": {
+              "1": 2,
+              "2": 2,
+              "3": 2,
+              "4": 2,
+              "5": 2,
+              "6": 2,
+              "7": 2
+            },
+            "skillCountDown": 1797779909
+          }
+        }
+      }
+    },
+    "restore_baseline": {
+      "rows": 5,
+      "sumStateLen": 276029,
+      "id1StateLen": 63983,
+      "job": 3,
+      "mapId": 7003,
+      "instanceId": 50003,
+      "x": 330,
+      "y": 332,
+      "openSystemsCount": 54,
+      "has1095": false,
+      "hasWarSoul": false,
+      "markers": {},
+      "sqlMarkers": {
+        "r105Marker": 0,
+        "warSoul": 0,
+        "battleSoulId": 0,
+        "warSpirit": 0
+      },
+      "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\t0\t0\r\n"
+    }
+  },
+  "processIterations": [
+    "Phase A 第1次（PID 9836）：cond0:400007/400007（getPassCondIndex(400007)=0，实际前置 7002 条件未满足，客户端直接拒绝切图）。",
+    "第2次（PID 8072，Level=300/卸下装备夹具）未通过；随后发现把 EquipSlot 改 -1 而未分配背包 Index 触发服务端 GameRepository.ValidateGameState“角色玩法存档不满足物品、余额或归属约束”（启动失败 PID 23716），改为从夹具 Items 中移除已穿戴装备。",
+    "第3次（PID 20768，400004/Level300/移除装备）：怪物仍被 10001+1106103 秒杀（50.77 万血），周期伤害无法观察；且取消装备后角色仅 41 万血。",
+    "第4次（PID 26856，400007/Level1000 + 槽 10 佩戴 1 阶火龙之心 200001 满足 7002 组1）：进入成功，470 万血怪仍被 10001 秒杀。",
+    "第5次（PID 27444，改瑶池 198001/26912，Level=3000、仍移除装备）：60.69 亿血 Boss 存活，soul3 流血 3 跳通过；但 Boss 385,200 伤害击杀 41 万血角色（roleHp=0），soul4+ 无法施放。",
+    "第6次（PID 17296，恢复装备）：soul3/soul4 通过；角色被 Boss 连续攻击击杀，soul6 未触发，soul5 周期 0 次（死亡中断）。",
+    "第7次（PID 26688，加入 kite/回血）：soul3/soul5 周期 3 跳；soul3Second 因拉远+回血耗时超过 lastTime=12s 窗口未触发 1106203；soul4 的 1106104/1106204 buff 在 sleep(550) 时尚未到达客户端（等待 buff 出现后通过）。",
+    "第8次（PID 17248）：缩短风筝距离/流血等待并等待 buff 出现；36/42，soul6 前角色被击杀回城导致攻击未发出。",
+    "第9次（PID 16524）与第10次（PID 12940）：自动治疗回城约 27 秒；等待条件/25 秒超时与地图判定时序调整。",
+    "第11次（PID 26608）：Phase A 42/42 全绿；Phase B 首轮（PID 13532）17/19，失败为断言口径：220 到期不触发 postSkillStateChange（应检查 0/42 属性），以及 soul4 冷却夹具 45 秒在登录后仅剩 1 秒、到期发生在 stateBefore 记录瞬间（stateDelta=0 但值变 0）。",
+    "第12次（PID 20760 Phase A 重跑 42/42）+ Phase B（PID 25696，soul4 冷却夹具改 75 秒）：19/19 全绿，cooldownPush stateDelta4=1（PB221 state=0 触发 postSkillStateChange），infoDelta4=0/singleDelta4=0。"
+  ],
+  "cleanup": {
+    "testServerPids": [
+      9836,
+      8072,
+      20768,
+      26856,
+      27444,
+      17296,
+      26688,
+      17248,
+      16524,
+      12940,
+      26608,
+      13532,
+      20760,
+      25696,
+      23716
+    ],
+    "testServersClosed": "全部已退出（run-phase.ps1 stop-test CloseMainWindow 优雅退出；启动失败 PID 23716 自行退出）",
+    "configRestored": "config-port.mjs restore；Port=18080；sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE 与备份一致",
+    "tempCleaned": true,
+    "listening9420_9510": 0,
+    "r106HeadlessEdgeResidual": 0,
+    "untouched": "用户可见 Edge 9226 与线上只读无头 Edge 9237 未触碰；未登录线上/未写线上驱动日志；未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  },
+  "server": {
+    "pid": 23608,
+    "wrapperPid": 24920,
+    "startedAt": "2026-12-20 23:18:50 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "http200": true,
+    "rootBytes": 978,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override）",
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每 1 分钟、IgnoreNew，本轮运行中，下一轮 round 107）"
+  },
+  "limitations": [
+    "soul5 的 60% 概率冰冻（1106205/1106405/1106505，type4 i=9 probabilityBuff=6000 group=1106205）本次实测未命中（frostHit=false；配置与 monBuffs 1106105 已核对，1106205 概率分支未在本次运行触发）。",
+    "1106104 的 1106204 嘲讽已接入 RefreshMonsterThreat（EffectsConfig type=4 args.i=17）并通过客户端 AIUtil.getTauntTarget(mon)===role.handle(3) 与 buff 登记验证；单角色测试中释放嘲讽的攻击者即角色本人，未做双角色/召唤物的怪物目标切换行为实测。",
+    "soul3..soul6 实测使用瑶池仙境 198001/26912（Level=3000 夹具，Boss 6066900000 生命，单次反击 385200）：400001/400004/400007 额度的怪（19.1 万/50.77 万/470 万血）均被测试角色 10001+战魂技能/附加秒杀，无法观察周期跳伤，因此改用高血量 Boss；这是测试夹具选择，未改游戏配置。",
+    "瑶池 Boss 可击杀测试角色（满血约 89 万~499 万，视装备/等级），被击杀后服务端自动治疗约 27 秒送回主城；测试脚本用 periphery kite/等待可战斗状态/重进 26912 保证连续实测，非游戏功能改动。",
+    "Phase B 重登窗口使用夹具：保留 Phase A 真实 WarSoul 存档，BattleSoulId=6/BattleEndUnixMs=now+75s（真实 lastTime=15s 在重启+全新 profile 登录耗时内会过期），soul4 SkillCountDown=now+75s（延长到观察者安装后到期以验证 PB221 state=0），位置改回主城 7003/50003(330,332) 避免重登即被 Boss 击杀；验证路径（登录恢复 219/220、到期 220=0、PB221 state=0、重进后再次释放 1106106）均为服务端真实逻辑。",
+    "未做真实鼠标点击面板/技能按钮；未登录线上 9377/未写线上驱动日志；其余看板保留（T15 其余项 147/* Imperium 剩余、9/86..87 战令、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、T08b 210011、T11 行会 S37/1、122 剩余实测、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新时间/按天活动、皇图霸业128/126/147、T16、T12/T13）。"
+  ],
+  "evidenceDir": "analysis/9377/warsoul-r106-20261220/",
+  "evidenceFile": "analysis/9377/warsoul-r106-verification-20261220.json",
+  "ok": true
+}

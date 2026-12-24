@@ -1,0 +1,92 @@
+{
+  "round": 38,
+  "date": "2026-12-18",
+  "project": "D:\\Tianzun",
+  "title": "T15 岁典夺宝每日限次活动 43 号状态下发 + 原生活动面板入口放行（静音无头三阶段实测）",
+  "summary": "实现客户端 PackageID.DailyLimitActivity(125) 的 43 号“重返地球”每日限次活动状态：按 ReliveSysFbBase.openTime 计算 state(1=进行中/3=已结束)、当前窗口结束 Unix 秒与下次开启 Unix 毫秒；登录/跨日下发 S125/1，角色秒回调在窗口边界主动推送 S125/1，响应 C125/3 返回 S125/3(id,nextStart double)。客户端 ActivityType36CC.getActFbOpen() 在开窗时为 true、关窗/非窗口时为 false，驱动原生活动面板 8892 的进入按钮（OSATarget36Panel3.onTouchTap → showDrawMc → enterFbFun）与 ActivityType36RP 红点判定；S125/1 解析后客户端自动发 C32/102 查询并由既有 S32/102 回包更新红点数据源。同时在本地客户端适配层延迟幂等包装 iFnc.getPassCondIndex(30000)=1（本地服务端 MapEntryHelper 已为 30000 放行并校验开放窗口），解除原生面板按钮被 4 大陆条件组的拦截。静音无头三阶段实测通过并恢复测试账号/清理临时文件，正式服务 WMI 脱离 shell 无 override 运行（PID 17532）。",
+  "rootCause": "此前服务端未实现 125 号每日限次活动协议：客户端 DailyLimitActivityCC.data 为空，getActivity(43) 为 undefined，getActFbOpen() 恒为 false，原生活动面板 8892 点击“进入”被 getActFbOpen() 分支拦截（且面板按钮特效/红点不显示）。另外发现此前测试脚本在客户端 AMF 配置尚未加载完成（iConf.$initFinish=false）时即调用 sendEnterGame，会导致大量 iConf 表读取的既有异常；本次等待配置就绪后仅剩静音无头 `play()` 音频自动播放拒绝异常。",
+  "codeChanges": [
+    {
+      "file": "src/WebGame.Server/Game/Activity/DailyLimitActivityHelper.cs",
+      "change": "新增：按 ReliveSysFbBase.openTime（支持 ReliveSysFbHelper.Now 测试覆盖）计算 43 号每日限次活动的 state（1=ing、3=end）、当前窗口结束 Unix 秒（不在窗口为 0）与严格晚于当前时刻的下次开启 Unix 毫秒；覆盖昨天至明天窗口并兼容跨夜时段。"
+    },
+    {
+      "file": "src/WebGame.Server/Game/Activity/DailyLimitActivityHandler.cs",
+      "change": "新增：注册 C125/3；SendDailyLimitActivitiesAsync 登录/跨日下发 S125/1（count=1，仅 43 号 id/state/endTime，不伪造其他活动）；AdvanceDailyLimitActivityAsync 由角色秒回调每秒检查 state/endTime 变化时主动推送 S125/1；HandleDailyLimitNextOpenAsync 返回 S125/3 (int id, double nextStart)；仅 43 号返回真实下次开启时间，其他活动返回 0；与客户端 DailyLimitActivityModel.parser / DailyLimitActivityCC.sendNextActOpenTime / doNextActOpenTime 布局对齐。"
+    },
+    {
+      "file": "src/WebGame.Server/Game/Activity/ActivityHandler.cs",
+      "change": "RegisterActivityHandlers 追加 RegisterDailyLimitActivityHandlers()。"
+    },
+    {
+      "file": "src/WebGame.Server/Game/Role/RoleHelper.cs",
+      "change": "登录初始化在 SendActivitiesAsync 之后调用 SendDailyLimitActivitiesAsync，确保进入游戏后客户端立即获得 43 号岁典夺宝状态。"
+    },
+    {
+      "file": "src/WebGame.Server/Game/Role/RoleTimerHandler.cs",
+      "change": "跨日 RefreshActivityCalendarAsync 强制重发每日限次活动状态；角色每秒回调（%10==0）调用 AdvanceDailyLimitActivityAsync，在 16:00/16:30、21:00/21:30 等窗口边界主动推送 S125/1。"
+    },
+    {
+      "file": "src/WebGame.Server/Network/ClientSession.cs",
+      "change": "新增 DailyLimitBackEarthState/DailyLimitBackEarthEndTime 记录本连接最近同步状态，避免同一窗口内重复推送。"
+    },
+    {
+      "file": "src/WebGame.Server/Game/Activity/ReliveSysFbHelper.cs",
+      "change": "Status（/api/relive-sys-fb/status）增加 dailyLimit 只读诊断字段（systemId/activityId/state/stateName/endTime/nextStartTime/source）。"
+    },
+    {
+      "file": "src/WebGame.Server/WebRoot/local-events-adapter.js",
+      "change": "新增 ensureRelivePassCondWrapped：因 iFnc 短名在适配脚本执行后才注册，使用 100ms 重试的幂等包装并在岁典夺宝 sendEnterFb 入口再次确保；对 sceneId=30000 返回 getPassCondIndex=1，其余场景沿用原函数。与原有 sendEnterFb 本地进入前状态查询/提示包装一致，使 OSATarget36Panel3 原生按钮不再被客户端 4 大陆条件组拦截；服务端 MapEntryHelper/ReliveSysFbHelper.ValidateEntry 继续校验开放窗口。"
+    }
+  ],
+  "build": "首次 dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 4 个新 C# 文件编译成功，0 个错误、10 个既有警告；修改 local-events-adapter.js 后 node --check 通过，增量构建输出 0 个警告、0 个错误并将 WebRoot 复制到 bin\\Release\\net10.0-windows\\WebRoot。",
+  "verification": {
+    "environment": "静音无头 Edge（--headless=new --mute-audio --disable-gpu，每阶段独立新 profile，window.__localAudioMuted=true），testuser01/test123456，登录 API /api/login 后进入 /game 并等待 iConf.$initFinish=true/config-ready 后再 sendEnterGame(1)；测试服务由 Start-Process 携带 WEBGAME_AUTOSTART=1 与 WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE 启动，每阶段结束经 CloseMainWindow 优雅停止。全程未执行线上破坏性操作。",
+    "phaseA_open_window": {
+      "override": "16:05",
+      "testServerPid": 18060,
+      "apiStatus": "effectiveNow=2026-12-18 16:05:00 +08:00, isOpen=true, dailyLimit={systemId:125,activityId:43,state:1,stateName:'ing',endTime:1797582600,nextStartTime:1797598800000,source:'ReliveSysFbBase.openTime'}, spawnCount=8, rewardCount=16",
+      "client": "config-ready initFinish=true,cfgGen=1,activity/relive/daily=true,passCond30000=1；主城 50003/7003 收到 S125/1 {count:1,id:43,state:1,endTime:1797582600}；DailyLimitActivityCC.data.activityArr=[{id:43,state:1,endTime:1797582600,startTime:1797598800000}]，a43 同上，ActivityType36CC.getActFbOpen()=true，nextStartTime[43]=1797598800000；解析 S125/1 后客户端自动发 C32/102 并收到 S32/102 death=0；客户端对 43/37/48 发 C125/3，收到 S125/3 id=43 nextStart=1797598800000、id=37/48 nextStart=0。",
+      "nativePanelEntry": "new OSATarget36Panel3() 构造成功；getActFbOpen()=true, passCond30000=1, onTouchTap({target:enterFb}) 触发 showDrawMc 调用 1 次，tapError=null；未出现未开放提示；通过原生 showDrawMc→enterFbFun 进入 30000/30000(fbType=120)。",
+      "entered30000": "进入后 map=30000/30000，LandBossCC.backEarthFbBoss 8 只全为 1，record30000=1797605014141，iFb.startTime=1797581100，HUD 文本“岁典夺宝剩余 29:58（开放时段 16:00-16:30、21:00-21:30）”，getActFbOpen=true、a43.state=1。",
+      "leave": "发送 1/68(50003,7003,0,1) 回城：map=50003/7003，hud=null，record30000=1797603216606 小于 serverNow=1797603218177（过期），startTime=0，a43.state 仍为 1（开窗内），getActFbOpen=true。",
+      "clientErrors": "exceptions=3，均为静音无头既有 NotAllowedError: play() failed（无声音输出）；consoleErrors=0；logErrors=1 为既有 favicon.ico 404。无新增 JS/协议异常。"
+    },
+    "phaseB_window_boundary": {
+      "override": "16:29:35+（动态推进）",
+      "testServerPid": 21960,
+      "beforeClose": "登录后 config-ready passCond30000=1；主城 a43={id:43,state:1,endTime:1797582600,startTime:0}，getActFbOpen=true，nextStart43=null；原生面板 showDrawCalled=1,tapError=null 进入 30000/30000；进入后 HUD“岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）”，record30000=1797605110554，startTime=1797582586，nextStart43=1797598800000。",
+      "forcedLeave": "等待 12862ms 到达 16:30 关窗，服务端强制离场回 50003/7003；日志 [22:15:26] 岁典夺宝强制离场：角色1 已返回盟重省（不在开放时段（16:00-16:30、21:00-21:30））。收到 S1/13 fbId=30000 remaining=0 entered=0（经 TransferDragonDungeonAsync 的离场清理分支，补齐第36轮未单独复测项）与主动推送 S125/1 {id=43,state=3,endTime=0}；随后客户端重发 C125/3 对 43/37/48 查询。",
+      "afterLeave": "map=50003/7003；a43={id:43,state:3,endTime:0,startTime:1797598800000}；getActFbOpen=false；nextStart43=1797598800000；record30000=1797603325206 小于 serverNow=1797603327088（过期），startTime=0，hud=null；页面提示“岁典夺宝开放时段已结束，即将返回盟重省。”；S125/1 帧两条：登录 state=1 与关窗 state=3。",
+      "api": "effectiveNow=2026-12-18 16:30:02 +08:00, isOpen=false, dailyLimit={state:3,stateName:'end',endTime:0,nextStartTime:1797598800000}, spawnCount=8",
+      "clientErrors": "exceptions=3 均为既有 NotAllowedError play() 音频拒绝；consoleErrors=0；logErrors=1 既有 favicon 404；无 postBoost/配置类异常。"
+    },
+    "phaseC_closed_window": {
+      "override": "17:00",
+      "testServerPid": 9492,
+      "client": "config-ready passCond30000=1；主城 50003/7003 收到 S125/1 {id=43,state=3,endTime=0}；a43={id:43,state:3,endTime:0,startTime:1797598800000}，getActFbOpen=false，nextStart43=1797598800000（当天 21:00 下一次开启）。",
+      "nativePanelBlocked": "new OSATarget36Panel3() 点击 onTouchTap({target:enterFb})：getActFbOpen=false, passCond30000=1, showDrawCalled=0, tapError=null，仍停留 50003/7003（原生面板入口正确被每日限次活动状态拦截）。",
+      "localHint": "直接调用 UserFb.ins().sendEnterFb(30000,30000,1)：页面显示“岁典夺宝仅在 16:00-16:30、21:00-21:30 开放，当前不在开放时段。”，仍停留 50003/7003，无 record30000，HUD 不存在。",
+      "frames": "S125/1 state=3；客户端 C125/3 43/37/48；S125/3 43 nextStart=1797598800000、37/48 nextStart=0。",
+      "api": "effectiveNow=2026-12-18 17:00:00 +08:00, isOpen=false, dailyLimit={state:3,stateName:'end',endTime:0,nextStartTime:1797598800000}, spawnCount=8, rewardCount=16",
+      "clientErrors": "exceptions=2 均为既有 NotAllowedError play() 音频拒绝；consoleErrors=0；logErrors=1 既有 favicon 404。"
+    }
+  },
+  "restore": "测试前使用 mysqldump 备份 RoleInfo（5 行）到临时目录；阶段测试结束后测试服务经 CloseMainWindow 优雅停止；执行 TRUNCATE TABLE tzcq_local.RoleInfo（exit=0）并 cmd 重定向导入 RoleInfo.backup.sql（exit=0）。恢复后校验 5 行与测试前一致：Id1 Level=1000,MapId=7003,InstanceId=50003,X=330,Y=332,CreatedAt=1797504144,LENGTH(StateJson)=60809，LOCATE('relive-sys-fb:enter')=0、LOCATE('fire-anniversary')=0；Id2/3/4/5 分别为 (1,7003,50003,322,318,1797553433,50312)/(141,7003,50003,328,335,1797557197,51481)/(1000,7003,50003,343,327,1797557662,56822)/(1,7003,50003,330,332,1797558847,53373)。未修改任何游戏配置文件或 decoded-config 数据；临时 profile/脚本/数据库备份目录 t15-r38 已清理，残留无头 Edge 进程 0 条。",
+  "finalServer": {
+    "pid": 17532,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start \"\" WebGame.Server.exe\"（脱离 shell，无 override；wmiReturn=0, wmiPid=24496）",
+    "indexHttp": 200,
+    "reliveStatus": "realNow=effectiveNow=2026-12-18 22:18:29 +08:00, overrideTime=null, isOpen=false, fbTimeSeconds=1800, spawnCount=8, rewardCount=16, dailyLimit={systemId:125,activityId:43,state:3,stateName:'end',endTime:0,nextStartTime:1797667200000,source:'ReliveSysFbBase.openTime'}（下一次 2026-12-19 16:00:00 +08:00）",
+    "fireAnniversary": "open=false, runtime.activeCount=0, runtime.scene={initialized:false,resetPending:false,epoch:0,members:[],hasMonsterList:false}",
+    "adapter": "GET /local/local-events-adapter.js => 200 且包含 ensureRelivePassCondWrapped",
+    "mysql3306": "Listen（PID 20796）"
+  },
+  "evidenceFiles": [
+    "analysis/9377/anniv-30000-daily-limit-panel-verification-20261218.json",
+    "analysis/9377/anniv-30000-daily-limit-panel-raw-a-20261218.json",
+    "analysis/9377/anniv-30000-daily-limit-panel-raw-b-20261218.json",
+    "analysis/9377/anniv-30000-daily-limit-panel-raw-c-20261218.json"
+  ],
+  "remaining": "T15 岁典夺宝仍待补（不虚报完整）：原生战斗结算协议/动画细节复核、第三组 273005-273008 配置确实无 boosScenePos（沿用本地中央广场锚点并标记 sourceKind=client-config-local-central-plaza）；本次关窗时序下本地 HUD 在强离前显示“即将返回盟重省”并占用同场一次提示，后续可整理为强离后显示“已返回盟重省”。T15 其余项（147/* Imperium、80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升）、T08b（260001/210011/270000）、T11（S37/1 等）、T16、T12/T13 剩余。"
+}

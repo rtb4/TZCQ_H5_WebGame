@@ -1,0 +1,327 @@
+﻿[prepare] exit=0
+[config-port] applied Port=9420, backup bytes=1317
+[fixture A] exit=1 out=node:child_process:1038 |     throw err; |     ^ | System.Management.Automation.RemoteException | Error: Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 tzcq_local | mysql: [Warning] Using a password on the command line interface can be insecure. | System.Management.Automation.RemoteException | ERROR 1146 (42S02) at line 22: Table 'tzcq_local.roleinfo' doesn't exist | System.Management.Automation.RemoteException | System.Management.Automation.RemoteException |     at genericNodeError (node:internal/errors:999:15) |     at wrappedFn (node:internal/errors:544:14) |     at checkExecSyncError (node:child_process:999:11) |     at execFileSync (node:child_process:1035:15) |     at noOut (D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\fixture.cjs:14:33) |     at Object.<anonymous> (D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\fixture.cjs:33:3) |     at Module._compile (node:internal/modules/cjs/loader:1968:14) |     at Object..js (node:internal/modules/cjs/loader:2108:10) |     at Module.load (node:internal/modules/cjs/loader:1690:32) |     at Module._load (node:internal/modules/cjs/loader:1480:12) { |   status: 1, |   signal: null, |   output: [ |     null, |     null, |     Buffer(156) [Uint8Array] [ |       109, 121, 115, 113, 108,  58,  32,  91,  87,  97, 114, 110, |       105, 110, 103,  93,  32,  85, 115, 105, 110, 103,  32,  97, |        32, 112,  97, 115, 115, 119, 111, 114, 100,  32, 111, 110, |        32, 116, 104, 101,  32,  99, 111, 109, 109,  97, 110, 100, |        32, 108, 105, 110, 101,  32, 105, 110, 116, 101, 114, 102, |        97,  99, 101,  32,  99,  97, 110,  32,  98, 101,  32, 105, |       110, 115, 101,  99, 117, 114, 101,  46,  13,  10,  69,  82, |        82,  79,  82,  32,  49,  49,  52,  54,  32,  40,  52,  50, |        83,  48,  50,  41, |       ... 56 more items |     ] |   ], |   pid: 18720, |   stdout: null, |   stderr: Buffer(156) [Uint8Array] [ |     109, 121, 115, 113, 108,  58,  32,  91,  87,  97, 114, 110, |     105, 110, 103,  93,  32,  85, 115, 105, 110, 103,  32,  97, |      32, 112,  97, 115, 115, 119, 111, 114, 100,  32, 111, 110, |      32, 116, 104, 101,  32,  99, 111, 109, 109,  97, 110, 100, |      32, 108, 105, 110, 101,  32, 105, 110, 116, 101, 114, 102, |      97,  99, 101,  32,  99,  97, 110,  32,  98, 101,  32, 105, |     110, 115, 101,  99, 117, 114, 101,  46,  13,  10,  69,  82, |      82,  79,  82,  32,  49,  49,  52,  54,  32,  40,  52,  50, |      83,  48,  50,  41, |     ... 56 more items |   ] | } | System.Management.Automation.RemoteException | Node.js v26.14.0
+[A] start exit=0 out=started pid=20688 startTime=12/23/2026 00:35:45
+[phaseA] exit=1 out={"passed":0,"total":1,"failures":["A_no_fatal"]}
+[A] stop out=pid=20688 closed=True
+[A] log bytes=185
+[fixture B] exit=1 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\fixture.cjs:66 |   if (!st1 || !st3) throw new Error('RoleInfo Id=1/3 not found'); |                     ^ | System.Management.Automation.RemoteException | Error: RoleInfo Id=1/3 not found |     at Object.<anonymous> (D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\fixture.cjs:66:27) |     at Module._compile (node:internal/modules/cjs/loader:1968:14) |     at Object..js (node:internal/modules/cjs/loader:2108:10) |     at Module.load (node:internal/modules/cjs/loader:1690:32) |     at Module._load (node:internal/modules/cjs/loader:1480:12) |     at wrapModuleLoad (node:internal/modules/cjs/loader:261:19) |     at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:173:5) |     at node:internal/main/run_main_module:33:47 | System.Management.Automation.RemoteException | Node.js v26.14.0
+[B] start exit=0 out=started pid=20700 startTime=12/23/2026 00:37:03
+[phaseB] exit=1 out={"passed":0,"total":1,"failures":["B_no_fatal"]}
+[B] stop out=pid=20700 closed=True
+[B] log bytes=58
+[config-restore] restored from backup: Port=18080
+[restore] node:child_process:1038
+[restore]     throw err;
+[restore]     ^
+[restore] System.Management.Automation.RemoteException
+[restore] Error: Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 tzcq_local
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] System.Management.Automation.RemoteException
+[restore] ERROR 1146 (42S02) at line 22: Table 'tzcq_local.roleinfo' doesn't exist
+[restore] System.Management.Automation.RemoteException
+[restore] System.Management.Automation.RemoteException
+[restore]     at genericNodeError (node:internal/errors:999:15)
+[restore]     at wrappedFn (node:internal/errors:544:14)
+[restore]     at checkExecSyncError (node:child_process:999:11)
+[restore]     at execFileSync (node:child_process:1035:15)
+[restore]     at noOut (D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\restore.cjs:9:36)
+[restore]     at Object.<anonymous> (D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\restore.cjs:13:1)
+[restore]     at Module._compile (node:internal/modules/cjs/loader:1968:14)
+[restore]     at Object..js (node:internal/modules/cjs/loader:2108:10)
+[restore]     at Module.load (node:internal/modules/cjs/loader:1690:32)
+[restore]     at Module._load (node:internal/modules/cjs/loader:1480:12) {
+[restore]   status: 1,
+[restore]   signal: null,
+[restore]   output: [
+[restore]     null,
+[restore]     null,
+[restore]     Buffer(156) [Uint8Array] [
+[restore]       109, 121, 115, 113, 108,  58,  32,  91,  87,  97, 114, 110,
+[restore]       105, 110, 103,  93,  32,  85, 115, 105, 110, 103,  32,  97,
+[restore]        32, 112,  97, 115, 115, 119, 111, 114, 100,  32, 111, 110,
+[restore]        32, 116, 104, 101,  32,  99, 111, 109, 109,  97, 110, 100,
+[restore]        32, 108, 105, 110, 101,  32, 105, 110, 116, 101, 114, 102,
+[restore]        97,  99, 101,  32,  99,  97, 110,  32,  98, 101,  32, 105,
+[restore]       110, 115, 101,  99, 117, 114, 101,  46,  13,  10,  69,  82,
+[restore]        82,  79,  82,  32,  49,  49,  52,  54,  32,  40,  52,  50,
+[restore]        83,  48,  50,  41,
+[restore]       ... 56 more items
+[restore]     ]
+[restore]   ],
+[restore]   pid: 15080,
+[restore]   stdout: null,
+[restore]   stderr: Buffer(156) [Uint8Array] [
+[restore]     109, 121, 115, 113, 108,  58,  32,  91,  87,  97, 114, 110,
+[restore]     105, 110, 103,  93,  32,  85, 115, 105, 110, 103,  32,  97,
+[restore]      32, 112,  97, 115, 115, 119, 111, 114, 100,  32, 111, 110,
+[restore]      32, 116, 104, 101,  32,  99, 111, 109, 109,  97, 110, 100,
+[restore]      32, 108, 105, 110, 101,  32, 105, 110, 116, 101, 114, 102,
+[restore]      97,  99, 101,  32,  99,  97, 110,  32,  98, 101,  32, 105,
+[restore]     110, 115, 101,  99, 117, 114, 101,  46,  13,  10,  69,  82,
+[restore]      82,  79,  82,  32,  49,  49,  52,  54,  32,  40,  52,  50,
+[restore]      83,  48,  50,  41,
+[restore]     ... 56 more items
+[restore]   ]
+[restore] }
+[restore] System.Management.Automation.RemoteException
+[restore] Node.js v26.14.0
+[formal-start] attempt=1 pid=16072 return=0
+[formal] pid=14016 wrapper=16072 http200=True started=2026-12-23 00:37:40 +08:00
+ALL-DONE
+SUMMARY testA=1 testB=1 serviceOk=True
+[prepare] exit=0
+[config-port] applied Port=9420, backup bytes=1317
+[fixture A] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"A","rows":6,"sumLen":418874,"id1Len":103120,"id3Len":51474,"id1Level":1000,"id3Level":141,"id1GuildId":0,"id3GuildId":0,"id1Currencies":[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}],"id3Currencies":[],"id1Counters":{"r174-power-marker":1},"id3Counters":{"r174-power-marker":3},"droppedGuildTables":["guildpublicinfo","guildpublicinfo_applies","guildpublicinfo_guilds","guildpublicinfo_members","guildpublicinfo_skills"]}
+[A] start exit=0 out=started pid=19680 startTime=12/23/2026 00:38:56
+[phaseA] exit=1 out={"passed":1,"total":2,"failures":["A_no_fatal"]}
+[A] stop out=pid=19680 closed=True
+[A] log bytes=185
+[fixture B] exit=1 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\fixture.cjs:71 |   if (Number(st1.GuildId || 0) !== 1 || Number(st3.GuildId || 0) !== 1) throw new Error(`expected A guildId 1 for both, got id1=${st1.GuildId} id3=${st3.GuildId}`); |                                                                         ^ | System.Management.Automation.RemoteException | Error: expected A guildId 1 for both, got id1=1 id3=0 |     at Object.<anonymous> (D:\Tianzun\analysis\9377\guild-member-power-r174-20261223\scripts\fixture.cjs:71:79) |     at Module._compile (node:internal/modules/cjs/loader:1968:14) |     at Object..js (node:internal/modules/cjs/loader:2108:10) |     at Module.load (node:internal/modules/cjs/loader:1690:32) |     at Module._load (node:internal/modules/cjs/loader:1480:12) |     at wrapModuleLoad (node:internal/modules/cjs/loader:261:19) |     at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:173:5) |     at node:internal/main/run_main_module:33:47 | System.Management.Automation.RemoteException | Node.js v26.14.0
+[B] start exit=0 out=started pid=22580 startTime=12/23/2026 00:39:42
+[phaseB] exit=1 out={"passed":0,"total":1,"failures":["B_no_fatal"]}
+[B] stop out=pid=22580 closed=True
+[B] log bytes=58
+[config-restore] restored from backup: Port=18080
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] RowsCnt=6
+[restore] SUM=418917
+[restore] IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773
+[restore] Id1CreatedAt=1797504144
+[restore] Id1Level=1000
+[restore] Id3Level=141
+[restore] Id1Position=7003/50003/330/327
+[restore] Id1Guild=0|
+[restore] Id3Guild=0|
+[restore] Id1Currencies=[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}]
+[restore] Id3Currencies=[]
+[restore] Id1Counters={}
+[restore] Id3Counters={}
+[restore] Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163
+[restore] Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1
+[restore] RulesSame=true
+[restore] RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8
+[restore] ConfigPort=Port=18080
+[restore] ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE
+[restore] PublicTables=0
+[restore] PublicCommit=0
+[restore] droppedTables=5
+[formal-start] attempt=1 pid=1092 return=0
+[formal] pid=10204 wrapper=1092 http200=True started=2026-12-23 00:40:20 +08:00
+ALL-DONE
+SUMMARY testA=1 testB=1 serviceOk=True
+[prepare] exit=0
+[config-port] applied Port=9420, backup bytes=1317
+[fixture A] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"A","rows":6,"sumLen":418874,"id1Len":103120,"id3Len":51474,"id1Level":1000,"id3Level":141,"id1GuildId":0,"id3GuildId":0,"id1Currencies":[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}],"id3Currencies":[],"id1Counters":{"r174-power-marker":1},"id3Counters":{"r174-power-marker":3},"droppedGuildTables":["guildpublicinfo","guildpublicinfo_applies","guildpublicinfo_guilds","guildpublicinfo_members","guildpublicinfo_skills"]}
+[A] start exit=0 out=started pid=20940 startTime=12/23/2026 00:41:13
+[phaseA] exit=1 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"passed":6,"total":13,"failures":["A_db_member1_power","A_db_apply_attack_real","A_approve_p1_members_real_power","A_approve_p2_members_real_power","A_members_online_downtime_zero","A_member_lv_and_job_fields","A_db_members_real_power_persisted"]}
+[A] stop out=pid=20940 closed=True
+[A] log bytes=312
+[fixture B] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"B","id3LevelBefore":182,"id3LevelAfter":282,"id1GuildId":1,"id3GuildId":1,"tablesExist":true,"membersBefore":"1|96862|1000|6|1797957748;3|4259|182|0|1797957748","appliesBefore":"0","commit":"1"}
+[B] start exit=0 out=started pid=4108 startTime=12/23/2026 00:42:46
+[phaseB] exit=1 out=mysql: [Warning] Using a password on the command line interface can be insecure. | {"passed":5,"total":9,"failures":["B_db_p2_power_refreshed","B_p1_sees_p2_updated_power","B_p1_sees_p2_updated_lv","B_no_fatal"]}
+[B] stop out=pid=4108 closed=True
+[B] log bytes=312
+[config-restore] restored from backup: Port=18080
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] RowsCnt=6
+[restore] SUM=418917
+[restore] IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773
+[restore] Id1CreatedAt=1797504144
+[restore] Id1Level=1000
+[restore] Id3Level=141
+[restore] Id1Position=7003/50003/330/327
+[restore] Id1Guild=0|
+[restore] Id3Guild=0|
+[restore] Id1Currencies=[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}]
+[restore] Id3Currencies=[]
+[restore] Id1Counters={}
+[restore] Id3Counters={}
+[restore] Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163
+[restore] Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1
+[restore] RulesSame=true
+[restore] RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8
+[restore] ConfigPort=Port=18080
+[restore] ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE
+[restore] PublicTables=0
+[restore] PublicCommit=0
+[restore] droppedTables=5
+[formal-start] attempt=1 pid=20448 return=0
+[formal] pid=14456 wrapper=20448 http200=True started=2026-12-23 00:44:43 +08:00
+ALL-DONE
+SUMMARY testA=1 testB=1 serviceOk=True
+[prepare] exit=0
+[config-port] applied Port=9420, backup bytes=1317
+[fixture A] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"A","rows":6,"sumLen":418874,"id1Len":103120,"id3Len":51474,"id1Level":1000,"id3Level":141,"id1GuildId":0,"id3GuildId":0,"id1Currencies":[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}],"id3Currencies":[],"id1Counters":{"r174-power-marker":1},"id3Counters":{"r174-power-marker":3},"droppedGuildTables":["guildpublicinfo","guildpublicinfo_applies","guildpublicinfo_guilds","guildpublicinfo_members","guildpublicinfo_skills"]}
+[A] start exit=0 out=started pid=22416 startTime=12/23/2026 00:47:40
+[phaseA] exit=1 out={"passed":6,"total":10,"failures":["A_approve_p1_members_real_power","A_approve_p1_member3_identity","A_approve_p2_members_real_power","A_members_online_downtime_zero"]}
+[A] stop out=pid=22416 closed=True
+[A] log bytes=58
+[fixture B] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"B","id3LevelBefore":211,"id3LevelAfter":311,"id1GuildId":1,"id3GuildId":1,"tablesExist":true,"membersBefore":"1|96862|1000|6|1797958155;3|4355|211|0|1797958155","appliesBefore":"0","commit":"1"}
+[B] start exit=0 out=started pid=7776 startTime=12/23/2026 00:49:34
+[phaseB] exit=1 out={"passed":4,"total":8,"failures":["B_p2_online_member_power_refreshed","B_p1_sees_p2_updated_power","B_p1_sees_p2_updated_lv","B_no_fatal"]}
+[B] stop out=pid=7776 closed=True
+[B] log bytes=312
+[config-restore] restored from backup: Port=18080
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] RowsCnt=6
+[restore] SUM=418917
+[restore] IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773
+[restore] Id1CreatedAt=1797504144
+[restore] Id1Level=1000
+[restore] Id3Level=141
+[restore] Id1Position=7003/50003/330/327
+[restore] Id1Guild=0|
+[restore] Id3Guild=0|
+[restore] Id1Currencies=[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}]
+[restore] Id3Currencies=[]
+[restore] Id1Counters={}
+[restore] Id3Counters={}
+[restore] Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163
+[restore] Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1
+[restore] RulesSame=true
+[restore] RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8
+[restore] ConfigPort=Port=18080
+[restore] ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE
+[restore] PublicTables=0
+[restore] PublicCommit=0
+[restore] droppedTables=5
+[formal-start] attempt=1 pid=23276 return=0
+[formal] pid=15760 wrapper=23276 http200=True started=2026-12-23 00:51:34 +08:00
+ALL-DONE
+SUMMARY testA=1 testB=1 serviceOk=True
+[prepare] exit=0
+[config-port] applied Port=9420, backup bytes=1317
+[fixture A] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"A","rows":6,"sumLen":418895,"id1Len":103120,"id3Len":51495,"id1Level":1000,"id3Level":141,"id1GuildId":0,"id3GuildId":0,"id1Currencies":[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}],"id3Currencies":[],"id1Counters":{"r174-power-marker":1},"id3Counters":{"r174-power-marker":3,"r174-open685-removed":1},"droppedGuildTables":["guildpublicinfo","guildpublicinfo_applies","guildpublicinfo_guilds","guildpublicinfo_members","guildpublicinfo_skills"]}
+[A] start exit=0 out=started pid=22560 startTime=12/23/2026 00:53:23
+[phaseA] exit=0 out={"passed":10,"total":10,"failures":[]}
+[A] stop out=pid=22560 closed=True
+[A] log bytes=312
+[fixture B] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"B","id3LevelBefore":141,"id3LevelAfter":241,"id1GuildId":1,"id3GuildId":1,"tablesExist":true,"membersBefore":"1|96862|1000|6|1797958467;3|4124|141|0|1797958467","appliesBefore":"0","commit":"1"}
+[B] start exit=0 out=started pid=9776 startTime=12/23/2026 00:54:47
+[phaseB] exit=1 out={"passed":7,"total":8,"failures":["B_no_fatal"]}
+[B] stop out=pid=9776 closed=True
+[B] log bytes=185
+[config-restore] restored from backup: Port=18080
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] RowsCnt=6
+[restore] SUM=418917
+[restore] IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773
+[restore] Id1CreatedAt=1797504144
+[restore] Id1Level=1000
+[restore] Id3Level=141
+[restore] Id1Position=7003/50003/330/327
+[restore] Id1Guild=0|
+[restore] Id3Guild=0|
+[restore] Id1Currencies=[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}]
+[restore] Id3Currencies=[]
+[restore] Id1Counters={}
+[restore] Id3Counters={}
+[restore] Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163
+[restore] Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1
+[restore] RulesSame=true
+[restore] RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8
+[restore] ConfigPort=Port=18080
+[restore] ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE
+[restore] PublicTables=0
+[restore] PublicCommit=0
+[restore] droppedTables=5
+[formal-start] attempt=1 pid=5584 return=0
+[formal] pid=25008 wrapper=5584 http200=True started=2026-12-23 00:56:43 +08:00
+ALL-DONE
+SUMMARY testA=0 testB=1 serviceOk=True
+[prepare] exit=0
+[config-port] applied Port=9420, backup bytes=1317
+[fixture A] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"A","rows":6,"sumLen":418895,"id1Len":103120,"id3Len":51495,"id1Level":1000,"id3Level":141,"id1GuildId":0,"id3GuildId":0,"id1Currencies":[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}],"id3Currencies":[],"id1Counters":{"r174-power-marker":1},"id3Counters":{"r174-power-marker":3,"r174-open685-removed":1},"droppedGuildTables":["guildpublicinfo","guildpublicinfo_applies","guildpublicinfo_guilds","guildpublicinfo_members","guildpublicinfo_skills"]} | mysql: [Warning] Using a password on the command line interface can be insecure.
+[A] start exit=0 out=started pid=12696 startTime=12/23/2026 00:57:43
+[phaseA] exit=0 out={"passed":10,"total":10,"failures":[]}
+[A] stop out=pid=12696 closed=True
+[A] log bytes=312
+[fixture B] exit=0 out=mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | mysql: [Warning] Using a password on the command line interface can be insecure. | {"mode":"B","id3LevelBefore":141,"id3LevelAfter":241,"id1GuildId":1,"id3GuildId":1,"tablesExist":true,"membersBefore":"1|96862|1000|6|1797958726;3|4124|141|0|1797958726","appliesBefore":"0","commit":"1"}
+[B] start exit=0 out=started pid=7108 startTime=12/23/2026 00:59:01
+[phaseB] exit=0 out={"passed":8,"total":8,"failures":[]}
+[B] stop out=pid=7108 closed=True
+[B] log bytes=185
+[config-restore] restored from backup: Port=18080
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] mysql: [Warning] Using a password on the command line interface can be insecure.
+[restore] RowsCnt=6
+[restore] SUM=418917
+[restore] IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773
+[restore] Id1CreatedAt=1797504144
+[restore] Id1Level=1000
+[restore] Id3Level=141
+[restore] Id1Position=7003/50003/330/327
+[restore] Id1Guild=0|
+[restore] Id3Guild=0|
+[restore] Id1Currencies=[{"Type":1,"Amount":60000},{"Type":33,"Amount":74000}]
+[restore] Id3Currencies=[]
+[restore] Id1Counters={}
+[restore] Id3Counters={}
+[restore] Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163
+[restore] Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1
+[restore] RulesSame=true
+[restore] RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8
+[restore] ConfigPort=Port=18080
+[restore] ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE
+[restore] PublicTables=0
+[restore] PublicCommit=0
+[restore] droppedTables=5
+[formal-start] attempt=1 pid=1300 return=0
+[formal] pid=26180 wrapper=1300 http200=True started=2026-12-23 01:00:07 +08:00
+ALL-DONE
+SUMMARY testA=0 testB=0 serviceOk=True

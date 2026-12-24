@@ -1,0 +1,183 @@
+{
+ "SilenceFirst": {
+  "isOpen": true,
+  "personalCanGet": false,
+  "serverCanGet": false,
+  "keys": [
+   "serverInfo",
+   "personalInfo",
+   "freeloadGoldInfo",
+   "freeloadGold",
+   "sysId",
+   "isOpen",
+   "hasInitInfo"
+  ],
+  "personalKeys": [],
+  "serverKeys": [
+   "2040501",
+   "2040502",
+   "2040503",
+   "2040602",
+   "2040603"
+  ],
+  "personal": "{}",
+  "server": "{\"2040501\":{\"id\":2040501,\"playerList\":[{\"id\":2315582838,\"name\":\"三生丶暮鼓\",\"status\":false},{\"id\":738524534,\"name\":\"red闷\",\"status\":false},{\"id\":2114256246,\"name\":\"薄凉丶不留行\",\"status\":false},{\"id\":1845820790,\"name\":\"皮蛋瘦肉粥\",\"status\":false}]},\"2040502\":{\"id\":2040502,\"playerList\":[{\"id\":2785344886,\"name\":\"回忆\",\"status\":false}]},\"2040503\":{\"id\":2040503,\"playerList\":[{\"id\":738524534,\"name\":\"red闷\",\"status\":false},{\"id\":1141177718,\"name\":\"芝麻开门\",\"status\":false},{\"id\":1342504310,\"name\":\"窝窝头\",\"status\":false}]},\"204",
+  "code": {
+   "sendPersonalFirstGetAward": "function(t){this.sendPb(6,{itemId:t})}",
+   "sendServerFirstGetAward": "function(t){var e=this.serverInfo[t];if(e){for(var i=-1,o=0;o<e.playerList.length;o++)if(e.playerList[o].id==u.Actor.actorID){i=o+1;break}-1!=i&&this.sendPb(5,{itemId:t,index:i})}}",
+   "isPersonalFirstCanGet": "function(t,e){return e||(e=this.personalInfo),1==(null==e?void 0:e[t])}",
+   "isServerFirstCanGet": "function(t,e){var i;if(e||(e=this.serverInfo),!e[t])return!1;for(var o=0,n=!1,s=0,a=this.serverInfo[t].playerList;s<a.length;s++){var r=a[s];r.status||o++,r.id==u.Actor.actorID&&r.status&&(n=!0)}return!(o>=((null===(i=h.iConf.SilentFirstGlobalConfig[t])||void 0===i?void 0:i.limit)||0))&&n}",
+   "getPersonalFirstState": "function(t){var e,i=null===(e=this.personalInfo)||void 0===e?void 0:e[t];if(null==i)return f.SilencePersonalFirstState.notFinish;switch(i){case 1:return f.SilencePersonalFirstState.canGet;case 2:return f.SilencePersonalFirstState.got}return f.SilencePersonalFirstState.notFinish}",
+   "getServerFirstState": "function(t){if(!this.serverInfo[t])return d.SilenceServerFirstState.notFinish;for(var e=this.serverInfo[t],i=0,o=e.playerList;i<o.length;i++){var n=o[i];if(n.id==u.Actor.actorID)return n.status?d.SilenceServerFirstState.canGet:d.SilenceServerFirstState.got}var s=h.iConf.SilentFirstGlobalConfig[t];return e.playerList.length>=s.limit?d.SilenceServerFirstState.noAward:d.SilenceServerFirstState.notFinish}",
+   "getPersonalFirstRemainAward": "function(){var t,e=0;for(var i in h.iConf.SilentFirstConfig){if(2!=(null===(t=this.personalInfo)||void 0===t?void 0:t[i]))for(var o=0,n=h.iConf.SilentFirstConfig[i].rewards;o<n.length;o++){e+=n[o].count}}return e}",
+   "getServerFirstRemainAward": "function(){var t=0;for(var e in h.iConf.SilentFirstGlobalConfig){var i=this.serverInfo[e],o=0;if(i)for(var n=0,s=i.playerList;n<s.length;n++){s[n].status||o++}for(var a=h.iConf.SilentFirstGlobalConfig[e],r=a.limit,l=0,p=a.rewards;l<p.length;l++){var c=p[l];t+=Math.max(r-o,0)*c.count}}return t}"
+  }
+ },
+ "Act33": {
+  "keys": [
+   "type",
+   "dataCls",
+   "storyId",
+   "sysId",
+   "showItems33",
+   "isGetFirstKill",
+   "isGetTip",
+   "iskillTip",
+   "firstBloodL",
+   "openingPanels",
+   "bosskillMax",
+   "msgId"
+  ],
+  "code": {
+   "doActivityAllReward": "function(t){var e=t.readInt(),i=v.iActivity.getActData(e);null==i||i.updateList(t),v.iActivity.postAwardChange(e)}",
+   "sendActivityAllReward": "function(t,e){this.sendInts(32,t,e)}",
+   "getAllDataRp": "function(t,e,i){var o=this.getFirstInfoById(t,e);if(!o)return!1;var n=o.list[i];return!!n&&(0==n.state&&n.playerId==C.Actor.actorID)}",
+   "sendFirstInfo": "function(t,e,i){this.sendInts(27,t,e,i)}"
+  },
+  "storyId": 1,
+  "sysId": 25
+ },
+ "Act72": {
+  "keys": [
+   "type",
+   "dataCls",
+   "storyId",
+   "sysId",
+   "usePanel6Result"
+  ],
+  "code": {
+   "sendDonate": "function(t,e){this.sendInts(140,t,e)}"
+  }
+ },
+ "Act37": {
+  "keys": [
+   "type",
+   "dataCls",
+   "storyId",
+   "sysId"
+  ],
+  "proto": [],
+  "code": {
+   "sendTurnTableLog": "function(t){var e=this.getBytes(37);e.writeInt(t),this.sendToServer(e)}",
+   "postLottery": "function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];var i=s.call.apply(s,o([this],t,!1));return(\"boolean\"!=typeof i||i)&&n.MessageCenter.dispatch(a.funcallname,i),i}"
+  }
+ },
+ "Act37Proto": [
+  "constructor",
+  "sendTurnTableLog",
+  "postTurnTableLog",
+  "postLottery",
+  "__class__",
+  "__types__"
+ ],
+ "Act37DataKeys": [],
+ "Act7": {
+  "code": {
+   "sendRecScoreReward": "function(t,e){this.sendInts(70,t,e)}",
+   "sendUnLockCostReward": "function(t,e){this.sendInts(38,t,e)}",
+   "getTask": "function(t){for(var e,i,o,n,s=0,a=0,l=0,p=0,y=d.iConf.MiscConfig.OpenServerTarget;p<y.length;p++){var g=y[p];if(c.iActivity.isOpenAct(g.id)){var v=c.iActivity.getActData(g.id);if(v)for(var m=0,C=v instanceof r.ActivityType7Data?null!==(i=null===(e=null==v?void 0:v.tabMap)||void 0===e?void 0:e[1])&&void 0!==i?i:[]:v instanceof f.ActivityType58Data&&null!==(o=null==v?void 0:v.listData)&&void 0!==o?o:[];m<C.length;m++){var T=C[m];if(a++,T.isReceived())l++;else{var S=v instanceof r.ActivityType7Data?\"cfg\"in T?T.cfg.reward:[]:\"cfg\"in T?T.cfg.rewards:[];if(S.length>0){var I=d.iConf.ItemConfig[null===(n=S[0])||void 0===n?void 0:n.id];63===(null==I?void 0:I.useType)&&(s+=Number(I.useArg)/1e3*S[0].count)}}}}}return s>0?{taskId:t.id,params:t.params,taskType:h.TaskClientType.OpenServerAct,titleStr:t.name,str:\"\".concat((0,d.langF)(t.desc,s,l,a)),tagName:t.tagName,tagNameArr:t.tagNameArr,state:u.TaskState.ing}:null}"
+  }
+ },
+ "ActB": {
+  "keys": [
+   "typeCC",
+   "activityData",
+   "realClassifyMap",
+   "realClassifyIdMap",
+   "actIdList",
+   "actTagTimeData",
+   "isSuccess",
+   "sysId"
+  ],
+  "code": {
+   "sendReward": "function(t,e){for(var i=[],o=2;o<arguments.length;o++)i[o-2]=arguments[o];var s=this.getBytes(2),a=p.iConf.ActivityConfig[t];this.handleAwardLogic.apply(this,n([null==a?void 0:a.activityType,s,t,e],i,!1)),\"获取活动奖励：type \".concat(null==a?void 0:a.activityType,\", id \").concat(t,\", index \").concat(e,\"  \").concat(null==i?void 0:i.toString()),this.sendToServer(s)}",
+   "handleAwardLogic": "function(t,e,i,o){for(var n=[],s=4;s<arguments.length;s++)n[s-4]=arguments[s]}",
+   "doReceivedOneInfo": "function(t){var e=t.readInts(4),i=e[0],o=e[1],n=e[2],s=e[3],a=t.readShort(),r=t.readInt();if(!this.typeCC[a])return console.error(\"此活动类型尚未注册：type \".concat(a,\"  id \").concat(i,\"，请检查是否开发了此活动类型\")),void(t.position+=r);this.createData(a,i,o,n,s,t)}",
+   "postAwardChange": "function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];var i=s.call.apply(s,o([this],t,!1));return(\"boolean\"!=typeof i||i)&&n.MessageCenter.dispatch(a.funcallname,i),i}"
+  }
+ },
+ "Activity": {
+  "keys": [
+   "typeCC",
+   "activityData",
+   "realClassifyMap",
+   "realClassifyIdMap",
+   "actIdList",
+   "actTagTimeData",
+   "isSuccess",
+   "sysId",
+   "$$_laterFns",
+   "msgId"
+  ],
+  "code": {
+   "getOpenActData": "function(t){if(void 0===t||t<=0)return[];for(var e=[],i=0,o=this.realClassifyMap[t]||[];i<o.length;i++){var n=o[i],s=this.activityData[n.id];s&&t===n.real&&(this.isOpenAct(n.id)&&e.push(s))}return e}",
+   "isOpenAct": "function(t){var e;if(void 0===t)return!1;var i=this.activityData[t];if(!i||!i.isOpen()||i.condHide()||!i.isShow())return!1;var o=i.conf;if(!o||o.onlyData)return!1;if((null===(e=o.extraOpenLevel)||void 0===e?void 0:e.length)>0){for(var n=0,s=o.extraOpenLevel;n<s.length;n++){var a=s[n];if(m.OpenSystem.checkSysOpen(a,void 0,!0))return!0}return!1}return m.OpenSystem.checkSysOpen(o.openLevel,void 0,!0)}",
+   "getActMarker": "function(t){var e=a.iConf.MainIconConf[t];if(e&&e.windowType&&e.showMarker){for(var i=e.windowType,o=i[0],n=i[1],s=0,r=0,l=(0,y.map2Array)(a.iConf.CustomWinConf[o]);r<l.length;r++){var p=l[r];void 0!==n&&p.id!==n||p.arg>s&&(s=p.arg)}return this.getMarkerByClassify(s)}}",
+   "getMarkerByClassify": "function(t){var e=this.getOpenActData(t);u.Algorithm.sortOn(e,\"sort\",f.Sorting.descending);for(var i=0,o=e;i<o.length;i++){var n=o[i],s=n.conf;if(s&&s.bigTag){var a=s.bigTag[0]+\"\",r=0,l=+s.bigTag[1];return l&&(r=n.startTime+l),[a,r]}}return null}",
+   "getActList": "function(t){var e,i=[];for(var o in this.activityData){var n=this.activityData[o];n&&t===(null===(e=n.conf)||void 0===e?void 0:e.type)&&this.isOpenAct(n.id)&&i.push(n)}return i}",
+   "printAllActState": "function(){var t=this.activityData;for(var e in t){var i=t[e];\"活动id：\".concat(i.id,\", 开启状态：\").concat(i.isOpen())}}"
+  }
+ },
+ "ActivityTypeCCKeys": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14",
+  "15",
+  "16",
+  "17",
+  "18",
+  "19",
+  "20",
+  "21",
+  "22",
+  "24",
+  "25",
+  "26",
+  "27",
+  "28",
+  "29",
+  "30",
+  "31",
+  "32",
+  "33",
+  "34",
+  "35",
+  "36",
+  "37",
+  "38",
+  "39",
+  "40"
+ ]
+}

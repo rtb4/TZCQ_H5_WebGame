@@ -1,0 +1,1472 @@
+{
+  "schemaVersion": 1,
+  "round": 75,
+  "project": "D:\\Tianzun",
+  "date": "2026-12-19",
+  "target": "合成与锻造系统 — ComposeConfig[3] 神格觉醒·斗战圣魂 80 条（ComposeTabConfig[2] 元神兑换）+ 斗战圣魂槽 134 穿戴支持",
+  "configBasis": {
+    "composeTabConfig2": {
+      "id": 2,
+      "name": "元神兑换",
+      "compTypes": [
+        3
+      ]
+    },
+    "composeConfig3": {
+      "id": 3,
+      "type": 2,
+      "isJob": 0,
+      "role": [
+        0,
+        1
+      ],
+      "firstTab": "神格觉醒",
+      "secTab": [
+        "斗战圣魂"
+      ],
+      "unlockCond": [
+        {
+          "value": 1,
+          "type": 1
+        },
+        {
+          "value": 1,
+          "type": 2
+        }
+      ],
+      "rpShow": 1,
+      "sysId": false
+    },
+    "rows": 80,
+    "rowsSummary": "ItemComposeCostConfig[3][1][1..80]：costItem=[208000+i ×1 + 208000 齐天斗战本源×(8..6430递增)] + currency={id:300013 传奇币,type:1,count:500..32150000} -> giveItem=208001+i（2..81阶斗战圣魂装备）；tab=1/comType=3/day=1/isWear=1/limitMerge=1/needNextJump=1/isRed=1；levelLimit index1/80=3 其余=1（仅列表显示）；openCond=[[{id:134,type:18,value: i>=21?i-1:0},{value: i>=61?2:1,type:3}]]；giveItem[i]==costItem[0][i+1] 连续",
+    "itemCheck": "208001..208081 均在 ItemConfig(itemRank=1..81,descIndex=38)与 EquipConfig，ItemDescConfig[38].pos=[134]；208000 齐天斗战本源(overlayCount=999999)、300013 传奇币(overlayCount=99999999)；缺失0",
+    "clientBasis": "固定主包 captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js：CompoundCC.updateServerData 八int头；isMeetGoodShow 检查 day/openCond(getPassCondIndex) 等；MapEnterCondType.openDay=3 -> GameServer.checkOpenDayAddOne(value)=openDayAddOne>=value；MapEnterCondType.posRank=18 读取槽位穿戴 itemRank>=value；getIsCompoundLimit/serverData processNum>=limitMerge 终身限购；getGoodListDataArr 中 levelLimit 仅列表显示过滤(CompoundEqLimitType base/noWearHideLast/allHideLast/checkMat)；needNextJump 仅成功后切换展示；EquipTypeAttrSystem.sendChangeEquip(0,134,uid,1)->127/12。",
+    "equipTypeConfig134": {
+      "name": "斗战圣魂",
+      "pos": 134,
+      "composeType": 4,
+      "composeTab": 1,
+      "baseRateAttr": [
+        404
+      ],
+      "mergeGodType": 2,
+      "levelStarType": [
+        [
+          20,
+          11
+        ]
+      ],
+      "fnopenLimit": false
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs（Types 数组新增 3 及族3完整注释；复用通用 Recipe/Costs/RequireRecipe/Merge/Validate 与 CompoundHandler C3/20/S3/20/S3/26/S3/27/登录全量/变更差量/存档校验；无新增协议/类/配置）",
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs（SupportedPositions 新增 134 斗战圣魂槽；EquipHandler 登录127/11与变更127/12自动包含槽134；无 fnopenLimit 故开放）",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md（新增神格觉醒·斗战圣魂族3章节；剩余未接入更新为19族）",
+    "src/WebGame.Server/STAGE2.md（装备栏说明补充 134 斗战圣魂槽）",
+    "REPAIR-TARGETS.md / analysis/9377/repair-state.json / DEPLOY-LOCAL.md / analysis/9377/COMPARE-1460-20261218.md（第75轮记录）",
+    "analysis/9377/compound-shenge3-20261219/*（baseline-roleinfo.sql、fixture-A/B/C.json、build.log、phaseA/B/C/D-client.json/.png、phaseB-firstrun-assert-client.json/.png、phaseC-firstrun-bagsync-client.json/.png、dbcheck-*、restore-final-db.txt、config.ini.bak、status-api-final.json、server-log-tail40.txt、server-pid.txt、phaseA/B/C/D-server-pid.txt、scripts/*、docs/*）"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:32.86",
+    "log": "build.log"
+  },
+  "fixtures": {
+    "A": {
+      "injectedCount": 6,
+      "createdAtAfter": 1797505267,
+      "nextItemUid": 4194357,
+      "personalDayTarget": 3,
+      "injected": [
+        {
+          "uid": 4194351,
+          "id": 208000,
+          "count": 10000,
+          "index": 19
+        },
+        {
+          "uid": 4194352,
+          "id": 300013,
+          "count": 50000000,
+          "index": 20
+        },
+        {
+          "uid": 4194353,
+          "id": 208001,
+          "count": 1,
+          "index": 21
+        },
+        {
+          "uid": 4194354,
+          "id": 208001,
+          "count": 1,
+          "index": 22
+        },
+        {
+          "uid": 4194355,
+          "id": 208021,
+          "count": 1,
+          "index": 23
+        },
+        {
+          "uid": 4194356,
+          "id": 208061,
+          "count": 1,
+          "index": 24
+        }
+      ],
+      "stateLenAfter": 64936
+    },
+    "B": {
+      "injectedCount": 5,
+      "createdAtAfter": 1797505427,
+      "nextItemUid": 4194356,
+      "personalDayTarget": 3,
+      "injected": [
+        {
+          "uid": 4194351,
+          "id": 208000,
+          "count": 20000,
+          "index": 19
+        },
+        {
+          "uid": 4194352,
+          "id": 300013,
+          "count": 80000000,
+          "index": 20
+        },
+        {
+          "uid": 4194353,
+          "id": 208021,
+          "count": 1,
+          "index": 21
+        },
+        {
+          "uid": 4194354,
+          "id": 208061,
+          "count": 1,
+          "index": 22
+        },
+        {
+          "uid": 4194355,
+          "id": 208080,
+          "count": 1,
+          "index": 23
+        }
+      ],
+      "stateLenAfter": 64779
+    },
+    "C": {
+      "injectedCount": 4,
+      "createdAtAfter": 1797678412,
+      "nextItemUid": 4194355,
+      "personalDayTarget": 1,
+      "injected": [
+        {
+          "uid": 4194351,
+          "id": 208000,
+          "count": 5000,
+          "index": 19
+        },
+        {
+          "uid": 4194352,
+          "id": 300013,
+          "count": 30000000,
+          "index": 20
+        },
+        {
+          "uid": 4194353,
+          "id": 208001,
+          "count": 1,
+          "index": 21
+        },
+        {
+          "uid": 4194354,
+          "id": 208061,
+          "count": 1,
+          "index": 22
+        }
+      ],
+      "stateLenAfter": 64621
+    }
+  },
+  "phases": {
+    "A": {
+      "runnerOk": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "cfgOk": true,
+        "initialState": true,
+        "A1": true,
+        "inheritA1": true,
+        "A2": true,
+        "inheritA2": true,
+        "A3_reject": true,
+        "A4_reject": true,
+        "A5_reject": true,
+        "A6": true,
+        "equip134": true,
+        "A7": true,
+        "finalShape": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3
+      },
+      "cfgCheck": {
+        "ok": true,
+        "total": 80,
+        "tabCounts": {
+          "1": 80
+        },
+        "fields": {
+          "tab": 80,
+          "index": 80,
+          "levelLimit": 80,
+          "costItem": 80,
+          "isRed": 80,
+          "limitMerge": 80,
+          "openCond": 80,
+          "currency": 80,
+          "day": 80,
+          "comType": 80,
+          "isWear": 80,
+          "thirdTab": 80,
+          "needNextJump": 80,
+          "giveItem": 80
+        },
+        "chainOk": true,
+        "mono208": true,
+        "monoCur": true,
+        "levelLimitDist": {
+          "1": 78,
+          "3": 2
+        },
+        "bad": [],
+        "badCount": 0,
+        "itemBad": [],
+        "itemBadCount": 0,
+        "spotBad": [],
+        "tab2": {
+          "id": 2,
+          "name": "元神兑换",
+          "compTypes": [
+            3
+          ]
+        },
+        "compose3": {
+          "isJob": 0,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "斗战圣魂"
+          ],
+          "unlockCond": [
+            {
+              "value": 1,
+              "type": 1
+            },
+            {
+              "value": 1,
+              "type": 2
+            }
+          ],
+          "id": 3,
+          "rpShow": 1,
+          "type": 2,
+          "firstTab": "神格觉醒"
+        }
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 0,
+          "rank": 0,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 10000,
+          "208001": 2,
+          "208021": 1,
+          "208061": 1,
+          "300013": 50000000
+        },
+        "process": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-80": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-80": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 208005,
+          "rank": 5,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 9892,
+          "208001": 1,
+          "208021": 1,
+          "208061": 1,
+          "300013": 49987700
+        },
+        "process": {
+          "3-1-1": 1,
+          "3-1-2": 1,
+          "3-1-3": 1,
+          "3-1-4": 1,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-80": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-80": 0
+        }
+      },
+      "cases": {
+        "A1_3_1_1_bag_inherit": {
+          "waitOk": true,
+          "elapsedMs": 1029,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "A2_3_1_2_chain_inherit": {
+          "waitOk": true,
+          "elapsedMs": 1018,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "A3_3_1_1_limitMerge_reject": {
+          "rejected": true,
+          "elapsedMs": 1900
+        },
+        "A4_3_1_21_openCond_type18_reject": {
+          "rejected": true,
+          "elapsedMs": 1914
+        },
+        "A5_3_1_61_openCond_type18_reject": {
+          "rejected": true,
+          "elapsedMs": 1903
+        },
+        "A6_3_1_3_next_chain": {
+          "waitOk": true,
+          "elapsedMs": 1049,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "equip134": {
+          "sent": true,
+          "uid": 4194353,
+          "equipOk": true,
+          "slot": {
+            "itemId": 208004,
+            "rank": 4,
+            "uid": 0
+          }
+        },
+        "A7_3_1_4_worn_upgrade": {
+          "waitOk": true,
+          "elapsedMs": 1031,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9408/favicon.ico"
+      ]
+    },
+    "B": {
+      "runnerOk": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "tab2": true,
+        "compose3": true,
+        "initialState": true,
+        "equip21": true,
+        "B2": true,
+        "B3": true,
+        "equip61": true,
+        "B4": true,
+        "equip80": true,
+        "B5": true,
+        "B6_reject": true,
+        "finalShape": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "tab2": {
+          "id": 2,
+          "name": "元神兑换",
+          "compTypes": [
+            3
+          ]
+        },
+        "compose3": {
+          "isJob": 0,
+          "role": [
+            0,
+            1
+          ],
+          "secTab": [
+            "斗战圣魂"
+          ],
+          "unlockCond": [
+            {
+              "value": 1,
+              "type": 1
+            },
+            {
+              "value": 1,
+              "type": 2
+            }
+          ],
+          "id": 3,
+          "rpShow": 1,
+          "type": 2,
+          "firstTab": "神格觉醒"
+        }
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 0,
+          "rank": 0,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 20000,
+          "208021": 1,
+          "208061": 1,
+          "208080": 1,
+          "300013": 80000000
+        },
+        "process": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-79": 0,
+          "3-1-80": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-79": 0,
+          "3-1-80": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 208081,
+          "rank": 81,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 6520,
+          "208023": 1,
+          "208062": 1,
+          "300013": 12600000
+        },
+        "process": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 1,
+          "3-1-22": 1,
+          "3-1-61": 1,
+          "3-1-62": 0,
+          "3-1-79": 0,
+          "3-1-80": 1
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-22": 0,
+          "3-1-61": 0,
+          "3-1-62": 0,
+          "3-1-79": 0,
+          "3-1-80": 0
+        }
+      },
+      "cases": {
+        "equip21": {
+          "sent": true,
+          "uid": 4194353,
+          "equipOk": true,
+          "slot": {
+            "itemId": 208021,
+            "rank": 21,
+            "uid": 0
+          }
+        },
+        "B2_3_1_21_type18_ok": {
+          "waitOk": true,
+          "elapsedMs": 1541,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "B3_3_1_22_type18_next_ok": {
+          "waitOk": true,
+          "elapsedMs": 1525,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "equip61": {
+          "sent": true,
+          "uid": 4194354,
+          "equipOk": true,
+          "slot": {
+            "itemId": 208061,
+            "rank": 61,
+            "uid": 0
+          }
+        },
+        "B4_3_1_61_type18_type3_ok": {
+          "waitOk": true,
+          "elapsedMs": 1441,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "equip80": {
+          "sent": true,
+          "uid": 4194355,
+          "equipOk": true,
+          "slot": {
+            "itemId": 208080,
+            "rank": 80,
+            "uid": 0
+          }
+        },
+        "B5_3_1_80_top_ok": {
+          "waitOk": true,
+          "elapsedMs": 1462,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "B6_3_1_79_missing_main_reject": {
+          "rejected": true,
+          "elapsedMs": 2034
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9408/favicon.ico"
+      ]
+    },
+    "C": {
+      "runnerOk": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay1": true,
+        "initialState": true,
+        "equip134": true,
+        "C1_reject": true,
+        "C2": true,
+        "inheritC2": true,
+        "C3_reject": true,
+        "finalShape": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 1
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 0,
+          "rank": 0,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 5000,
+          "208001": 1,
+          "208061": 1,
+          "300013": 30000000
+        },
+        "process": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 208061,
+          "rank": 61,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 4992,
+          "208002": 1,
+          "300013": 29999500
+        },
+        "process": {
+          "3-1-1": 1,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        }
+      },
+      "cases": {
+        "equip134": {
+          "sent": true,
+          "uid": 4194354,
+          "equipOk": true,
+          "slot": {
+            "itemId": 208061,
+            "rank": 61,
+            "uid": 0
+          }
+        },
+        "C1_3_1_61_type3_openDay_reject": {
+          "rejected": true,
+          "elapsedMs": 1917
+        },
+        "C2_3_1_1_type3_openDay1_ok": {
+          "waitOk": true,
+          "elapsedMs": 1069,
+          "slotOk": true,
+          "diff": {
+            "ok": true,
+            "badBag": [],
+            "badProc": [],
+            "failOk": true,
+            "moneyOk": true
+          }
+        },
+        "C3_3_1_3_missing_main_reject": {
+          "rejected": true,
+          "elapsedMs": 1903
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9408/favicon.ico"
+      ]
+    },
+    "D": {
+      "runnerOk": true,
+      "stepsOk": true,
+      "error": null,
+      "checks": {
+        "muted": true,
+        "openDay1": true,
+        "tab2": true,
+        "compose3": true,
+        "processPersisted": true,
+        "bagPersisted": true,
+        "failCleared": true,
+        "querySame": true,
+        "D1_reject": true,
+        "D2_reject": true,
+        "D3_reject": true,
+        "finalExact": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 1
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 208061,
+          "rank": 61,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 4992,
+          "208002": 1,
+          "300013": 29999500
+        },
+        "process": {
+          "3-1-1": 1,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 74000
+        },
+        "slot134": {
+          "itemId": 208061,
+          "rank": 61,
+          "uid": 0
+        },
+        "bagNonZero": {
+          "208000": 4992,
+          "208002": 1,
+          "300013": 29999500
+        },
+        "process": {
+          "3-1-1": 1,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        },
+        "fail": {
+          "3-1-1": 0,
+          "3-1-2": 0,
+          "3-1-3": 0,
+          "3-1-4": 0,
+          "3-1-21": 0,
+          "3-1-61": 0
+        }
+      },
+      "querySame": true,
+      "finalExact": true,
+      "cases": {
+        "D1_3_1_1_limitMerge_reject": {
+          "rejected": true,
+          "elapsedMs": 2004
+        },
+        "D2_3_1_61_type3_openDay_reject": {
+          "rejected": true,
+          "elapsedMs": 2028
+        },
+        "D3_3_1_21_missing_main_reject": {
+          "rejected": true,
+          "elapsedMs": 1993
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9408/favicon.ico"
+      ]
+    }
+  },
+  "firstRunNotes": [
+    "Phase B 首次（PID 8716）业务 B2/B3/B4/B5/B6 与槽134 穿戴/替换全部通过，仅测试脚本 finalShape 中 300013 期望值手误写为 12,650,000（正确 80,000,000-67,400,000=12,600,000）致 finalShape=false；留档 phaseB-firstrun-assert-client.json/.png 不作验收；修正断言恢复夹具B重跑（PID 5320）全通过。",
+    "Phase C 首次（PID 22056）步骤在客户端 UserBag/槽134 登录同步完成前执行（initial 读背包0、findBagUid(208061)=0、equip uid=0），服务端业务 C2 扣费成功；留档 phaseC-firstrun-bagsync-client.json/.png 不作验收；steps 增加等待主背包与槽134同步条件后恢复夹具C重跑（PID 24364）全通过。"
+  ],
+  "database": {
+    "A": {
+      "row": {
+        "stateLen": 97736,
+        "createdAt": 1797505267,
+        "level": 1000,
+        "job": 3
+      },
+      "personalDay": 3,
+      "extraLevel": 0,
+      "openSystemsCount": 53,
+      "shengeCounters": [
+        [
+          "compound:3:1:1:attempts",
+          1
+        ],
+        [
+          "compound:3:1:1:count",
+          1
+        ],
+        [
+          "compound:3:1:2:attempts",
+          1
+        ],
+        [
+          "compound:3:1:2:count",
+          1
+        ],
+        [
+          "compound:3:1:3:attempts",
+          1
+        ],
+        [
+          "compound:3:1:3:count",
+          1
+        ],
+        [
+          "compound:3:1:4:attempts",
+          1
+        ],
+        [
+          "compound:3:1:4:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:3:1:1:attempts",
+          1
+        ],
+        [
+          "compound:3:1:1:count",
+          1
+        ],
+        [
+          "compound:3:1:2:attempts",
+          1
+        ],
+        [
+          "compound:3:1:2:count",
+          1
+        ],
+        [
+          "compound:3:1:3:attempts",
+          1
+        ],
+        [
+          "compound:3:1:3:count",
+          1
+        ],
+        [
+          "compound:3:1:4:attempts",
+          1
+        ],
+        [
+          "compound:3:1:4:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 38,
+      "nextItemUid": 4194357,
+      "slot134": [
+        {
+          "itemId": 208005,
+          "count": 1,
+          "uid": 4194353,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ],
+      "items": [
+        {
+          "itemId": 208000,
+          "count": 9892,
+          "uid": 4194351,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 300013,
+          "count": 49987700,
+          "uid": 4194352,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208005,
+          "count": 1,
+          "uid": 4194353,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        },
+        {
+          "itemId": 208001,
+          "count": 1,
+          "uid": 4194354,
+          "index": 22,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208021,
+          "count": 1,
+          "uid": 4194355,
+          "index": 23,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208061,
+          "count": 1,
+          "uid": 4194356,
+          "index": 24,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        }
+      ]
+    },
+    "B": {
+      "row": {
+        "stateLen": 97587,
+        "createdAt": 1797505427,
+        "level": 1000,
+        "job": 3
+      },
+      "personalDay": 3,
+      "extraLevel": 0,
+      "openSystemsCount": 53,
+      "shengeCounters": [
+        [
+          "compound:3:1:21:attempts",
+          1
+        ],
+        [
+          "compound:3:1:21:count",
+          1
+        ],
+        [
+          "compound:3:1:22:attempts",
+          1
+        ],
+        [
+          "compound:3:1:22:count",
+          1
+        ],
+        [
+          "compound:3:1:61:attempts",
+          1
+        ],
+        [
+          "compound:3:1:61:count",
+          1
+        ],
+        [
+          "compound:3:1:80:attempts",
+          1
+        ],
+        [
+          "compound:3:1:80:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:3:1:21:attempts",
+          1
+        ],
+        [
+          "compound:3:1:21:count",
+          1
+        ],
+        [
+          "compound:3:1:22:attempts",
+          1
+        ],
+        [
+          "compound:3:1:22:count",
+          1
+        ],
+        [
+          "compound:3:1:61:attempts",
+          1
+        ],
+        [
+          "compound:3:1:61:count",
+          1
+        ],
+        [
+          "compound:3:1:80:attempts",
+          1
+        ],
+        [
+          "compound:3:1:80:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "slot134": [
+        {
+          "itemId": 208081,
+          "count": 1,
+          "uid": 4194355,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ],
+      "items": [
+        {
+          "itemId": 208000,
+          "count": 6520,
+          "uid": 4194351,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 300013,
+          "count": 12600000,
+          "uid": 4194352,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208023,
+          "count": 1,
+          "uid": 4194353,
+          "index": 22,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208062,
+          "count": 1,
+          "uid": 4194354,
+          "index": 23,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208081,
+          "count": 1,
+          "uid": 4194355,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ]
+    },
+    "C": {
+      "row": {
+        "stateLen": 97254,
+        "createdAt": 1797678412,
+        "level": 1000,
+        "job": 3
+      },
+      "personalDay": 1,
+      "extraLevel": 0,
+      "openSystemsCount": 51,
+      "shengeCounters": [
+        [
+          "compound:3:1:1:attempts",
+          1
+        ],
+        [
+          "compound:3:1:1:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:3:1:1:attempts",
+          1
+        ],
+        [
+          "compound:3:1:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 36,
+      "nextItemUid": 4194355,
+      "slot134": [
+        {
+          "itemId": 208061,
+          "count": 1,
+          "uid": 4194354,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ],
+      "items": [
+        {
+          "itemId": 208000,
+          "count": 4992,
+          "uid": 4194351,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 300013,
+          "count": 29999500,
+          "uid": 4194352,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208002,
+          "count": 1,
+          "uid": 4194353,
+          "index": 21,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208061,
+          "count": 1,
+          "uid": 4194354,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ]
+    },
+    "D": {
+      "row": {
+        "stateLen": 97254,
+        "createdAt": 1797678412,
+        "level": 1000,
+        "job": 3
+      },
+      "personalDay": 1,
+      "extraLevel": 0,
+      "openSystemsCount": 51,
+      "shengeCounters": [
+        [
+          "compound:3:1:1:attempts",
+          1
+        ],
+        [
+          "compound:3:1:1:count",
+          1
+        ]
+      ],
+      "allCompoundCounters": [
+        [
+          "compound:3:1:1:attempts",
+          1
+        ],
+        [
+          "compound:3:1:1:count",
+          1
+        ]
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 36,
+      "nextItemUid": 4194355,
+      "slot134": [
+        {
+          "itemId": 208061,
+          "count": 1,
+          "uid": 4194354,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ],
+      "items": [
+        {
+          "itemId": 208000,
+          "count": 4992,
+          "uid": 4194351,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 300013,
+          "count": 29999500,
+          "uid": 4194352,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208002,
+          "count": 1,
+          "uid": 4194353,
+          "index": 21,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 208061,
+          "count": 1,
+          "uid": 4194354,
+          "index": -1,
+          "bagType": 1,
+          "slot": 134,
+          "bind": false
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "row": {
+        "stateLen": 64041,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "personalDay": 3,
+      "extraLevel": 0,
+      "openSystemsCount": 54,
+      "shengeCounters": [],
+      "allCompoundCounters": [],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "slot134": [],
+      "items": []
+    }
+  },
+  "restore": {
+    "baselineSqlBytes": 313756,
+    "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\r\n",
+    "postRestoreBaseline": "StateLen=64041 CreatedAt=1797504144 personalDay=3 Level=1000 Job=3 ExtraLevel=0 openSystemsCount=54 compoundCounters=[] itemCount=32 NextItemUid=4194351 currencies 60000/74000 slot134 empty"
+  },
+  "serverFinal": {
+    "pid": 13660,
+    "startedAt": "2026-12-19 19:09:26 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "statusApi": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "length": 1135
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "length": 1992
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "length": 732
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "length": 35307
+      }
+    },
+    "mysql3306": "LISTEN MySQL 8.4.3 PID 20796",
+    "port9408": "no listener",
+    "scheduledTask": "TianzunAutoRepairWatchdog State=Running (PT1M/IgnoreNew; watchdog.log 18:48:03 触发 round 75), next round 76",
+    "configIni": "Port=18080 restored"
+  },
+  "limitations": [
+    "80 条配置全量核对，实际唯一成功配方 8 条（3/1/1、3/1/2、3/1/3、3/1/4、3/1/21、3/1/22、3/1/61、3/1/80），其余同构 72 条仅配置核对未逐条提交。",
+    "拒绝/门槛共 9 次：A 3/1/1(limitMerge 重复)、3/1/21(槽134空 rank0<20 type18)、3/1/61(槽134空 rank0<60 type18)；B 3/1/79(缺主材208079)；C 3/1/61(个人日1<2 type3)、3/1/3(缺主材208003)；D 3/1/1(limitMerge 重登)、3/1/61(个人日1 type3)、3/1/21(缺主材208021)。",
+    "未做原生“元神兑换/神格觉醒”面板人工点击及 needNextJump 自动切下一配方、levelLimit 列表折叠展示截图（本轮为客户端配置+协议+静音无头实测）。",
+    "未测试 isWear=1 主材位于乾坤袋(BagType=8)的继承边界，未测试槽134 穿戴非斗战圣魂装备/非法部位的拒绝分支。",
+    "ComposeConfig 剩余 19 族未接入：合成页 3 个编号 172 条（18 诸神霸主 25 条 unlockCond 个人日99999 需核对入口、26 大陆探索专用 136 条因 51 物品 ID 缺失暂缓、122 图腾魂印 11 条 sysId=1104）；非 ComposeTabConfig 16 族 475 条（13,52,62,63,64,65,66,67,108,115,116,117,118,119,120,121）；族 89 12 条 cond 含 type18/type70 入口与语义待核对。",
+    "线上账号 3820568/3820567 未操作；其余合成/特权/怪物刷新/BOSS/按天活动/T15/T08b/T11/T16/T12/T13 目标保留。"
+  ],
+  "evidenceDir": "analysis/9377/compound-shenge3-20261219/"
+}

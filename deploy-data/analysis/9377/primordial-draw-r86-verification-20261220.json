@@ -1,0 +1,2648 @@
+{
+  "schemaVersion": 1,
+  "round": 86,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 祖灵问卜（SmallFunc80 C80/223..227）完整抽奖系统（info/draw/poolUp/record/fetchReward + 持久化 + 校验）",
+  "summary": "round 86 完成 122 图腾魂印完整 Primordial 剩余之祖灵问卜（SmallFunc80）完整抽奖系统：新增加载持久化状态 RoleGameState.PrimordialDraw（PoolId/Rewards/PersonalLogs/ServerLogs，旧存档缺字段默认 PoolId=1 空列表）、PrimordialDrawHelper（开放 1104 校验、权重抽取 PrimordialRwardConfig[pool].rewards percent、drawCost 150905×1、暂存上限 PrimordialBaseConfig.maxBagCount=100、轩辕々祈魂符 150906×1 池进阶、C80/227 index=0 全部/1 起单项领取发放与自动 bag20/bag1 路由、个人/全服记录最近100条、SaveRole 边界校验）与 PrimordialDrawHandler（C80/223 查询/S80/223；C80/224 抽奖/S80/224 全量；C80/225 池进阶/S80/225；C80/226 记录/S80/226；C80/227 领取后以 S80/224 同步），PacketHandlerHelper 注册 80/223..227，GameRepository SaveRole 校验与 ValidateGameState 非空检查。静音无头 Phase A（baseline 未开 1104，旧存档无 PrimordialDraw 字段，14/14）：登录 initLogin 自动 C80/223 收到初始 poolId=1/rewards=[] 且 tipsAtStart=[]；sendInfo 重复无错误无变化；draw/poolUp(2/0)/record(1)/fetch(0/1) 全部拒绝“皇图霸业尚未开启，无法进行祖灵问卜。”无副作用。Phase B（fixture day90/ExtraLevel=9000/ExtraRebirth=100/land=15+注 150905×104+150906×3，21/21）：池1 100 连抽全部合法（分布 150103:6/150104:19/150105:13/150106:15/150107:22/150108:25，6 项全覆盖）每抽扣 150905×1 至 150905=4、暂存 100；第 101 抽（服务端满仓兜底）拒绝“背包已满，请一键取出后再问卜。”无消耗；单条领取 index=1（150107）入魂印包 bag20 +1、暂存 99；一键领取 99 件全部入 bag20 且每 id 增量与抽取统计精确一致；poolUp(0/6) 拒绝“祖灵目标无效。”、poolUp(1) 拒绝“您当前的祖灵已经无比强大，无需使用该召唤令”；poolUp(4) 扣 150906×1→2、poolId=4；池4 3 抽（150407/150405/150405）领取后魂印全部入 bag20（前两轮留档中池4 抽到的 150903×1/150910×2 材料已实测入 bag1）；poolUp(5) 扣 150906→1、poolId=5；poolUp(5)/poolUp(4) 拒绝已强大；池5 抽 1 次（150910×3，合法）扣至 150905=0 并领取入主包 bag1 +3；150905 用尽后抽奖拒绝“道具数量不足。”；记录 logType=1/2 各 100 条（104 抽保留最近 100 条：首条 150107、末条 150910×3、时间接近当前、actorName 一致；type1=type2），logType=3 拒绝“记录类型无效。”；空暂存 fetch 拒绝“当前没有可领取的祖灵问卜奖励。”。Phase C（保留 Phase B DB 新进程重登，12/12）：登录 C80/223 恢复 poolId=5/rewards=[]/150905=0/150906=1；记录 100 条恢复（首末条与 DB 一致）；重登后 draw 拒绝“道具数量不足。”、poolUp(5/4) 已强大拒绝、poolUp(0) 无效、fetch(1/0) 空暂存拒绝、record(3) 拒绝；打开 PrimordialLotteryPanel/PrimordialLogWin 原生面板无异常无错误 tips。构建：首次 0 错误 10 既有警告 105.88s；最终 0 错误 10 既有警告 111.28s（dotnet 00:01:50.51）。恢复 baseline（RowsCnt=5/SUM=276029/Id1 StateLen=64041/CreatedAt=1797504144/Level=1000/Job=3；TestMarkers 6 项全 0；post-restore primordialDraw present=false/itemCount=32/nextItemUid=4194351/货币60000+74000）；bin config.ini sameAsBak Port=18080；r86 临时/profile 清理、9419/9509 无监听、r86 Edge 残留 0；WMI 无 override 正式服务 PID 23920（2026-12-20 06:46:13 +08:00，18080 200，四 status API 200 1317/2248/946/47745B，battle-pass overrideActive=false）；MySQL 3306 PID 19556；计划任务 Running，下一轮 round 87。",
+  "build": {
+    "first": {
+      "errors": 0,
+      "warnings": 10,
+      "elapsedSec": 105.88,
+      "exitCode": 0,
+      "log": "analysis/9377/primordial-r86-20261220/build.log"
+    },
+    "final": {
+      "errors": 0,
+      "warnings": 10,
+      "elapsedSec": 111.28,
+      "dotnetElapsed": "00:01:50.51",
+      "exitCode": 0,
+      "log": "analysis/9377/primordial-r86-20261220/build-final.log",
+      "note": "Logs RequireAccess/ValidateReward 调整后最终构建"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "checks": {
+        "passed": 14,
+        "total": 14,
+        "failed": []
+      },
+      "binary": "final",
+      "serverPid": 15608,
+      "client": "phaseA-client.json",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9419/favicon.ico"
+      ],
+      "summary": "baseline 未开 1104 + 旧存档缺 PrimordialDraw：登录自动 C80/223→S80/223 poolId=1/rewards=[]/tipsAtStart=[]；重复 info 无变化；draw/poolUp(2,0)/record/fetch(0,1) 全部拒绝“皇图霸业尚未开启，无法进行祖灵问卜。”无副作用",
+      "screenshot": "phaseA-client.png",
+      "details": {
+        "ok": true,
+        "now": "2026-12-19T22:29:21.412Z",
+        "phase": "A-baseline-no-1104-info-empty-and-rejects",
+        "checks": {
+          "muted": true,
+          "baselineNo1104": true,
+          "oldSaveDefaultInfo": true,
+          "loginNoDrawErrorTips": true,
+          "infoRequestNoErrorNoChange": true,
+          "drawRejected": true,
+          "poolUp2Rejected": true,
+          "poolUp0Rejected": true,
+          "recordRejected": true,
+          "fetchAllRejected": true,
+          "fetch1Rejected": true,
+          "noMaterialsConsumed": true,
+          "noStateChange": true,
+          "noAnomalies": true
+        },
+        "steps": {
+          "sendInfoAgain": {
+            "label": "sendInfoAgain",
+            "tips": [],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          },
+          "rejectDrawNo1104": {
+            "label": "rejectDrawNo1104",
+            "tips": [
+              "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          },
+          "rejectPoolUp2No1104": {
+            "label": "rejectPoolUp2No1104",
+            "tips": [
+              "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          },
+          "rejectPoolUp0No1104": {
+            "label": "rejectPoolUp0No1104",
+            "tips": [
+              "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          },
+          "rejectRecord1No1104": {
+            "label": "rejectRecord1No1104",
+            "tips": [
+              "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          },
+          "rejectFetchAllNo1104": {
+            "label": "rejectFetchAllNo1104",
+            "tips": [
+              "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          },
+          "rejectFetch1No1104": {
+            "label": "rejectFetch1No1104",
+            "tips": [
+              "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            },
+            "after": {
+              "poolId": 1,
+              "rewards": [],
+              "record1": null,
+              "record2": null,
+              "bag150905": 0,
+              "bag150906": 0
+            }
+          }
+        },
+        "anomalies": [],
+        "env": {
+          "muted": true,
+          "openDayAddOne": 4,
+          "isSysOpen1104": false,
+          "roleLv": 1000,
+          "roleZsLv": 0,
+          "tipsHook": {
+            "showCenterTips": true,
+            "showColorTips": true,
+            "showTips": true
+          }
+        },
+        "autoInfo": {
+          "arrived": true,
+          "poolId": 1,
+          "rewardList": [],
+          "recordMapKeys": [],
+          "tipsAtStart": []
+        },
+        "initial": {
+          "poolId": 1,
+          "rewards": [],
+          "record1": null,
+          "record2": null,
+          "bag150905": 0,
+          "bag150906": 0
+        },
+        "final": {
+          "poolId": 1,
+          "rewards": [],
+          "record1": null,
+          "record2": null,
+          "bag150905": 0,
+          "bag150906": 0
+        },
+        "tipsAll": [
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。",
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。",
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。",
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。",
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。",
+          "showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。"
+        ],
+        "progress": [
+          "start@1797719361412",
+          "initial poolId=1 1104=false@1797719424245",
+          "sendInfoAgain tips=[]@1797719425898",
+          "rejectDrawNo1104 tips=[\"showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。\"]@1797719427606",
+          "rejectPoolUp2No1104 tips=[\"showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。\"]@1797719429230",
+          "rejectPoolUp0No1104 tips=[\"showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。\"]@1797719430981",
+          "rejectRecord1No1104 tips=[\"showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。\"]@1797719432720",
+          "rejectFetchAllNo1104 tips=[\"showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。\"]@1797719434443",
+          "rejectFetch1No1104 tips=[\"showCenterTips:皇图霸业尚未开启，无法进行祖灵问卜。\"]@1797719436120"
+        ]
+      }
+    },
+    "B": {
+      "ok": true,
+      "checks": {
+        "passed": 21,
+        "total": 21,
+        "failed": []
+      },
+      "binary": "final",
+      "serverPid": 13692,
+      "client": "phaseB-client.json",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9419/favicon.ico"
+      ],
+      "summary": "fixture B：池1 100 抽合法分布全覆盖；满仓拒绝；单条+全部领取入 bag20 精确；poolUp(4)/(5) 扣 150906；池4 3 抽/池5 1 抽合法并领取（魂印 bag20/材料 bag1）；150905 耗尽拒绝；记录 100 条 type1=type2；空暂存拒绝",
+      "screenshot": "phaseB-client.png",
+      "details": {
+        "ok": true,
+        "now": "2026-12-19T22:38:59.578Z",
+        "phase": "B-open1104-draw100-fetch-pool4-pool5-record",
+        "checks": {
+          "muted": true,
+          "open1104": true,
+          "infoArrived": true,
+          "draw100AllOk": true,
+          "draw100CostOk": true,
+          "fullStorageRejected": true,
+          "fetchSingleOk": true,
+          "fetchAllOk": true,
+          "poolUpInvalidOk": true,
+          "poolUp4Ok": true,
+          "pool4DrawsOk": true,
+          "pool4FetchOk": true,
+          "poolUp5Ok": true,
+          "poolUpDupRejected": true,
+          "pool5DrawOk": true,
+          "pool5FetchOk": true,
+          "noMaterialRejected": true,
+          "recordOk": true,
+          "recordType3Rejected": true,
+          "emptyFetchRejected": true,
+          "noAnomalies": true
+        },
+        "steps": {
+          "poolUp0": {
+            "label": "poolUp0",
+            "target": 0,
+            "before": {
+              "poolId": 1,
+              "c906": 3,
+              "t": 219
+            },
+            "after": {
+              "poolId": 1,
+              "c906": 3
+            },
+            "tips": [
+              "showCenterTips:祖灵目标无效。"
+            ]
+          },
+          "poolUp1": {
+            "label": "poolUp1",
+            "target": 1,
+            "before": {
+              "poolId": 1,
+              "c906": 3,
+              "t": 220
+            },
+            "after": {
+              "poolId": 1,
+              "c906": 3
+            },
+            "tips": [
+              "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+            ]
+          },
+          "poolUp6": {
+            "label": "poolUp6",
+            "target": 6,
+            "before": {
+              "poolId": 1,
+              "c906": 3,
+              "t": 221
+            },
+            "after": {
+              "poolId": 1,
+              "c906": 3
+            },
+            "tips": [
+              "showCenterTips:祖灵目标无效。"
+            ]
+          },
+          "poolUp5Dup": {
+            "label": "poolUp5Dup",
+            "target": 5,
+            "before": {
+              "poolId": 5,
+              "c906": 1,
+              "t": 230
+            },
+            "after": {
+              "poolId": 5,
+              "c906": 1
+            },
+            "tips": [
+              "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+            ]
+          },
+          "poolUp4Downgrade": {
+            "label": "poolUp4Downgrade",
+            "target": 4,
+            "before": {
+              "poolId": 5,
+              "c906": 1,
+              "t": 231
+            },
+            "after": {
+              "poolId": 5,
+              "c906": 1
+            },
+            "tips": [
+              "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+            ]
+          }
+        },
+        "anomalies": [],
+        "env": {
+          "muted": true,
+          "isSysOpen1104": true,
+          "poolId": 1,
+          "roleName": "",
+          "tipsAtStart": [
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。"
+          ]
+        },
+        "cfg": {
+          "drawCost": [
+            {
+              "id": 150905,
+              "type": 1,
+              "count": 1
+            }
+          ],
+          "maxBagCount": 100,
+          "pools": [
+            {
+              "id": 1,
+              "name": "祖灵-燧人氏",
+              "specialCost": null
+            },
+            {
+              "id": 2,
+              "name": "祖灵-羲和氏",
+              "specialCost": null
+            },
+            {
+              "id": 3,
+              "name": "祖灵-神农氏",
+              "specialCost": null
+            },
+            {
+              "id": 4,
+              "name": "祖灵-轩辕氏",
+              "specialCost": [
+                {
+                  "id": 150906,
+                  "type": 1,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": 5,
+              "name": "祖灵-女娲氏",
+              "specialCost": null
+            }
+          ],
+          "rewardCounts": {
+            "1": 6,
+            "2": 6,
+            "3": 6,
+            "4": 8,
+            "5": 9
+          },
+          "pool1": [
+            {
+              "type": 1,
+              "id": 150103,
+              "count": 1,
+              "percent": 13
+            },
+            {
+              "type": 1,
+              "id": 150106,
+              "count": 1,
+              "percent": 13
+            },
+            {
+              "type": 1,
+              "id": 150104,
+              "count": 1,
+              "percent": 19
+            },
+            {
+              "type": 1,
+              "id": 150105,
+              "count": 1,
+              "percent": 19
+            },
+            {
+              "type": 1,
+              "id": 150107,
+              "count": 1,
+              "percent": 19
+            },
+            {
+              "type": 1,
+              "id": 150108,
+              "count": 1,
+              "percent": 19
+            }
+          ],
+          "pool4": [
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 1,
+              "percent": 30
+            },
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 2,
+              "percent": 19
+            },
+            {
+              "type": 1,
+              "id": 150403,
+              "count": 1,
+              "percent": 4
+            },
+            {
+              "type": 1,
+              "id": 150406,
+              "count": 1,
+              "percent": 4
+            },
+            {
+              "type": 1,
+              "id": 150404,
+              "count": 1,
+              "percent": 11
+            },
+            {
+              "type": 1,
+              "id": 150405,
+              "count": 1,
+              "percent": 11
+            },
+            {
+              "type": 1,
+              "id": 150407,
+              "count": 1,
+              "percent": 11
+            },
+            {
+              "type": 1,
+              "id": 150408,
+              "count": 1,
+              "percent": 11
+            }
+          ],
+          "pool5": [
+            {
+              "type": 1,
+              "id": 150911,
+              "count": 1,
+              "percent": 30
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 2,
+              "percent": 15
+            },
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 3,
+              "percent": 15
+            },
+            {
+              "type": 1,
+              "id": 150403,
+              "count": 1,
+              "percent": 5
+            },
+            {
+              "type": 1,
+              "id": 150406,
+              "count": 1,
+              "percent": 5
+            },
+            {
+              "type": 1,
+              "id": 150404,
+              "count": 1,
+              "percent": 8
+            },
+            {
+              "type": 1,
+              "id": 150405,
+              "count": 1,
+              "percent": 8
+            },
+            {
+              "type": 1,
+              "id": 150407,
+              "count": 1,
+              "percent": 8
+            },
+            {
+              "type": 1,
+              "id": 150408,
+              "count": 1,
+              "percent": 8
+            }
+          ]
+        },
+        "draw100": {
+          "failure": null,
+          "drawnCount": 100,
+          "sampleSteps": [
+            {
+              "i": 1,
+              "beforeLen": 0,
+              "added": {
+                "type": 1,
+                "id": 150107,
+                "count": 1
+              },
+              "before905": 104,
+              "after905": 103,
+              "tips": [
+                "showCenterTips:该客户端设置尚未接通。",
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "i": 2,
+              "beforeLen": 1,
+              "added": {
+                "type": 1,
+                "id": 150103,
+                "count": 1
+              },
+              "before905": 103,
+              "after905": 102,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "i": 3,
+              "beforeLen": 2,
+              "added": {
+                "type": 1,
+                "id": 150107,
+                "count": 1
+              },
+              "before905": 102,
+              "after905": 101,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "i": 99,
+              "beforeLen": 98,
+              "added": {
+                "type": 1,
+                "id": 150104,
+                "count": 1
+              },
+              "before905": 6,
+              "after905": 5,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            },
+            {
+              "i": 100,
+              "beforeLen": 99,
+              "added": {
+                "type": 1,
+                "id": 150104,
+                "count": 1
+              },
+              "before905": 5,
+              "after905": 4,
+              "tips": [
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+                "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+              ]
+            }
+          ],
+          "lastRewards": [
+            {
+              "type": 1,
+              "id": 150103,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150104,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150104,
+              "count": 1
+            }
+          ],
+          "tipsAfter100": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>"
+          ],
+          "illegal": [],
+          "idCounts": {
+            "150103": 6,
+            "150104": 19,
+            "150105": 13,
+            "150106": 15,
+            "150107": 22,
+            "150108": 25
+          },
+          "weightsSum": 102,
+          "allIdsSeen": true
+        },
+        "after100": {
+          "rewardLen": 100,
+          "bag905": 4,
+          "bag906": 3
+        },
+        "fullReject": {
+          "tips": [
+            "showCenterTips:背包已满，请一键取出后再问卜。"
+          ],
+          "rewardLen": 100,
+          "bag905": 4,
+          "unchanged": true
+        },
+        "fetchSingle": {
+          "firstReward": {
+            "type": 1,
+            "id": 150107,
+            "count": 1
+          },
+          "ok": true,
+          "len": 99,
+          "delta": {
+            "150107": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            }
+          },
+          "expectedBag": 20,
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+            "showCenterTips:背包已满，请一键取出后再问卜。",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> "
+          ]
+        },
+        "fetchAll": {
+          "ok": true,
+          "len": 0,
+          "remainingCount": 99,
+          "delta": {
+            "150103": {
+              "total": 6,
+              "b1": 0,
+              "b8": 0,
+              "b20": 6
+            },
+            "150104": {
+              "total": 19,
+              "b1": 0,
+              "b8": 0,
+              "b20": 19
+            },
+            "150105": {
+              "total": 13,
+              "b1": 0,
+              "b8": 0,
+              "b20": 13
+            },
+            "150106": {
+              "total": 15,
+              "b1": 0,
+              "b8": 0,
+              "b20": 15
+            },
+            "150107": {
+              "total": 21,
+              "b1": 0,
+              "b8": 0,
+              "b20": 21
+            },
+            "150108": {
+              "total": 25,
+              "b1": 0,
+              "b8": 0,
+              "b20": 25
+            }
+          },
+          "mismatch": [],
+          "remainStat": {
+            "150103": 6,
+            "150104": 19,
+            "150105": 13,
+            "150106": 15,
+            "150107": 21,
+            "150108": 25
+          },
+          "tips": [
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> "
+          ]
+        },
+        "draw100Stat": {
+          "150103": 6,
+          "150104": 19,
+          "150105": 13,
+          "150106": 15,
+          "150107": 22,
+          "150108": 25
+        },
+        "poolUp4": {
+          "ok": true,
+          "before": {
+            "poolId": 1,
+            "c906": 3,
+            "t": 222
+          },
+          "after": {
+            "poolId": 4,
+            "c906": 2
+          },
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>"
+          ]
+        },
+        "pool4Draws": {
+          "failure": null,
+          "drawn": [
+            {
+              "type": 1,
+              "id": 150407,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150405,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150405,
+              "count": 1
+            }
+          ],
+          "illegal": [],
+          "rewardLen": 3,
+          "c905": 1,
+          "c906": 2
+        },
+        "pool4Fetch": {
+          "ok": true,
+          "len": 0,
+          "delta": {
+            "150405": {
+              "total": 2,
+              "b1": 0,
+              "b8": 0,
+              "b20": 2
+            },
+            "150407": {
+              "total": 1,
+              "b1": 0,
+              "b8": 0,
+              "b20": 1
+            }
+          },
+          "mismatch": [],
+          "stat": {
+            "150405": 2,
+            "150407": 1
+          },
+          "bagOfMats": {
+            "150903": 1,
+            "150910": 1
+          }
+        },
+        "poolUp5": {
+          "ok": true,
+          "before": {
+            "poolId": 4,
+            "c906": 2,
+            "t": 229
+          },
+          "after": {
+            "poolId": 5,
+            "c906": 1
+          },
+          "tips": [
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>"
+          ]
+        },
+        "pool5Draw": {
+          "ok": true,
+          "reward": {
+            "type": 1,
+            "id": 150910,
+            "count": 3
+          },
+          "legal": true,
+          "rewardLen": 1,
+          "c905": 0,
+          "c906": 1,
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font> "
+          ]
+        },
+        "pool5Fetch": {
+          "ok": true,
+          "len": 0,
+          "reward": {
+            "type": 1,
+            "id": 150910,
+            "count": 3
+          },
+          "expectedBag": 1,
+          "deltaTotal": 3,
+          "delta": {
+            "b1": 3,
+            "b8": 0,
+            "b20": 0
+          },
+          "expect": 3,
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+            "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font> ",
+            "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]魂珀·碎片</font> <font color =\"16657709\"> x 3</font>"
+          ]
+        },
+        "noMaterialDraw": {
+          "tips": [
+            "showCenterTips:道具数量不足。"
+          ],
+          "rewardLen": 0,
+          "c905": 0,
+          "unchangedLen": true
+        },
+        "record": {
+          "rec1Ok": true,
+          "rec2Ok": true,
+          "roleName": "",
+          "tips": [],
+          "type1": {
+            "len": 100,
+            "first": {
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150107,
+                  "count": 1
+                }
+              ],
+              "time": 1797720003,
+              "actorName": "?????185"
+            },
+            "last": {
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 3
+                }
+              ],
+              "time": 1797720071,
+              "actorName": "?????185"
+            },
+            "allRewardShapeOk": true,
+            "allTimesNear": true,
+            "allActorNamesConsistent": true,
+            "actorName": "?????185",
+            "allLegalAnyPool": true,
+            "lastRewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 3
+              }
+            ],
+            "firstRewards": [
+              {
+                "type": 1,
+                "id": 150107,
+                "count": 1
+              }
+            ]
+          },
+          "type2": {
+            "len": 100,
+            "first": {
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150107,
+                  "count": 1
+                }
+              ],
+              "time": 1797720003,
+              "actorName": "?????185"
+            },
+            "last": {
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 150910,
+                  "count": 3
+                }
+              ],
+              "time": 1797720071,
+              "actorName": "?????185"
+            },
+            "allRewardShapeOk": true,
+            "allTimesNear": true,
+            "allActorNamesConsistent": true,
+            "actorName": "?????185",
+            "allLegalAnyPool": true,
+            "lastRewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 3
+              }
+            ],
+            "firstRewards": [
+              {
+                "type": 1,
+                "id": 150107,
+                "count": 1
+              }
+            ]
+          },
+          "type1Equals2": true,
+          "type3": {
+            "tips": [
+              "showCenterTips:记录类型无效。"
+            ],
+            "map3": null
+          }
+        },
+        "emptyFetch": {
+          "tips": [
+            "showCenterTips:当前没有可领取的祖灵问卜奖励。",
+            "showCenterTips:当前没有可领取的祖灵问卜奖励。"
+          ],
+          "rewards": []
+        },
+        "final": {
+          "poolId": 5,
+          "rewards": [],
+          "c905": 0,
+          "c906": 1,
+          "record1Len": 100,
+          "record2Len": 100,
+          "bag150905": {
+            "b1": 0,
+            "b8": 0,
+            "b20": 0,
+            "total": 0
+          },
+          "bag150906": {
+            "b1": 1,
+            "b8": 0,
+            "b20": 0,
+            "total": 1
+          },
+          "tipsLast": [
+            "showCenterTips:道具数量不足。",
+            "showCenterTips:记录类型无效。",
+            "showCenterTips:当前没有可领取的祖灵问卜奖励。",
+            "showCenterTips:当前没有可领取的祖灵问卜奖励。"
+          ]
+        },
+        "tipsAll": [
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showCenterTips:背包已满，请一键取出后再问卜。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·运</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魄</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·灵</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·识</font> ",
+          "showCenterTips:祖灵目标无效。",
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showCenterTips:祖灵目标无效。",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]辅魂印·魂</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]辅魂印·命</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]辅魂印·命</font> ",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>",
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]魂珀·碎片</font> <font color =\"16657709\"> x 3</font>",
+          "showCenterTips:道具数量不足。",
+          "showCenterTips:记录类型无效。",
+          "showCenterTips:当前没有可领取的祖灵问卜奖励。",
+          "showCenterTips:当前没有可领取的祖灵问卜奖励。"
+        ],
+        "progress": [
+          "start@1797719939578",
+          "ready poolId=1 1104=true@1797720001302",
+          "full reject tips=[\"showCenterTips:背包已满，请一键取出后再问卜。\"]@1797720054549",
+          "fetch single delta={\"150107\":{\"total\":1,\"b1\":0,\"b8\":0,\"b20\":1}}@1797720055368",
+          "fetch all mismatch=[]@1797720058976",
+          "poolUp0 tips=[\"showCenterTips:祖灵目标无效。\"]@1797720060285",
+          "poolUp1 tips=[\"showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令\"]@1797720061589",
+          "poolUp6 tips=[\"showCenterTips:祖灵目标无效。\"]@1797720062902",
+          "poolUp4 ok=true tips=[\"showTips:<font color =\\\"#fe2d2d\\\">消耗</font> <font color =\\\"16657709\\\">轩辕々祈魂符</font><font color =\\\"16657709\\\"> x 1</font>\"]@1797720064304",
+          "pool4 fetch mismatch=[]@1797720068012",
+          "poolUp5Dup tips=[\"showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令\"]@1797720070611",
+          "poolUp4Downgrade tips=[\"showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令\"]@1797720071879",
+          "noMaterial tips=[\"showCenterTips:道具数量不足。\"]@1797720075580"
+        ]
+      }
+    },
+    "C": {
+      "ok": true,
+      "checks": {
+        "passed": 12,
+        "total": 12,
+        "failed": []
+      },
+      "binary": "final",
+      "serverPid": 21580,
+      "client": "phaseC-client.json",
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9419/favicon.ico"
+      ],
+      "summary": "保留 Phase B DB 重登：poolId=5/rewards=[]/150905=0/150906=1 恢复；记录 100 条恢复；draw/池进阶/空领取/记录类型 3 全部拒绝无副作用；PrimordialLotteryPanel/PrimordialLogWin 打开无异常",
+      "screenshot": "phaseC-client.png",
+      "details": {
+        "ok": true,
+        "now": "2026-12-19T22:44:10.549Z",
+        "phase": "C-relogin-persistence-and-rejects",
+        "checks": {
+          "muted": true,
+          "open1104": true,
+          "reloginStateRestored": true,
+          "loginNoDrawErrorTips": true,
+          "drawInsufficient": true,
+          "poolUpRejects": true,
+          "emptyFetchRejects": true,
+          "recordType3Rejected": true,
+          "recordsPersisted": true,
+          "noStateChange": true,
+          "panelsNoAnomaly": true,
+          "noAnomalies": true
+        },
+        "steps": {
+          "noMaterialDraw": {
+            "label": "noMaterialDraw",
+            "tips": [
+              "showCenterTips:道具数量不足。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          },
+          "poolUp5Dup": {
+            "label": "poolUp5Dup",
+            "tips": [
+              "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          },
+          "poolUp4Downgrade": {
+            "label": "poolUp4Downgrade",
+            "tips": [
+              "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          },
+          "poolUp0Invalid": {
+            "label": "poolUp0Invalid",
+            "tips": [
+              "showCenterTips:祖灵目标无效。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          },
+          "emptyFetch1": {
+            "label": "emptyFetch1",
+            "tips": [
+              "showCenterTips:当前没有可领取的祖灵问卜奖励。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          },
+          "emptyFetch0": {
+            "label": "emptyFetch0",
+            "tips": [
+              "showCenterTips:当前没有可领取的祖灵问卜奖励。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          },
+          "recordType3": {
+            "label": "recordType3",
+            "tips": [
+              "showCenterTips:记录类型无效。"
+            ],
+            "unchanged": true,
+            "before": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            },
+            "after": {
+              "poolId": 5,
+              "rewards": [],
+              "c905": 0,
+              "c906": 1,
+              "record1Len": null,
+              "record2Len": null
+            }
+          }
+        },
+        "anomalies": [],
+        "env": {
+          "muted": true,
+          "isSysOpen1104": true,
+          "infoArrived": true,
+          "tipsAtStart": [
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。",
+            "showCenterTips:该客户端设置尚未接通。"
+          ]
+        },
+        "initial": {
+          "poolId": 5,
+          "rewards": [],
+          "c905": 0,
+          "c906": 1,
+          "record1Len": null,
+          "record2Len": null
+        },
+        "records": {
+          "rec1Ok": true,
+          "rec2Ok": true,
+          "type1Len": 100,
+          "type2Len": 100,
+          "shape1": true,
+          "shape2": true,
+          "same": true,
+          "last1": {
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 3
+              }
+            ],
+            "time": 1797720071,
+            "actorName": "?????185"
+          },
+          "first1": {
+            "rewards": [
+              {
+                "type": 1,
+                "id": 150107,
+                "count": 1
+              }
+            ],
+            "time": 1797720003,
+            "actorName": "?????185"
+          }
+        },
+        "panelTips": [],
+        "final": {
+          "poolId": 5,
+          "rewards": [],
+          "c905": 0,
+          "c906": 1,
+          "record1Len": 100,
+          "record2Len": 100
+        },
+        "tipsAll": [
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:该客户端设置尚未接通。",
+          "showCenterTips:道具数量不足。",
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showCenterTips:祖灵目标无效。",
+          "showCenterTips:当前没有可领取的祖灵问卜奖励。",
+          "showCenterTips:当前没有可领取的祖灵问卜奖励。",
+          "showCenterTips:记录类型无效。"
+        ],
+        "progress": [
+          "start@1797720250549",
+          "relogin poolId=5 c905=0 c906=1@1797720313090",
+          "noMaterialDraw tips=[\"showCenterTips:道具数量不足。\"]@1797720314493",
+          "poolUp5Dup tips=[\"showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令\"]@1797720315913",
+          "poolUp4Downgrade tips=[\"showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令\"]@1797720317316",
+          "poolUp0Invalid tips=[\"showCenterTips:祖灵目标无效。\"]@1797720318821",
+          "emptyFetch1 tips=[\"showCenterTips:当前没有可领取的祖灵问卜奖励。\"]@1797720320385",
+          "emptyFetch0 tips=[\"showCenterTips:当前没有可领取的祖灵问卜奖励。\"]@1797720321898",
+          "recordType3 tips=[\"showCenterTips:记录类型无效。\"]@1797720323403"
+        ]
+      }
+    }
+  },
+  "database": {
+    "phaseAFinal": {
+      "stateLen": 97695,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "primordialDraw": {
+        "present": true,
+        "poolId": 1,
+        "rewardsCount": 0,
+        "rewards": [],
+        "personalLogsCount": 0,
+        "serverLogsCount": 0,
+        "personalLogsHead": [],
+        "personalLogsTail": [],
+        "serverLogsTail": []
+      },
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseBFinal": {
+      "stateLen": 133759,
+      "personalDay": 90,
+      "extraLevel": 9000,
+      "extraRebirthLevel": 100,
+      "land": 15,
+      "openSystemsCount": 105,
+      "has1104": true,
+      "primordialDraw": {
+        "present": true,
+        "poolId": 5,
+        "rewardsCount": 0,
+        "rewards": [],
+        "personalLogsCount": 100,
+        "serverLogsCount": 100,
+        "personalLogsHead": [
+          {
+            "Time": 1797720003,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150107,
+                "Count": 1
+              }
+            ]
+          },
+          {
+            "Time": 1797720003,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150107,
+                "Count": 1
+              }
+            ]
+          }
+        ],
+        "personalLogsTail": [
+          {
+            "Time": 1797720065,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150405,
+                "Count": 1
+              }
+            ]
+          },
+          {
+            "Time": 1797720071,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150910,
+                "Count": 3
+              }
+            ]
+          }
+        ],
+        "serverLogsTail": [
+          {
+            "Time": 1797720071,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150910,
+                "Count": 3
+              }
+            ]
+          }
+        ]
+      },
+      "itemCount": 137,
+      "nextItemUid": 4194457,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseCFinal": {
+      "stateLen": 133759,
+      "primordialDraw": {
+        "present": true,
+        "poolId": 5,
+        "rewardsCount": 0,
+        "rewards": [],
+        "personalLogsCount": 100,
+        "serverLogsCount": 100,
+        "personalLogsHead": [
+          {
+            "Time": 1797720003,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150107,
+                "Count": 1
+              }
+            ]
+          },
+          {
+            "Time": 1797720003,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150107,
+                "Count": 1
+              }
+            ]
+          }
+        ],
+        "personalLogsTail": [
+          {
+            "Time": 1797720065,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150405,
+                "Count": 1
+              }
+            ]
+          },
+          {
+            "Time": 1797720071,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150910,
+                "Count": 3
+              }
+            ]
+          }
+        ],
+        "serverLogsTail": [
+          {
+            "Time": 1797720071,
+            "ActorName": "?????185",
+            "Rewards": [
+              {
+                "Type": 1,
+                "Id": 150910,
+                "Count": 3
+              }
+            ]
+          }
+        ]
+      },
+      "itemCount": 137,
+      "nextItemUid": 4194457,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "personalDay": 4,
+      "land": 1,
+      "openSystemsCount": 54,
+      "has1104": false,
+      "primordialDraw": {
+        "present": false
+      },
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "phaseBDetails": {
+    "draw100": {
+      "drawnCount": 100,
+      "illegal": 0,
+      "idCounts": {
+        "150103": 6,
+        "150104": 19,
+        "150105": 13,
+        "150106": 15,
+        "150107": 22,
+        "150108": 25
+      },
+      "allIdsSeen": true,
+      "weights": [
+        {
+          "id": 150103,
+          "percent": 13
+        },
+        {
+          "id": 150106,
+          "percent": 13
+        },
+        {
+          "id": 150104,
+          "percent": 19
+        },
+        {
+          "id": 150105,
+          "percent": 19
+        },
+        {
+          "id": 150107,
+          "percent": 19
+        },
+        {
+          "id": 150108,
+          "percent": 19
+        }
+      ]
+    },
+    "fetchSingle": {
+      "firstReward": {
+        "type": 1,
+        "id": 150107,
+        "count": 1
+      },
+      "ok": true,
+      "len": 99,
+      "delta": {
+        "150107": {
+          "total": 1,
+          "b1": 0,
+          "b8": 0,
+          "b20": 1
+        }
+      },
+      "expectedBag": 20,
+      "tips": [
+        "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font><font color =\"16657709\"> x 1</font>",
+        "showCenterTips:背包已满，请一键取出后再问卜。",
+        "showTips:<font color =\"#35e62d\">获得</font> <font color =\"5342973\">[精品]辅魂印·魂</font> "
+      ]
+    },
+    "fetchAll": {
+      "ok": true,
+      "len": 0,
+      "remainingCount": 99,
+      "mismatch": [],
+      "delta": {
+        "150103": {
+          "total": 6,
+          "b1": 0,
+          "b8": 0,
+          "b20": 6
+        },
+        "150104": {
+          "total": 19,
+          "b1": 0,
+          "b8": 0,
+          "b20": 19
+        },
+        "150105": {
+          "total": 13,
+          "b1": 0,
+          "b8": 0,
+          "b20": 13
+        },
+        "150106": {
+          "total": 15,
+          "b1": 0,
+          "b8": 0,
+          "b20": 15
+        },
+        "150107": {
+          "total": 21,
+          "b1": 0,
+          "b8": 0,
+          "b20": 21
+        },
+        "150108": {
+          "total": 25,
+          "b1": 0,
+          "b8": 0,
+          "b20": 25
+        }
+      }
+    },
+    "poolUp": {
+      "up4": {
+        "ok": true,
+        "before": {
+          "poolId": 1,
+          "c906": 3,
+          "t": 222
+        },
+        "after": {
+          "poolId": 4,
+          "c906": 2
+        },
+        "tips": [
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>"
+        ]
+      },
+      "up5": {
+        "ok": true,
+        "before": {
+          "poolId": 4,
+          "c906": 2,
+          "t": 229
+        },
+        "after": {
+          "poolId": 5,
+          "c906": 1
+        },
+        "tips": [
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">轩辕々祈魂符</font><font color =\"16657709\"> x 1</font>"
+        ]
+      },
+      "invalid": {
+        "p0": {
+          "label": "poolUp0",
+          "target": 0,
+          "before": {
+            "poolId": 1,
+            "c906": 3,
+            "t": 219
+          },
+          "after": {
+            "poolId": 1,
+            "c906": 3
+          },
+          "tips": [
+            "showCenterTips:祖灵目标无效。"
+          ]
+        },
+        "p1": {
+          "label": "poolUp1",
+          "target": 1,
+          "before": {
+            "poolId": 1,
+            "c906": 3,
+            "t": 220
+          },
+          "after": {
+            "poolId": 1,
+            "c906": 3
+          },
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ]
+        },
+        "p6": {
+          "label": "poolUp6",
+          "target": 6,
+          "before": {
+            "poolId": 1,
+            "c906": 3,
+            "t": 221
+          },
+          "after": {
+            "poolId": 1,
+            "c906": 3
+          },
+          "tips": [
+            "showCenterTips:祖灵目标无效。"
+          ]
+        },
+        "dup5": {
+          "label": "poolUp5Dup",
+          "target": 5,
+          "before": {
+            "poolId": 5,
+            "c906": 1,
+            "t": 230
+          },
+          "after": {
+            "poolId": 5,
+            "c906": 1
+          },
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ]
+        },
+        "down4": {
+          "label": "poolUp4Downgrade",
+          "target": 4,
+          "before": {
+            "poolId": 5,
+            "c906": 1,
+            "t": 231
+          },
+          "after": {
+            "poolId": 5,
+            "c906": 1
+          },
+          "tips": [
+            "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令"
+          ]
+        }
+      }
+    },
+    "pool4": {
+      "draws": {
+        "failure": null,
+        "drawn": [
+          {
+            "type": 1,
+            "id": 150407,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 150405,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 150405,
+            "count": 1
+          }
+        ],
+        "illegal": [],
+        "rewardLen": 3,
+        "c905": 1,
+        "c906": 2
+      },
+      "fetch": {
+        "ok": true,
+        "len": 0,
+        "delta": {
+          "150405": {
+            "total": 2,
+            "b1": 0,
+            "b8": 0,
+            "b20": 2
+          },
+          "150407": {
+            "total": 1,
+            "b1": 0,
+            "b8": 0,
+            "b20": 1
+          }
+        },
+        "mismatch": [],
+        "stat": {
+          "150405": 2,
+          "150407": 1
+        },
+        "bagOfMats": {
+          "150903": 1,
+          "150910": 1
+        }
+      }
+    },
+    "pool5": {
+      "draw": {
+        "ok": true,
+        "reward": {
+          "type": 1,
+          "id": 150910,
+          "count": 3
+        },
+        "legal": true,
+        "rewardLen": 1,
+        "c905": 0,
+        "c906": 1,
+        "tips": [
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font> "
+        ]
+      },
+      "fetch": {
+        "ok": true,
+        "len": 0,
+        "reward": {
+          "type": 1,
+          "id": 150910,
+          "count": 3
+        },
+        "expectedBag": 1,
+        "deltaTotal": 3,
+        "delta": {
+          "b1": 3,
+          "b8": 0,
+          "b20": 0
+        },
+        "expect": 3,
+        "tips": [
+          "showCenterTips:您当前的祖灵已经无比强大，无需使用该召唤令",
+          "showTips:<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">祈魂符</font> ",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">[传说]魂珀·碎片</font> <font color =\"16657709\"> x 3</font>"
+        ]
+      }
+    },
+    "noMaterialDraw": {
+      "tips": [
+        "showCenterTips:道具数量不足。"
+      ],
+      "rewardLen": 0,
+      "c905": 0,
+      "unchangedLen": true
+    },
+    "record": {
+      "rec1Ok": true,
+      "rec2Ok": true,
+      "roleName": "",
+      "tips": [],
+      "type1": {
+        "len": 100,
+        "first": {
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150107,
+              "count": 1
+            }
+          ],
+          "time": 1797720003,
+          "actorName": "?????185"
+        },
+        "last": {
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 3
+            }
+          ],
+          "time": 1797720071,
+          "actorName": "?????185"
+        },
+        "allRewardShapeOk": true,
+        "allTimesNear": true,
+        "allActorNamesConsistent": true,
+        "actorName": "?????185",
+        "allLegalAnyPool": true,
+        "lastRewards": [
+          {
+            "type": 1,
+            "id": 150910,
+            "count": 3
+          }
+        ],
+        "firstRewards": [
+          {
+            "type": 1,
+            "id": 150107,
+            "count": 1
+          }
+        ]
+      },
+      "type2": {
+        "len": 100,
+        "first": {
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150107,
+              "count": 1
+            }
+          ],
+          "time": 1797720003,
+          "actorName": "?????185"
+        },
+        "last": {
+          "rewards": [
+            {
+              "type": 1,
+              "id": 150910,
+              "count": 3
+            }
+          ],
+          "time": 1797720071,
+          "actorName": "?????185"
+        },
+        "allRewardShapeOk": true,
+        "allTimesNear": true,
+        "allActorNamesConsistent": true,
+        "actorName": "?????185",
+        "allLegalAnyPool": true,
+        "lastRewards": [
+          {
+            "type": 1,
+            "id": 150910,
+            "count": 3
+          }
+        ],
+        "firstRewards": [
+          {
+            "type": 1,
+            "id": 150107,
+            "count": 1
+          }
+        ]
+      },
+      "type1Equals2": true,
+      "type3": {
+        "tips": [
+          "showCenterTips:记录类型无效。"
+        ],
+        "map3": null
+      }
+    },
+    "cfg": {
+      "drawCost": [
+        {
+          "id": 150905,
+          "type": 1,
+          "count": 1
+        }
+      ],
+      "maxBagCount": 100,
+      "pools": [
+        {
+          "id": 1,
+          "name": "祖灵-燧人氏",
+          "specialCost": null
+        },
+        {
+          "id": 2,
+          "name": "祖灵-羲和氏",
+          "specialCost": null
+        },
+        {
+          "id": 3,
+          "name": "祖灵-神农氏",
+          "specialCost": null
+        },
+        {
+          "id": 4,
+          "name": "祖灵-轩辕氏",
+          "specialCost": [
+            {
+              "id": 150906,
+              "type": 1,
+              "count": 1
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "name": "祖灵-女娲氏",
+          "specialCost": null
+        }
+      ],
+      "rewardCounts": {
+        "1": 6,
+        "2": 6,
+        "3": 6,
+        "4": 8,
+        "5": 9
+      },
+      "pool1": [
+        {
+          "type": 1,
+          "id": 150103,
+          "count": 1,
+          "percent": 13
+        },
+        {
+          "type": 1,
+          "id": 150106,
+          "count": 1,
+          "percent": 13
+        },
+        {
+          "type": 1,
+          "id": 150104,
+          "count": 1,
+          "percent": 19
+        },
+        {
+          "type": 1,
+          "id": 150105,
+          "count": 1,
+          "percent": 19
+        },
+        {
+          "type": 1,
+          "id": 150107,
+          "count": 1,
+          "percent": 19
+        },
+        {
+          "type": 1,
+          "id": 150108,
+          "count": 1,
+          "percent": 19
+        }
+      ],
+      "pool4": [
+        {
+          "type": 1,
+          "id": 150903,
+          "count": 1,
+          "percent": 30
+        },
+        {
+          "type": 1,
+          "id": 150910,
+          "count": 2,
+          "percent": 19
+        },
+        {
+          "type": 1,
+          "id": 150403,
+          "count": 1,
+          "percent": 4
+        },
+        {
+          "type": 1,
+          "id": 150406,
+          "count": 1,
+          "percent": 4
+        },
+        {
+          "type": 1,
+          "id": 150404,
+          "count": 1,
+          "percent": 11
+        },
+        {
+          "type": 1,
+          "id": 150405,
+          "count": 1,
+          "percent": 11
+        },
+        {
+          "type": 1,
+          "id": 150407,
+          "count": 1,
+          "percent": 11
+        },
+        {
+          "type": 1,
+          "id": 150408,
+          "count": 1,
+          "percent": 11
+        }
+      ],
+      "pool5": [
+        {
+          "type": 1,
+          "id": 150911,
+          "count": 1,
+          "percent": 30
+        },
+        {
+          "type": 1,
+          "id": 150903,
+          "count": 2,
+          "percent": 15
+        },
+        {
+          "type": 1,
+          "id": 150910,
+          "count": 3,
+          "percent": 15
+        },
+        {
+          "type": 1,
+          "id": 150403,
+          "count": 1,
+          "percent": 5
+        },
+        {
+          "type": 1,
+          "id": 150406,
+          "count": 1,
+          "percent": 5
+        },
+        {
+          "type": 1,
+          "id": 150404,
+          "count": 1,
+          "percent": 8
+        },
+        {
+          "type": 1,
+          "id": 150405,
+          "count": 1,
+          "percent": 8
+        },
+        {
+          "type": 1,
+          "id": 150407,
+          "count": 1,
+          "percent": 8
+        },
+        {
+          "type": 1,
+          "id": 150408,
+          "count": 1,
+          "percent": 8
+        }
+      ]
+    }
+  },
+  "restore": "baseline-roleinfo.sql 恢复: RowsCnt=5/SUM=276029/Id1 StateLen=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373/TestMarkers 6项全0; bin config.ini restored sameAsBak Port=18080; r86 temp/profile removed; 9419/9509 no listener; r86 Edge residual 0",
+  "serverFinal": {
+    "scheduledTask": {
+      "state": "Running",
+      "name": "TianzunAutoRepairWatchdog"
+    },
+    "startedAt": "2026-12-20 06:46:13 +08:00",
+    "root200": true,
+    "battlePass": {
+      "overrideActive": false,
+      "activeSeasonId": 0,
+      "now": "2026-12-20 06:46:25 +08:00"
+    },
+    "mysql3306": {
+      "name": "mysqld",
+      "pid": 19556
+    },
+    "ok": true,
+    "pid": 23920,
+    "apis": {
+      "/api/ai-assist/status": {
+        "status": 200,
+        "bytes": 2248,
+        "len": 1992
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "bytes": 47745,
+        "len": 35307
+      },
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "bytes": 1317,
+        "len": 1135
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "bytes": 946,
+        "len": 732
+      }
+    },
+    "statusApiSaved": "status-api-final.json",
+    "apiBytes": {
+      "/api/privilege-gift/status": 1317,
+      "/api/ai-assist/status": 2248,
+      "/api/daily-recharge-task/status": 946,
+      "/api/imperium-battle-pass/status": 47745
+    }
+  },
+  "scriptCorrections": "Phase B 首轮/次轮（留档 phaseB-firstrun-bagwait-assert-client.json / phaseB-secondrun-pool4bagwait-client.json）：业务正确，仅测试脚本在领取后固定等待 500-800ms 未等完客户端分批物品变更通知导致 bag 增量漏读（DB phaseB 显示 100 件池1魂印全部入包）；改为轮询等待增量到位后 21/21 全绿。record 首轮 allNamesMatch 用客户端本地 roleName 取值（实际为空字段），改为记录间 actorName 一致非空并与 DB RoleName 对齐。Phase C 首轮（phaseC-firstrun-recordloadstate-client.json）：noStateChange 比较了记录请求前后 recordMap 长度（null→100），改为比较核心状态后 12/12 全绿。",
+  "limitations": [
+    "自动进阶/回退：帮助 HelpInfoConfig[279] 描述“每次问卜有概率进阶到下一档祖灵，未成功则退回第一档”，但 PrimordialBaseConfig/PrimordialDrawPoolConfig/PrimordialRwardConfig 均无对应概率字段；本轮未实现自动升降档，poolId 仅通过 C80/225（150906×1）提升。",
+    "全服记录（logType=2）保存在当前角色存档，未跨角色聚合（本地单角色）。",
+    "池2/3 未实际抽取（poolUp 直接到4/5）；权重实现同源，但未对 5 池逐一黑盒抽样；未做原服随机分布/保底大样本对照。",
+    "未做真实鼠标点击抽奖面板/领取/日志窗口/商店/回收/通灵面板及截图；仅用客户端原生协议函数（PrimordialTotemSys.sendInfo/sendDraw/sendPoolUp/sendFetchReward/sendRecordInfo）驱动，并 openWin(PrimordialLotteryPanel/PrimordialLogWin) 无异常验证。",
+    "未测试 C80/225 消耗不足（150906 不足）与 C80/227 暂存非空时 index 越界（>count）路径；空暂存 fetch 已拒绝。",
+    "未实现其余 Primordial 系统：通灵套装 EquipTypeSuitConfig[128..132]/EquipTypeSuitLevelConfig 与 ZhouTianXingCC；回收/自动回收 4145/4146/4147/5151 + primordialSoulAutoRecycle（RecycleHelper 当前仅支持 bag 1/8/18，ItemRecycleConfig 150103 等无 recycleRewards? 见下轮）；商店 PrimordialShopPanel；effAttr/showEffAttr 187/188；245..255 其余类型全量；其余 38 件魂印逐件穿戴；241 强化满级 1000 拒绝。",
+    "登录仍有既有“该客户端设置尚未接通。”18 条（未处理）与“已完成自动治疗”提示。",
+    "其他看板保留：族89 可选收尾、霸主神装(257)剩余、127/12剩余、特权其余、怪物刷新、BOSS刷新位置时间、按天活动剩余(3284/32/1321/1602/19)、皇图霸业128剩余/126剩余/147剩余、T15岁典夺宝深入项/T15其余、T08b、T11、T16、T12/T13。"
+  ],
+  "artifacts": {
+    "baselineSql": "analysis/9377/primordial-r86-20261220/baseline-roleinfo.sql",
+    "configBak": "config.ini.bak",
+    "buildLogs": [
+      "build.log",
+      "build-final.log"
+    ],
+    "clients": [
+      "phaseA-client.json",
+      "phaseB-client.json",
+      "phaseC-client.json"
+    ],
+    "firstRunArchives": [
+      "phaseB-firstrun-bagwait-assert-client.json",
+      "phaseB-secondrun-pool4bagwait-client.json",
+      "phaseC-firstrun-recordloadstate-client.json"
+    ],
+    "dbchecks": [
+      "dbcheck-phaseA-final.json",
+      "dbcheck-phaseB-final.json",
+      "dbcheck-phaseC-final.json",
+      "dbcheck-post-restore-baseline.json"
+    ],
+    "ref": [
+      "ref/proto-80-223-227.js",
+      "ref/proto-rewardProto.js",
+      "ref/mod-753308.js",
+      "mod-196990.js",
+      "mod-244303.js",
+      "mod-327972.js",
+      "mod-344856.js",
+      "mod-353909.js",
+      "mod-376283.js",
+      "mod-404350.js",
+      "mod-423854.js",
+      "mod-513026.js",
+      "mod-516542.js",
+      "mod-547557.js",
+      "mod-607161.js",
+      "mod-620731.js",
+      "mod-640529.js",
+      "mod-705889.js",
+      "mod-724903.js",
+      "mod-753308.js",
+      "mod-768530.js",
+      "mod-802208.js",
+      "mod-975691.js"
+    ],
+    "scripts": [
+      "config-port.mjs",
+      "dbcheck.cjs",
+      "extract-modules.cjs",
+      "extract-proto80.cjs",
+      "fetch-status.cjs",
+      "fixture.cjs",
+      "make-verification.cjs",
+      "restore.cjs",
+      "run-cdp.mjs",
+      "start-test.ps1",
+      "steps-A.js",
+      "steps-B.js",
+      "steps-C.js",
+      "stop-test.ps1"
+    ]
+  }
+}

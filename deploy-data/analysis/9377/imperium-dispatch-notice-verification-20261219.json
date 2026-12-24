@@ -1,0 +1,837 @@
+{
+  "round": 50,
+  "date": "2026-12-19",
+  "title": "T15 皇图霸业 147/2 派兵写入全服公共实体 dispatchList + S147/25 派兵通知 + 147/17/27 合并真实派兵 + 147/16/23/24/26 只读空列表响应",
+  "onlineBasis": [
+    "固定主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js：ImperialSys.regPb(25, postDispatchNotice)、postDispatchNotice(t) 返回 nodeId；ImperialMainWin.onDispatchNotice(nodeId) 收到通知后 sendCityInfo(nodeId)；ImperialCityInfoWin.onDispatchNotice(nodeId) 通知匹配时 sendCityCampAttackStats() 并在主界面未打开时 sendCityInfo(nodeId)。",
+    "imperiumCityProto field11 dispatchList 为 repeated imperiumDispatchInfoProto（field1 campId、field2 double aid、field3 name、field4 troops、field5 dispatchTimes、field6 endTime）；parseCitySnapshot 写入 cityMap[nodeId].dispatchList；ImperialCityInfoSkin.updateDispatchList 过滤 endTime>0&&endTime<=serverTimeS 的条目并按 endTime 排序；ImperialCityDispatchItem 读取 name/campId/troops/endTime。",
+    "ImperiumBaseConfig.troopsDelay=20（派兵行军到达延迟秒数）、costTroops=2000；client sendDispatch 仅发送 C147/2(nodeId,dispatchTimes)；postDispatchResult 只保存 dispatchSuccess（errorCode 未写入实例）。",
+    "ImperiumSys 还注册 147/16 s2cImperiumZoneLogList(logs)、147/23 s2cImperiumCityAttackValues(values)、147/24 s2cImperiumAttackOrder(records)、147/26 s2cImperiumCityCampAttackStats(stats)：空 repeated 正文即空列表，postZoneLogList 写入 zoneLogs=[]、postCityAttackValues/postAttackOrder/postCityCampAttackStats 写入对应 map[nodeId]=[]。"
+  ],
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/imperium.proto：新增 ImperiumDispatchNotice{required int32 nodeId=1}（S147/25）；现有 ImperiumCity/ImperiumCityDispatchInfo 与线上字段编号一致。",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs（新增）：公共实体 ImperiumPublicInfo{Dispatches, Pending} 与 ImperiumPublicEntry（OperationKey/ActorId/SeasonId/NodeId/CampId/Name/Troops/DispatchTimes/CreatedAt/EndTime），使用 PublicStateStore 关联子表持久化。",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs（新增）：Reserve/Resolve/Release/Read/Save/Validate；与角色行同次预留（Pending）、保存成功后发布到 Dispatches、保存失败/未提交撤销；仅裁剪到达超一天与超过 500 条的旧 Dispatches；不保存任何未发生的攻城/归属结果。",
+    "src/WebGame.Server/Game/Imperium/ImperiumCommitHandler.cs（新增）：NetworkEngine 部分类 imperiumGate/ImperiumStore/StartImperiumAsync（启动按权威角色行恢复遗留 Pending）/PrepareImperiumChangeAsync/ImperiumReserveAsync/ImperiumReleaseAsync/ImperiumPublishAsync/ResolveImperiumRole。",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsStateInfo.cs：新增 LastDispatchOperation、Dispatches（最多 32 条）与 ImperiumPersonalDispatchInfo；Clone 深拷贝列表；Validate 校验操作键前缀/字段/唯一性/最后操作键对应。",
+    "src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs：新增 constant 与读取 TroopsDelay(config)；Dispatch 成功后追加个人派兵事实（OperationKey=imperium-dispatch:<guid>, SeasonId, NodeId, CampId=0(未分配阵营不伪造), Troops=costTroops×次数(暂作预计攻城值), DispatchTimes, CreatedAt=业务 Now Unix 秒, EndTime=CreatedAt+troopsDelay）；更新 Status.dispatch 诊断与 blockers。",
+    "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs：MapInfo/TryCityInfo 增加 dispatches/seasonId/nowUnix 参数；BuildCity 将当前赛季、命中节点且 endTime>now 的真实派兵记录合并到城市 dispatchList（campId/aid/name/troops/dispatchTimes/endTime）；Status 增加 147/25/16/23/24/26 协议说明。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：注册 147/16 为空请求空列表、147/23/24/26 为 nodeId 严格校验后只读空列表；147/17/27 读取公共派兵快照并合并 dispatchList；147/2 成功后 S147/2 后广播 S147/25(nodeId) 给全部在线且已开放 147 的会话；新增 ImperiumDispatchSnapshotAsync 与 BroadcastImperiumDispatchNoticeAsync。",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status.note 更新本轮 147/25/16/23/24/26 与 dispatchList 规则、未实现到达结算/阵营分配说明。",
+    "src/WebGame.Server/Game/Role/GameplayHandler.cs：接入 PrepareImperiumChangeAsync、ImperiumReserveAsync（失败撤销链/延迟保存分支/发布前确认/保存异常释放）。",
+    "src/WebGame.Server/Game/Role/RoleSaveHandler.cs：ConfirmAccountSaves 与 SaveRoleBatch 成功路径接入 ResolveImperiumRole。",
+    "src/WebGame.Server/Network/NetworkEngine.cs：StartBackgroundAsync 追加 await StartImperiumAsync()。",
+    "src/WebGame.Server/Mysql/PublicStateRepository.cs：EnsurePublicStateTables 追加 MysqlHelpers.EnsureEntityTable<ImperiumPublicInfo>。",
+    "src/WebGame.Server/Game/Login/LoginHandler.cs：EnterGameAsync catch 追加 UIMessage.SendLogger(\"入场初始化未完成：角色{id} {ex}\")，使入场异常可落日志（本轮无头诊断所需可观测性改进）。"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告",
+  "testEnvironment": "静音无头 Edge --headless=new --mute-audio --disable-gpu --remote-debugging-port=9290/9291（独立临时 profile，window.__localAudioMuted=true）；testuser01/test123456（ActorId=1，阶段1派兵者）、testuser02/test123456（ActorId=3，阶段1在线旁观者与阶段2重启后只读查看者）；测试服务由 Start-Process 继承 WEBGAME_AUTOSTART=1 与 WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00（赛季2第6天，Now=1796875200）；客户端先等待 iConf.$initFinish=true 且 CrossEntranceBaseConfig/ImperiumBaseConfig 就绪后 RoleMgr.ins().sendEnterGame(actorId)；测前 UTF-8 mysqldump 备份 RoleInfo 5 行基线，注入 Id=1 CreatedAt=1789012800/ExtraLevel=9000/ExtraRebirthLevel=100/Counters[\"mainland:land\"]=15/ImperiumTroops={SeasonId:2,Troops:6000,DailyTroops:0,SeasonTroops:0,DailyStamp:20261210,LastDispatchOperation:\"\",Dispatches:[]}，Id=3 注入相同 CreatedAt/等级/大陆条件（不注入兵力）；未修改任何游戏配置/decoded-config/WebRoot。",
+  "phases": {
+    "stage1": {
+      "name": "双角色同时在线实时验证（A=testuser01 派兵，B=testuser02 只读旁观）",
+      "testServerPid": 20184,
+      "enter": {
+        "enterA": {
+          "enter": false,
+          "confReady": true,
+          "hasBase": true,
+          "cities": 113,
+          "muted": true
+        },
+        "enterB": {
+          "enter": false,
+          "confReady": true,
+          "hasBase": true,
+          "cities": 113,
+          "muted": true
+        },
+        "actorA": 1,
+        "actorB": 3
+      },
+      "baselineA": {
+        "muted": true,
+        "serverTimeS": 1796875200,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 6,
+        "isOpen": true,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 6000,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [],
+          "campAllianceAttackList": 0
+        },
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "baselineB": {
+        "muted": true,
+        "serverTimeS": 1796875239,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 0,
+        "isOpen": false,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [],
+          "campAllianceAttackList": 0
+        },
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "afterOpenA": {
+        "muted": true,
+        "serverTimeS": 1796875214,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 6,
+        "isOpen": true,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 6000,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 2,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [],
+          "campAllianceAttackList": 0
+        },
+        "cityCampStats1101": [],
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "afterOpenB": {
+        "muted": true,
+        "serverTimeS": 1796875252,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 0,
+        "isOpen": false,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 2,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [],
+          "campAllianceAttackList": 0
+        },
+        "cityCampStats1101": [],
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "emptyLists": {
+        "requests": "A 主动 sendPb(16,{})、sendPb(23,{nodeId:1101})、sendPb(24,{nodeId:1101})",
+        "afterEmptyListsA": {
+          "muted": true,
+          "serverTimeS": 1796875215,
+          "hasBaseInfo": true,
+          "seasonId": 2,
+          "seasonDay": 6,
+          "isOpen": true,
+          "serverReady": true,
+          "lastState": 1,
+          "campId": 0,
+          "zoneId": 0,
+          "troops": 6000,
+          "troopsMax": 10000,
+          "dailyTroops": 0,
+          "seasonTroops": 0,
+          "sys147Open": true,
+          "cityCount": 113,
+          "mapRound": 2,
+          "city1101": {
+            "nodeId": 1101,
+            "ownerCampId": 0,
+            "initShield": 150000,
+            "dispatchList": [],
+            "campAllianceAttackList": 0
+          },
+          "cityCampStats1101": [],
+          "cityAttackValue1101": [],
+          "attackOrder1101": [],
+          "zoneLogs": [],
+          "dispatchSuccess": false
+        },
+        "note": "发送后 zoneLogs=[]、cityAttackValueMap[1101]=[]、attackOrderMap[1101]=[]；打开城市面板后 cityCampStatsMap[1101]=[]（147/26）。"
+      },
+      "failureCases": {
+        "fail1": {
+          "request": "C147/2 (nodeId=1101, dispatchTimes=3)",
+          "clientResult": "{\"dispatchSuccess\":false}",
+          "after": {
+            "muted": true,
+            "serverTimeS": 1796875216,
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonDay": 6,
+            "isOpen": true,
+            "serverReady": true,
+            "lastState": 1,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 6000,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "sys147Open": true,
+            "cityCount": 113,
+            "mapRound": 2,
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 0,
+              "initShield": 150000,
+              "dispatchList": [],
+              "campAllianceAttackList": 0
+            },
+            "cityCampStats1101": [],
+            "cityAttackValue1101": [],
+            "attackOrder1101": [],
+            "zoneLogs": [],
+            "dispatchSuccess": false
+          },
+          "expected": "客户端 dispatchSuccess=false、兵力仍 6000、daily/season 0、cityMap[1101].dispatchList 仍空"
+        },
+        "fail2": {
+          "request": "C147/2 (nodeId=1101, dispatchTimes=5；需 10000 > 6000)",
+          "clientResult": "{\"dispatchSuccess\":false}",
+          "after": {
+            "muted": true,
+            "serverTimeS": 1796875217,
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonDay": 6,
+            "isOpen": true,
+            "serverReady": true,
+            "lastState": 1,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 6000,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "sys147Open": true,
+            "cityCount": 113,
+            "mapRound": 2,
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 0,
+              "initShield": 150000,
+              "dispatchList": [],
+              "campAllianceAttackList": 0
+            },
+            "cityCampStats1101": [],
+            "cityAttackValue1101": [],
+            "attackOrder1101": [],
+            "zoneLogs": [],
+            "dispatchSuccess": false
+          },
+          "expected": "客户端 dispatchSuccess=false、兵力仍 6000、daily/season 0、dispatchList 仍空"
+        },
+        "note": "客户端主包 postDispatchResult 只保存 dispatchSuccess 不保存 errorCode；失败请求的 errorCode 由服务端 DispatchErrorCode 返回（4=次数非法、5=兵力不足），客户端验证 dispatchSuccess=false 与状态完全不变。"
+      },
+      "successCases": {
+        "success1": {
+          "request": "C147/2 (1101,1)",
+          "clientResult": "{\"dispatchSuccess\":true}",
+          "afterA": {
+            "muted": true,
+            "serverTimeS": 1796875222,
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonDay": 6,
+            "isOpen": true,
+            "serverReady": true,
+            "lastState": 1,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 4000,
+            "troopsMax": 10000,
+            "dailyTroops": 2000,
+            "seasonTroops": 2000,
+            "sys147Open": true,
+            "cityCount": 113,
+            "mapRound": 2,
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 0,
+              "initShield": 150000,
+              "dispatchList": [
+                {
+                  "campId": 0,
+                  "aid": 1,
+                  "name": "?????185",
+                  "troops": 2000,
+                  "dispatchTimes": 1,
+                  "endTime": 1796875220
+                }
+              ],
+              "campAllianceAttackList": 0
+            },
+            "cityCampStats1101": [],
+            "cityAttackValue1101": [],
+            "attackOrder1101": [],
+            "zoneLogs": [],
+            "dispatchSuccess": true
+          },
+          "afterB": {
+            "muted": true,
+            "serverTimeS": 1796875261,
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonDay": 0,
+            "isOpen": false,
+            "serverReady": true,
+            "lastState": 1,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 0,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "sys147Open": true,
+            "cityCount": 113,
+            "mapRound": 2,
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 0,
+              "initShield": 150000,
+              "dispatchList": [
+                {
+                  "campId": 0,
+                  "aid": 1,
+                  "name": "?????185",
+                  "troops": 2000,
+                  "dispatchTimes": 1,
+                  "endTime": 1796875220
+                }
+              ],
+              "campAllianceAttackList": 0
+            },
+            "cityCampStats1101": [],
+            "zoneLogs": [],
+            "dispatchSuccess": false
+          }
+        },
+        "success2": {
+          "request": "C147/2 (1101,1) 第二次",
+          "clientResult": "{\"dispatchSuccess\":true}",
+          "afterA": {
+            "muted": true,
+            "serverTimeS": 1796875203,
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonDay": 6,
+            "isOpen": true,
+            "serverReady": true,
+            "lastState": 1,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 2000,
+            "troopsMax": 10000,
+            "dailyTroops": 4000,
+            "seasonTroops": 4000,
+            "sys147Open": true,
+            "cityCount": 113,
+            "mapRound": 2,
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 0,
+              "initShield": 150000,
+              "dispatchList": [
+                {
+                  "campId": 0,
+                  "aid": 1,
+                  "name": "?????185",
+                  "troops": 2000,
+                  "dispatchTimes": 1,
+                  "endTime": 1796875220
+                },
+                {
+                  "campId": 0,
+                  "aid": 1,
+                  "name": "?????185",
+                  "troops": 2000,
+                  "dispatchTimes": 1,
+                  "endTime": 1796875220
+                }
+              ],
+              "campAllianceAttackList": 0
+            },
+            "cityCampStats1101": [],
+            "cityAttackValue1101": [],
+            "attackOrder1101": [],
+            "zoneLogs": [],
+            "dispatchSuccess": true
+          },
+          "afterB": {
+            "muted": true,
+            "serverTimeS": 1796875203,
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonDay": 0,
+            "isOpen": false,
+            "serverReady": true,
+            "lastState": 1,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 0,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "sys147Open": true,
+            "cityCount": 113,
+            "mapRound": 2,
+            "city1101": {
+              "nodeId": 1101,
+              "ownerCampId": 0,
+              "initShield": 150000,
+              "dispatchList": [
+                {
+                  "campId": 0,
+                  "aid": 1,
+                  "name": "?????185",
+                  "troops": 2000,
+                  "dispatchTimes": 1,
+                  "endTime": 1796875220
+                },
+                {
+                  "campId": 0,
+                  "aid": 1,
+                  "name": "?????185",
+                  "troops": 2000,
+                  "dispatchTimes": 1,
+                  "endTime": 1796875220
+                }
+              ],
+              "campAllianceAttackList": 0
+            },
+            "cityCampStats1101": [],
+            "zoneLogs": [],
+            "dispatchSuccess": false
+          }
+        },
+        "observed": "A 第一次派兵后 S147/2 success=true；A 与未做任何手动刷新的 B 的 cityMap[1101].dispatchList 均在 2 秒内自动变为 1 条，记录 {campId:0, aid:1, troops:2000, dispatchTimes:1, endTime:1796875220(=1796875200+20)}；A troops 6000→4000、daily/season 2000→2000。第二次派兵后 A/B 自动变为 2 条；A troops 4000→2000、daily/season 4000。证明 S147/25 广播触发客户端原生 onDispatchNotice→sendCityInfo→S147/27 dispatchList 刷新。"
+      },
+      "bQueryCityInfo": "sent",
+      "bAfterQuery": {
+        "muted": true,
+        "serverTimeS": 1796875204,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 0,
+        "isOpen": false,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 2,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            },
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            }
+          ],
+          "campAllianceAttackList": 0
+        },
+        "cityCampStats1101": [],
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "exceptionsA": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "exceptionsB": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrorsA": [
+        "[log] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "consoleErrorsB": [
+        "[log] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "noteExceptions": "A/B 各 3 条异常均为静音无头既有音频自动播放 NotAllowedError（无发声，muted=true）；consoleErrors 仅 favicon 404。"
+    },
+    "stage2": {
+      "name": "重启测试服务后全新 profile 登录 testuser02（跨角色 147/17 持久化 + 原生城市面板列表）",
+      "testServerPid": 4952,
+      "enter": {
+        "enter": false,
+        "confReady": true,
+        "hasBase": true,
+        "cities": 113,
+        "muted": true
+      },
+      "afterLogin": {
+        "muted": true,
+        "serverTimeS": 1796875206,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 0,
+        "isOpen": false,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            },
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            }
+          ],
+          "campAllianceAttackList": 0
+        },
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "afterOpen": {
+        "muted": true,
+        "serverTimeS": 1796875211,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 0,
+        "isOpen": false,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            },
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            }
+          ],
+          "campAllianceAttackList": 0
+        },
+        "cityCampStats1101": [],
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "windowProbe": {
+        "hasList": true,
+        "dpLen": 2,
+        "srcLen": 2,
+        "src": [
+          {
+            "campId": 0,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "endTime": 1796875220,
+            "dispatchTimes": 1
+          },
+          {
+            "campId": 0,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "endTime": 1796875220,
+            "dispatchTimes": 1
+          }
+        ],
+        "children": 2
+      },
+      "windowProbeAfter": {
+        "srcLen": 2,
+        "src": [
+          {
+            "campId": 0,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "endTime": 1796875220,
+            "dispatchTimes": 1
+          },
+          {
+            "campId": 0,
+            "aid": 1,
+            "name": "?????185",
+            "troops": 2000,
+            "endTime": 1796875220,
+            "dispatchTimes": 1
+          }
+        ],
+        "children": 2,
+        "serverTimeS": 1796875212
+      },
+      "afterCityInfo": {
+        "muted": true,
+        "serverTimeS": 1796875214,
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonDay": 0,
+        "isOpen": false,
+        "serverReady": true,
+        "lastState": 1,
+        "campId": 0,
+        "zoneId": 0,
+        "troops": 0,
+        "troopsMax": 10000,
+        "dailyTroops": 0,
+        "seasonTroops": 0,
+        "sys147Open": true,
+        "cityCount": 113,
+        "mapRound": 1,
+        "city1101": {
+          "nodeId": 1101,
+          "ownerCampId": 0,
+          "initShield": 150000,
+          "dispatchList": [
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            },
+            {
+              "campId": 0,
+              "aid": 1,
+              "name": "?????185",
+              "troops": 2000,
+              "dispatchTimes": 1,
+              "endTime": 1796875220
+            }
+          ],
+          "campAllianceAttackList": 0
+        },
+        "cityCampStats1101": [],
+        "zoneLogs": [],
+        "dispatchSuccess": false
+      },
+      "exceptions": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "consoleErrors": [
+        "[log] Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "observed": "测试服务重启（同 override）后，全新 profile 登录 testuser02（ActorId=3）。登录自动拉取 C147/17 4 页（113 城），cityMap[1101].dispatchList 已含 2 条持久化记录（campId=0, aid=1, troops=2000, dispatchTimes=1, endTime=1796875220）；打开原生 ImperialMainWin 与 ImperialCityInfoWin(1101) 后 cityCampStatsMap[1101]=[]（147/26 空响应），原生窗口 dispatchList 列表 dataProvider.source 2 条且渲染子项 children=2（serverTimeS=1796875212 仍在 endTime 前，城市面板未过滤）。"
+    }
+  },
+  "databaseEvidence": {
+    "stage1PublicEntity": {
+      "root": "imperiumpublicinfo Id=3 ServerId=1 CommitKey=e9269914535b4b5bac061071d225ebc4",
+      "dispatchesTable": "imperiumpublicinfo_dispatches 2 行：Id=3 OperationKey=imperium-dispatch:8e92c7be242644a4bfb7bf4494e56a8c；Id=4 OperationKey=imperium-dispatch:86cdda8d3faf44a3abc01b014936bfe7；均 ActorId=1, SeasonId=2, NodeId=1101, CampId=0, Troops=2000, DispatchTimes=1, CreatedAt=1796875200, EndTime=1796875220",
+      "pendingTable": "imperiumpublicinfo_pending 0 行（预留已确认转入 Dispatches）",
+      "role1State": "RoleInfo.Id=1 StateJson 最终 CHAR_LENGTH=65813：ImperiumTroops={SeasonId:2,Troops:2000,DailyTroops:4000,SeasonTroops:4000,DailyStamp:20261210,LastDispatchOperation:imperium-dispatch:86cdda8d3faf44a3abc01b014936bfe7,Dispatches:[两条与公共 Dispatches 操作键/字段一致的记录]}",
+      "rawFiles": [
+        "imperium-dispatch-notice-raw-db-public-stage1-20261219.txt",
+        "imperium-dispatch-notice-raw-db-role1-stage1-20261219.txt"
+      ]
+    }
+  },
+  "restore": {
+    "baseline": {
+      "checkedAt": "2026-12-18T21:24:02.794Z",
+      "rows": "5\t276029",
+      "detail": [
+        "1\t1000\t7003\t50003\t330\t332\t1797504144\t64041",
+        "2\t1\t7003\t50003\t322\t318\t1797553433\t50312",
+        "3\t141\t7003\t50003\t328\t335\t1797557197\t51481",
+        "4\t1000\t7003\t50003\t343\t327\t1797557662\t56822",
+        "5\t1\t7003\t50003\t330\t332\t1797558847\t53373"
+      ],
+      "imperiumTroopsHits": "0",
+      "lastDispatchOperationHits": "0",
+      "imperiumTables": [],
+      "imperiumCommitHeads": "0",
+      "baselineMatch": true
+    },
+    "note": "测试过程说明：首次备份后误用注入数据覆盖 baseline-roleinfo.sql；通过 MySQL binlog.000006（04:36:52 两条 RoleInfo UPDATE 的 WHERE 前镜像）原样恢复 Id=1/Id=3 的 StateJson 与 CreatedAt，还原后重新生成基线（5 行、SUM(CHAR_LENGTH)=276029、Id1=64041、Id2-5=50312/51481/56822/53373、字节数 316382 与首次一致），随后重新注入并完成上述测试；最终 reset 导入该基线并校验 baselineMatch=true，RoleInfo 无 ImperiumTroops/LastDispatchOperation 痕迹，imperiumpublicinfo% 测试表与对应 PublicStateCommitInfo 记录已清理，测试服务已停止，t50 临时目录清理，测试无头 Edge 残留 0，未触碰用户可见 Edge 与 MySQL 3306。"
+  },
+  "finalServer": {
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_IMPERIUM_TIME_OVERRIDE=&& set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe，脱离 shell、无 override）ReturnValue=0 wrapper PID 3968",
+    "pid": 21320,
+    "startedAt": "2026-12-19 05:24:21 +08:00",
+    "listeningAt": "2026-12-19 05:24:36 +08:00",
+    "indexHttp": 200,
+    "statusApi": {
+      "capturedAt": "2026-12-19 05:24:37 +08:00",
+      "now": "2026-12-19 05:24:37 +08:00",
+      "overrideActive": false,
+      "overrideValue": null,
+      "isOpen": false,
+      "activeSeasonId": 0,
+      "dispatchListImplemented": true,
+      "troopsDelaySeconds": 20,
+      "protocolKeys": [
+        "mapInfoRequest",
+        "mapInfoResponse",
+        "cityInfoRequest",
+        "cityInfoResponse",
+        "allianceView",
+        "firstOccupyList",
+        "dailyRewardList",
+        "farmRewardList",
+        "allianceMemberList",
+        "zoneLogList",
+        "cityAttackValues",
+        "attackOrder",
+        "cityCampAttackStats",
+        "dispatchNotice"
+      ]
+    },
+    "mysql3306": "LISTEN 127.0.0.1:3306 PID 20796",
+    "publicEntityAfterFormalStart": {
+      "checkedAt": "2026-12-18T21:25:20.971Z",
+      "rows": "5\t276029",
+      "imperiumTroopsHits": "0",
+      "tables": [
+        "imperiumpublicinfo",
+        "imperiumpublicinfo_dispatches",
+        "imperiumpublicinfo_pending"
+      ],
+      "publicRoot": "1\t1",
+      "dispatches": "0",
+      "pending": "0",
+      "commitHeads": "1"
+    },
+    "logCheck": "正式服务 Log_20261219.txt 自 05:24:21 起 12 行，无 Exception/Error，末行 [05:24:36] 服务已启动：http://127.0.0.1:18080",
+    "statusSeason2": {
+      "now": "2026-12-10 12:00:00 +08:00",
+      "overrideValue": "2026-12-10T12:00:00+08:00",
+      "overrideActive": true,
+      "isOpen": true,
+      "activeSeasonId": 2,
+      "soldiersSeasonDayClient": 6
+    },
+    "statusSeason2Initial": {
+      "now": "2026-12-10 12:00:00 +08:00",
+      "overrideValue": "2026-12-10T12:00:00+08:00",
+      "overrideActive": true,
+      "isOpen": true,
+      "activeSeasonId": 2
+    }
+  },
+  "evidenceFiles": [
+    "analysis/9377/imperium-dispatch-notice-verification-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-raw-stage1-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-raw-stage2-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-status-season2-initial-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-status-season2-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-status-final-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-raw-db-public-stage1-20261219.txt",
+    "analysis/9377/imperium-dispatch-notice-raw-db-role1-stage1-20261219.txt",
+    "analysis/9377/imperium-dispatch-notice-raw-restore-check-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-raw-final-db-check-20261219.json",
+    "analysis/9377/imperium-dispatch-notice-raw-post-probe-20261219.log"
+  ],
+  "limitations": "本轮仅实现派兵行军的真实记录与协议链路：记录 campId=0（未实现阵营分配，不伪造）、aid=ActorId、troops=本次派兵消耗兵力 costTroops×次数（暂作客户端“预计增加攻城值”，未确认线上到达换算系数）、endTime=CreatedAt+ImperiumBaseConfig.troopsDelay(20s)。未实现派兵到达后的攻城值/守军结算、城池归属变化、驻军/守将/护盾、联盟/农田/排行/日志、赛季阵营分配 campId/zoneId；到达后记录在服务端按 EndTime>当前业务时间 过滤不再下发、客户端城市面板/地图按 serverTimeS 过滤，不会产生任何攻城结果。147/16/23/24/26 仅返回真实无数据的空 repeated 列表；147/28 posSync、147/19/21 排行、147/22、147/11/13/15/18/30 奖励与 147/3..6/9 联盟操作仍待补；126 其余 10 种 type、T15 其余项、T08b/T11/T16/T12/T13 未变。测试脚本首次须等待 iConf.$initFinish 配置就绪再进入（否则客户端既有 KFEntranceCC.initLogin 配置竞态会中断系统初始化）；原 post* 方法原型包装会影响客户端 post 观察者事件，最终测试改用客户端真实状态与哨兵等待，未修改任何客户端代码。"
+}

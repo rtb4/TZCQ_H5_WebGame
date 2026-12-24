@@ -1,0 +1,568 @@
+{
+  "round": 210,
+  "completedAt": "2026-12-23 23:10 +08:00",
+  "scope": "871 猎魔图鉴页签系统（869 百怪书/870 仙魔谱/874 精锐兵三页/908 魍魉集；871 红颜录已有）+ TuJianSuitConfig 收集套装属性（54 生命加成/60 双防加成/181 攻魔道加成）",
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "logs": [
+      "analysis/9377/atlas-suit-r210-20261223/build.log (00:02:01.49 首实现)",
+      "analysis/9377/atlas-suit-r210-20261223/build-final.log (00:01:52.16 修正三层遍历/日志合计后最终构建)"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs",
+    "src/WebGame.Server/Game/Rebirth/StrongerAtlasHelper.cs",
+    "src/WebGame.Server/Game/Role/RoleAttrHelper.cs",
+    "src/WebGame.Server/Game/Rebirth/RebirthHandler.cs"
+  ],
+  "assertions": {
+    "A": 18,
+    "B": 23,
+    "C": 6,
+    "D": 21,
+    "total": 68,
+    "phaseChecksOk": true,
+    "phaseChecksPassed": 33,
+    "phaseChecksTotal": 33
+  },
+  "phaseChecks": {
+    "checkedAt": "2026-12-23T15:08:22.571Z",
+    "ok": true,
+    "passed": 33,
+    "total": 33,
+    "failures": [],
+    "checks": {
+      "A_client_ok": true,
+      "A_muted": true,
+      "A_no_exceptions": true,
+      "A_no_outside_log_errors": true,
+      "A_db_land1_869_only": true,
+      "A_db_atlas_165_only": true,
+      "A_db_currency33_74000_m1_60000": true,
+      "A_db_item354095_consumed": true,
+      "B_client_ok": true,
+      "B_muted": true,
+      "B_no_exceptions": true,
+      "B_no_outside_log_errors": true,
+      "B_db_land15_all5open": true,
+      "B_db_atlas_8_165_172": true,
+      "B_db_currency33_74000_m1_60000": true,
+      "B_db_item354102_consumed": true,
+      "C_client_ok": true,
+      "C_muted": true,
+      "C_no_exceptions": true,
+      "C_no_outside_log_errors": true,
+      "C_db_land10_869_871_only": true,
+      "C_db_atlas_cleared": true,
+      "C_db_currency33_74000": true,
+      "D_client_ok": true,
+      "D_muted": true,
+      "D_no_exceptions": true,
+      "D_no_outside_log_errors": true,
+      "D_db_land15_all5open": true,
+      "D_db_atlas_35": true,
+      "D_db_currency33_74000": true,
+      "expectedD_matches_B_before": true,
+      "logcheck_ok": true,
+      "api_37_all_200": true
+    },
+    "phases": {
+      "A": {
+        "ok": true,
+        "passed": 18,
+        "total": 18,
+        "failures": [],
+        "muted": true,
+        "outsideLogErrors": [],
+        "error": ""
+      },
+      "B": {
+        "ok": true,
+        "passed": 23,
+        "total": 23,
+        "failures": [],
+        "muted": true,
+        "outsideLogErrors": [],
+        "error": ""
+      },
+      "C": {
+        "ok": true,
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "muted": true,
+        "outsideLogErrors": [],
+        "error": ""
+      },
+      "D": {
+        "ok": true,
+        "passed": 21,
+        "total": 21,
+        "failures": [],
+        "muted": true,
+        "outsideLogErrors": [],
+        "error": ""
+      }
+    },
+    "attCross": {
+      "aBefore": {
+        "2": 3034866,
+        "4": 95330,
+        "5": 96862,
+        "9": 96862,
+        "10": 11205,
+        "11": 11929,
+        "12": 11205,
+        "13": 11929,
+        "14": 0,
+        "54": 3300,
+        "60": 100,
+        "181": 0
+      },
+      "bBefore": {
+        "2": 23538866,
+        "4": 447330,
+        "5": 448862,
+        "9": 448862,
+        "10": 599045,
+        "11": 599769,
+        "12": 599045,
+        "13": 599769,
+        "14": 0,
+        "54": 3300,
+        "60": 100,
+        "181": 0
+      },
+      "land15AddsSame": false
+    },
+    "expectedD": {
+      "source": "phaseB-client.json before",
+      "bBeforeAtt": {
+        "2": 23538866,
+        "4": 447330,
+        "5": 448862,
+        "9": 448862,
+        "10": 599045,
+        "11": 599769,
+        "12": 599045,
+        "13": 599769,
+        "14": 0,
+        "54": 3300,
+        "60": 100,
+        "181": 0
+      },
+      "bBeforeSuit": {
+        "2-5": 7,
+        "2-6": 0,
+        "2-7": 0,
+        "1-1": 0,
+        "1-2": 0,
+        "1-3": 0,
+        "1-4": 0
+      }
+    },
+    "log": {
+      "ok": true,
+      "counts": {
+        "upgradeAll": 3,
+        "actor1": 3,
+        "suit8": 1,
+        "suitMulti": 1,
+        "r210Tag": 3,
+        "attrSummaryEmpty": 1,
+        "attrSummary8": 1,
+        "attrSummaryD": 1
+      },
+      "checks": {
+        "A_upgrade165_log": true,
+        "A_no_suit_8_log": true,
+        "B_upgrade172_log_suit8_attr": true,
+        "D_upgrade182_log_suit_multi_attr": true,
+        "total_r210_upgrade_logs": true,
+        "no_other_actor_upgrade": true
+      }
+    },
+    "api": {
+      "apiTotal": 37,
+      "apiOk": 37,
+      "statusOk": true
+    }
+  },
+  "logcheck": {
+    "checkedAt": "2026-12-23T15:08:22.488Z",
+    "source": "D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows\\Log\\Log_20261223.txt",
+    "startLine": 10994,
+    "totalLines": 11082,
+    "freshLines": 88,
+    "lines": 3,
+    "counts": {
+      "upgradeAll": 3,
+      "actor1": 3,
+      "suit8": 1,
+      "suitMulti": 1,
+      "r210Tag": 3,
+      "attrSummaryEmpty": 1,
+      "attrSummary8": 1,
+      "attrSummaryD": 1
+    },
+    "checks": {
+      "A_upgrade165_log": true,
+      "A_no_suit_8_log": true,
+      "B_upgrade172_log_suit8_attr": true,
+      "D_upgrade182_log_suit_multi_attr": true,
+      "total_r210_upgrade_logs": true,
+      "no_other_actor_upgrade": true
+    },
+    "ok": true
+  },
+  "logLines": [
+    "[23:06:02] 图鉴升级：角色1 C127/7 图鉴165 等级0 已达成套装[] 合计[]（r210 猎魔图鉴/收集套装）",
+    "[23:06:39] 图鉴升级：角色1 C127/7 图鉴172 等级0 已达成套装[8-8] 合计[54=10000,60=10000,181=10000]（r210 猎魔图鉴/收集套装）",
+    "[23:07:54] 图鉴升级：角色1 C127/7 图鉴182 等级0 已达成套装[1-10,2-5,3-5,4-5,9-5,10-5] 合计[54=165000,60=95000,181=95000]（r210 猎魔图鉴/收集套装）"
+  ],
+  "api": {
+    "apiTotal": 37,
+    "apiOk": 37,
+    "statusOk": true,
+    "routeSizesCount": 37
+  },
+  "dbPhases": {
+    "A": {
+      "land": 1,
+      "systems": {
+        "s869": true,
+        "s870": false,
+        "s871": false,
+        "s874": false,
+        "s908": false
+      },
+      "atlasCount": 1,
+      "atlas": {
+        "165": 0
+      },
+      "currencies": {
+        "1": 60000,
+        "33": 74000
+      },
+      "itemCount": 32,
+      "sumLen": 419124
+    },
+    "B": {
+      "land": 15,
+      "systems": {
+        "s869": true,
+        "s870": true,
+        "s871": true,
+        "s874": true,
+        "s908": true
+      },
+      "atlasCount": 8,
+      "atlas": {
+        "165": 0,
+        "166": 0,
+        "167": 0,
+        "168": 0,
+        "169": 0,
+        "170": 0,
+        "171": 0,
+        "172": 0
+      },
+      "currencies": {
+        "1": 60000,
+        "33": 74000
+      },
+      "itemCount": 32,
+      "sumLen": 419400
+    },
+    "C": {
+      "land": 10,
+      "systems": {
+        "s869": true,
+        "s870": false,
+        "s871": true,
+        "s874": false,
+        "s908": false
+      },
+      "atlasCount": 0,
+      "currencies": {
+        "1": 60000,
+        "33": 74000
+      },
+      "itemCount": 32,
+      "sumLen": 419196
+    },
+    "D": {
+      "land": 15,
+      "systems": {
+        "s869": true,
+        "s870": true,
+        "s871": true,
+        "s874": true,
+        "s908": true
+      },
+      "atlasCount": 35,
+      "atlas": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "21": 0,
+        "22": 0,
+        "23": 0,
+        "24": 0,
+        "25": 0,
+        "31": 0,
+        "32": 0,
+        "33": 0,
+        "34": 0,
+        "35": 0,
+        "173": 0,
+        "174": 0,
+        "175": 0,
+        "176": 0,
+        "177": 0,
+        "178": 0,
+        "179": 0,
+        "180": 0,
+        "181": 0,
+        "182": 0
+      },
+      "currencies": {
+        "1": 60000,
+        "33": 74000
+      },
+      "itemCount": 32,
+      "sumLen": 419825
+    }
+  },
+  "attrsEvidence": {
+    "A_before": {
+      "2": 3034866,
+      "4": 95330,
+      "5": 96862,
+      "9": 96862,
+      "10": 11205,
+      "11": 11929,
+      "12": 11205,
+      "13": 11929,
+      "14": 0,
+      "54": 3300,
+      "60": 100,
+      "181": 0
+    },
+    "A_afterUpgrade165": {
+      "2": 5364866,
+      "4": 135330,
+      "5": 136862,
+      "9": 136862,
+      "10": 78005,
+      "11": 78729,
+      "12": 78005,
+      "13": 78729,
+      "14": 0,
+      "54": 3300,
+      "60": 100,
+      "181": 0
+    },
+    "B_before": {
+      "2": 23538866,
+      "4": 447330,
+      "5": 448862,
+      "9": 448862,
+      "10": 599045,
+      "11": 599769,
+      "12": 599045,
+      "13": 599769,
+      "14": 0,
+      "54": 3300,
+      "60": 100,
+      "181": 0
+    },
+    "B_afterUpgrade172": {
+      "2": 50671902,
+      "4": 1533990,
+      "5": 1538586,
+      "9": 1538586,
+      "10": 1128635,
+      "11": 1129793,
+      "12": 1128635,
+      "13": 1129793,
+      "14": 0,
+      "54": 13300,
+      "60": 10100,
+      "181": 10000
+    },
+    "D_before": {
+      "2": 9288886413,
+      "4": 91614975,
+      "5": 91626465,
+      "9": 91626465,
+      "10": 59663412,
+      "11": 59665547,
+      "12": 59663412,
+      "13": 59665547,
+      "14": 0,
+      "54": 118300,
+      "60": 45100,
+      "181": 45000
+    },
+    "D_afterUpgrade182": {
+      "2": 12993601521,
+      "4": 181106955,
+      "5": 181127637,
+      "9": 181127637,
+      "10": 105547542,
+      "11": 105550979,
+      "12": 105547542,
+      "13": 105550979,
+      "14": 0,
+      "54": 168300,
+      "60": 95100,
+      "181": 95000
+    },
+    "suitFinish": {
+      "B_before": {
+        "2-5": 7,
+        "2-6": 0,
+        "2-7": 0,
+        "1-1": 0,
+        "1-2": 0,
+        "1-3": 0,
+        "1-4": 0
+      },
+      "B_after": {
+        "2-5": 8,
+        "2-6": 0,
+        "2-7": 0,
+        "1-1": 0,
+        "1-2": 0,
+        "1-3": 0,
+        "1-4": 0
+      },
+      "D_before": {
+        "2-5": 0,
+        "2-6": 5,
+        "2-7": 4,
+        "1-1": 10,
+        "1-2": 5,
+        "1-3": 5,
+        "1-4": 5
+      },
+      "D_after": {
+        "2-5": 0,
+        "2-6": 5,
+        "2-7": 5,
+        "1-1": 10,
+        "1-2": 5,
+        "1-3": 5,
+        "1-4": 5
+      }
+    }
+  },
+  "dbRestore": [
+    "RowsCnt=6",
+    "SUM=418917",
+    "IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "Id1CreatedAtSameAsPrepare=true",
+    "Id3CreatedAtSameAsPrepare=true",
+    "Id1Position=7003/50003/330/327",
+    "Id3Position=7003/50003/328/335",
+    "Id1Rebirth=0",
+    "Id3Rebirth=0",
+    "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies=[]",
+    "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id1StateSameAsPrepare=true",
+    "Id3StateSameAsPrepare=true",
+    "Id1OpenSystemsSameAsPrepare=true",
+    "Id3OpenSystemsSameAsPrepare=true",
+    "Id1CancelledSpecialAttributes=[]",
+    "Id3CancelledSpecialAttributes=[]",
+    "AllRolesR2024MarkerCount=0",
+    "Id1DimensionLodeKeys={}",
+    "Id3DimensionLodeKeys={}",
+    "Id1WatchItems=[]",
+    "Id3WatchItems=[]",
+    "Id1Privileges=[\"5\",\"7\",\"391\"]",
+    "Id3Privileges=[\"5\",\"7\",\"391\"]",
+    "Id1MineCounters={}",
+    "Id3MineCounters={}",
+    "Id1Bag11={}",
+    "Id3Bag11={}",
+    "RulesSame=true",
+    "ServerCalendarRulesSame=true",
+    "ConfigPort=Port=18080",
+    "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare=true",
+    "PublicTablesGuild=0",
+    "PublicTablesSilentFirst=0",
+    "PublicCommit=0",
+    "Id1Land=1",
+    "Id1AtlasCount=0",
+    "Id3AtlasCount=0",
+    "Id1Systems={\"s869\":false,\"s870\":false,\"s871\":false,\"s874\":false,\"s908\":false}",
+    "Id1Items354095=0",
+    "Id1Items354102=0",
+    "DroppedTables=10"
+  ],
+  "postFormalDb": {
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1Land": 1,
+    "id1AtlasCount": 0,
+    "id1Currencies": {
+      "1": 60000,
+      "33": 74000
+    },
+    "id1ItemCount": 32,
+    "id1Position": "7003/50003/330/327",
+    "id3Position": "7003/50003/328/335"
+  },
+  "formalServer": {
+    "pid": 24760,
+    "wrapperPid": 19344,
+    "startedAt": "2026-12-23 23:08:13 +08:00 wrapper=19344",
+    "httpStatus": 200,
+    "apiOk": 37,
+    "apiTotal": 37,
+    "statusOk": true
+  },
+  "baseline": {
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未做 CDP 探针；未触碰线上只读 Edge 9237（PID 23752）与驱动日志。",
+    "通过真实 C127/7 升级协议与客户端 HuanMoAtlasCC 数据/属性/日志验证；未做真实鼠标点击图鉴面板与截图，未验证图鉴面板 openWin UI 渲染。",
+    "54/60/181 为百分比加成并经 RoleAttrHelper.AddSource 作用于最终固定属性；已精确验证 54/60/181 面板值与日志合计，并验证最终生命/攻击/双防超额增长，未单独推导战斗伤害公式。",
+    "TuJianSuitConfig 当前每档第三层键仅 \"1\"；若未来同档多位，SuitTiers 日志键 suitType-num 可能重复而 SuitAttributes 仍逐项累加。",
+    "只补 AtlasType=1（1..182 图鉴共用 atlas:1:{id}）页签开放与 TuJianSuitConfig 属性；AtlasType=2/3/5/6/7（本命技能/魔魂/镇魔）未实现；神宵宝鉴 672 的 92-1-10 任务门槛未改。",
+    "夹具直接设置 mainland:land、注入升级材料与剥离 OpenSystems 触发登录重算；测试中材料真实扣减，测试结束恢复 baseline。",
+    "attempt1（TuJianSuitConfig 误读两层导致套装未 yield；A 断言14/2口径错误）、attempt2（D lv 快照缺 182 且等待9s过短）均留档；attempt3（当前）全绿。"
+  ],
+  "attempts": [
+    "analysis/9377/atlas-suit-r210-20261223/attempts/attempt1/run-all-final.log（A16/18、B15/20、C6/6、D8/11）",
+    "analysis/9377/atlas-suit-r210-20261223/attempts/attempt2/run-all-final.log（A18/18、B20/20、C6/6、D15/17）",
+    "analysis/9377/atlas-suit-r210-20261223/run-all-final.log（最终 A18/18、B23/23、C6/6、D21/21 = 68/68）"
+  ],
+  "evidenceDir": "D:\\Tianzun\\analysis\\9377\\atlas-suit-r210-20261223"
+}

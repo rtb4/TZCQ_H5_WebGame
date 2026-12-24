@@ -1,0 +1,657 @@
+{
+  "schemaVersion": 1,
+  "round": 194,
+  "date": "2026-12-23",
+  "target": "剑魂秘境（SilentFb，PackageID.SilentFb=61）剩余核心闭环：36801..36810 按 SilentFbBossConfig 点位真实刷怪 + 真实击杀计数 S61/4 + 通关结算 S61/3（success/layer/rewards=passReward/monsters）+ S1/13 挑战倒计时（InstanceConfig.remainTime=5→300 秒）+ 到期强制离场回盟重省 + 原生 C1/4 退出清理 + 登录归一化 + 个人副本归属隔离",
+  "status": "completed",
+  "ok": true,
+  "totalChecks": 43,
+  "passedChecks": 43,
+  "failedChecks": [],
+  "phaseSummary": {
+    "A": "14/14（testuser01 Id1；测试服务环境 WEBGAME_SILENTFB_TEST_HP=100;WEBGAME_SILENTFB_LIMIT_SECONDS=300；fixture 位于 36801 点位1 (61,63) 且有效进入状态）：登录后在 36801，S61/4=24，客户端实体列表真实刷出 24 只怪物（handle 1000000000001..1000000000024，坐标与 SilentFbBossConfig[1] 点位一致），iFb.record[36801]=274158ms（约 4.5 分钟剩余挑战时间，S1/13 下发）；真实 C2/1 普攻技能 10001 命中点位1 怪物（handle 1000000000001）击杀 → S61/4 24→23，客户端怪物实体 23 只，无 S61/3、无 SilentFbResultWin、challengeMap[1]=1 保持、货币/物品无变化；iFb.sendExitFb()（原生 C1/4）→ 回城 50003/7003，iFb.record[36801] 清零（-907ms），无奖励；DB A-final Id1 silentFb 仅 first:1=1（kill/enter/passed 清理干净）、33=74000、items=32。",
+    "B": "15/15（testuser01 Id1；环境同上；fixture 预置 silent-fb:kill:1:{除点位1外 23 个点位}=1 只剩 1 只）：登录后在 36801，S61/4=1，客户端实体仅 1 只怪物（点位1，handle 1000000000001）；真实普攻击杀最后一只 → S61/4=0，服务端推送 S61/3 并由客户端 SilentFbResultWin.open 真实消费：monsters 7 种（130113×10/130114×5/281091×5/281092×1/281093×1/281094×1/283101×1，合计 24 只）、rewards=passReward 6 项（300014×10、33×200000、300201..300204 各×500）、isSweep=false；passReward 实际入包（33 74000→274000、300014 +10、300201..204 各 +500）；challengeMap[1]=1；iFb.sendExitFb()（C1/4）→ 回城 50003/7003、record[36801] 清零（-884ms）；DB B-final Id1 silentFb 仅 first:1=1、items=37、33=274000。",
+    "C": "9/9（testuser01 Id1；环境 WEBGAME_SILENTFB_TEST_HP=100;WEBGAME_SILENTFB_LIMIT_SECONDS=45；fixture 位于第 2 层 36802 且 enter-layer=2/enter-at=now）：登录在 36802，S61/4=29，客户端真实刷出 29 只怪物（SilentFbBossConfig[2] 点位），iFb.record[36802]=20116ms（剩余挑战时间）；等待真实到期后服务端每秒检查 AdvanceSilentFbAsync 强制回城 50003/7003（落点 327,332），iFb.record[36802] 清零（-1349ms），无 S61/3、无 SilentFbResultWin、货币/物品无变化（33=274000、items=37 保留）；DB C-final Id1 silentFb 仅 first:1/first:2，位置回城。",
+    "D": "5/5（testuser01 Id1；环境 WEBGAME_SILENTFB_LIMIT_SECONDS=300；fixture 位于 36801 但 enter-at=now-600 已超时）：登录归一化 NormalizeSilentFbLogin 将角色直接回城 50003/7003，不在 36801，record[36801] 清零，无 SilentFbResultWin，无 silent-fb enter/kill/passed 残留；DB D-final Id1 silentFb 仅 first:1=1。"
+  },
+  "clientProtocol": {
+    "packages": [
+      "SilentFb=61（630994 SilentFbCC / 214683 SilentFbPanel / 816355 SilentFbResultWin / 726161 NavSilentFbView）",
+      "Guanqia=1（376196 UserFb：postFbTime=S1/13、sendExitFb=C1/4）"
+    ],
+    "implementedC2s": [
+      2,
+      3,
+      8
+    ],
+    "implementedS2c": [
+      1,
+      3,
+      4,
+      8
+    ],
+    "notImplementedC2s": [
+      5,
+      6,
+      7
+    ],
+    "notImplementedS2c": [
+      5
+    ]
+  },
+  "configBasis": {
+    "spawn": "SilentFbBossConfig[layer] 点位（index/monsterId/x/y；layer1=24 只、layer2=29 只、layer10=38 只），RespawnSeconds=0 不重生；不可通行点用 DragonDungeonHelper.Nearest 最近合法格",
+    "passReward": "SilentFbConfig[layer].passReward（layer1：300014×10、33×200000、300201..204 各×500，flag=bide）",
+    "timer": "InstanceConfig[36801..36810].remainTime=5 按分钟折算 300 秒（NavSilentFbView 订阅 S1/13 显示“剩余挑战时间：$$”）；测试环境变量 WEBGAME_SILENTFB_LIMIT_SECONDS 覆盖",
+    "testHp": "仅测试进程显式设置 WEBGAME_SILENTFB_TEST_HP=100 时将秘境怪物实例生命降为 100 以便真实技能 10001 击杀验证；正式运行不设置，怪物按 MonstersConfig 模板生命（283101 等 5900 亿 HP）"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/SilentFb/SilentFbHelper.cs：新增 KillPrefix/PassedPrefix/LimitSecondsEnv/TestHpEnv、SilentFbKillResult、ClearRun/ClearLayerRun/LimitSeconds/EnterAt/RemainingSeconds/IsExpired/InCurrentRun/SpawnIndex/KilledCount/RemainingCount/KillKey/BossPoints/Spawns/ApplyKill/TestMonsterHp；OnMapEntered 进入时清理该层上一轮击杀/通关键并记录 enter-layer/enter-at；Status 更新 implementedS2c [1,3,4,8]/notImplementedS2c [5]/config/rules(spawn,kill,pass,timeout,exit)/notImplemented 5 项/verification r194",
+    "src/WebGame.Server/Game/SilentFb/SilentFbHandler.cs：C61/2 进入由 TransferSceneAsync 统一 OnMapEntered；SendSilentFbStateAsync 下发 S61/1+S61/4（RemainingCount）+S1/13；新增 SendSilentFbTimeAsync/ClearSilentFbTimeAsync/SendSilentFbKillAsync/AdvanceSilentFbAsync/TryExitSilentFbAsync/CleanupSilentFbAsync/RemoveSilentFbRuntimeAsync/NormalizeSilentFbLogin",
+    "src/WebGame.Server/Game/Combat/CombatHandler.cs：MonsterSpawns 增加 SilentFbHelper.IsMap 分支按层生成 SilentFbHelper.Spawns；EnsureMonsters 测试环境变量 WEBGAME_SILENTFB_TEST_HP 降低秘境实例生命；SendCombatSceneAsync 个人副本 EnsureMonsters 分支加入 SilentFbHelper.IsMap（修复个人副本不刷怪）",
+    "src/WebGame.Server/Game/Combat/CombatAttackHandler.cs：lethal 候选内 ApplyDragonDungeonMonsterKill 后调用 SilentFbHelper.ApplyKill（校验个人归属）并提交后 SendSilentFbKillAsync 推送 S61/4 / S61/3",
+    "src/WebGame.Server/Game/Map/SceneOwnershipHandler.cs：SceneOwnerActorId 增加 SilentFbHelper.IsMap → role.ActorId（个人副本隔离）",
+    "src/WebGame.Server/Game/Map/MapHandler.cs：TransferSceneAsync 切图事务统一处理进入 OnMapEntered/离开 ClearRun，切图后 CleanupSilentFbAsync 清理个人怪物，末尾离开时 ClearSilentFbTimeAsync",
+    "src/WebGame.Server/Game/DragonDungeon/DragonDungeonHandler.cs：TransferDragonDungeonAsync 切图事务处理 SilentFb 进入/离开状态，切图后 CleanupSilentFbAsync，末尾 ClearSilentFbTimeAsync",
+    "src/WebGame.Server/Game/DragonDungeon/DragonDungeonLifecycleHandler.cs：ExitDragonDungeonAsync（C1/4）开头 TryExitSilentFbAsync 接管秘境退出",
+    "src/WebGame.Server/Game/Login/LoginHandler.cs：登录两处归一化调用 NormalizeSilentFbLogin",
+    "src/WebGame.Server/Game/Role/RoleTimerHandler.cs：AdvanceRoleTimerAsync 调用 AdvanceSilentFbAsync 每秒检查倒计时到期强制离场"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:38.34",
+    "log": "build.log",
+    "note": "首次构建 0 错误；补 SendCombatSceneAsync 个人副本 EnsureMonsters 分支后再次构建 0 错误 10 既有警告 00:01:38.34"
+  },
+  "fixtures": {
+    "A": {
+      "mode": "A",
+      "clean": {
+        "droppedGuildTables": 8
+      },
+      "info": {
+        "mode": "A",
+        "rows": 6,
+        "sumLen": 419010,
+        "id1": {
+          "position": "36801/36801/61/63",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "openSystemsCount": 56,
+          "silentFb": {
+            "silent-fb:first:1": 1,
+            "silent-fb:enter-layer": 1,
+            "silent-fb:enter-at": 1797999170
+          },
+          "levelKeys": {
+            "level-system:155:1": 1,
+            "level-system:180:1": 9
+          },
+          "privileges": [
+            "5",
+            "7",
+            "391"
+          ],
+          "markers": {
+            "r194-silentfb-marker": 1
+          },
+          "currencies": [
+            {
+              "Type": 1,
+              "Amount": 60000
+            },
+            {
+              "Type": 33,
+              "Amount": 74000
+            }
+          ]
+        }
+      }
+    },
+    "B": {
+      "mode": "B",
+      "info": {
+        "mode": "B",
+        "rows": 6,
+        "sumLen": 419554,
+        "preKilled": 23,
+        "id1": {
+          "position": "36801/36801/61/63",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "openSystemsCount": 56,
+          "silentFb": {
+            "silent-fb:first:1": 1,
+            "silent-fb:enter-layer": 1,
+            "silent-fb:enter-at": 1797999369,
+            "silent-fb:kill:1:2": 1,
+            "silent-fb:kill:1:3": 1,
+            "silent-fb:kill:1:4": 1,
+            "silent-fb:kill:1:5": 1,
+            "silent-fb:kill:1:6": 1,
+            "silent-fb:kill:1:7": 1,
+            "silent-fb:kill:1:8": 1,
+            "silent-fb:kill:1:9": 1,
+            "silent-fb:kill:1:10": 1,
+            "silent-fb:kill:1:11": 1,
+            "silent-fb:kill:1:12": 1,
+            "silent-fb:kill:1:13": 1,
+            "silent-fb:kill:1:14": 1,
+            "silent-fb:kill:1:15": 1,
+            "silent-fb:kill:1:16": 1,
+            "silent-fb:kill:1:17": 1,
+            "silent-fb:kill:1:18": 1,
+            "silent-fb:kill:1:19": 1,
+            "silent-fb:kill:1:20": 1,
+            "silent-fb:kill:1:21": 1,
+            "silent-fb:kill:1:22": 1,
+            "silent-fb:kill:1:23": 1,
+            "silent-fb:kill:1:24": 1
+          },
+          "levelKeys": {
+            "level-system:155:1": 1,
+            "level-system:180:1": 9
+          },
+          "privileges": [
+            "5",
+            "7",
+            "391"
+          ],
+          "markers": {
+            "r194-silentfb-marker": 1
+          },
+          "currencies": [
+            {
+              "Type": 1,
+              "Amount": 60000
+            },
+            {
+              "Type": 33,
+              "Amount": 74000
+            }
+          ]
+        }
+      }
+    },
+    "C": {
+      "mode": "C",
+      "info": {
+        "mode": "C",
+        "rows": 6,
+        "sumLen": 420261,
+        "id1": {
+          "position": "36802/36802/61/63",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "openSystemsCount": 63,
+          "silentFb": {
+            "silent-fb:first:1": 1,
+            "silent-fb:first:2": 1,
+            "silent-fb:enter-layer": 2,
+            "silent-fb:enter-at": 1797999457
+          },
+          "levelKeys": {
+            "level-system:155:1": 1,
+            "level-system:180:1": 9
+          },
+          "privileges": [
+            "5",
+            "7",
+            "391"
+          ],
+          "markers": {
+            "r194-silentfb-marker": 1
+          },
+          "currencies": [
+            {
+              "Type": 1,
+              "Amount": 60000
+            },
+            {
+              "Type": 33,
+              "Amount": 274000
+            }
+          ]
+        }
+      }
+    },
+    "D": {
+      "mode": "D",
+      "info": {
+        "mode": "D",
+        "rows": 6,
+        "sumLen": 420239,
+        "id1": {
+          "position": "36801/36801/61/63",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "openSystemsCount": 63,
+          "silentFb": {
+            "silent-fb:first:1": 1,
+            "silent-fb:enter-layer": 1,
+            "silent-fb:enter-at": 1797998686
+          },
+          "levelKeys": {
+            "level-system:155:1": 1,
+            "level-system:180:1": 9
+          },
+          "privileges": [
+            "5",
+            "7",
+            "391"
+          ],
+          "markers": {
+            "r194-silentfb-marker": 1
+          },
+          "currencies": [
+            {
+              "Type": 1,
+              "Amount": 60000
+            },
+            {
+              "Type": 33,
+              "Amount": 274000
+            }
+          ]
+        }
+      }
+    }
+  },
+  "db": {
+    "phaseA": {
+      "label": "phaseA-final",
+      "at": "2026-12-23T04:13:34.420Z",
+      "rows": "6",
+      "sumLen": "419129",
+      "idLens": "1:103368/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103310,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/327/332",
+        "openSystemsCount": 63,
+        "silentFb": {
+          "silent-fb:first:1": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {
+          "r194-silentfb-marker": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "bagCounts": {
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0
+        },
+        "itemCount": 32
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "silentFb": {},
+        "levelKeys": {},
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {},
+        "currencies": [],
+        "bagCounts": {
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0
+        },
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "phaseB": {
+      "label": "phaseB-final",
+      "at": "2026-12-23T04:16:47.872Z",
+      "rows": "6",
+      "sumLen": "420239",
+      "idLens": "1:104478/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 104420,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/327/332",
+        "openSystemsCount": 63,
+        "silentFb": {
+          "silent-fb:first:1": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {
+          "r194-silentfb-marker": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 274000
+          }
+        ],
+        "bagCounts": {
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500
+        },
+        "itemCount": 37
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "silentFb": {},
+        "levelKeys": {},
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {},
+        "currencies": [],
+        "bagCounts": {
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0
+        },
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "phaseC": {
+      "label": "phaseC-final",
+      "at": "2026-12-23T04:18:29.160Z",
+      "rows": "6",
+      "sumLen": "420261",
+      "idLens": "1:104500/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 104442,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/327/332",
+        "openSystemsCount": 63,
+        "silentFb": {
+          "silent-fb:first:1": 1,
+          "silent-fb:first:2": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {
+          "r194-silentfb-marker": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 274000
+          }
+        ],
+        "bagCounts": {
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500
+        },
+        "itemCount": 37
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "silentFb": {},
+        "levelKeys": {},
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {},
+        "currencies": [],
+        "bagCounts": {
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0
+        },
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "phaseD": {
+      "label": "phaseD-final",
+      "at": "2026-12-23T04:15:22.153Z",
+      "rows": "6",
+      "sumLen": "420239",
+      "idLens": "1:104478/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 104420,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3,
+        "position": "7003/50003/327/332",
+        "openSystemsCount": 63,
+        "silentFb": {
+          "silent-fb:first:1": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {
+          "r194-silentfb-marker": 1
+        },
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 274000
+          }
+        ],
+        "bagCounts": {
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500
+        },
+        "itemCount": 37
+      },
+      "id3": {
+        "stateLen": 51425,
+        "createdAt": 1797557197,
+        "level": 141,
+        "job": 1,
+        "position": "7003/50003/328/335",
+        "openSystemsCount": 32,
+        "silentFb": {},
+        "levelKeys": {},
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "markers": {},
+        "currencies": [],
+        "bagCounts": {
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0
+        },
+        "itemCount": 14
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    }
+  },
+  "restore": {
+    "RowsCnt": "6",
+    "SUM": "418917",
+    "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "Id1CreatedAt": "1797504144",
+    "Id3CreatedAt": "1797557197",
+    "Id1Level": "1000",
+    "Id3Level": "141",
+    "Id1Job": "3",
+    "Id3Job": "1",
+    "Id1Position": "7003/50003/330/327",
+    "Id3Position": "7003/50003/328/335",
+    "Id1Rebirth": "0",
+    "Id3Rebirth": "0",
+    "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies": "[]",
+    "Id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id1StateSameAsPrepare": "true",
+    "Id3StateSameAsPrepare": "true",
+    "Id1CreatedAtSameAsPrepare": "true",
+    "Id3CreatedAtSameAsPrepare": "true",
+    "Id1OpenSystems": "[2,18,226,247,274,277,338,424,468,497,557,558,571,588,601,602,630,641,642,643,645,648,650,655,656,657,658,662,677,685,686,696,714,723,731,733,737,742,749,769,854,878,900,905,906,910,946,951,955,958,1039,1054,1091,1092,1099,1143]",
+    "Id3OpenSystems": "[226,247,274,277,424,468,558,602,642,643,645,650,655,657,677,685,686,696,714,723,733,742,854,878,910,955,958,1054,1091,1092,1099,1143]",
+    "Id1OpenSystemsSameAsPrepare": "true",
+    "Id3OpenSystemsSameAsPrepare": "true",
+    "Id1SilentFbCounters": "{}",
+    "Id3SilentFbCounters": "{}",
+    "Id1LevelKeys": "{}",
+    "Id3LevelKeys": "{}",
+    "Id1Privileges": "[\"5\",\"7\",\"391\"]",
+    "Id3Privileges": "[\"5\",\"7\",\"391\"]",
+    "Id1Hasr194Marker": "false",
+    "Id3Hasr194Marker": "false",
+    "RulesSame": "true",
+    "ServerCalendarRulesSame": "true",
+    "ConfigPort": "Port=18080",
+    "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare": "true",
+    "PublicTables": "0",
+    "PublicCommit": "0",
+    "DroppedTables": "8"
+  },
+  "formalServer": {
+    "pid": 3292,
+    "wrapperPid": 20968,
+    "startedAt": "2026-12-23 12:18:48 +08:00 wrapper=20968",
+    "rootHttp": 200,
+    "rootBytes": 929,
+    "apiTotal": 35,
+    "apiOk": 35,
+    "statusApi": "GET /api/silent-fb/status 200（11104 字节，statusCheckOk=true，implementedS2c [1,3,4,8]，notImplementedS2c [5]，notImplemented 5 项，config.remainSeconds=300/limitEnv/testHpEnv，verification r194）"
+  },
+  "serverLog": "Log_20261223.txt 含 r194 记录：12:12:35/12:13:25 击杀角色1 第1层 剩余怪物23只（r194 击杀计数）；12:14:04/12:16:39 通关角色1 第1层 击杀模板7种 通关奖励6项（r194 S61/3 通关结算）；12:12:37/12:13:27/12:14:06/12:16:41 退出角色1 经原生退出返回盟重省（r194 C1/4）；12:18:22 强制离场角色1 挑战倒计时到期 已返回盟重省（r194 倒计时离场）",
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针；线上只读 Edge 9237（PID 23752）与驱动日志未触碰；依据本地 1460 配置与双端同版本主包模块/协议字段",
+    "真实击杀验证使用测试进程环境变量 WEBGAME_SILENTFB_TEST_HP=100 降低秘境怪物实例生命（正式不设置，怪物按模板 5900 亿 HP）；B 阶段通过 fixture 预置 23 点位击杀键 + 真实击杀最后 1 只验证通关 S61/3（未在单次真实战斗内连续击杀全部 24 只，受角色位置/攻击范围与 BOSS 高血量限制）",
+    "remainTime=5 按分钟折算 300 秒为依据 NavSilentFbView 显示“剩余挑战时间”推断，未登录线上抓包核对具体秒数；C 阶段使用测试环境变量 WEBGAME_SILENTFB_LIMIT_SECONDS=45 缩短时限验证到期强制离场（A/B 为 300 秒）",
+    "副本内怪物掉落仍走本地通用 CreateDrops 地面掉落（MonstersConfig award），S61/3 rewards 仅展示 passReward；C61/5/6/7 与 S61/5 全局首爆、C61/8 自动回收结算仍未实现",
+    "未真实鼠标点击结果窗按钮（以 iFb.sendExitFb() 等价原生 C1/4 发包验证；SilentFbResultWin.onTouchTap 按钮调用同一 iFb.sendExitFb()）；B 阶段首次断言 resultWin monsters 仅 1 项错误（实际按全层 24 点位汇总 7 种），修正断言后 15/15 全绿",
+    "C 阶段首次使用 LIMIT_SECONDS=4/15 因登录流程耗时（fixture enter-at 到客户端 init 约 20-26 秒）导致登录归一化先回城，改为 45 秒后 9/9 全绿"
+  ],
+  "evidence": {
+    "dir": "analysis/9377/silentfb-run-r194-20261223/",
+    "files": [
+      "build.log",
+      "prepare.json",
+      "restore-final-db.txt",
+      "phaseA-client.json",
+      "phaseB-client.json",
+      "phaseC-client.json",
+      "phaseD-client.json",
+      "dbcheck-phaseA-final.json",
+      "dbcheck-phaseB-final.json",
+      "dbcheck-phaseC-final.json",
+      "dbcheck-phaseD-final.json",
+      "dbcheck-post-formal-start.json",
+      "status-api-final.json",
+      "formal-start.log",
+      "check-api.log",
+      "scripts/"
+    ]
+  }
+}

@@ -1,0 +1,387 @@
+{
+  "round": 219,
+  "checkedAt": "2026-12-24 05:05 +08:00",
+  "ok": true,
+  "title": "740 次元矿场 MineCC ItemConfig useType=60 矿锄（681201..681204）立即获得 N 小时挖矿收益矿石",
+  "evidenceDir": "D:/Tianzun/analysis/9377/mine-hoe-r219-20261224",
+  "phaseAssertions": {
+    "A": "16/16",
+    "B": "15/15",
+    "C": "5/5"
+  },
+  "aggregate": {
+    "ok": true,
+    "passed": 39,
+    "total": 39,
+    "failures": []
+  },
+  "logcheck": {
+    "ok": true,
+    "lines": 4,
+    "parsed": [
+      {
+        "actor": 1,
+        "item": 681201,
+        "count": 1,
+        "hours": 1,
+        "mineLv": 2,
+        "ores": 360
+      },
+      {
+        "actor": 1,
+        "item": 681202,
+        "count": 1,
+        "hours": 2,
+        "mineLv": 2,
+        "ores": 720
+      },
+      {
+        "actor": 3,
+        "item": 681204,
+        "count": 1,
+        "hours": 4,
+        "mineLv": 2,
+        "ores": 1440
+      },
+      {
+        "actor": 3,
+        "item": 681203,
+        "count": 2,
+        "hours": 3,
+        "mineLv": 2,
+        "ores": 2160
+      }
+    ],
+    "checks": {
+      "r219_success_four": true,
+      "r219_A_681201_1h_360": true,
+      "r219_A_681202_2h_720": true,
+      "r219_B_681204_4h_1440": true,
+      "r219_B_681203x2_3h_2160": true,
+      "r219_no_closed_success": true,
+      "r219_A3_no_success": true,
+      "r219_tag_present": true
+    }
+  },
+  "api": {
+    "rootStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "dimensionStatusBytes": 67871,
+    "dimensionMineHoeOk": true,
+    "dimensionMineHoe": {
+      "hoeCount": 4,
+      "hoes": [
+        {
+          "itemId": 681201,
+          "name": "黑铁矿锄",
+          "useType": 60,
+          "useArgSeconds": 3600,
+          "hours": 1,
+          "recognized": true
+        },
+        {
+          "itemId": 681202,
+          "name": "黄铜矿锄",
+          "useType": 60,
+          "useArgSeconds": 7200,
+          "hours": 2,
+          "recognized": true
+        },
+        {
+          "itemId": 681203,
+          "name": "白银矿锄",
+          "useType": 60,
+          "useArgSeconds": 10800,
+          "hours": 3,
+          "recognized": true
+        },
+        {
+          "itemId": 681204,
+          "name": "黄金矿锄",
+          "useType": 60,
+          "useArgSeconds": 14400,
+          "hours": 4,
+          "recognized": true
+        }
+      ],
+      "hoeRule": 692,
+      "noteHasR219": true,
+      "onlineBasisHasR219": true,
+      "verificationHasR219": true
+    }
+  },
+  "phases": {
+    "A": {
+      "actor": "testuser01 (Id1)",
+      "account": "testuser01",
+      "setup": "城镇 7003；740 开放（WEBGAME_MINE_OPEN=1 + OpenSystems 740）；mine:level=2/mine:mine-lv=2；无 mine:ore-end；背包 681201x1+681202x1+681204x1；清空 BagType=11",
+      "assertions": "16/16",
+      "result": {
+        "use681201": {
+          "deltaBag11": 360,
+          "box": [
+            {
+              "type": 1,
+              "id": 681101,
+              "count": 107
+            },
+            {
+              "type": 1,
+              "id": 681102,
+              "count": 185
+            },
+            {
+              "type": 1,
+              "id": 681103,
+              "count": 68
+            }
+          ],
+          "boxSum": 360,
+          "consumed681201": 0
+        },
+        "use681202": {
+          "deltaBag11": 720,
+          "box": [
+            {
+              "type": 1,
+              "id": 681101,
+              "count": 253
+            },
+            {
+              "type": 1,
+              "id": 681102,
+              "count": 313
+            },
+            {
+              "type": 1,
+              "id": 681103,
+              "count": 154
+            }
+          ],
+          "boxSum": 720,
+          "consumed681202": 0,
+          "totalBag11": 1080,
+          "bag11": {
+            "681101": 360,
+            "681102": 498,
+            "681103": 222
+          }
+        },
+        "rejectNoStock681203": {
+          "bag11Total": 1080,
+          "boxesAdded": 0
+        },
+        "db": {
+          "sumLen": 209088,
+          "id1": {
+            "mine": {
+              "mine:level": 2,
+              "mine:mine-lv": 2,
+              "r219-marker": 1
+            },
+            "bag11": {
+              "681101": 361,
+              "681102": 503,
+              "681103": 216
+            },
+            "bag11Total": 1080,
+            "stacks": 3,
+            "hoes": {
+              "681201": 0,
+              "681202": 0,
+              "681203": 0,
+              "681204": 1
+            },
+            "items": 36,
+            "currencies": {
+              "1": 60000,
+              "33": 74000
+            },
+            "sha": "413F98650ED889C60EF21CD1F4E6C521C698A4B3B33F6403C3FA951F2BEDD360"
+          },
+          "id3Items": 14,
+          "id5Items": 28
+        }
+      }
+    },
+    "B": {
+      "actor": "testuser02 (Id3)",
+      "setup": "位于矿场 208001/34001 (10,17)；740 开放；mine:level=2/mine:mine-lv=2；mine:ore-end=now+960（min 60s 内 elapsed<0 自然产出 0）；背包 681204x1+681203x2",
+      "assertions": "15/15",
+      "result": {
+        "use681204": {
+          "deltaBag11": 1440,
+          "box": [
+            {
+              "type": 1,
+              "id": 681101,
+              "count": 492
+            },
+            {
+              "type": 1,
+              "id": 681102,
+              "count": 682
+            },
+            {
+              "type": 1,
+              "id": 681103,
+              "count": 266
+            }
+          ],
+          "boxSum": 1440,
+          "incomeEqBag11": true,
+          "oreEndKept": 1798060616,
+          "consumed681204": 0
+        },
+        "use681203x2": {
+          "deltaBag11": 2160,
+          "box": [
+            {
+              "type": 1,
+              "id": 681101,
+              "count": 769
+            },
+            {
+              "type": 1,
+              "id": 681102,
+              "count": 946
+            },
+            {
+              "type": 1,
+              "id": 681103,
+              "count": 445
+            }
+          ],
+          "boxSum": 2160,
+          "totalBag11": 3600,
+          "incomeEqBag11": true,
+          "consumed681203": 0,
+          "bag11": {
+            "681101": 1261,
+            "681102": 1628,
+            "681103": 711
+          }
+        },
+        "db": {
+          "sumLen": 255354,
+          "id3": {
+            "position": "34001/208001/10/17",
+            "mine": {
+              "mine:level": 2,
+              "mine:mine-lv": 2,
+              "mine:ore-end": 1798060616,
+              "r219-marker": 1
+            },
+            "bag11": {
+              "681101": 1228,
+              "681102": 1620,
+              "681103": 752
+            },
+            "bag11Total": 3600,
+            "stacks": 3,
+            "hoes": {
+              "681201": 0,
+              "681202": 0,
+              "681203": 0,
+              "681204": 0
+            },
+            "items": 17,
+            "sha": "7234E8340470DBA523A25656B1689EF44E6FDCC428DF6696628FC8B9378593C3"
+          },
+          "id1UntouchedSha": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163"
+        }
+      }
+    },
+    "C": {
+      "actor": "testuser01 (Id1)",
+      "setup": "城镇 7003；服务端 WEBGAME_MINE_OPEN=0 强制关闭 740；mine:level=2；背包 681201x1；无 mine:ore-end",
+      "assertions": "5/5",
+      "result": {
+        "rejected": {
+          "kept681201": 1,
+          "bag11Total": 0,
+          "boxesAdded": 0,
+          "money33Kept": 74000
+        },
+        "db": {
+          "sumLen": 208422,
+          "id1": {
+            "mine": {
+              "mine:level": 2,
+              "mine:mine-lv": 2,
+              "r219-marker": 1
+            },
+            "bag11Total": 0,
+            "hoes": {
+              "681201": 1,
+              "681202": 0,
+              "681203": 0,
+              "681204": 0
+            },
+            "items": 33,
+            "sha": "BB8CAADC309952B7B012F24D799C057AAC6E548C90683C2BE334B5F6E2F65D30"
+          },
+          "id3Items": 14
+        }
+      }
+    }
+  },
+  "restore": {
+    "rows": 3,
+    "ids": "1,3,5",
+    "sumLen": 208010,
+    "idLens": "1:103156/3:51481/5:53373",
+    "id1StateSameAsPrepare": true,
+    "id3StateSameAsPrepare": true,
+    "id1": {
+      "pos": "7003/50003/330/327",
+      "level": 1000,
+      "items": 32,
+      "bag11Total": 0,
+      "mineCounters": {}
+    },
+    "id3": {
+      "pos": "7003/50003/328/335",
+      "level": 141,
+      "items": 14,
+      "bag11Total": 0,
+      "mineCounters": {}
+    },
+    "id5": {
+      "pos": "7003/50003/330/332",
+      "level": 1,
+      "items": 28
+    }
+  },
+  "formalService": {
+    "pid": 22980,
+    "wrapperPid": 22544,
+    "startedAt": "2026-12-24 05:02:28 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "listen": [
+      "18080",
+      "3306"
+    ],
+    "noListen": [
+      "9420",
+      "9510",
+      "9237"
+    ],
+    "watchdogEnabled": true
+  },
+  "limits": [
+    "未登录线上 9377、未写线上、未做 CDP 探针、未触碰驱动日志。",
+    "双倍挖矿时段（OreBaseConfig.playDesc 12:20-14:20/21:00-23:00）倍率未在 MineHelper 现有矿脉产出 Advance 或矿锄中实现；本轮矿锄按 reward2 单倍发放，不臆造翻倍。",
+    "A 阶段未进入矿场故客户端 MineCC 默认 level/mineLv=1（无 S49/1）；服务端按 Counters mine:level=2 矿脉 Lv2 产矿（681103 出现验证）。",
+    "未单独构造矿石背包 1000 格满包回滚场景（代码路径抛 GameplayException 由道具候选事务整体回滚）。",
+    "未做真实鼠标点击/截图；使用真实 iBag.sendUseItem C3/8 协议、BoxAwardWin.open hook、MineCC.income 字段与 DB 校验。",
+    "使用数量仅实测 count=1 与 count=2；未构造 500 件×4h 上限压力场景。",
+    "过程留档：attempt1（A 12/16 因误 hook OpenBoxAwardWin 而 S3/14 实际打开 BoxAwardWin；断言 681204 误要求 0；slice-log A3 规则错误）导致 B/C 中止；attempt2 客户端+DB 36/36 但聚合 38/39（旧二进制 serverStatus.verification 未含 r219）；补 verification 重建后最终 attempt 全绿 36/36 + 聚合 39/39 + logcheck 8/8。"
+  ]
+}

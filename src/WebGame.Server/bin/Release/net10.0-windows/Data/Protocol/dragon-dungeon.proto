@@ -1,0 +1,31 @@
+syntax = "proto2";
+package webgame.dragon;
+option csharp_namespace = "WebGame.Server.DragonProtocol";
+
+// Fixed main.min.js modules 169746 / 425935, C50/30 and C50/32.
+message c2sDragonSoulFbChallenge { required int32 layer = 1; }
+message c2sDragonSoulFbSweep { required int32 layer = 1; }
+message dungeonKeyValueProto {
+  optional int32 key = 1;
+  optional int32 value = 2;
+}
+message dungeonRewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+message s2cDragonSoulFbInfo {
+  required int32 count = 1;
+  repeated dungeonKeyValueProto challenge = 2;
+}
+message s2cDragonSoulFbMonsterCount {
+  required int32 layer = 1;
+  repeated dungeonKeyValueProto monsterCount = 2;
+}
+message s2cDragonSoulFbResult {
+  required int32 success = 1;
+  repeated dungeonRewardProto rewards = 2;
+  repeated dungeonKeyValueProto monsters = 3;
+  required int32 layer = 4;
+  optional int32 unlockSweep = 6;
+}

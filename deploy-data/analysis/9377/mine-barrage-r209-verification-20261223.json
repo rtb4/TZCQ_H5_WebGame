@@ -1,0 +1,562 @@
+{
+  "round": 209,
+  "status": "completed",
+  "completedAt": "2026-12-23 22:35 +08:00",
+  "topic": "今日开服第6天活动玩法 — 740 次元挖矿 MineCC S49/2 postBarrage 出售弹幕（同场景广播 + 出售者回送 + MinePanel.barrage 实时 MineBarrageItem 渲染）",
+  "changes": [
+    "src/WebGame.Server/Game/Mine/MineHelper.cs：顶部注释补 r209；新增 BarrageBody(string name, IEnumerable<SellReward> rewards)（GameByteWriter.String(name) 小端 UTF8 长度+内容+零字节，后 int count + 每项 int id,int count，对齐主包 MineBarrageData{name,awards} 与 572295 GameByteArray.readString/ConfigFunItem.getGoodsType(id)）；Status.protocols implementedS2c=[1,2,3,4,5] / pendingS2c=[] / 新增 s49_2 说明 / note 追加 r209；rules 新增 barrage（共 11 键）；notImplemented 由 4 项减为 3 项（移除 S49/2，保留 tasktype 394、enterReward/jump/208002、34001 采集物实体与掉落动画）；onlineBasis 追加 r209 依据；verification 追加 r209 精确证据。",
+    "src/WebGame.Server/Game/Mine/MineHandler.cs：文件头注释补 r209；新增 SendMineBarrageAsync；SellMineOreAsync 提交成功后先经 BroadcastSceneAsync(session, 49, 2, BarrageBody(after.Name, sell.Rewards)) 广播 208001/34001 同场景其他在线玩家（BroadcastSceneAsync 排除 sender、SendAsync 跳过离线机器人），再 SendMineBarrageAsync(session, ...) 回送出售者本人，随后依次 S49/3 postSellResult、S49/5 postAward、S49/1 postInfo；新增 r209 出售弹幕日志。",
+    "src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs：顶部注释更新；status r208 文案改为 r209 已接入 S49/2（剩余 tasktype 394/enterReward/jump/208002/34001 采集物）；rules.mineUpgrade 更新 r209；verification 追加 r209 证据（A 28/28、B 主 22/22+peer 13/13、C 主 22/22+peer 6/6、paircheck 10/10、日志校验 6/6）。",
+    "未改 proto/Generated/WebRoot/WebServiceEngine/游戏配置/DB schema（GET /api 仍 37 个）；config.ini 测试临时 Port=9420 已恢复 Port=18080/SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE。"
+  ],
+  "build": {
+    "log": "analysis/9377/mine-barrage-r209-20261223/build.log（首实现后 00:01:47.74，exit=0，0 错误 10 既有警告）",
+    "finalLog": "analysis/9377/mine-barrage-r209-20261223/build-final.log（加 verification 文案后 00:01:59.07）",
+    "final2Log": "analysis/9377/mine-barrage-r209-20261223/build-final2.log（精确断言数/日志校验 6/6 文案后 00:01:55.87，exit=0，0 错误 10 既有警告）",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10
+  },
+  "fixtures": {
+    "A": {
+      "summary": {
+        "mode": "A",
+        "now": 1798035897,
+        "clean": {
+          "droppedPublicTables": 10
+        },
+        "fixtureOreEnd": 1798045898,
+        "injected": 2,
+        "bag11": [
+          {
+            "id": 681101,
+            "count": 3,
+            "index": 1,
+            "uid": 4194352
+          },
+          {
+            "id": 21160,
+            "count": 1,
+            "index": 2,
+            "uid": 4194353
+          }
+        ],
+        "expectedRewards": [
+          {
+            "type": 0,
+            "id": 33,
+            "count": 150
+          },
+          {
+            "type": 1,
+            "id": 21180,
+            "count": 1
+          }
+        ],
+        "rows": 6,
+        "sumLen": 419089,
+        "id1": {
+          "position": "7003/50003/330/327",
+          "name": "?????185",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "job": 3,
+          "rebirth": 0,
+          "has740": true,
+          "mine": {
+            "mine:level": 2,
+            "mine:mine-lv": 2,
+            "mine:ore-end": 1798045898
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74000
+          },
+          "bag11": [
+            {
+              "id": 681101,
+              "count": 3,
+              "index": 1,
+              "uid": 4194352
+            },
+            {
+              "id": 21160,
+              "count": 1,
+              "index": 2,
+              "uid": 4194353
+            }
+          ],
+          "itemCount": 34
+        },
+        "id3": {
+          "position": "7003/50003/330/327",
+          "name": "閸曞洤锛?787",
+          "createdAt": 1797557197,
+          "level": 141,
+          "job": 1,
+          "rebirth": 0,
+          "has740": true,
+          "mine": {},
+          "currencies": {},
+          "bag11": [],
+          "itemCount": 14
+        }
+      },
+      "expectedRewards": [
+        {
+          "type": 0,
+          "id": 33,
+          "count": 150
+        },
+        {
+          "type": 1,
+          "id": 21180,
+          "count": 1
+        }
+      ]
+    },
+    "B": {
+      "summary": {
+        "mode": "B",
+        "now": 1798035950,
+        "fixtureOreEnd": 1798045950,
+        "injected": 1,
+        "id1Bag11": [
+          {
+            "id": 681102,
+            "count": 2,
+            "index": 1,
+            "uid": 4194355
+          }
+        ],
+        "expectedRewards": [
+          {
+            "type": 0,
+            "id": 33,
+            "count": 200
+          }
+        ],
+        "rows": 6,
+        "sumLen": 419247,
+        "id1": {
+          "position": "34001/208001/10/17",
+          "name": "?????185",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "job": 3,
+          "rebirth": 0,
+          "has740": true,
+          "mine": {
+            "mine:level": 2,
+            "mine:mine-lv": 2,
+            "mine:ore-end": 1798045950
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74150
+          },
+          "bag11": [
+            {
+              "id": 681102,
+              "count": 2,
+              "index": 1,
+              "uid": 4194355
+            }
+          ],
+          "itemCount": 34
+        },
+        "id3": {
+          "position": "34001/208001/12/17",
+          "name": "閸曞洤锛?787",
+          "createdAt": 1797557197,
+          "level": 141,
+          "job": 1,
+          "rebirth": 0,
+          "has740": true,
+          "mine": {},
+          "currencies": {},
+          "bag11": [],
+          "itemCount": 14
+        }
+      },
+      "expectedRewards": [
+        {
+          "type": 0,
+          "id": 33,
+          "count": 200
+        }
+      ]
+    },
+    "C": {
+      "summary": {
+        "mode": "C",
+        "now": 1798036026,
+        "fixtureOreEnd": 1798046026,
+        "injected": 1,
+        "id1Bag11": [
+          {
+            "id": 681101,
+            "count": 1,
+            "index": 1,
+            "uid": 4194356
+          }
+        ],
+        "expectedRewards": [
+          {
+            "type": 0,
+            "id": 33,
+            "count": 50
+          }
+        ],
+        "rows": 6,
+        "sumLen": 465889,
+        "id1": {
+          "position": "34001/208001/10/17",
+          "name": "?????185",
+          "createdAt": 1797504144,
+          "level": 1000,
+          "job": 3,
+          "rebirth": 0,
+          "has740": true,
+          "mine": {
+            "mine:level": 2,
+            "mine:mine-lv": 2,
+            "mine:ore-end": 1798046026
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 74350
+          },
+          "bag11": [
+            {
+              "id": 681101,
+              "count": 1,
+              "index": 1,
+              "uid": 4194356
+            }
+          ],
+          "itemCount": 34
+        },
+        "id3": {
+          "position": "7003/50003/330/327",
+          "name": "閸曞洤锛?787",
+          "createdAt": 1797557197,
+          "level": 217,
+          "job": 1,
+          "rebirth": 0,
+          "has740": true,
+          "mine": {},
+          "currencies": {},
+          "bag11": [],
+          "itemCount": 14
+        }
+      },
+      "expectedRewards": [
+        {
+          "type": 0,
+          "id": 33,
+          "count": 50
+        }
+      ]
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 28,
+      "total": 28,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ]
+    },
+    "B": {
+      "main": {
+        "ok": true,
+        "passed": 22,
+        "total": 22,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      },
+      "peer": {
+        "ok": true,
+        "passed": 13,
+        "total": 13,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      }
+    },
+    "C": {
+      "main": {
+        "ok": true,
+        "passed": 22,
+        "total": 22,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      },
+      "peer": {
+        "ok": true,
+        "passed": 6,
+        "total": 6,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ]
+      }
+    },
+    "totalAssertions": 91,
+    "passedAssertions": 91,
+    "paircheck": {
+      "checkedAt": "2026-12-23T14:28:54.578Z",
+      "phases": {
+        "A": {
+          "ok": true,
+          "passed": 28,
+          "total": 28
+        },
+        "B": {
+          "ok": true,
+          "passed": 22,
+          "total": 22,
+          "peerOk": true,
+          "peerPassed": 13,
+          "peerTotal": 13
+        },
+        "C": {
+          "ok": true,
+          "passed": 22,
+          "total": 22,
+          "peerOk": true,
+          "peerPassed": 6,
+          "peerTotal": 6
+        }
+      },
+      "names": {
+        "mainB": "?????185",
+        "peerB": "?????185",
+        "mainC": "?????185",
+        "peerC": null
+      },
+      "peerTextsB": "?????185出售矿石，获得了#33:x200 ;; ?????185出售矿石，获得了#33:x200",
+      "checks": {
+        "A_main_ok": true,
+        "B_main_ok": true,
+        "B_peer_ok": true,
+        "B_peer_name_eq_main": true,
+        "B_peer_same_awards_33_200": true,
+        "B_peer_ui_text_has_main_name_and_x200": true,
+        "C_main_ok": true,
+        "C_peer_ok": true,
+        "C_main_barrage_33_50": true,
+        "C_peer_no_barrage": true
+      },
+      "ok": true
+    }
+  },
+  "phaseDb": {
+    "A": {
+      "sumLen": 419085,
+      "id1": {
+        "position": "34001/208001/10/17",
+        "currencies": {
+          "1": 60000,
+          "33": 74150
+        },
+        "bag11": {},
+        "mine": {
+          "mine:level": 2,
+          "mine:mine-lv": 2,
+          "mine:ore-end": 1798045898
+        },
+        "item21180": 1,
+        "itemCount": 33
+      },
+      "id3": {
+        "position": "7003/50003/330/327",
+        "currencies": {},
+        "bag11": {},
+        "mine": {}
+      }
+    },
+    "B": {
+      "sumLen": 465783,
+      "id1": {
+        "position": "34001/208001/10/17",
+        "currencies": {
+          "1": 60000,
+          "33": 74350
+        },
+        "bag11": {},
+        "mine": {
+          "mine:level": 2,
+          "mine:mine-lv": 2,
+          "mine:ore-end": 1798045950
+        },
+        "item21180": 1,
+        "itemCount": 33
+      },
+      "id3": {
+        "position": "34001/208001/12/17",
+        "currencies": {},
+        "bag11": {},
+        "mine": {}
+      }
+    },
+    "C": {
+      "sumLen": 465789,
+      "id1": {
+        "position": "34001/208001/10/17",
+        "currencies": {
+          "1": 60000,
+          "33": 74400
+        },
+        "bag11": {},
+        "mine": {
+          "mine:level": 2,
+          "mine:mine-lv": 2,
+          "mine:ore-end": 1798046026
+        },
+        "item21180": 1,
+        "itemCount": 33
+      },
+      "id3": {
+        "position": "7003/50003/330/327",
+        "currencies": {},
+        "bag11": {},
+        "mine": {}
+      }
+    }
+  },
+  "logs": {
+    "checkedAt": "2026-12-23T14:28:54.495Z",
+    "source": "D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows\\Log\\Log_20261223.txt",
+    "startLine": 10716,
+    "totalLines": 10791,
+    "freshLines": 75,
+    "lines": 6,
+    "counts": {
+      "sell4": 1,
+      "sell2": 1,
+      "sell1": 1,
+      "barrageAll": 3,
+      "barrage33_150": 1,
+      "barrage33_200": 1,
+      "barrage33_50": 1,
+      "actor3Lines": 0
+    },
+    "checks": {
+      "A_sell_4_log": true,
+      "A_barrage_log_33_150_21180_1": true,
+      "B_barrage_log_33_200": true,
+      "C_barrage_log_33_50": true,
+      "total_r209_barrage_logs": true,
+      "peer_actor3_no_mine_log": true
+    },
+    "ok": true
+  },
+  "restore": "RowsCnt=6\nSUM=418917\nIdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773\nId1CreatedAtSameAsPrepare=true\nId3CreatedAtSameAsPrepare=true\nId1Position=7003/50003/330/327\nId3Position=7003/50003/328/335\nId1Rebirth=0\nId3Rebirth=0\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163\nId3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1\nId1StateSameAsPrepare=true\nId3StateSameAsPrepare=true\nId1OpenSystemsSameAsPrepare=true\nId3OpenSystemsSameAsPrepare=true\nId1CancelledSpecialAttributes=[]\nId3CancelledSpecialAttributes=[]\nAllRolesR2024MarkerCount=0\nId1DimensionLodeKeys={}\nId3DimensionLodeKeys={}\nId1WatchItems=[]\nId3WatchItems=[]\nId1Privileges=[\"5\",\"7\",\"391\"]\nId3Privileges=[\"5\",\"7\",\"391\"]\nId1MineCounters={}\nId3MineCounters={}\nId1Bag11={}\nId3Bag11={}\nRulesSame=true\nServerCalendarRulesSame=true\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE\nConfigSameAsPrepare=true\nPublicTablesGuild=0\nPublicTablesSilentFirst=0\nPublicCommit=0\nDroppedTables=10",
+  "formal": {
+    "pid": 10704,
+    "wrapperPid": 22800,
+    "startedAt": "2026-12-23 22:31:47 +08:00 wrapper=22800",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "statusApi": {
+      "apiTotal": 37,
+      "apiOk": 37,
+      "statusOk": true,
+      "mineOk": true,
+      "dimensionLodeStatusBytes": 54381,
+      "mineRulesKeys": [
+        "info",
+        "upgrade",
+        "produce",
+        "offlineProduce",
+        "sell",
+        "income",
+        "oreMaxTime",
+        "mineLv",
+        "bag",
+        "exit",
+        "barrage"
+      ],
+      "mineImplementedC2s": [
+        1,
+        2
+      ],
+      "mineImplementedS2c": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "mineNotImplementedCount": 3
+    },
+    "postFormalDb": {
+      "rows": 6,
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "mine": {},
+        "bag11": {},
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "item21180": 0,
+        "itemCount": 32,
+        "markers": {}
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "mine": {},
+        "bag11": {},
+        "currencies": {},
+        "markers": {}
+      }
+    },
+    "listeners": "仅 18080(10704)/3306(3440)/9237(线上只读既有 23752)；9420/9510/9511 无监听；无 r209 无头 Edge 残留；TEMP/opencode/r209、r209-profile-9510、r209-peer-9511 已清理；计划任务 TianzunAutoRepairWatchdog 保持启用。"
+  },
+  "attempts": {
+    "attempt1": "analysis/9377/mine-barrage-r209-20261223/attempts/attempt1/run-all.log：服务端 S49/2 已发送且日志 3/3 正确、货币/背包/宝箱正确，但测试断言失败（A 17/28、B 12/23+peer 6/15、C 12/23+peer 6/6）。根因：①实例方法包装 inst.postBarrage/postSellResult 无效（regNetMsg 构造时绑定原方法），改 MessageCenter 监听 MineCC.postBarrage + MinePanel.prototype.updateBag；②openWin('MinePanel') 不打开面板（MinePanel 是 CustomWinConf[329][1] 的 BaseVSPanel 子面板，需经 CustomWin openCustomUI([329,1], true) 打开）；③getView('MinePanel') 返回 null，改 hook MinePanel.prototype.open 捕获实例。probe-steps.js 实测 openCustomUI([329,1],true) 创建真实 MinePanel（hasBarrage=true）。",
+    "attempt2": "analysis/9377/mine-barrage-r209-20261223/attempts/attempt2/run-all.log：全部阶段 client ready timeout，因 steps/peer-steps ready 条件引用不存在的全局 closeWin（主包只导出 openWin/getView/openCustomUI）；移除该条件并改用 GlobalFun.closeCustomUI（若存在）后重跑。",
+    "attempt3": "analysis/9377/mine-barrage-r209-20261223/attempts/attempt3/（run-all.log、phaseA-C client json、steps.js、peer-steps.js）：91/91 断言全绿 + paircheck 10/10 + logcheck 6/6。"
+  },
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针；未触碰线上只读 Edge 9237 与驱动日志。",
+    "广播范围按主包消费面（MinePanel.barrage/MineBarrageView 在 208001/34001 矿场面板内）实现为同场景（208001/34001）在线真人会话 + 出售者本人；离线机器人由 SendAsync 跳过；未做全服广播。B/C 双会话同步以主会话等待 28 秒 + peer 115 秒窗口实现，未做高并发多角色。",
+    "角色名来自 DB RoleInfo.Name，本地测试账号 Id1 名称列实际值即为 \"?????185\"（HEX 3F3F3F3F3F313835，历史遗留乱码），S49/2 name 与客户端 MineBarrageData/渲染文本均原样为该值；未修正角色名数据。",
+    "测试断言 afterTownSell 快照的 barrageMsgs 字段为同一数组引用，后段出售成功后会变为 1 条；城镇被拒断言 A_town_sell_rejected_no_barrage 在出售前执行时通过（当时长度 0），勿误读该快照字段。",
+    "B 阶段 peer 数据验证未收到私有奖励/货币/背包/income 变化（boxes=0、33 0→0、bag11/income 0→0），未逐包断言 peer 未收到 49/3/49/5/49/1（服务端广播仅发 49/2；peer 的 MinePanel 初始 income 为空）。",
+    "地图 34001 采矿采集物实体与矿石掉落飞入动画逐帧检查仍未实现；tasktype 394（神魔之躯）、enterReward/jump/208002、C49/17 诅咒、S49/9 实时伤害与真实 1v1 未实现（保留在 Status.mine.notImplemented 3 项及 DimensionLodeHelper.notImplemented 4 项说明中）。"
+  ],
+  "evidenceDir": "D:\\Tianzun\\analysis\\9377\\mine-barrage-r209-20261223"
+}

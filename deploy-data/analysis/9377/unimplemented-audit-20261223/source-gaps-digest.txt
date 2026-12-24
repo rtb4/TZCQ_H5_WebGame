@@ -1,0 +1,444 @@
+### Game/Activity/Type2DailyPurchaseHelper.cs (10)
+  L238: throw new GameplayException($"{name}活动尚未开放或已经结束。");
+  L288: throw new GameplayException($"{name}活动尚未开放。");
+  L483: limit = "Progress 键 2424:day(UTC+8 yyyyMMdd) 跨日清零 daily 保留 total；2424:{index}:daily / 2424:{index}:total；dayCount 上限拒绝「庆典礼包该档位今日购买次数已达上限。」，count 上限拒绝「庆典礼包该档位限购次数已达上限。」；cond 未满足拒绝「尚未满足庆典礼包该档位的购买条件。」",
+  L486: notImplemented = new[]
+  L588: badPay = "支付档与配置 payId 不匹配/档位不存在/活动未开放/次数已满均拒绝且无副作用（候选事务回滚）",
+  L615: notImplemented = new[]
+  L735: badPay = "支付档与配置 payId 不匹配/档位不存在/活动未开放/次数已满均拒绝且无副作用（候选事务回滚）",
+  L765: notImplemented = new[]
+  L767: "仅接入 20001（MiscConfig.chuangguanGiftPayId 中 20002..20012 本地无配置/未开放）；ActivityType2Config 其余直购档位未逐一接入",
+  L883: notImplemented = new[]
+### Game/Guild/GuildHelper.cs (7)
+  L1023: /// <summary>只读诊断：配置字段、协议覆盖、客户端契约与未实现项。</summary>
+  L1124: entryRule = "C37/58 校验已入会（否则「您尚未加入行会。」）与 mode∈{0,1}（否则「行会领地进入参数无效。」）；mode=0 目标为己方行会，已在己方行会领地再次请求 mode=0 拒绝「当前正在己方领地。」（客户端 GuildActPanel.gotoBtn 本地同文案拦截；服务端按会话内最近进入领地归属判断，从敌对行会领地 mode=0 可重进返回己方领地，登录/重连新会话无记录按己方处理）；mode=1 目标为 GuildPublicState
+  L1132: taskSweep = "C37/65（Guild.sendTaskSweep()→sendBaseProto(65) 空包；调用点：GuildActTaskItem.onSweep 点击扫荡按钮，按钮显示条件 mission==1（敌对任务）、GuildConfig.sweepDay(8)<=GameServer.openDayAddOne、已完成次数<任务数）：校验空包、已入会（「您尚未加入行会。」）、个人开服日 role.PersonalOpenDay>=sweepDa
+  L1297: treasury = "C37/60(int type,int index)：校验已入会（无行会拒「您尚未加入行会。」）、type 0/1（否则「行会宝库抽取类型无效。」）、周六/周日开放（GuildConfig.guildActRewardTime=[6,7]，否则「行会宝库仅在周六、周日开放抽取。」）、奖池选择（personalOpenDay>=openDay 且大厅等级>=guildLv，无池拒「行会宝库奖池尚未开放。」）、参数（type=0 时 index 1..奖池
+  L1302: manor = "C37/58(mode=int，4 字节 LE：0=己方领地，1=敌对行会领地；Guild.sendIntoManor)：校验已入会（否则「您尚未加入行会。」）与 mode∈{0,1}（否则「行会领地进入参数无效。」）；mode=0 目标为己方行会（已在己方行会领地再次 mode=0 拒绝「当前正在己方领地。」；会话内记录最近进入归属，从敌对行会领地 mode=0 可重进返回己方领地，登录/重连新会话无记录按己方处理）；mode=1 目标为 GuildLis
+  L1349: notImplemented = new[]
+  L1364: "成员战力 Power 与申请 Attack 已接入真实 RoleAttrHelper.GetPower 并按在线快照同步（r174，创建/申请/审批/上线/断线/C37/2/C37/7/C37/10 刷新并落库）；剩余 VIP 等级与月卡标记：本地未实现 VIP 真实等级判定与月卡购买/到期系统，GuildMemberInfo.vipLevel/monthCard 保持 0 不伪造；离线成员保留最后一次在线/下线同步战力（离线期间角色不可登录变更，无需后台回算）"
+### Game/Recharge/RechargePurchaseHandler.cs (7)
+  L150: throw new GameplayException("该礼包业务尚未开放。");
+  L159: throw new GameplayException("飞剑降临尚未开放。");
+  L219: throw new GameplayException("该礼包业务尚未开放或领取数量无效。");
+  L224: throw new GameplayException("该灵符礼包尚未开放或已经领取。");
+  L255: throw new GameplayException("免费充值礼包尚未开放。");
+  L270: throw new GameplayException("代币充值尚未开放。");
+  L307: /// <summary>只同步已经接通的AddUp46领取位，其余未实现礼包不伪造可购买状态。</summary>
+### Game/Activity/MiscActivityHelpers.cs (6)
+  L92: throw new GameplayException("该活动尚未开放。");
+  L129: throw new GameplayException("该活动尚未开放。");
+  L262: throw new GameplayException("该活动尚未开放。");
+  L296: throw new GameplayException("该活动尚未开放。");
+  L316: throw new GameplayException("该活动尚未开放。");
+  L406: throw new GameplayException("该活动尚未开放。");
+### Game/Activity/ActivityHandler.cs (5)
+  L41: throw new GameplayException("该活动尚未开放。");
+  L76: throw new GameplayException("该活动尚未开放。");
+  L99: throw new GameplayException("财神日签尚未开放。");
+  L586: throw new GameplayException("财神日签尚未开放。");
+  L604: throw new GameplayException("财神日签尚未开放。");
+### Game/ChangeJob/ChangeJobHelper.cs (5)
+  L50: throw new GameplayException("该职业试炼分支尚未开放或已完成。");
+  L238: notImplementedC2s = new[] { 4, 5, 6 }
+  L272: ["c4"] = "C24/4：周期卡换职 sendChangJobByCycleCost(job,subJob) 两 int；依赖 641005 无限转职卡/系统476 噬魂殿解锁与周期规则未恢复，当前明确拒绝且不消耗。",
+  L287: notImplemented = new[]
+  L291: "跨基础职业换职（job 变化，战/法/道互换）技能迁移与三职业装备规则未恢复，当前拒绝且保留转职卡；本轮仅支持同基础职业 subJob 1..3 互换。",
+### Game/Compound/CompoundHelper.cs (5)
+  L76: throw new GameplayException("该合成配方尚未开放。");
+  L86: throw new GameplayException("该合成系统尚未开放。");
+  L558: throw new GameplayException("该合成系统尚未开放。");
+  L563: throw new GameplayException("该合成系统尚未开放。");
+  L853: throw new InvalidDataException("合成存档引用不存在或未开放的配方。", exception);
+### Game/Gift/FiveElementsGiftHelper.cs (5)
+  L9: /// <summary>校验礼包组、开放系统及已恢复的生命周期，拒绝操作未开放组。</summary>
+  L18: throw new GameplayException("五行礼包尚未开放。");
+  L22: throw new GameplayException("当前五行礼包组尚未开放。");
+  L26: throw new GameplayException("当前礼包组未开放或已结束。");
+  L189: throw new GameplayException("五行礼包额外奖励尚未开放或已经领取。");
+### Game/Recharge/RechargePurchaseHelper.cs (5)
+  L46: throw new GameplayException("购买参数无效或商品尚未开放。");
+  L197: throw new GameplayException("该直购业务尚未开放。");
+  L233: throw new GameplayException("黄金充值尚未开放。");
+  L238: throw new GameplayException("该大陆投资尚未开放或已经购买。");
+  L267: throw new GameplayException("超值特惠礼包尚未开放。");
+### Game/Skill/SkillSummonHandler.cs (5)
+  L74: /// <summary>移除占位，防止寿命回调与重放请求重复执行死亡契约及清理。</summary>
+  L118: // 每次创建重新选择空格，刚登记的同批实体也会占位；堵满时不堆叠在主人身上。
+  L252: // 模板的移动、抗性等固有能力保留，基础属性和切割不沿用占位值。
+  L1493: // 先原子占位再执行死亡契约，避免重放请求与寿命回调同时撤销同一召唤。
+  L1529: // 死亡契约或通知抛错时释放占位；已完成最终标记的实例不再重试。
+### Game/Task/TaskHelper.cs (5)
+  L145: throw new GameplayException("任务前置或所属系统尚未开放。");
+  L150: throw new GameplayException("当前章节尚未开放。");
+  L174: throw new GameplayException("该系统任务尚未开放或完成。");
+  L295: throw new GameplayException("当前章节尚未开放。");
+  L390: throw new GameplayException("奖励包含尚未支持或无效的类型，未发放任何部分奖励。");
+### Game/Chat/ChatHandler.cs (4)
+  L100: throw new GameplayException("皇图霸业尚未开放，无法在联盟频道发言。");
+  L307: notice = "S30/4（int 0 + int mode + string text，拒绝/未开放提示 mode=2）"
+  L319: rejection = "未开放提示「皇图霸业尚未开放，无法在联盟频道发言。」；未结盟提示「加入联盟后才可在联盟频道发言。」；非指挥官发集结指令提示「只有【国王】【藩王】【总指挥】【副指挥】可以进行喊话/集结。」；指令格式无效提示「联盟集结指令格式无效。」；均不提交事件、不广播",
+  L329: notImplemented = "聊天举报/点赞/表情/私聊/行会/组队/国家频道保持原有未开放状态；未登录线上 9377 抓包验证联盟频道实际广播与集结指令，仅以本地配置与客户端消费逻辑对齐"
+### Game/Equip/EquipHelper.cs (4)
+  L48: throw new GameplayException("该装备部位尚未开放。");
+  L56: throw new GameplayException("该装备部位的功能入口尚未开放。");
+  L61: throw new GameplayException("该部位的解锁或穿脱规则尚未实现。");
+  L164: /// <summary>穿装事件占位，保持原生装备事件行为且不影响底座SupId。</summary>
+### Game/FlyingSword/FlyingSwordCommerceHelper.cs (4)
+  L62: throw new GameplayException("飞剑投资尚未开放或已经结束。");
+  L80: throw new GameplayException("飞剑降临尚未开放或该礼包已经购买。");
+  L129: throw new GameplayException("该飞剑投资奖励尚未开放。");
+  L194: throw new GameplayException("飞剑降临免费奖励尚未开放或已经领取。");
+### Game/Imperium/ImperiumFirstOccupyHelper.cs (4)
+  L16: /// 每日占领奖励(147/12/13)由 ImperiumDailyRewardHelper 实现；农田奖励(147/14/15)与 147/16/24 仍未实现，不伪造。
+  L29: /// <summary>皇图霸业未开放、无当前赛季或角色无赛季阵营。</summary>
+  L202: throw new GameplayException("皇图霸业尚未开放或当前没有进行中的赛季。");
+  L285: notImplemented = "147/12/13/14/15 奖励与 147/16 日志、147/24 真实派兵记录已实现；联盟 147/3..7、藩王/副指挥与联盟共享攻城值累加已实现；同盟共同占领城池/农田与藩国 50% 每日/农田奖励已实现（ImperiumAllianceHelper.IsVassalCamp/VassalRewards）；终占奖励(finalOverlord/finalVassal)发放已实现（ImperiumFinalRewardHelper
+### Game/Item/BagHelper.cs (4)
+  L23: throw new GameplayException("该发物容器尚未支持。");
+  L295: /// <exception cref="GameplayException">条件格式、运算或属性尚未实现，或角色没有达到要求。</exception>
+  L312: _ => throw new GameplayException($"当前尚未支持属性条件 {id}。")
+  L322: _ => throw new GameplayException("物品包含尚未支持的条件运算。")
+### Game/Item/ItemHandler.cs (4)
+  L20: /// <summary>按客户端BagType查询容器；未开放容器与官方一致返回空背包，未知编号只登记一次。</summary>
+  L22: /// <returns>发送背包数据或完成未实现登记的任务。</returns>
+  L34: //UIMessage.SendLogger($"尚未实现 3/1 容器 {bag}，正文 {body.Length} 字节，不发送背包数据。");
+  L104: throw new GameplayException("当前道具使用参数尚未支持。");
+### Game/Login/LoginHandler.cs (4)
+  L58: // 认证阶段保留持久池；未选角断线仍恢复原离线时间和代数，账号占位阻止机器人准入。
+  L327: /// <summary>每个连接只记录一次未实现路由，不发送通用空回包。</summary>
+  L328: /// <param name="session">保存去重集合的会话。</param><param name="packet">未实现消息。</param>
+  L333: //UIMessage.SendLogger($"尚未实现 {packet.SystemId}/{packet.MessageId}，正文 {packet.Body.Length} 字节。");
+### Game/Mainland/MainlandSupportHelper.cs (4)
+  L14: throw new GameplayException("肉身成圣尚未开放或部位无效。");
+  L130: throw new GameplayException("起源古器尚未开放或伏魔鼎未达到30阶。");
+  L154: throw new GameplayException("该法宝玩法尚未开放。");
+  L320: throw new GameplayException("投资任务尚未开放或登录天数不足。");
+### Game/Task/TaskHandler.cs (4)
+  L20: /// <summary>逐项注册有完整业务依据的任务协议，未支持任务继续由公共入口诊断。</summary>
+  L158: /// <summary>处理9/74材料跳过请求，仅提示尚未开放，不伪造消耗或成功。</summary>
+  L160: /// <returns>未开放提示发送完成的任务。</returns>
+  L165: return SendNoticeAsync(session, "该任务暂未接入消耗材料跳过。");
+### Game/Activity/ChampionNamingHelper.cs (3)
+  L90: throw new GameplayException("冠名活动尚未开放。");
+  L110: throw new GameplayException("冠名活动尚未开放。");
+  L137: throw new GameplayException("冠名活动尚未开放。");
+### Game/Activity/FireDragonTaskHelper.cs (3)
+  L221: /// <summary>拒绝未开放或已过窗口的领取请求。</summary>
+  L225: throw new GameplayException("火龙任务活动尚未开放或已经结束。");
+  L423: notImplemented = new[]
+### Game/Activity/JoyfulDonationHelper.cs (3)
+  L25: throw new GameplayException("该活动尚未开放。");
+  L51: throw new GameplayException("该活动尚未开放。");
+  L98: throw new GameplayException("该活动尚未开放。");
+### Game/Activity/Type66Helper.cs (3)
+  L120: throw new GameplayException("幸运转盘尚未开放或已经结束。");
+  L147: throw new GameplayException("幸运转盘尚未开放或已经结束。");
+  L285: notImplemented = new[]
+### Game/Activity/Type8ReturnHelper.cs (3)
+  L80: throw new GameplayException("该投资活动尚未开放或已经结束。");
+  L98: throw new GameplayException("该投资活动尚未开放或已经结束。");
+  L107: throw new GameplayException("该投资奖励尚未开放。");
+### Game/Equip/SuperiorEquipStatusHelper.cs (3)
+  L215: dragonSoul = "ItemConfig.textDec 声明死亡时龙装永不掉落；本服未实现玩家死亡爆装，不存在掉落/回收丢失 SupId 的路径"
+  L234: notImplemented = new[]
+  L239: "满包替换底座/乾坤袋(8)内底座或材料/死亡掉落/回收真实边界未做端到端实测（至尊装 ItemConfig 未配置 ringLv，不能存入乾坤袋；死亡爆装本地未实现）",
+### Game/FlippingFun/SnFlippingFunHandler.cs (3)
+  L27: if (!SnFlippingFunHelper.IsOpen(role)) throw new GameplayException("开荒宝库翻翻乐尚未开放。");
+  L35: // 未开放系统时与线上只读观测一致，直接回空状态，不写角色存档也不弹错误。
+  L74: /// <summary>下发 PB228 状态；empty 用于未开放系统的线上空响应。</summary>
+### Game/FlyingSword/FlyingSwordHelper.cs (3)
+  L130: /// <param name="type">1个人球，2行会球本期未实现。</param><param name="automatic">是否自动领取。</param>
+  L139: throw new GameplayException("行会共享经验尚未开放。");
+  L414: throw new GameplayException("飞剑系统尚未开放。");
+### Game/Guild/GuildHandler.cs (3)
+  L689: /// 校验已入会与 role.PersonalOpenDay>=sweepDay（未开放拒绝「行会任务扫荡尚未开放。」）；
+  L700: throw new GameplayException("行会任务扫荡尚未开放。");
+  L1772: throw new GameplayException("行会宝库奖池尚未开放。");
+### Game/Imperium/ImperiumAllianceHelper.cs (3)
+  L81: ErrorNotOpen => "皇图霸业尚未开放或当前没有进行中的赛季。",
+  L457: /// <summary>只读诊断：147/3..7 联盟协议、规则与未实现项。</summary>
+  L486: notImplemented = "终占奖励(finalOverlord/finalVassal)发放已实现（ImperiumFinalRewardHelper：赛季结束 EndUnix 后首次 Imperium 请求惰性结算 FinalSettles/FinalRewards 快照，按本联盟最终占领城池向参与派兵角色合并 finalOverlord（宗主国全额）/finalVassal（藩国 50% 档），C147/1 登录经 CommitGameplayAsync 候选内
+### Game/Imperium/ImperiumAppointHelper.cs (3)
+  L67: ErrorNotOpen => "皇图霸业尚未开放或当前没有进行中的赛季。",
+  L323: throw new GameplayException("皇图霸业尚未开放或当前没有进行中的赛季。");
+  L374: notImplemented = "皇城个人归属奖励 finalMaxTroops 已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalPersonalRewards，C147/1 幂等邮件投递）/天下共主 finalKing=887 与 txgzRewards 已实现（ImperiumFinalRewardHelper 赛季结束写入 FinalUltimateRewards，C147/1 幂等邮件投递）/赛季排名奖励已实现（ImperiumF
+### Game/Imperium/ImperiumDailyRewardHelper.cs (3)
+  L37: /// <summary>皇图霸业未开放、无当前赛季或角色无同赛季赛季阵营。</summary>
+  L388: throw new GameplayException("皇图霸业尚未开放或当前没有进行中的赛季。");
+  L475: notImplemented = "每日占领奖励归属与守将已按 UTC+8 业务日首次皇图霸业请求在公共门内锁存（ImperiumPublicInfo.DailyCities，先推进已到期派兵到达结算再生成，保留最近 7 个业务日；147/12/13 读取锁存快照，白天归属/守将变化不影响当日奖励，次日重新锁存）；147/14/15 农田奖励已由 ImperiumFarmRewardHelper 实现并接入同一 UTC+8 业务日锁存快照（r176：农场关联城池读 Daily
+### Game/Imperium/ImperiumFarmRewardHelper.cs (3)
+  L38: /// <summary>皇图霸业未开放、无当前赛季或角色无同赛季赛季阵营。</summary>
+  L312: throw new GameplayException("皇图霸业尚未开放或当前没有进行中的赛季。");
+  L398: notImplemented = "147/14/15 农田奖励归属已接入与 147/12/13 同一 UTC+8 业务日锁存快照（r176：CityOwner 读 ImperiumPublicInfo.DailyCities 当日 (SeasonId,DayStamp,CityId).OwnerCampId，不再读当前 Cities/initialCampId；EnsureDailySnapshot 同时包含每日奖励城池与农田关联城池）；未登录线上 9377 抓包核对原服 
+### Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs (3)
+  L398: throw new GameplayException("皇图霸业赛季战令尚未开放或已结束，战令经验已保留。");
+  L525: ?? throw new GameplayException("皇图霸业赛季尚未开放，赛季特权已保留。");
+  L548: throw new GameplayException("皇图霸业尚未开放。");
+### Game/Privilege/PrivilegeGiftHelper.cs (3)
+  L130: /// 计算当前应下发的 S27/100 状态：未开放时 round=0/isBuy=0；否则取第一个未购轮次（isBuy=0），
+  L167: throw new GameplayException("特权礼包尚未开放。");
+  L228: roundRule = "未开放 round=0/isBuy=0；开放后取第一个未购轮次；全部已购保留最后一轮 isBuy=1；客户端图标条件 round>0&&!isBuy",
+### Game/Rebirth/RebirthHandler.cs (3)
+  L29: throw new GameplayException("该图鉴类型或角色索引尚未开放。");
+  L115: throw new GameplayException("该成长分支或消耗方式尚未开放。");
+  L158: throw new GameplayException("该成长分支尚未开放。");
+### Data/GameConfig.Monsters.cs (2)
+  L316: /// <param name="reserved">BOSS与其他非小怪占位。</param><param name="rules">密度参数。</param>
+  L352: /// <summary>把格点吸附到附近可走格；吸附后仍校验最小间距及既有BOSS占位。</summary>
+### Game/Activity/CelebrationRechargeHelper.cs (2)
+  L69: /// <summary>拒绝未开放或超出每日窗口的领取请求。</summary>
+  L73: throw new GameplayException("庆典充值活动尚未开放或已经结束。");
+### Game/Activity/ChampionNamingHandler.cs (2)
+  L30: throw new GameplayException("冠名活动尚未开放。");
+  L90: throw new GameplayException("冠名活动尚未开放。");
+### Game/Activity/DailyGiftPurchaseHelper.cs (2)
+  L45: throw new GameplayException("每日必买商品尚未开放或支付参数不匹配。");
+  L319: throw new GameplayException("该每日礼包尚未开放或今日已购买。");
+### Game/Activity/LoginRewardHelper.cs (2)
+  L112: /// <summary>拒绝未开放或已过窗口的领取请求。</summary>
+  L116: throw new GameplayException("登录奖励活动尚未开放或已经结束。");
+### Game/Activity/MiscActivityHandler.cs (2)
+  L43: throw new GameplayException("该活动尚未开放。");
+  L74: throw new GameplayException("该活动尚未开放。");
+### Game/Activity/OpenServerBenefitsHelper.cs (2)
+  L40: throw new GameplayException("首领悬赏尚未开放或已经结束。");
+  L93: throw new GameplayException("灵符兑换尚未开放或已经结束。");
+### Game/Activity/PrivilegeSpecialHelper.cs (2)
+  L98: throw new GameplayException("特权专场尚未开放。");
+  L159: throw new GameplayException("特权专场尚未开放。");
+### Game/Activity/Type43Helper.cs (2)
+  L98: throw new GameplayException("火龙宝库尚未开放或已经结束。");
+  L222: notImplemented = new[]
+### Game/Activity/Type69Helper.cs (2)
+  L75: throw new GameplayException("该活动尚未开放或已经结束。");
+  L99: throw new GameplayException("该活动尚未开放或已经结束。");
+### Game/Activity/WagesRewardHelper.cs (2)
+  L81: /// <summary>拒绝未开放或超出每日窗口的领取请求。</summary>
+  L85: throw new GameplayException("钜惠工资活动尚未开放或已经结束。");
+### Game/AutoPlay/AutoPlayHandler.cs (2)
+  L115: throw new GameplayException("跨服自动玩法尚未开放。");
+  L135: throw new GameplayException("当前配置中的跨服挂机活动未开放。");
+### Game/Chosen/ChosenHelper.cs (2)
+  L139: throw new GameplayException("天选之人活动尚未开放。");
+  L190: throw new GameplayException("天选之人活动尚未开放。");
+### Game/Combat/CombatHandler.cs (2)
+  L301: /// <returns>允许的菱形搜索半径；未开放自动拾取时为负一。</returns>
+  L747: /// <summary>仅在死亡明确未提交时释放瑶池占位，不影响已发布地物。</summary>
+### Game/CountryWarPass/CountryWarPassHandler.cs (2)
+  L46: // 系统226尚未开放时不下发S9/83，避免客户端仅凭战令状态提前显示入口和红点。
+  L66: // 未实现付费购买，supremeMark必须空；客户端据此显示无至尊资格。
+### Game/DragonDungeon/DragonDungeonHandler.cs (2)
+  L170: throw new GameplayException("该火龙玩法系统尚未开放。");
+  L195: throw new GameplayException("始祖法象BOSS系统尚未开放。");
+### Game/FlippingFun/SnFlippingFunHelper.cs (2)
+  L99: /// <summary>未开放时按线上只读观测返回空状态（status0/pointSum0/drawCount 保留累计）。</summary>
+  L107: if (!IsOpen(role)) throw new GameplayException("开荒宝库翻翻乐尚未开放。");
+### Game/FlyingSword/FlyingSwordCommerceHandler.cs (2)
+  L39: throw new GameplayException("该投资活动尚未开放。");
+  L51: throw new GameplayException("飞剑降临尚未开放。");
+### Game/Guild/GuildPublicInfo.cs (2)
+  L96: /// <summary>VIP 等级（本地未实现 VIP 系统真实等级判定，保持 0）。</summary>
+  L98: /// <summary>月卡标记（本地未实现月卡系统真实状态，保持 0）。</summary>
+### Game/Imperium/ImperiumAttackOrderHelper.cs (2)
+  L111: /// <summary>只读诊断：147/24 协议契约、字段来源、排序与未实现边界。</summary>
+  L131: notImplemented = "断路保护已实现（ImperiumBreakHelper：cityBreakDelay=86400/disconnectTime/147-17/27/2/26/到期清空重算归属）、兵力（驻军/兵力补充）系统已实现（ImperiumTroopsHelper：secondRecover=7/分钟自然恢复、limitTroops+581 上限、每日24点清除超限、征兵令、147/1 lastRecoverTime；归属加成已实现：ImperiumB
+### Game/Imperium/ImperiumMapHelper.cs (2)
+  L451: notImplemented = new[]
+  L456: "玩家占领后的连通范围扩张已实现；断路保护已实现（ImperiumBreakHelper）；土地/城池真实排行数据未实现",
+### Game/Imperium/ImperiumSettlementHelper.cs (2)
+  L699: /// <summary>只读诊断：到达结算与 147/22/23/26 规则、线上依据与未实现项。</summary>
+  L723: notImplemented = "归属加成(belongAdd/belongAddTime)已实现（ImperiumBelongHelper：占领后 belongAdd.time=1800 秒保护期内本盟额外士气加成 +belongAdd.add=2000（+20%），belongAddTime=occupyTime+time；皇城/决战阶段无守护加成）；断路保护已实现（ImperiumBreakHelper：cityBreakDelay=86400/disconnectT
+### Game/Imperium/ImperiumTroopsHelper.cs (2)
+  L75: /// <summary>皇图霸业未开放或当前没有进行中的赛季。</summary>
+  L586: DispatchErrorNotOpen => "皇图霸业尚未开放或当前没有进行中的赛季。",
+### Game/Item/ItemUseHelper.cs (2)
+  L93: /// <returns>唯一效果处理函数；未开放入口直接抛出业务提示。</returns>
+  L211: throw new GameplayException("该道具所属系统尚未开放，物品已保留。");
+### Game/Item/RewardHelper.cs (2)
+  L46: throw new GameplayException("奖励类型尚未支持。");
+  L76: throw new GameplayException("消耗类型尚未支持。");
+### Game/Mainland/BeastTrialHelper.cs (2)
+  L71: throw new InvalidDataException("兽祖神试未开放章节存在抽奖记录。");
+  L122: throw new GameplayException("兽祖神试尚未开放。");
+### Game/Mainland/GameplayConditionHelper.cs (2)
+  L30: /// <summary>拒绝尚未满足的配置条件，供经济事务在扣费前统一调用。</summary>
+  L217: // 本地未实现兽祖神试抽奖前章节默认1，按同一持久键读取以便与 S80/196 下发保持一致。
+### Game/Mainland/MainlandHelper.cs (2)
+  L240: throw new GameplayException("创世灭界尚未开放。");
+  L312: throw new GameplayException("该大陆主线阶段尚未开放。");
+### Game/Mainland/MainlandSupportHandler.cs (2)
+  L215: /// <summary>拒绝未开放系统，不能仅因持有材料提前操作。</summary><param name="role">角色。</param>
+  L220: throw new GameplayException("该玩法系统尚未开放。");
+### Game/Map/MapHandler.cs (2)
+  L450: throw new GameplayException("该传送分支尚未开放。");
+  L455: throw new GameplayException("该地图尚未开放。");
+### Game/Primordial/PrimordialStatusHelper.cs (2)
+  L269: notImplemented = new[]
+  L271: "祖灵问卜自动升降档：HelpInfoConfig[279] 描述每次问卜有概率进阶到下一档/未成功退回第一档，1460 Primordial 相关表无概率配置字段，未实现；poolId 仅由 C80/225 池4 提升",
+### Game/Rebirth/LevelGrowthHelper.cs (2)
+  L132: throw new GameplayException("该飞剑分支或激活方式尚未开放。");
+  L253: // 火龙之心（成长210）本地放行properyLimit条件，避免未实现属性29阻断升级与172火龙达标进度。
+### Game/Recharge/DayRechargeHelper.cs (2)
+  L90: /// <returns>当前今日可领取次数；未开放或不足一次时为 0。</returns>
+  L136: throw new GameplayException("该每日充值阶段尚未开放。");
+### Game/RedPacketActivities/RedPacketActivityHelper.cs (2)
+  L307: /// <summary>拒绝未开放活动的业务操作。</summary>
+  L312: throw new GameplayException("该红包关联活动尚未开放或已经结束。");
+### Game/Role/GameplaySystemHelper.cs (2)
+  L24: // 1460超值特惠/限时首充入口系统658（openlevel=1），未开放时主界面图标不会出现。
+  L79: // 赛季基础信息与神威战令协议；联盟/攻城/战场等未实现子玩法不据此伪造。
+### Game/Shop/ShopHelper.cs (2)
+  L148: /// <summary>校验商城页本身的系统资格，避免绕过尚未开放的页直接发购买请求。</summary>
+  L160: throw new GameplayException("该商城页尚未开放。");
+### Game/Skill/SkillHelper.cs (2)
+  L252: /// <returns>准确的物品成本。</returns><exception cref="GameplayException">成本格式或语义尚未支持。</exception>
+  L281: throw new GameplayException("该技能所属系统尚未开放，技能书已保留。");
+### Game/Stronger/Growth/StrongerGrowthHelper.cs (2)
+  L34: if (!role.Game.OpenSystems.Contains(655)) throw new GameplayException("超值称号尚未开放。");
+  L61: throw new GameplayException("盘古淬灵尚未开放。");
+### Game/Stronger/World/StrongerTreasureMapHelper.cs (2)
+  L129: throw new GameplayException("该打宝玩法尚未开放。");
+  L210: if (until <= now) throw new GameplayException("入口尚未开放或副本持续时间已结束。");
+### Game/Stronger/World/StrongerWorldMapHelper.cs (2)
+  L73: throw new GameplayException("该推荐玩法尚未开放。");
+  L95: throw new GameplayException("异界征途尚未开放或角色已经死亡。");
+### Game/Task/TaskConfigCache.cs (2)
+  L364: "gods" => "C9/60、S9/61、62已定位，尚未开放运行适配",
+  L421: /// <summary>读取已确认语义的物品编号条件；其他嵌套格式保持未支持。</summary>
+### Game/Activity/ActivityHelper.cs (1)
+  L384: throw new GameplayException("该活动尚未开放或已经结束。");
+### Game/Activity/MaterialGiftPurchaseHelper.cs (1)
+  L23: throw new GameplayException("充值仙玉尚未开放。");
+### Game/Activity/Type2DirectPurchaseHelper.cs (1)
+  L48: throw new GameplayException("沙城礼包活动尚未开放。");
+### Game/Activity/Type71Helper.cs (1)
+  L80: throw new GameplayException("合服预告尚未开放或已经结束。");
+### Game/Ascension/AscensionHandler.cs (1)
+  L113: throw new GameplayException("飞升之路尚未开放。");
+### Game/Ascension/AscensionRoadHelper.cs (1)
+  L383: throw new GameplayException("飞升之路尚未开放。");
+### Game/Ascension/CelestialDharmakayaHelper.cs (1)
+  L18: throw new GameplayException("飞升法身尚未开放或编号无效。");
+### Game/AutoPlay/AutoPlayHelper.cs (1)
+  L76: throw new GameplayException("挂机地图未开放或与固定配置不符。");
+### Game/ChangeJob/ChangeJobHandler.cs (1)
+  L38: /// <summary>周期卡换职（C24/4 cycleCost）：依赖无限转职卡/噬魂殿未恢复，明确拒绝且不消耗。</summary>
+### Game/ChangeJob/ChangeJobMapHelper.cs (1)
+  L49: throw new GameplayException("转职秘境未开放：" + string.Join("；", blockers));
+### Game/Collection/EquipCollectionHelper.cs (1)
+  L102: throw new GameplayException("该大陆图鉴尚未开放。");
+### Game/Combat/CombatEffectHandler.cs (1)
+  L130: /// <summary>编码UserSkill.postDoBuff的固定布局，value保留真实整数占位零。</summary>
+### Game/Combat/FlyingSwordCombatHandler.cs (1)
+  L202: // 财神配置含扣生命占位，不能照搬为秒杀；本地经济奖励与随机事实同候选提交。
+### Game/Combat/PkHandler.cs (1)
+  L49: throw new GameplayException("当前开放全体和和平模式，关系战斗模式尚未开放。");
+### Game/CountryWar/CountryWarHelper.Business.cs (1)
+  L37: throw new GameplayException("国战剧本未开放。");
+### Game/CountryWarPass/CountryWarPassHelper.cs (1)
+  L273: throw new GameplayException("统帅战令尚未开放。");
+### Game/DragonDungeon/DragonClientSettingHandler.cs (1)
+  L70: throw new GameplayException("始祖法相系统尚未开放。");
+### Game/Dress/AppearanceGrowthHelper.cs (1)
+  L130: // 这些事件仅由对应玩法成功路径发布；尚未实现的玩法不会凭普通击杀误发成长。
+### Game/Dress/DressHelper.cs (1)
+  L159: /// <param name="position">ZhuangBanId.pos。</param><returns>客户端实体字段，零表示未支持表现。</returns>
+### Game/FirstAchievement/FirstAchievementHandler.cs (1)
+  L81: // 客户端updateList逐项读取short占位、目标号与状态。
+### Game/FlippingFun/FlippingFunHelper.cs (1)
+  L166: if (!role.Game.OpenSystems.Contains(openId)) throw new GameplayException("翻翻乐尚未开放。");
+### Game/Gift/FiveElementsGiftStateInfo.cs (1)
+  L33: /// <summary>结束时间；-1表示未开放，0表示永久开放，正值为客户端服务器秒截止时间。</summary>
+### Game/Gift/NoviceGiftHelper.cs (1)
+  L60: throw new GameplayException("送福小仙礼包尚未开放。");
+### Game/Guild/GuildWarehouseHelper.cs (1)
+  L382: notImplemented = new[]
+### Game/Imperium/ImperiumBelongHelper.cs (1)
+  L175: notImplemented = "断路保护已由 ImperiumBreakHelper 实现（disconnectTime 实时下发/到期清空重算归属）；兵力（驻军/兵力补充）系统已由 ImperiumTroopsHelper 实现（secondRecover=7/分钟自然恢复、limitTroops+581 上限、每日24点清除超限、征兵令、147/1 lastRecoverTime）；归属加成已由本 Helper 实现（belongAddTime 已下发）"
+### Game/Imperium/ImperiumBreakHelper.cs (1)
+  L493: notImplemented = "兵力（驻军/兵力补充）系统已实现（ImperiumTroopsHelper：secondRecover=7/分钟自然恢复、limitTroops+581 上限、每日24点清除超限、征兵令、147/1 lastRecoverTime）；断路保护已实现（ImperiumBreakHelper：cityBreakDelay=86400/disconnectTime/147-17/27/2/26 与到期清空重算归属）",
+### Game/Imperium/ImperiumFinalRewardHelper.cs (1)
+  L834: notImplemented = "断路保护已实现（ImperiumBreakHelper：cityBreakDelay=86400/disconnectTime/147-17/27/2/26/到期清空重算归属）、兵力（驻军/兵力补充）系统已实现（ImperiumTroopsHelper：secondRecover=7/分钟自然恢复、limitTroops+581 上限、每日24点清除超限、征兵令、147/1 lastRecoverTime；归属加成已实现：ImperiumB
+### Game/Imperium/ImperiumPublicInfo.cs (1)
+  L279: /// <summary>派兵行军到达后预计增加的攻城值（本地暂按消耗兵力 costTroops×次数记录，到达结算未实现）。</summary>
+### Game/Imperium/ImperiumRankHelper.cs (1)
+  L261: notImplemented = "147/24 真实派兵记录已由 ImperiumAttackOrderHelper 实现；147/22 占领历史、147/23 个人攻城值榜（playerName=阵营名.角色名 已对齐客户端 ImperialOccupyRankItem 前缀着色）、147/26 阵营攻城统计已由 ImperiumSettlementHelper 实现；147/11/13/15 奖励领取已实现；147/3..6/9 联盟申请/同意/拒绝/视图已由 Impe
+### Game/Imperium/ImperiumTabRewardHelper.cs (1)
+  L23: /// <summary>皇图霸业未开放、赛季未开始或赛季状态未同步。</summary>
+### Game/Imperium/ImperiumTakeRewardHelper.cs (1)
+  L25: /// <summary>皇图霸业未开放、当前无赛季或战令赛季状态未同步。</summary>
+### Game/Imperium/ImperiumTroopsStateInfo.cs (1)
+  L103: /// <summary>预计增加的攻城值（暂按消耗兵力 costTroops×次数记录，到达结算未实现）。</summary>
+### Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs (1)
+  L1413: /// <returns>S9/86 发送任务；未开放或赛季外不发送。</returns>
+### Game/Item/ItemGiftHelper.cs (1)
+  L57: // 基础职业与 Number(job+"0"+subJob)（未转职 100/200/300 占位、转职分支 101..303）均可见可领；
+### Game/Item/ItemTravelHandler.cs (1)
+  L147: throw new GameplayException("暂未找到可通行的随机落点，请重试，物品已保留。");
+### Game/Item/RecycleHelper.cs (1)
+  L340: throw new GameplayException("仙玉回收系统尚未开放。");
+### Game/Item/Smelt/SmeltHelper.cs (1)
+  L24: throw new GameplayException("该容器或熔炼类型尚未开放，物品已保留。");
+### Game/Item/Storage/StorageHelper.cs (1)
+  L169: throw new GameplayException("乾坤袋尚未开放该物品的收纳类型。");
+### Game/Mainland/CreationEquipmentHelper.cs (1)
+  L58: throw new GameplayException("创灭神装尚未开放或部位无效。");
+### Game/Mainland/CreationGrowthHelper.cs (1)
+  L59: throw new GameplayException("创世灭界系统尚未开放。");
+### Game/Mainland/MainlandEngravingHelper.cs (1)
+  L234: throw new GameplayException("刻印系统尚未开放。");
+### Game/Mainland/MainlandHandler.cs (1)
+  L50: throw new GameplayException("神龙大陆预热尚未开放。");
+### Game/MarkSix/MarkSixHelper.cs (1)
+  L52: throw new GameplayException("灵符宝彩尚未开放。");
+### Game/OfflineHangup/OfflineHangupConversionHandler.cs (1)
+  L80: // 单秒至多检查现有200格；每件先试算，保护或未开放物品留在待领区。
+### Game/PermanentItem/PermanentItemHelper.cs (1)
+  L155: throw new GameplayException("飞剑或武神的独立玩法尚未开放，物品已保留。");
+### Game/Primordial/PrimordialDrawHandler.cs (1)
+  L48: // 客户端登录 initLogin 无条件查询，即使未开放皇图霸业也必须返回当前状态，避免登录报错误提示。
+### Game/Privilege/AIAssistHelper.cs (1)
+  L383: throw new GameplayException("智能辅助系统尚未开放。");
+### Game/Rebirth/StrongerAtlasHelper.cs (1)
+  L23: throw new GameplayException("该图鉴尚未开放。");
+### Game/RedPacket/RedPacketHelper.cs (1)
+  L163: throw new GameplayException("刷怪红包尚未开放。");
+### Game/Role/GameplayHandler.cs (1)
+  L9: /// <param name="session">准确角色所有者；切图期间允许暂未Ready。</param>
+### Game/Role/RankingHandler.cs (1)
+  L85: /// <summary>响应18/2点赞榜请求；本地未开放跨服点赞，返回对应类型与空点赞列表。</summary>
+### Game/Role/StrongerClientDataHandler.cs (1)
+  L38: // 原生无sysId行曾将undefined序列化为null；忽略该显示占位，不创建业务事实。
+### Game/Skill/Effects/CombatEffectRules.cs (1)
+  L115: // 神女蔷薇之怒的c/e是配置占位和触发次数，不是生命护盾；d才是最终伤害反弹比例。
+### Game/Skill/SkillExecutionHandler.cs (1)
+  L69: /// <summary>验证真实技能及所有附加机制，未实现的依赖不能因主伤害可执行就放行。</summary>
+### Game/Sponsor/SponsorHelper.cs (1)
+  L136: throw new GameplayException("该赞助档位尚未开放。");
+### Game/Strengthen/Blades/BladeHelper.cs (1)
+  L37: throw new GameplayException("刀荡乾坤尚未开放。");
+### Game/Strengthen/Office/OfficeHelper.cs (1)
+  L49: throw new GameplayException("加官进爵尚未开放。");
+### Game/Stronger/Growth/EquipEnhanceHelper.cs (1)
+  L142: throw new GameplayException("普通装备强化尚未开放。");
+### Game/Stronger/Growth/OriginPowerHelper.cs (1)
+  L127: throw new GameplayException("本源之力未开放或类别无效。");
+### Game/Stronger/Welfare/DragonTreasureRankHandler.cs (1)
+  L24: throw new GameplayException("该活动尚未开放。");
+### Game/Stronger/Welfare/StrongerActivityHelper.cs (1)
+  L160: if (!IsOpen(role, config, id)) throw new GameplayException("该福利当前尚未开放。");
+### Game/Stronger/Welfare/TaoistDemonHelper.cs (1)
+  L180: if (!role.Game.OpenSystems.Contains(710)) throw new GameplayException("天师伏妖尚未开放。");
+### Game/Task/LegacyBountyHelper.cs (1)
+  L180: notImplemented = new[]
+### Game/Thanos/ThanosSoulSkillScript.cs (1)
+  L15: /// <summary>施加减速并登记准确周期；type6不进入未实现吸血的通用Buff路径。</summary>
+### Game/WarSoul/WarSoulCollectHandler.cs (1)
+  L105: /// 事务失败会清除结算占位，保留当前采集点与 deadline 供客户端重试。
+### Game/WarSoul/WarSoulCombatHelper.cs (1)
+  L107: notImplemented = Array.Empty<string>(),
+### Game/WarSoul/WarSoulHelper.cs (1)
+  L27: if (!IsOpen(role)) throw new GameplayException("战魂系统尚未开放。");
+### Network/PacketHandlerHelper.cs (1)
+  L152: throw new InvalidOperationException($"尚未支持此重复请求字段：{field.FullName}。");

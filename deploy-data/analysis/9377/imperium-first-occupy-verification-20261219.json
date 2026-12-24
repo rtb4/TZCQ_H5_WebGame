@@ -1,0 +1,862 @@
+{
+  "round": 57,
+  "title": "T15 皇图霸业 147/10+147/11 首占奖励列表与领取（真实占领校验 + ImperiumFirstOccupyRewardConfig 发奖 + 角色位图持久化）",
+  "completedAt": "2026-12-19T01:59:35.862Z",
+  "onlineBasis": [
+    "固定主包 captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "proto: s2cImperiumFirstOccupyList offset 15495504（repeated keyValueProto firstOccupyList=1：key int32=1, value int32=2，keyValueProto 定义 14858056）；c2sImperiumFirstOccupyList 15496290（空）；c2sImperiumGetFirstOccupyReward 15496679（required int32 nodeType=1）；无 s2cImperiumGetFirstOccupyReward 独立下行包",
+    "客户端 ImperialSys: postFirstOccupyList 用 ImperialRewardEntry.buildList 读 key/value；sendFirstOccupyReward(nodeType) 发 C147/11；postFirstOccupy 红点 hasClaimableReward(firstOccupyList)",
+    "客户端 ImperialFirstOccupyRewardPanel(首占大奖)/ImperialFirstOccupyTypeRewardBuilder/ImperialFirstOccupyRewardItem: 按 ImperiumFirstOccupyRewardConfig 1..8 档显示 state(0 unavailable/1 claimable/2 claimed)，点击 sendGetFirstOccupyReward(config.id)",
+    "ImperiumFirstOccupyRewardConfig 1..8: 1→150911×1,150904×1,150906×1,150903×5,150905×20；2→150911×1,150903×3,150905×10,150915×25；3→150903×2,150905×8,150915×20；4→150903×1,150905×6,150915×15；5/6→150905×4,150915×10；7→150905×3,150915×7；8→150905×2,150915×5",
+    "ImperiumTabConfig tab2/6/7 + HelpInfoConfig 说明：可领按本阵营已占领城池类型；150915 ItemConfig useType=3 useArg=150902×1500 autoUse=2（实测自动使用转为 150902）"
+  ],
+  "code": {
+    "added": [
+      "src/WebGame.Server/Game/Imperium/ImperiumFirstOccupyHelper.cs"
+    ],
+    "modified": [
+      "src/WebGame.Server/Game/Imperium/imperium.proto（新增 ImperiumKeyValuePair/ImperiumFirstOccupyResponse/ImperiumGetFirstOccupyRewardRequest）",
+      "src/WebGame.Server/Game/Imperium/Generated/Imperium.cs（构建自动生成）",
+      "src/WebGame.Server/Models/RoleGameState.cs（新增 ImperiumFirstOccupyFlag 并纳入 Clone）",
+      "src/WebGame.Server/Mysql/GameRepository.cs（保存/加载校验调用 ImperiumFirstOccupyHelper.Validate）",
+      "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（C147/10 替换空响应为真实列表，新增 C147/11 严格 Protobuf 领取及结果后重发 S147/10）",
+      "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs（Status 增加 firstOccupy）",
+      "src/WebGame.Server/Game/Imperium/ImperiumMapHelper.cs（Status.protocol firstOccupyList/firstOccupyReward 更新，notImplemented 更新）"
+    ],
+    "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告"
+  },
+  "implementation": {
+    "listProtocol": "C147/10(空) -> S147/10 repeated {key=ImperiumFirstOccupyRewardConfig.id 1..8/城池 nodeType, value=0 unavailable/1 claimable/2 claimed}；赛季外/无阵营返回空列表",
+    "claimProtocol": "C147/11 {required int32 nodeType=1} -> 无独立下行包；服务端严格 Protobuf 校验后真实发奖写位图并重发 S147/10 刷新状态；拒绝也重发列表并写 errorCode 日志",
+    "errorCodes": {
+      "success": 0,
+      "notOpen": 1,
+      "invalidType": 2,
+      "notOccupied": 3,
+      "alreadyClaimed": 4,
+      "rejected": 5
+    },
+    "claimRule": "当前赛季 ImperiumBattlePassHelper.CurrentSeason 内、角色 OpenSystems 含 147 且 ImperiumCamp campId 与 ImperiumPublicInfo.Cities 当前赛季 OwnerCampId 一致（本地未结盟=同阵营），该城 ImperiumMapConfig.nodeType==nodeType(1..8) 且该档未领取；领取位图 ImperiumFirstOccupyFlag bit=1<<(id-1)（1→1、3→4、8→128）",
+    "reward": "按 ImperiumFirstOccupyRewardConfig[id].rewards 经 RewardHelper.Apply 真实发奖（含自动使用道具如 150915→150902×1500/个）",
+    "notImplemented": "147/12/13 每日占领奖励与 147/14/15 农田奖励、147/16 日志、147/24 攻击令、147/3..6/9 联盟与藩王/副指挥、士气/归属加成/断路/护盾/皇城 24 点结算等仍未实现"
+  },
+  "stageA": {
+    "testServerPid": 16864,
+    "override": "2026-12-10T12:00:00+ (flow)",
+    "api": {
+      "now": "2026-12-10 12:00:08 +08:00",
+      "overrideActive": true,
+      "isOpen": true,
+      "activeSeasonId": 2,
+      "firstOccupyImplemented": true,
+      "tierCount": 8
+    },
+    "initial": {
+      "muted": true,
+      "hasBase": true,
+      "seasonId": 2,
+      "lastState": 1,
+      "serverReady": true,
+      "isOpen": true,
+      "seasonDay": 6,
+      "campId": 1,
+      "zoneId": 1,
+      "campName": "青龙1部",
+      "position": 0,
+      "troops": 200000,
+      "dailyTroops": 0,
+      "seasonTroops": 0,
+      "firstOccupyList": [
+        {
+          "key": 1,
+          "state": 0
+        },
+        {
+          "key": 2,
+          "state": 0
+        },
+        {
+          "key": 3,
+          "state": 0
+        },
+        {
+          "key": 4,
+          "state": 0
+        },
+        {
+          "key": 5,
+          "state": 0
+        },
+        {
+          "key": 6,
+          "state": 0
+        },
+        {
+          "key": 7,
+          "state": 0
+        },
+        {
+          "key": 8,
+          "state": 0
+        }
+      ]
+    },
+    "initialList": {
+      "list": [
+        {
+          "key": 1,
+          "state": 0
+        },
+        {
+          "key": 2,
+          "state": 0
+        },
+        {
+          "key": 3,
+          "state": 0
+        },
+        {
+          "key": 4,
+          "state": 0
+        },
+        {
+          "key": 5,
+          "state": 0
+        },
+        {
+          "key": 6,
+          "state": 0
+        },
+        {
+          "key": 7,
+          "state": 0
+        },
+        {
+          "key": 8,
+          "state": 0
+        }
+      ],
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      }
+    },
+    "claimBeforeOccupy": {
+      "list": [
+        {
+          "key": 1,
+          "state": 0
+        },
+        {
+          "key": 2,
+          "state": 0
+        },
+        {
+          "key": 3,
+          "state": 0
+        },
+        {
+          "key": 4,
+          "state": 0
+        },
+        {
+          "key": 5,
+          "state": 0
+        },
+        {
+          "key": 6,
+          "state": 0
+        },
+        {
+          "key": 7,
+          "state": 0
+        },
+        {
+          "key": 8,
+          "state": 0
+        }
+      ],
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      }
+    },
+    "dispatch": {
+      "successCount": 15,
+      "last": [
+        {
+          "i": 13,
+          "troopsBefore": 80000,
+          "seasonBefore": 120000,
+          "success": true,
+          "troops": 70000,
+          "seasonTroops": 130000,
+          "dailyTroops": 130000,
+          "position": 1,
+          "ok": true
+        },
+        {
+          "i": 14,
+          "troopsBefore": 70000,
+          "seasonBefore": 130000,
+          "success": true,
+          "troops": 60000,
+          "seasonTroops": 140000,
+          "dailyTroops": 140000,
+          "position": 1,
+          "ok": true
+        },
+        {
+          "i": 15,
+          "troopsBefore": 60000,
+          "seasonBefore": 140000,
+          "success": true,
+          "troops": 50000,
+          "seasonTroops": 150000,
+          "dailyTroops": 150000,
+          "position": 1,
+          "ok": true
+        }
+      ],
+      "first": {
+        "i": 1,
+        "troopsBefore": 200000,
+        "seasonBefore": 0,
+        "success": false,
+        "troops": 190000,
+        "seasonTroops": 10000,
+        "dailyTroops": 10000,
+        "position": 1,
+        "ok": true
+      }
+    },
+    "city1201": {
+      "owner": 1,
+      "last": {
+        "i": 4,
+        "city": {
+          "ownerCampId": 1,
+          "occupyTime": 1796875265,
+          "defenderAid": 1,
+          "defenderHp": 413628,
+          "defenderJob": 3,
+          "occupantName": "?????185",
+          "dispatchCount": 1
+        }
+      },
+      "samples": 5
+    },
+    "afterOccupyList": {
+      "list": [
+        {
+          "key": 1,
+          "state": 0
+        },
+        {
+          "key": 2,
+          "state": 0
+        },
+        {
+          "key": 3,
+          "state": 1
+        },
+        {
+          "key": 4,
+          "state": 0
+        },
+        {
+          "key": 5,
+          "state": 0
+        },
+        {
+          "key": 6,
+          "state": 0
+        },
+        {
+          "key": 7,
+          "state": 0
+        },
+        {
+          "key": 8,
+          "state": 0
+        }
+      ],
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 1,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      }
+    },
+    "afterClaim3": {
+      "list": [
+        {
+          "key": 1,
+          "state": 0
+        },
+        {
+          "key": 2,
+          "state": 0
+        },
+        {
+          "key": 3,
+          "state": 2
+        },
+        {
+          "key": 4,
+          "state": 0
+        },
+        {
+          "key": 5,
+          "state": 0
+        },
+        {
+          "key": 6,
+          "state": 0
+        },
+        {
+          "key": 7,
+          "state": 0
+        },
+        {
+          "key": 8,
+          "state": 0
+        }
+      ],
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      }
+    },
+    "afterClaim3ReloadList": {
+      "list": [
+        {
+          "key": 1,
+          "state": 0
+        },
+        {
+          "key": 2,
+          "state": 0
+        },
+        {
+          "key": 3,
+          "state": 2
+        },
+        {
+          "key": 4,
+          "state": 0
+        },
+        {
+          "key": 5,
+          "state": 0
+        },
+        {
+          "key": 6,
+          "state": 0
+        },
+        {
+          "key": 7,
+          "state": 0
+        },
+        {
+          "key": 8,
+          "state": 0
+        }
+      ],
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      }
+    },
+    "negatives": [
+      {
+        "name": "negative-repeat3",
+        "data": {
+          "list": [
+            {
+              "key": 1,
+              "state": 0
+            },
+            {
+              "key": 2,
+              "state": 0
+            },
+            {
+              "key": 3,
+              "state": 2
+            },
+            {
+              "key": 4,
+              "state": 0
+            },
+            {
+              "key": 5,
+              "state": 0
+            },
+            {
+              "key": 6,
+              "state": 0
+            },
+            {
+              "key": 7,
+              "state": 0
+            },
+            {
+              "key": 8,
+              "state": 0
+            }
+          ],
+          "stateByKey": {
+            "1": 0,
+            "2": 0,
+            "3": 2,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      },
+      {
+        "name": "negative-notOwned2",
+        "data": {
+          "list": [
+            {
+              "key": 1,
+              "state": 0
+            },
+            {
+              "key": 2,
+              "state": 0
+            },
+            {
+              "key": 3,
+              "state": 2
+            },
+            {
+              "key": 4,
+              "state": 0
+            },
+            {
+              "key": 5,
+              "state": 0
+            },
+            {
+              "key": 6,
+              "state": 0
+            },
+            {
+              "key": 7,
+              "state": 0
+            },
+            {
+              "key": 8,
+              "state": 0
+            }
+          ],
+          "stateByKey": {
+            "1": 0,
+            "2": 0,
+            "3": 2,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      },
+      {
+        "name": "negative-invalid9",
+        "data": {
+          "list": [
+            {
+              "key": 1,
+              "state": 0
+            },
+            {
+              "key": 2,
+              "state": 0
+            },
+            {
+              "key": 3,
+              "state": 2
+            },
+            {
+              "key": 4,
+              "state": 0
+            },
+            {
+              "key": 5,
+              "state": 0
+            },
+            {
+              "key": 6,
+              "state": 0
+            },
+            {
+              "key": 7,
+              "state": 0
+            },
+            {
+              "key": 8,
+              "state": 0
+            }
+          ],
+          "stateByKey": {
+            "1": 0,
+            "2": 0,
+            "3": 2,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      },
+      {
+        "name": "negative-invalid0",
+        "data": {
+          "list": [
+            {
+              "key": 1,
+              "state": 0
+            },
+            {
+              "key": 2,
+              "state": 0
+            },
+            {
+              "key": 3,
+              "state": 2
+            },
+            {
+              "key": 4,
+              "state": 0
+            },
+            {
+              "key": 5,
+              "state": 0
+            },
+            {
+              "key": 6,
+              "state": 0
+            },
+            {
+              "key": 7,
+              "state": 0
+            },
+            {
+              "key": 8,
+              "state": 0
+            }
+          ],
+          "stateByKey": {
+            "1": 0,
+            "2": 0,
+            "3": 2,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      }
+    ],
+    "panelOpenDiagnostic": {
+      "openWinType": "function",
+      "retType": "undefined",
+      "visible": null,
+      "hasList": false
+    },
+    "exceptions": [],
+    "consoleErrors": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:18080/favicon.ico"
+    ],
+    "dbAfterA": {
+      "stateLen": 68952,
+      "imperiumFirstOccupyFlag": 4,
+      "items1509": [
+        {
+          "id": 150903,
+          "count": 2,
+          "uid": 4194351
+        },
+        {
+          "id": 150905,
+          "count": 8,
+          "uid": 4194352
+        },
+        {
+          "id": 150902,
+          "count": 30000,
+          "uid": 4194354
+        }
+      ],
+      "nextItemUid": 4194355,
+      "publicTables": {
+        "imperiumpublicinfo": 1,
+        "imperiumpublicinfo_attackers": 1,
+        "imperiumpublicinfo_cities": 1,
+        "imperiumpublicinfo_defenders": 1,
+        "imperiumpublicinfo_dispatches": 15,
+        "imperiumpublicinfo_history": 1,
+        "imperiumpublicinfo_pending": 0,
+        "imperiumpublicinfo_settled": 15
+      }
+    }
+  },
+  "stageB": {
+    "testServerPid": 16864,
+    "persistedReload": {
+      "account": "testuser01",
+      "campId": 1,
+      "troops": 50000,
+      "seasonTroops": 150000,
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      },
+      "repeat3Rejected": true
+    },
+    "crossCamp": {
+      "account": "testuser02",
+      "actorId": 3,
+      "campId": 3,
+      "campName": "白虎1部",
+      "stateByKey": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      },
+      "afterClaim3": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      },
+      "afterClaim2": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0
+      },
+      "sentPb": [
+        [
+          10,
+          "{}"
+        ],
+        [
+          11,
+          "{\"nodeType\":3}"
+        ],
+        [
+          11,
+          "{\"nodeType\":2}"
+        ],
+        [
+          11,
+          "{\"nodeType\":3}"
+        ]
+      ],
+      "serverLogErrors": [
+        "角色3 类型3 errorCode=3",
+        "角色3 类型2 errorCode=3",
+        "直接发C147/11 类型3 errorCode=3"
+      ]
+    },
+    "exceptions": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:18080/favicon.ico"
+    ]
+  },
+  "stageC": {
+    "testServerPid": 408,
+    "override": "none (real time 2026-12-19 09:53-09:55 +08:00, offseason)",
+    "api": {
+      "overrideActive": false,
+      "isOpen": false,
+      "activeSeasonId": 0,
+      "firstOccupyImplemented": true
+    },
+    "initial": {
+      "muted": true,
+      "hasImp": true,
+      "seasonId": 0,
+      "lastState": 0,
+      "isOpen": false,
+      "serverReady": false,
+      "campId": 0,
+      "zoneId": 0,
+      "troops": 0,
+      "list": []
+    },
+    "afterList": {
+      "muted": true,
+      "hasImp": true,
+      "seasonId": 0,
+      "lastState": 0,
+      "isOpen": false,
+      "serverReady": false,
+      "campId": 0,
+      "zoneId": 0,
+      "troops": 0,
+      "list": []
+    },
+    "afterClaim": {
+      "muted": true,
+      "hasImp": true,
+      "seasonId": 0,
+      "lastState": 0,
+      "isOpen": false,
+      "serverReady": false,
+      "campId": 0,
+      "zoneId": 0,
+      "troops": 0,
+      "list": []
+    },
+    "serverLog": [
+      "角色1 类型3 errorCode=1（赛季外）"
+    ],
+    "dbPreserved": {
+      "flag": 4,
+      "items1509": [
+        {
+          "id": 150903,
+          "count": 2,
+          "uid": 4194351
+        },
+        {
+          "id": 150905,
+          "count": 8,
+          "uid": 4194352
+        },
+        {
+          "id": 150902,
+          "count": 30000,
+          "uid": 4194354
+        }
+      ]
+    },
+    "exceptions": [],
+    "logErrors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:18080/favicon.ico"
+    ]
+  },
+  "restore": {
+    "restoredAt": "2026-12-19T01:59:35.861Z",
+    "testServerPidStopped": 408,
+    "configRestore": {
+      "ImperiumBaseConfigSha256": "B4BB836DABE173828892248F3F94D37D6DE570AA636F31A0E1341BB0DD682DF0",
+      "ImperiumMapConfigSha256": "881D5B84DFBB8066EC90E63A6A5AF4A46B10C499F384F3304A2E931F5E07E4B6",
+      "temporaryTestOverrides": "limitTroops 10000->300000, troopsDelay 20->10"
+    },
+    "roleInfo": {
+      "baselineDumpBytes": 316419,
+      "baselineSha256": "BBF306481B1E058885A8ED5C12D5CD3F275976EE9A0FAF7622B141B80F3C9499",
+      "restoredDataLinesEqualExceptDumpTimestamp": true,
+      "statsMatch": true,
+      "residual": "0\t0\t0\t0\t0\t0\t0"
+    },
+    "publicTables": "DROP imperiumpublicinfo% 8 tables + DELETE PublicStateCommitInfo(ImperiumPublicInfo); 正式服务启动后自动重建空根（root=1、其余7表=0、commit SnapshotId=1）",
+    "tempCleanup": "临时 t57 目录与无头 Edge profile 全部清理，残留测试无头 Edge 0，未触碰用户可见 Edge 与 MySQL 3306"
+  },
+  "finalServer": {
+    "pid": 13908,
+    "wrapperPid": 12508,
+    "launch": "Invoke-CimMethod Win32_Process.Create（cmd /c set WEBGAME_IMPERIUM_TIME_OVERRIDE=&& set WEBGAME_AUTOSTART=1&& cd /d ... && start \"\" WebGame.Server.exe，无 override）ReturnValue=0",
+    "startTime": "2026-12-19 09:57:37",
+    "listeningLog": "2026-12-19 09:58:07",
+    "http": 200,
+    "statusApi": {
+      "now": "2026-12-19 09:58:35 +08:00",
+      "overrideActive": false,
+      "isOpen": false,
+      "activeSeasonId": 0,
+      "firstOccupyImplemented": true,
+      "tierCount": 8
+    },
+    "logCheck": "新增 14 行仅启动日志，Error/Exception 0 行；末行 [09:58:07] 服务已启动：http://127.0.0.1:18080",
+    "mysql3306": "LISTEN PID 20796；18080 LISTEN PID 13908",
+    "finalDb": {
+      "sum": "5\t276029",
+      "residual": "0\t0\t0\t0\t0\t0\t0",
+      "baselineMatch": true,
+      "public": {
+        "imperiumpublicinfo": 1,
+        "imperiumpublicinfo_attackers": 0,
+        "imperiumpublicinfo_cities": 0,
+        "imperiumpublicinfo_defenders": 0,
+        "imperiumpublicinfo_dispatches": 0,
+        "imperiumpublicinfo_history": 0,
+        "imperiumpublicinfo_pending": 0,
+        "imperiumpublicinfo_settled": 0
+      },
+      "commitImperium": "27\t1\tImperiumPublicInfo\t1\ta249ae1a6f0141e8942dd35f647d37bf\t191EB7C58CFF0E215D36C1FD928E50BC81D3B70D3AD7DC48AB8AF7CC24E8BF39"
+    }
+  },
+  "evidenceFiles": [
+    "analysis/9377/imperium-first-occupy-verification-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-phase-a-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-phase-b-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-phase-b2b-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-phase-c-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-db-before-restore-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-server-log-20261219.txt",
+    "analysis/9377/imperium-first-occupy-raw-final-server-log-20261219.txt",
+    "analysis/9377/imperium-first-occupy-raw-restore-check-20261219.json",
+    "analysis/9377/imperium-first-occupy-raw-final-db-check-20261219.json",
+    "analysis/9377/imperium-first-occupy-status-final-20261219.json"
+  ]
+}

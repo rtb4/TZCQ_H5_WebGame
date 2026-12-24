@@ -1,0 +1,110 @@
+{
+  "round": 63,
+  "date": "2026-12-19",
+  "title": "本地全量对齐·特权系统：智能辅助系统 AIAssist（738 / S168 / C169 / C170 / 特权256 / 每日奖励邮件685 / 直购 RechargeType12 AddUp48）端到端接入",
+  "onlineEvidenceReused": {
+    "note": "复用固定配置表与客户端主包，本轮未新增线上操作；线上账号 3820568/3820567 未触碰，未在线上充值/购买。",
+    "config": [
+      "TeQuanMiscConfig: AITequanActive 3轮 [t=1,v=[96,1,1] / t=2,v=[18880000] / t=2,v=[28880000]]; AITequanDailyAward.mailId=685 awards openDay [0,15]/[16,25]/[26,999] rewards 270331×5 + 270123×1 + 10572×(20/50/50); AITequanId=256; renewLimit=1; privilege=5; tIdOpen=5",
+      "OpenSystemConfig[738] = {funName:智能辅助系统, openlevel:1, openday:2, taskLimit:[[92,1,7]], id:738, openzs:0}; 不在 server-calendar-rules.systemIds => 按个人开服日评估",
+      "SystemTypeTaskConfig/96/1/1 = {sysId:738, type:237, index:1, taskType:96, id:1, target:5, desc:'累计登录$$/$$天'}（无 awardList）；TaskTypeBaseConfig[96]={sysId:738,taskType:96}",
+      "AddUpConfig[48][1] = {noLimit:1,type:48,id:1,sysId:878,payId:368,tequan:[256],reward:[381451×1,21502003×1,270360×1],newReward:[381451×1,270360×1]}; RechargeListConfig[368].rmb=30",
+      "AddUpConfig[118][1] = {noLimit:1,type:118,id:1,payId:1013,tequan:[447],reward:[300280×1,381451×1,21502010×1,270376×1]}（无 sysId/newReward）; RechargeListConfig[1013].rmb=98; 支付宝渠道仅配置级核对",
+      "TeQuanConfig[256]={id:256,specAttr:[],limitTime:1,noJump:1}; TeQuanConfig[447]={id:447,specAttr:[],limitTime:1,noJump:1}; MoneyConfig[33] sponsor灵符; MailIdConfig[685]={id:685}",
+      "ItemConfig[21502003]='[飞剑]多倍经验特权' useType=38,useArg=384,autoUse=2（获得即自动使用，本轮测后 Privilege 384 生效，Count=1, EndTime≈+30天）"
+    ],
+    "clientMainBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "clientEvidence": [
+      "PackageID.SmallFunc=80; Clt2Srv[80][168..170]={c2sAIAssistInfo,c2sAIAssistActivate,c2sAIAssistDailyAward}; Srv2Clt[80][168]=s2cAIAssistInfo{required int32 actCnt=1; required int32 isDailyAwarded=2; optional double count=3}",
+      "AiSecretaryCC(type=48, alipayType=118, id=1): regPb(168,postAiAssistantInfo); postAiAssistantInfo(t){actCnt=t.actCnt;isDailyAwarded=t.isDailyAwarded;renewCnt=t.count}; sendAiAssistantInfo=sendPb(168,{}); sendAiAssistantAct=sendPb(169,{}); sendAiAssistantGetReward=sendPb(170,{})",
+      "AiSecretaryCC.getAiSecretaryActData() 读取 AddUpConfig[getCfgType()][1].tequan（普通=[256]，支付宝=[447]）对应 ExperienceCardCC.dataMap[id] 且 timeDiff(endTime)>0; round=actCnt+1||1",
+      "ExperienceCardCC: regNetMsg(35,doInitData) / regNetMsg(36,doUpdateData)（本地 PrivilegeHandler S3/35、S3/36 id/endTime/num）; getEndTimeById(256) 读 dataMap[256].endTime",
+      "AiAssistantPanel.updateTask: AITequanActive[round-1]||AITequanActive[last]; t=1 检查 SystemTypeTaskConfig[96][1][1] value>=target; t=2 检查 iCurrency.freeLingFu（MoneyConst.sponsor=33）>=v[0]; filterAwardByDay(AITequanDailyAward.awards, GameServer.openDayAddOne) 选每日奖励档位",
+      "AiAssistantPanel.reChargePay: Recharge.showReCharge(cfg.payId, RechargeType.addUpRecharge=12, 1e4*getCfgType()+1); initView: isSysOpen(cfg.sysId=878)?reward:newReward; onClickGetReward: !isDailyAwarded 时 sendAiAssistantGetReward(); updateView: getBtn2=!isDailyAwarded, getBtn3=renewCnt<renewLimit(1)",
+      "LanguageConfig: aiAssistantTips1='绑定剩余时间：', aiAssistantTips2='绑定持续10天'(普通), aiAssistantTips3='灵符不足', aiAssistantTips4='累计登录天数不满足', aiAssistantTips5='统子力荐花费$$米绑定，可领额外奖励：', aiAssistantTips6='绑定持续30天'(支付宝)"
+    ]
+  },
+  "codeChanges": {
+    "newFiles": [
+      "src/WebGame.Server/Game/Privilege/ai-assist.proto (proto2, AIAssistInfoResponse: required int32 actCnt=1; required int32 isDailyAwarded=2; optional double count=3; 生成 Game/Privilege/Generated/AiAssist.cs)",
+      "src/WebGame.Server/Game/Privilege/AIAssistHelper.cs",
+      "src/WebGame.Server/Game/Privilege/AIAssistHandler.cs",
+      "src/WebGame.Server/Models/AIAssistStateInfo.cs"
+    ],
+    "modified": [
+      "WebGame.Server.csproj（登记 Game/Privilege/ai-assist.proto 生成 AiAssist.cs）",
+      "Models/RoleGameState.cs（新增 AIAssist 状态字段与 Clone 深拷贝）",
+      "Mysql/GameRepository.cs（加载/保存两处追加 AIAssistHelper.Validate）",
+      "Game/Task/TaskConfigCache.cs（96/1/1 分类 login-days，无 awardList 仅作条件）",
+      "Game/Task/TaskHelper.cs（Refresh 绝对进度取 RedPacketActivities.LoginDays；OnEvent 跳过 login-days）",
+      "Game/Task/TaskHandler.cs（SendAIAssistTasksAsync 登录主动下发并订阅 96 组）",
+      "Game/Role/RoleHelper.cs（InitializeGameAsync 调用 SendAIAssistTasksAsync）",
+      "Game/Role/GameplaySystemHelper.cs（required 加入 738，按 openlevel/openday/taskLimit 真实条件评估）",
+      "Network/PacketHandlerHelper.cs（RegisterAIAssistHandlers）",
+      "Game/Recharge/RechargePurchaseHelper.cs（AddUpRecharge type=12 放行 AddUp 48/118，Resolve 校验/Check/Buy 分派 AIAssistHelper）",
+      "Game/Recharge/RechargePurchaseHandler.cs（购买成功与幂等重传分支重发 S168）",
+      "WebService/WebServiceEngine.cs（新增 GET /api/ai-assist/status）"
+    ],
+    "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告（build.log）",
+    "gameplayConfigModified": false,
+    "note": "未修改任何游戏配置/decoded-config/WebRoot；测试夹具仅修改 RoleInfo.Id=1 的 StateJson 与 CreatedAt 列，测后按字节恢复基线 SQL。"
+  },
+  "testEnvironment": {
+    "client": "Microsoft Edge --headless=new --mute-audio --disable-gpu，独立临时 profile（TEMP/opencode/r63/profile-939x，测后清理残留 0），window.__localAudioMuted=true，仅 favicon 404",
+    "account": "testuser01 / test123456（RoleInfo Id=1 ActorId=1 AccountId=1 道士 Job=3，Level=1000）",
+    "testServer": "WMI Win32_Process.Create 启动新构建 WebGame.Server.exe（无 override；每日奖励跨日场景分别设置测试进程环境变量 WEBGAME_AI_ASSIST_DAY_OVERRIDE=20261220 / 20261221），每 Run 重启并停止测试服务以验证 DB 持久化",
+    "fixtures": "RoleInfo.Id=1 CreatedAt 列注入个人开服日（day3=1797436800、day16=1796313600、day26=1795449600）；StateJson 注入 Claims task:SystemTypeTaskConfig/92/1/7（满足 OpenSystemConfig[738].taskLimit）、RedPacketActivities.LoginDays/LastRealLoginDay、Currencies[33]、AIAssist 初始、Privileges[256] 过期/删除"
+  },
+  "runs": [
+    {
+      "name": "Run0 基线未开放拒绝",
+      "evidence": "run0-client.json / run0.png",
+      "result": "muted=true; openDayAddOne=3; 服务端 OpenSystems 不含 738、客户端 window.isSysOpen(738)=false; p256=null; task96={value:0,state:0,target:5,desc:'累计登录$$/$$天'}; afterLogin ai={actCnt:0,isDailyAwarded:0,renewCnt:0,round:1}; C168 后 ai={0,0,0}（S168 三字段显式编码）; C169 被拒无变化（actCnt=0,p256=null,c33=74000,mail=0）; C170 被拒无变化; exceptions=[] consoleErrors=[] logErrors=[favicon404]"
+    },
+    {
+      "name": "Run A 第3天：任务激活第1轮 + 每日奖励tier1 + 直购续费两次 + 错payId拒绝",
+      "evidence": "runA-client.json / runA.png / dbcheck-runA.json/.txt / fixture-runA.json",
+      "fixture": "CreatedAt=1797436800(day3)、Claims+92/1/7、LoginDays=4/LastRealLoginDay=0、Currencies[33]=25,000,000、无 256/AIAssist",
+      "result": "afterLogin: openDay=3, task96={value:5,state:1,target:5}（登录 OnRealLogin 4→5，服务端主动 S9/31(96) 下发）, ai={actCnt:0,isDailyAwarded:0,renewCnt:0,round:1}, p256=null, c33=25,000,000, mail=0。未绑定 C170 被拒无变化。C169 第1轮（任务条件）waitOk=true 1005ms → actCnt=1, round=2, p256={EndTime:1798526206, remainingDays:10}, 货币不变。重复 C169 被拒（endUnchanged=true, actCnt=1）。C170 waitOk=true 1234ms → isDailyAwarded=1, mailCount=1 uid=1 head='智能辅助系统每日奖励' context=个人开服第3天/邮件编号685 items=[270331×5,270123×1,10572×20]（tier1）。重复 C170 幂等 mailCount=1。错 payId showReCharge(1013,12,480001) 被拒无变化（renewCnt=0,p256/recharge不变）。showReCharge(368,12,480001) 第1次 waitOk=true 1383ms → renewCnt=1, p256 remainingDays=20(+10天), 背包 381451=1/270360=1（21502003 自动使用不入包）, recharge dayRmbCard=30000/allRmbCard=32000; 第2次 waitOk=true 1384ms → renewCnt=2, remainingDays=30(+10天), 背包 381451=2/270360=2, dayRmbCard=60000/allRmbCard=62000, actCnt 仍=1（购买不改激活轮次）。uiOpen=openWin('AiAssistantPanel') 无异常。exceptions=[] consoleErrors=[] logErrors=[favicon404]",
+      "db": "StateLen=97617; AIAssist={ActivateCount:1,RenewCount:2,DailyAwardDate:20261219}; Privilege256={Id:256,EndTime:1800254206,Count:0}(+30天); Currencies[33]=25,000,000; loginDays=5 lastRealLoginDay=3; task96 96/1/1=5/1 state1; openSystemsHas738=true; Recharge={seq:2,total:62000,day:60000,dayStamp:20261219}; Privilege384={Id:384,EndTime:1800254213,Count:1}(21502003 自动使用); Mail uid=1 key=ai-assist:daily:20261219 items=[270331×5,270123×1,10572×20]; Items 270360×2(uid4194352), 381451×1(uid4194351)+×1(uid4194353); itemCount=35 nextItemUid=4194354"
+    },
+    {
+      "name": "Run B1 重启服务后重登持久化 + 续费第3次 + 错payId/重复C169/重复C170",
+      "evidence": "runB1-relogin-client.json / runB1.png / dbcheck-runB1.json/.txt",
+      "result": "停 PID 15608 → WMI 重启测试服务 PID 20428 保留 DB → 新 profile。afterRelogin: ai={actCnt:1,isDailyAwarded:1,renewCnt:2,round:2}, p256 remainingDays=29.999, task96=5/1, c33=25,000,000, bag 381451=2/270360=2, mailCount=1(uid=1 内容同 Run A), recharge day=60000/all=62000。C168 一致。重复 C169 被拒不变；重复 C170 幂等 mailCount=1；错 payId showReCharge(1013,12,480001) 被拒不变。续费 showReCharge(368,12,480001) waitOk=true 1466ms → renewCnt=3, p256 remainingDays=39.999（endDeltaDays=+10）, 背包 381451=3/270360=3, dayRmbCard=90000/allRmbCard=92000。exceptions=[] consoleErrors=[] logErrors=[favicon404]",
+      "db": "StateLen=97773; AIAssist={ActivateCount:1,RenewCount:3,DailyAwardDate:20261219}; Privilege256={Id:256,EndTime:1801118206,Count:0}; Currencies[33]=25,000,000; Recharge={seq:3,total:92000,day:90000,dayStamp:20261219}; MailCount=1; Items 270360×3(uid4194352), 381451×1(uid4194351/4194353/4194354); itemCount=36 nextItemUid=4194355"
+    },
+    {
+      "name": "Run B2 绑定过期 + 服务端业务日 20261220 + 个人第16天：第2轮灵符18880000激活 + 跨日每日奖励tier2",
+      "evidence": "runB2-expire-day16-client.json / runB2.png / dbcheck-runB2.json/.txt / fixture-b2.json；旧同业务日冲突探索记录保留为 runB2-pre-dayoverride-conflict-client.json/.png",
+      "fixture": "服务端进程环境变量 WEBGAME_AI_ASSIST_DAY_OVERRIDE=20261220（status dayOverride={active:true,value:20261220}）；Privileges[256].EndTime=now-600（过期）; AIAssist={ActivateCount:1,RenewCount:3,DailyAwardDate:20261219}; Currencies[33]=25,000,000; CreatedAt=1796313600(day16); LoginDays=5/LastRealLoginDay=16",
+      "result": "afterLogin: 同步 92 组任务后 task92Client={value:0,state:2} → window.isSysOpen(738)=true（客户端入口条件开放）; ai={actCnt:1,isDailyAwarded:0,renewCnt:3,round:2,hasActData:false（256过期）}, p256=null, task96=5/1, openDay=16, c33=25,000,000, mail=1。未绑定 C170 被拒（mail=1,c33不变）。C169 第2轮 waitOk=true 1134ms → actCnt=2, round=3, p256 remainingDays=10, money c33 25,000,000→6,120,000（消耗18,880,000）, renewCnt 保持3。C170 waitOk=true 1249ms → isDailyAwarded=1, mailCount=2, 新邮件 uid=2 context=个人开服第16天/邮件编号685 items=[270331×5,270123×1,10572×50]（tier2，跨日重置生效）。重复 C170 幂等 mailCount=2。exceptions=[] consoleErrors=[] logErrors=[favicon404]",
+      "db": "StateLen=98178; AIAssist={ActivateCount:2,RenewCount:3,DailyAwardDate:20261220}; Privilege256={Id:256,EndTime:1798526629,Count:0}; Currencies[33]=6,120,000; Mail uid=1 key=ai-assist:daily:20261219 [270331×5,270123×1,10572×20], uid=2 key=ai-assist:daily:20261220 [270331×5,270123×1,10572×50]; Items 270360×3, 381451×3(uids 4194351/4194353/4194354); itemCount=36 nextItemUid=4194355"
+    },
+    {
+      "name": "Run C 绑定过期 + 服务端业务日 20261221 + 个人第26天：第3轮灵符28880000激活 + 跨日每日奖励tier3",
+      "evidence": "runC-expire-day26-client.json / runC.png / dbcheck-runC.json/.txt / fixture-c.json",
+      "fixture": "服务端进程环境变量 WEBGAME_AI_ASSIST_DAY_OVERRIDE=20261221（status dayOverride={active:true,value:20261221}）；Privileges[256] 过期; AIAssist={ActivateCount:2,RenewCount:3,DailyAwardDate:20261220}; Currencies[33]=30,000,000; CreatedAt=1795449600(day26); LoginDays=5/LastRealLoginDay=26",
+      "result": "afterLogin: ai={actCnt:2,isDailyAwarded:0,renewCnt:3,round:3,hasActData:false}, p256=null, task96=5/1, openDay=26, c33=30,000,000, mail=2。（本脚本未发送 C92 同步，afterLogin window.isSysOpen(738)=false 属夹具客户端 92 任务未同步，B2 已证同步后为 true。）C169 第3轮 waitOk=true 1158ms → actCnt=3, round=4, p256 remainingDays=10, c33 30,000,000→1,120,000（消耗28,880,000）。C170 waitOk=true 1296ms → isDailyAwarded=1, mailCount=3, uid=3 context=个人开服第26天/邮件编号685 items=[270331×5,270123×1,10572×50]（tier3）。重复 C170 幂等 mailCount=3。exceptions=[] consoleErrors=[] logErrors=[favicon404]",
+      "db": "StateLen=98565; AIAssist={ActivateCount:3,RenewCount:3,DailyAwardDate:20261221}; Privilege256={Id:256,EndTime:1798526694,Count:0}; Currencies[33]=1,120,000; Mail 3封 key=ai-assist:daily:20261219/20261220/20261221 附件分别 10572×20/50/50; Items 270360×3, 381451×3; itemCount=36 nextItemUid=4194355"
+    },
+    {
+      "name": "Run D 第3轮之后沿用最后一轮：actCnt=3→4 仍消耗28880000，客户端 round=5 回退第3轮条件",
+      "evidence": "runD-round3-repeat-client.json / runD.png / dbcheck-runD.json/.txt / fixture-d.json",
+      "fixture": "服务端 WEBGAME_AI_ASSIST_DAY_OVERRIDE=20261221；Privileges[256] 过期; AIAssist={ActivateCount:3,RenewCount:3,DailyAwardDate:20261221}; Currencies[33]=30,000,000; CreatedAt day26; LoginDays=5/LastRealLoginDay=26",
+      "result": "afterLogin: ai={actCnt:3,isDailyAwarded:1,renewCnt:3,round:4,hasActData:false}, p256=null, c33=30,000,000, mail=3。C169 waitOk=true 1439ms → actCnt=4, round=5, p256 remainingDays=10, c33 30,000,000→1,120,000（再次消耗28,880,000，沿用最后一轮）。exceptions=[] consoleErrors=[] logErrors=[favicon404]",
+      "db": "StateLen=98565; AIAssist={ActivateCount:4,RenewCount:3,DailyAwardDate:20261221}; Privilege256={Id:256,EndTime:1798526769,Count:0}; Currencies[33]=1,120,000; MailCount=3; Items 270360×3, 381451×3; itemCount=36 nextItemUid=4194355"
+    }
+  ],
+  "restore": "停测试服务 PID 7288 → TRUNCATE RoleInfo + 按字节导入 baseline-roleinfo.sql（315231 bytes）→ 校验 rows=5, SUM(CHAR_LENGTH(StateJson))=276029, Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3, Id2-5 50312/51481/56822/53373, AIAssistMarker=0, MailMarker=0（restore-final-db.txt）；未修改任何游戏配置；临时目录 r63 已删除；本轮无头 Edge/profile 残留 0（存在 2 个非本轮 headless 采集进程未触碰）。",
+  "finalServer": "WMI Win32_Process.Create（无 override）启动正式服务 PID 17908（2026-12-19 14:46:54 +08:00；14:47:02 日志 '服务已启动：http://127.0.0.1:18080'，无启动异常；/api/ai-assist/status 200 valid=true dayOverride.active=false；回归 /api/privilege-gift/status 200 valid=true、/api/daily-recharge-task/status 200、/api/imperium-battle-pass/status 200）；MySQL 3306 LISTEN PID 20796；计划任务 TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew）。",
+  "limitations": [
+    "本轮未做线上操作，未在线上验证智能辅助激活/每日领取/充值（仅复用固定配置表与客户端主包）；后续可用户线上只读时补截屏/协议对照。",
+    "支付宝渠道 AddUp 118（tequan 447 / 30天 / payId 1013 rmb=98）仅做配置解析与 status 暴露，未在本地非支付宝客户端实测购买（DeviceUtils.IsAlipayGame=false 永不触发 118；普通渠道 48/256/10天 已全链路实测）。",
+    "测试中服务端业务日通过测试进程环境变量 WEBGAME_AI_ASSIST_DAY_OVERRIDE 覆盖为 20261220/20261221 验证真实跨日；正式服务不设置该变量时按真实 UTC+8 业务日。",
+    "客户端 window.isSysOpen(738) 在夹具下需先同步 92 组任务（sendTaskData(92) 后 92/1/7 state=2）才为 true（Run B2 已证）；Run A/C 未同步该任务，故探针 false 属夹具限制而非服务端逻辑。",
+    "openWin('AiAssistantPanel') 调用未见异常但无头截图为当前场景主画面，未单独确认 AI 助手面板原生布局细节；主界面图标入口与面板渲染可作为后续截屏对照项。",
+    "AI 助手与红包活动联动（LanguageConfig DrawRedPacket12/13 提示、isBuy/isOpenSysId）与 AITequanBg/跳转图标（tIdOpen=5、TeQuanConfig[5]）未单独做 UI 交互验证。",
+    "特权系统其余项（teQuanRewards 减耗累计、TeQuanConfig 其他激活来源、RechargePrivilegeConfig、useItemReward 描述联动）未完成；合成与锻造、怪物刷新机制、BOSS 刷新位置时间、3284 每日必买购买/领奖实测、32/1321/1602 超倍返利、19 登录奖励等保留。"
+  ]
+}

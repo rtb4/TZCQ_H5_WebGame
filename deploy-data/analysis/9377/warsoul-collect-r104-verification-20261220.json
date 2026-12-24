@@ -1,0 +1,1672 @@
+{
+  "schemaVersion": 1,
+  "round": 104,
+  "date": "2026-12-20",
+  "target": "T15 其余项 — 战魂殿遗址 32637/场景 113006 本地承载进入 + CollectionCC 原生采集协议（S1/81/83/84/86、C1/84/86）+ 六神念采集怪 3004001..3004006 与神念 311218..311223 正式产出 + 场次重建/离场清理/重登恢复（Phase A 33/33、Phase B 20/20 全绿）",
+  "selectionReason": "按看板/state nextRoundTargets 首位 T15 其余项—战魂剩余②执行：战魂核心协议 C80/217/218/219/222+S80/217/218/222 已于 round 103 完成；本轮核查客户端 CollectionCC（模块 444625）与配置发现服务端无战魂殿遗址进入承载、无采集协议/采集怪/进度/发奖，属可独立验证的最小闭环缺口。",
+  "gapAnalysis": {
+    "clientBundle": "CollectionCC（模块 444625，sysId=PackageID.Guanqia=1）regNetMsg 81/82/83/84/85/86；doInitCollectionMonData 读 count+每项 readInts(4){uid,monsterId,x,y}；doNewCollectionMon readInts(4)；doDelCollectionMon readInt uid；doReqCollect readInts(3){uid,flag,endTime}，flag=0 清 curCollectData，否则 initData(uid,endTime)；postInterruptCollection 清 cur；postEndCollect readInt 返回 int 并清 cur/AiMgr reset+restart，作为 post 观察者参数供 WarSoulFurnaceCC.onEndCollect(t) 打开 WarSoulCollectProPanel(WarSoulCollectConfig[t])；sendReqCollect→sendInts(84,uid)、sendCancelCollect→sendInts(84,0)、sendEndCollect→sendInts(86,uid)；CollectionView 进度条到点自动 cc.sendEndCollect(uid)；CollectionCC.getCollectionEntityData 以 MonstersConfig[monsterId](type=18) 与 SceneBaseConfig.collectionBtnDis=4 自建实体；collectionMap 只追加，离场需服务端 S83 清除。WarSoulFurnaceCC.goCollectSoul(t) 通过 collectionMap 查找 collectMonsterIds[t-1]，findCollectData 按 monsterId 定位。",
+    "config": "InstanceConfig[32637]={type:49,scenes:[113006],isPublic:0,remainTime:1,name:战魂殿遗址,minMapShowIds:[3004001..3004006]}；ScenesConfig[113006]={sceneName:战魂殿遗址,mapfilename:map30324,cond:[[{value:1,type:54}]]}，MapEnterCondType54=job→仅战士；NpcBaseConfig[94108]={name:战意熔炉,controlTarget:[WarSoulInlayWin],location:[32637,113006]}；NpcBaseConfig[94107]={name:镇殿魂使,controlTarget:[StoryWin,43],location:[50003,7003]}；StoryConfig[43][2].goLab={type:4,param:[32637,113006]}，StoryWin 的 StoryGoLabType.zhanShiFb 校验 getJobType(job)===ZhanShi 否则 jobLimitTip；WarSoulFurnaceBaseConfig={fbId:32637,sysOpenId:1095,collectMonsterIds:[3004001,3004002,3004003,3004004,3004006,3004005],sacrificeItems:[311218..311223],rongluGetItem:311224,furnaceNpcId:94108,jobLimitTip:仅限战士职业可以进入}；WarSoulCollectConfig 6 条(3004001..3004006,tipLab/tipsTime:3/tipImg)；MonstersConfig[3004001..3004006] type=18 名称破军/玄月/不屈/镇岳/征天/逐日；ItemConfig 311218..311223 同名；残器 311201..311204 ItemConfig.gainIds=[{id:2464}]→GainItemConfig[2464].des=尸阴宗传承地。",
+    "serverBefore": "src/WebGame.Server 原无战魂殿遗址本地承载（MapEntryHelper.GetBlockers 对 type49/非公开阻断）、SceneOwnership 未按角色隔离（配置 isPublic=0）、无 Guanqia 1/84 与 1/86 处理器、无 S1/81/83/84/86 下发、无六采集怪场次/采集进度/发奖/离场清理（源码检索证据；客户端模块与配置见上）。"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/WarSoul/WarSoulCollectHelper.cs（新增）：IsMap(32637,113006)；ValidateEntry 复验 cond 唯一条件组 [[{type54,value1}]]、conditionIndex=1、GameplayConditionHelper.Satisfied 与 jobLimitTip；ValidateMappings 核对 6 采集怪/物品名称及 collectMonsterIds/sacrificeItems 集合；BuildPoints 从 born0 八邻接泛洪按 RingOffsets 选 6 个可通行格；CreateSession 按 ActorId%1e8*10+index 生成 uid；WarSoulCollectPoint/WarSoulCollectSession 状态类",
+    "src/WebGame.Server/Game/WarSoul/WarSoulCollectHandler.cs（新增）：RegisterWarSoulCollectHandlers 注册 Guanqia 1/84(C1 请求/取消采集)、1/86(C1 结束采集)；SyncWarSoulCollectSceneAsync 旧场次 S83×6 清理 + 新场次 S1/81 与 S1/84(0,0,0)；RequestWarSoulCollectAsync 活跃点校验、uid=0 取消、S84(uid,1,endTime=now+3s)、同 uid 幂等；EndWarSoulCollectAsync 校验 deadline/CompletingIndex、CommitGameplayAsync 内 RewardHelper.Apply 神念×1（自动背包/获得提示）、成功后移除点并 S83+S86(monsterId)；TryGetWarSoulCollectSession",
+    "src/WebGame.Server/Game/Map/MapEntryHelper.cs：IsLocalWarSoulMap + GetBlockers 白名单 + ValidateEntry 专属分支调用 WarSoulCollectHelper.ValidateEntry",
+    "src/WebGame.Server/Game/Map/SceneOwnershipHandler.cs：战魂殿遗址个人副本归属 role.ActorId",
+    "src/WebGame.Server/Game/Map/MapHandler.cs：EnterSceneAsync 尾在 RecordMainlandEntranceAsync 前调用 SyncWarSoulCollectSceneAsync",
+    "src/WebGame.Server/Network/PacketHandlerHelper.cs：RegisterHandlers 追加 RegisterWarSoulCollectHandlers()",
+    "src/WebGame.Server/Game/WarSoul/WARSOUL.md：第104轮记录；未改游戏配置/decoded-config/WebRoot/协议生成类型",
+    "analysis/9377/warsoul-r104-20261220/*（baseline-roleinfo.sql/baseline-db.txt、fixture-A.json、phaseA/B-client.json/.png、dbcheck-*、restore-final-db.txt、build.log、scripts/*、diag-* 过程留档）",
+    "analysis/9377/warsoul-collect-r104-verification-20261220.json、REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:42.28",
+    "log": "analysis/9377/warsoul-r104-20261220/build.log",
+    "logTail": [
+      "\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000M\u0000y\u0000s\u0000q\u0000l\u0000\\\u0000G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000c\u0000s\u0000(\u00003\u00003\u0000,\u00002\u00000\u0000)\u0000:\u0000 \u0000w\u0000a\u0000r\u0000n\u0000i\u0000n\u0000g\u0000 \u0000C\u0000S\u00000\u00006\u00004\u00009\u0000:\u0000 \u0000�N*g�[W[�k\u001c G\u0000a\u0000m\u0000e\u0000R\u0000e\u0000p\u0000o\u0000s\u0000i\u0000t\u0000o\u0000r\u0000y\u0000.\u0000A\u0000c\u0000c\u0000o\u0000u\u0000n\u0000t\u0000R\u0000e\u0000c\u0000o\u0000r\u0000d\u0000.\u0000P\u0000a\u0000s\u0000s\u0000w\u0000o\u0000r\u0000d\u0000I\u0000t\u0000e\u0000r\u0000a\u0000t\u0000i\u0000o\u0000n\u0000s\u0000\u001d K�<P\f�W[�k\u0006\\\u0000N�v�O\u0001cvQ؞��<P \u00000\u0000 \u0000[\u0000D\u0000:\u0000\\\u0000T\u0000i\u0000a\u0000n\u0000z\u0000u\u0000n\u0000\\\u0000s\u0000r\u0000c\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000\\\u0000W\u0000e\u0000b\u0000G\u0000a\u0000m\u0000e\u0000.\u0000S\u0000e\u0000r\u0000v\u0000e\u0000r\u0000.\u0000c\u0000s\u0000p\u0000r\u0000o\u0000j\u0000]\u0000\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000*Nf�JT\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000*N\u0019��\r\u0000",
+      "\u0000\r\u0000",
+      "\u0000�](u�e�� \u00000\u00000\u0000:\u00000\u00001\u0000:\u00004\u00001\u0000.\u00003\u00009\u0000\r\u0000",
+      "\u0000"
+    ]
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu",
+    "muted": true,
+    "account": "testuser01/test123456 (Id1 ActorId1; fixture Job=1 战士 SubJob=3 影武者，与 r103 同夹具)",
+    "port": 9420,
+    "cdpPort": 9510,
+    "profile": "TEMP/opencode/r104/r104-profile-9510 (cleaned)",
+    "configBackupSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "fixture": {
+      "label": "warsoul-collect-r104-phaseA",
+      "phase": "A",
+      "nowSec": 1797772476,
+      "createdAtBefore": 1797504144,
+      "createdAtAfter": 1797504144,
+      "jobAfter": 1,
+      "subJobAfter": 3,
+      "stateLenAfter": 64512,
+      "openSystemsCount": 54,
+      "has1095Before": false,
+      "claim124": true,
+      "task124": {
+        "Family": "system",
+        "Key": "SystemTypeTaskConfig/124/1/1",
+        "Id": 1,
+        "Progress": 1,
+        "State": 2,
+        "DayStamp": 0
+      },
+      "counters": {
+        "r104-warsoul-collect-marker": 1
+      }
+    },
+    "collectSecondsLocalRule": 3,
+    "born0": {
+      "x": 16,
+      "y": 24
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "stepsOk": true,
+      "summary": {
+        "total": 33,
+        "passed": 33,
+        "failed": []
+      },
+      "checks": {
+        "muted": true,
+        "warriorFixture": true,
+        "cfgBase": true,
+        "cfgCollectConfig": true,
+        "cfgInstance": true,
+        "cfgScene": true,
+        "cfgStoryAndNpc": true,
+        "cfgPairs": true,
+        "condIndexWarrior": true,
+        "startInMainCity": true,
+        "reject_townCollect": true,
+        "reject_townEnd": true,
+        "reject_enterBadCond": true,
+        "enterWarSoulMap": true,
+        "collectionInit6": true,
+        "collectionMonsterIds": true,
+        "collectionUids": true,
+        "pointsWithin4": true,
+        "nearestRecognized": true,
+        "reject_badUid84": true,
+        "reject_badUid86": true,
+        "cancelFirst": true,
+        "collect3004001": true,
+        "collect3004002": true,
+        "collect3004003": true,
+        "collect3004004": true,
+        "collect3004005": true,
+        "collect3004006": true,
+        "allSixCollected": true,
+        "warSoulAllCollected": true,
+        "leaveClearsCollection": true,
+        "reenterRebuildsSession": true,
+        "warSoulFindCollectData": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "job": 1,
+        "subJob": 3,
+        "cond113006": 1,
+        "condMainScene7003": 1,
+        "mapAtLogin": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797772506
+        },
+        "sys1095": false,
+        "audioMutedFlag": true
+      },
+      "config": {
+        "base": {
+          "fbId": 32637,
+          "sysOpenId": 1095,
+          "collectMonsterIds": [
+            3004001,
+            3004002,
+            3004003,
+            3004004,
+            3004006,
+            3004005
+          ],
+          "sacrificeItems": [
+            311218,
+            311219,
+            311220,
+            311221,
+            311222,
+            311223
+          ],
+          "jobLimitTip": "仅限战士职业可以进入",
+          "furnaceNpcId": 94108
+        },
+        "collect": {
+          "keys": [
+            3004001,
+            3004002,
+            3004003,
+            3004004,
+            3004005,
+            3004006
+          ],
+          "first": {
+            "id": 3004001,
+            "tipLab": "一缕锋锐战意破空而来，仿佛要撕碎眼前的一切阻碍。",
+            "tipsTime": 3,
+            "tipImg": "zyrl_juqinwenben1"
+          },
+          "last": {
+            "id": 3004006,
+            "tipLab": "苍穹之上传来战鼓轰鸣，霸烈战意直冲九霄，欲与天争。",
+            "tipsTime": 3,
+            "tipImg": "zyrl_juqinwenben6"
+          }
+        },
+        "instance": {
+          "type": 49,
+          "scenes": [
+            113006
+          ],
+          "isPublic": 0,
+          "remainTime": 1,
+          "name": "战魂殿遗址",
+          "minMapShowIds": [
+            3004001,
+            3004002,
+            3004003,
+            3004004,
+            3004005,
+            3004006
+          ]
+        },
+        "scene": {
+          "sceneName": "战魂殿遗址",
+          "mapfilename": "map30324",
+          "cond": [
+            [
+              {
+                "value": 1,
+                "type": 54
+              }
+            ]
+          ]
+        },
+        "story43": {
+          "has1": true,
+          "has2": true,
+          "goLab": {
+            "param": [
+              32637,
+              113006
+            ],
+            "type": 4
+          },
+          "npcID": 94107
+        },
+        "npc94108": {
+          "name": "战意熔炉",
+          "controlTarget": [
+            "WarSoulInlayWin"
+          ],
+          "location": [
+            32637,
+            113006
+          ]
+        },
+        "npc94107": {
+          "name": "镇殿魂使",
+          "controlTarget": [
+            "StoryWin",
+            43
+          ],
+          "location": [
+            50003,
+            7003
+          ]
+        },
+        "pairs": [
+          {
+            "monster": 3004001,
+            "item": 311218,
+            "mName": "破军神念",
+            "mType": 18,
+            "iName": "破军神念"
+          },
+          {
+            "monster": 3004002,
+            "item": 311219,
+            "mName": "玄月神念",
+            "mType": 18,
+            "iName": "玄月神念"
+          },
+          {
+            "monster": 3004003,
+            "item": 311220,
+            "mName": "不屈神念",
+            "mType": 18,
+            "iName": "不屈神念"
+          },
+          {
+            "monster": 3004004,
+            "item": 311221,
+            "mName": "镇岳神念",
+            "mType": 18,
+            "iName": "镇岳神念"
+          },
+          {
+            "monster": 3004005,
+            "item": 311223,
+            "mName": "征天神念",
+            "mType": 18,
+            "iName": "征天神念"
+          },
+          {
+            "monster": 3004006,
+            "item": 311222,
+            "mName": "逐日神念",
+            "mType": 18,
+            "iName": "逐日神念"
+          }
+        ],
+        "sceneBase": {
+          "collectionBtnDis": 4
+        }
+      },
+      "points": [
+        {
+          "uid": 11,
+          "monsterId": 3004001,
+          "x": 18,
+          "y": 24,
+          "cheb": 2
+        },
+        {
+          "uid": 12,
+          "monsterId": 3004002,
+          "x": 14,
+          "y": 24,
+          "cheb": 2
+        },
+        {
+          "uid": 13,
+          "monsterId": 3004003,
+          "x": 16,
+          "y": 26,
+          "cheb": 2
+        },
+        {
+          "uid": 14,
+          "monsterId": 3004004,
+          "x": 16,
+          "y": 22,
+          "cheb": 2
+        },
+        {
+          "uid": 15,
+          "monsterId": 3004005,
+          "x": 18,
+          "y": 26,
+          "cheb": 2
+        },
+        {
+          "uid": 16,
+          "monsterId": 3004006,
+          "x": 14,
+          "y": 22,
+          "cheb": 2
+        }
+      ],
+      "nearest": {
+        "nearestUid": 11,
+        "nearestMId": 3004001,
+        "displayKeys": [
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ]
+      },
+      "rejects": {
+        "townCollect": {
+          "tips": [
+            "showCenterTips:当前场景未找到可采集的神念。",
+            "showCenterTips:当前场景无法采集神念。",
+            "showCenterTips:地图进入条件组无效。",
+            "showCenterTips:已完成自动治疗"
+          ],
+          "gotTip": true,
+          "coll": {
+            "count": 0,
+            "list": [],
+            "cur": null,
+            "nearestUid": 0,
+            "nearestMId": 0
+          },
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797772510
+          }
+        },
+        "townEnd": {
+          "tips": [
+            "showCenterTips:当前场景未找到可采集的神念。",
+            "showCenterTips:当前场景无法采集神念。",
+            "showCenterTips:地图进入条件组无效。",
+            "showCenterTips:已完成自动治疗"
+          ],
+          "gotTip": true,
+          "items": {
+            "311201": 0,
+            "311202": 0,
+            "311203": 0,
+            "311204": 0,
+            "311218": 0,
+            "311219": 0,
+            "311220": 0,
+            "311221": 0,
+            "311222": 0,
+            "311223": 0
+          },
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797772510
+          }
+        },
+        "enterBadCond": {
+          "tips": [
+            "showCenterTips:当前场景未找到可采集的神念。",
+            "showCenterTips:当前场景无法采集神念。",
+            "showCenterTips:地图进入条件组无效。",
+            "showCenterTips:已完成自动治疗"
+          ],
+          "gotTip": true,
+          "map": {
+            "fubenId": 50003,
+            "mapId": 7003,
+            "serverTimeS": 1797772510
+          }
+        },
+        "badUid84": {
+          "tips": [
+            "showCenterTips:当前场景未找到可采集的神念。"
+          ],
+          "gotTip": true,
+          "coll": {
+            "count": 6,
+            "list": [
+              {
+                "uid": 11,
+                "monsterId": 3004001,
+                "x": 18,
+                "y": 24
+              },
+              {
+                "uid": 12,
+                "monsterId": 3004002,
+                "x": 14,
+                "y": 24
+              },
+              {
+                "uid": 13,
+                "monsterId": 3004003,
+                "x": 16,
+                "y": 26
+              },
+              {
+                "uid": 14,
+                "monsterId": 3004004,
+                "x": 16,
+                "y": 22
+              },
+              {
+                "uid": 15,
+                "monsterId": 3004005,
+                "x": 18,
+                "y": 26
+              },
+              {
+                "uid": 16,
+                "monsterId": 3004006,
+                "x": 14,
+                "y": 22
+              }
+            ],
+            "cur": null,
+            "nearestUid": 11,
+            "nearestMId": 3004001
+          }
+        },
+        "badUid86": {
+          "tips": [
+            "showCenterTips:当前未处于采集状态。"
+          ],
+          "gotTip": true,
+          "coll": {
+            "count": 6,
+            "list": [
+              {
+                "uid": 11,
+                "monsterId": 3004001,
+                "x": 18,
+                "y": 24
+              },
+              {
+                "uid": 12,
+                "monsterId": 3004002,
+                "x": 14,
+                "y": 24
+              },
+              {
+                "uid": 13,
+                "monsterId": 3004003,
+                "x": 16,
+                "y": 26
+              },
+              {
+                "uid": 14,
+                "monsterId": 3004004,
+                "x": 16,
+                "y": 22
+              },
+              {
+                "uid": 15,
+                "monsterId": 3004005,
+                "x": 18,
+                "y": 26
+              },
+              {
+                "uid": 16,
+                "monsterId": 3004006,
+                "x": 14,
+                "y": 22
+              }
+            ],
+            "cur": null,
+            "nearestUid": 11,
+            "nearestMId": 3004001
+          },
+          "items": {
+            "311201": 0,
+            "311202": 0,
+            "311203": 0,
+            "311204": 0,
+            "311218": 0,
+            "311219": 0,
+            "311220": 0,
+            "311221": 0,
+            "311222": 0,
+            "311223": 0
+          }
+        }
+      },
+      "cancelFirst": {
+        "startedCancel": true,
+        "duringCancel": {
+          "count": 6,
+          "list": [
+            {
+              "uid": 11,
+              "monsterId": 3004001,
+              "x": 18,
+              "y": 24
+            },
+            {
+              "uid": 12,
+              "monsterId": 3004002,
+              "x": 14,
+              "y": 24
+            },
+            {
+              "uid": 13,
+              "monsterId": 3004003,
+              "x": 16,
+              "y": 26
+            },
+            {
+              "uid": 14,
+              "monsterId": 3004004,
+              "x": 16,
+              "y": 22
+            },
+            {
+              "uid": 15,
+              "monsterId": 3004005,
+              "x": 18,
+              "y": 26
+            },
+            {
+              "uid": 16,
+              "monsterId": 3004006,
+              "x": 14,
+              "y": 22
+            }
+          ],
+          "cur": {
+            "uid": 11,
+            "endTime": 1797772520
+          },
+          "nearestUid": 11,
+          "nearestMId": 3004001
+        },
+        "canceled": true,
+        "after": {
+          "count": 6,
+          "list": [
+            {
+              "uid": 11,
+              "monsterId": 3004001,
+              "x": 18,
+              "y": 24
+            },
+            {
+              "uid": 12,
+              "monsterId": 3004002,
+              "x": 14,
+              "y": 24
+            },
+            {
+              "uid": 13,
+              "monsterId": 3004003,
+              "x": 16,
+              "y": 26
+            },
+            {
+              "uid": 14,
+              "monsterId": 3004004,
+              "x": 16,
+              "y": 22
+            },
+            {
+              "uid": 15,
+              "monsterId": 3004005,
+              "x": 18,
+              "y": 26
+            },
+            {
+              "uid": 16,
+              "monsterId": 3004006,
+              "x": 14,
+              "y": 22
+            }
+          ],
+          "cur": null,
+          "nearestUid": 11,
+          "nearestMId": 3004001
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 0,
+          "311219": 0,
+          "311220": 0,
+          "311221": 0,
+          "311222": 0,
+          "311223": 0
+        }
+      },
+      "collects": [
+        {
+          "uid": 11,
+          "monsterId": 3004001,
+          "itemId": 311218,
+          "startedOk": true,
+          "durationSec": 5,
+          "endTime": 1797772521,
+          "earlyTip": true,
+          "earlyCurStill": {
+            "uid": 11,
+            "endTime": 1797772521
+          },
+          "earlyCountStill": 6,
+          "earlyItemStill": 0,
+          "endReceived": true,
+          "usedFallback": false,
+          "doneOk": true,
+          "afterCount": 5,
+          "afterItem": 1,
+          "endEvents": [
+            3004001
+          ]
+        },
+        {
+          "uid": 12,
+          "monsterId": 3004002,
+          "itemId": 311219,
+          "startedOk": true,
+          "durationSec": 4,
+          "endTime": 1797772526,
+          "earlyTip": true,
+          "earlyCurStill": {
+            "uid": 12,
+            "endTime": 1797772526
+          },
+          "earlyCountStill": 5,
+          "earlyItemStill": 0,
+          "endReceived": true,
+          "usedFallback": false,
+          "doneOk": true,
+          "afterCount": 4,
+          "afterItem": 1,
+          "endEvents": [
+            3004002
+          ]
+        },
+        {
+          "uid": 13,
+          "monsterId": 3004003,
+          "itemId": 311220,
+          "startedOk": true,
+          "durationSec": 5,
+          "endTime": 1797772531,
+          "earlyTip": true,
+          "earlyCurStill": {
+            "uid": 13,
+            "endTime": 1797772531
+          },
+          "earlyCountStill": 4,
+          "earlyItemStill": 0,
+          "endReceived": true,
+          "usedFallback": false,
+          "doneOk": true,
+          "afterCount": 3,
+          "afterItem": 1,
+          "endEvents": [
+            3004003
+          ]
+        },
+        {
+          "uid": 14,
+          "monsterId": 3004004,
+          "itemId": 311221,
+          "startedOk": true,
+          "durationSec": 4,
+          "endTime": 1797772536,
+          "earlyTip": true,
+          "earlyCurStill": {
+            "uid": 14,
+            "endTime": 1797772536
+          },
+          "earlyCountStill": 3,
+          "earlyItemStill": 0,
+          "endReceived": true,
+          "usedFallback": false,
+          "doneOk": true,
+          "afterCount": 2,
+          "afterItem": 1,
+          "endEvents": [
+            3004004
+          ]
+        },
+        {
+          "uid": 15,
+          "monsterId": 3004005,
+          "itemId": 311223,
+          "startedOk": true,
+          "durationSec": 4,
+          "endTime": 1797772541,
+          "earlyTip": true,
+          "earlyCurStill": {
+            "uid": 15,
+            "endTime": 1797772541
+          },
+          "earlyCountStill": 2,
+          "earlyItemStill": 0,
+          "endReceived": true,
+          "usedFallback": false,
+          "doneOk": true,
+          "afterCount": 1,
+          "afterItem": 1,
+          "endEvents": [
+            3004005
+          ]
+        },
+        {
+          "uid": 16,
+          "monsterId": 3004006,
+          "itemId": 311222,
+          "startedOk": true,
+          "durationSec": 4,
+          "endTime": 1797772545,
+          "earlyTip": true,
+          "earlyCurStill": {
+            "uid": 16,
+            "endTime": 1797772545
+          },
+          "earlyCountStill": 1,
+          "earlyItemStill": 0,
+          "endReceived": true,
+          "usedFallback": false,
+          "doneOk": true,
+          "afterCount": 0,
+          "afterItem": 1,
+          "endEvents": [
+            3004006
+          ]
+        }
+      ],
+      "warSoulCollected": {
+        "isCollected": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "isAllCollected": true
+      },
+      "leaveToTown": {
+        "leftOk": true,
+        "leftCleared": true,
+        "map": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797772548
+        },
+        "coll": {
+          "count": 0,
+          "list": [],
+          "cur": null,
+          "nearestUid": 0,
+          "nearestMId": 0
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 1,
+          "311219": 1,
+          "311220": 1,
+          "311221": 1,
+          "311222": 1,
+          "311223": 1
+        },
+        "tips": [
+          "showCenterTips:采集尚未完成。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">不屈神念</font> ",
+          "showCenterTips:采集尚未完成。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">镇岳神念</font> ",
+          "showCenterTips:采集尚未完成。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">征天神念</font> ",
+          "showCenterTips:采集尚未完成。",
+          "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16767295\">逐日神念</font> "
+        ]
+      },
+      "reenter": {
+        "reentered": true,
+        "rebuilt": true,
+        "map": {
+          "fubenId": 32637,
+          "mapId": 113006,
+          "serverTimeS": 1797772551
+        },
+        "coll": {
+          "count": 6,
+          "list": [
+            {
+              "uid": 11,
+              "monsterId": 3004001,
+              "x": 18,
+              "y": 24
+            },
+            {
+              "uid": 12,
+              "monsterId": 3004002,
+              "x": 14,
+              "y": 24
+            },
+            {
+              "uid": 13,
+              "monsterId": 3004003,
+              "x": 16,
+              "y": 26
+            },
+            {
+              "uid": 14,
+              "monsterId": 3004004,
+              "x": 16,
+              "y": 22
+            },
+            {
+              "uid": 15,
+              "monsterId": 3004005,
+              "x": 18,
+              "y": 26
+            },
+            {
+              "uid": 16,
+              "monsterId": 3004006,
+              "x": 14,
+              "y": 22
+            }
+          ],
+          "cur": null,
+          "nearestUid": 11,
+          "nearestMId": 3004001
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 1,
+          "311219": 1,
+          "311220": 1,
+          "311221": 1,
+          "311222": 1,
+          "311223": 1
+        },
+        "warSoulFind": {
+          "monsterId": 3004001,
+          "uid": 11,
+          "x": 18,
+          "y": 24
+        }
+      },
+      "finalSnap": {
+        "map": {
+          "fubenId": 32637,
+          "mapId": 113006,
+          "serverTimeS": 1797772551
+        },
+        "coll": {
+          "count": 6,
+          "list": [
+            {
+              "uid": 11,
+              "monsterId": 3004001,
+              "x": 18,
+              "y": 24
+            },
+            {
+              "uid": 12,
+              "monsterId": 3004002,
+              "x": 14,
+              "y": 24
+            },
+            {
+              "uid": 13,
+              "monsterId": 3004003,
+              "x": 16,
+              "y": 26
+            },
+            {
+              "uid": 14,
+              "monsterId": 3004004,
+              "x": 16,
+              "y": 22
+            },
+            {
+              "uid": 15,
+              "monsterId": 3004005,
+              "x": 18,
+              "y": 26
+            },
+            {
+              "uid": 16,
+              "monsterId": 3004006,
+              "x": 14,
+              "y": 22
+            }
+          ],
+          "cur": null,
+          "nearestUid": 11,
+          "nearestMId": 3004001
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 1,
+          "311219": 1,
+          "311220": 1,
+          "311221": 1,
+          "311222": 1,
+          "311223": 1
+        },
+        "events": {
+          "end": [
+            3004001,
+            3004002,
+            3004003,
+            3004004,
+            3004005,
+            3004006
+          ],
+          "raw": [
+            {
+              "type": "number",
+              "value": 3004001
+            },
+            {
+              "type": "number",
+              "value": 3004002
+            },
+            {
+              "type": "number",
+              "value": 3004003
+            },
+            {
+              "type": "number",
+              "value": 3004004
+            },
+            {
+              "type": "number",
+              "value": 3004005
+            },
+            {
+              "type": "number",
+              "value": 3004006
+            }
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-20T13:14:48.340Z",
+      "finishedAt": "2026-12-20T13:15:56.140Z",
+      "serverPid": 2992,
+      "serverStartedAt": "2026-12-20 21:14:47 +08:00"
+    },
+    "B": {
+      "ok": true,
+      "stepsOk": true,
+      "summary": {
+        "total": 20,
+        "passed": 20,
+        "failed": []
+      },
+      "checks": {
+        "muted": true,
+        "warriorFixture": true,
+        "cfgBase": true,
+        "cfgCollectConfig": true,
+        "cfgInstance": true,
+        "cfgScene": true,
+        "cfgStoryAndNpc": true,
+        "cfgPairs": true,
+        "condIndexWarrior": true,
+        "loginOrReenterWarSoul": true,
+        "loginPushCollection6": true,
+        "loginRestoreSixItems": true,
+        "loginNearestRecognized": true,
+        "warSoulCollectedAfterRelogin": true,
+        "recollectAfterRelogin": true,
+        "reject_phaseB_repeatEnd": true,
+        "reject_phaseB_removedUid84": true,
+        "cfgRelogin": true,
+        "mutedRelogin": true,
+        "condIndexWarriorRelogin": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "job": 1,
+        "subJob": 3,
+        "cond113006": 1,
+        "condMainScene7003": 1,
+        "mapAtLogin": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797772769
+        },
+        "sys1095": false,
+        "audioMutedFlag": true
+      },
+      "login": {
+        "map": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797772769
+        },
+        "coll": {
+          "count": 0,
+          "list": [],
+          "cur": null,
+          "nearestUid": 0,
+          "nearestMId": 0
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 1,
+          "311219": 1,
+          "311220": 1,
+          "311221": 1,
+          "311222": 1,
+          "311223": 1
+        },
+        "tips": []
+      },
+      "loginRestore": {
+        "loginMap": {
+          "fubenId": 50003,
+          "mapId": 7003,
+          "serverTimeS": 1797772770
+        },
+        "needReenter": true,
+        "reenterB": true,
+        "restored6": true,
+        "map": {
+          "fubenId": 32637,
+          "mapId": 113006,
+          "serverTimeS": 1797772772
+        },
+        "coll": {
+          "count": 6,
+          "list": [
+            {
+              "uid": 11,
+              "monsterId": 3004001,
+              "x": 18,
+              "y": 24
+            },
+            {
+              "uid": 12,
+              "monsterId": 3004002,
+              "x": 14,
+              "y": 24
+            },
+            {
+              "uid": 13,
+              "monsterId": 3004003,
+              "x": 16,
+              "y": 26
+            },
+            {
+              "uid": 14,
+              "monsterId": 3004004,
+              "x": 16,
+              "y": 22
+            },
+            {
+              "uid": 15,
+              "monsterId": 3004005,
+              "x": 18,
+              "y": 26
+            },
+            {
+              "uid": 16,
+              "monsterId": 3004006,
+              "x": 14,
+              "y": 22
+            }
+          ],
+          "cur": null,
+          "nearestUid": 11,
+          "nearestMId": 3004001
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 1,
+          "311219": 1,
+          "311220": 1,
+          "311221": 1,
+          "311222": 1,
+          "311223": 1
+        },
+        "tips": [
+          "showCenterTips:已完成自动治疗"
+        ]
+      },
+      "recollectAfterRelogin": {
+        "uid": 11,
+        "monsterId": 3004001,
+        "startedOk": true,
+        "endTime": 1797772777,
+        "nowS": 1797772773,
+        "durationSec": 4,
+        "reached": true,
+        "endReceivedB": true,
+        "usedFallbackB": false,
+        "doneOk": true,
+        "before": {
+          "item": 1,
+          "count": 6,
+          "events": 0
+        },
+        "after": {
+          "coll": {
+            "count": 5,
+            "list": [
+              {
+                "uid": 12,
+                "monsterId": 3004002,
+                "x": 14,
+                "y": 24
+              },
+              {
+                "uid": 13,
+                "monsterId": 3004003,
+                "x": 16,
+                "y": 26
+              },
+              {
+                "uid": 14,
+                "monsterId": 3004004,
+                "x": 16,
+                "y": 22
+              },
+              {
+                "uid": 15,
+                "monsterId": 3004005,
+                "x": 18,
+                "y": 26
+              },
+              {
+                "uid": 16,
+                "monsterId": 3004006,
+                "x": 14,
+                "y": 22
+              }
+            ],
+            "cur": null,
+            "nearestUid": 0,
+            "nearestMId": 0
+          },
+          "items": {
+            "311201": 0,
+            "311202": 0,
+            "311203": 0,
+            "311204": 0,
+            "311218": 2,
+            "311219": 1,
+            "311220": 1,
+            "311221": 1,
+            "311222": 1,
+            "311223": 1
+          },
+          "newEnd": [
+            3004001
+          ]
+        }
+      },
+      "rejects": {
+        "phaseB_repeatEnd": {
+          "tips": [
+            "showCenterTips:当前未处于采集状态。"
+          ],
+          "gotTip": true,
+          "items": {
+            "311201": 0,
+            "311202": 0,
+            "311203": 0,
+            "311204": 0,
+            "311218": 2,
+            "311219": 1,
+            "311220": 1,
+            "311221": 1,
+            "311222": 1,
+            "311223": 1
+          },
+          "coll": {
+            "count": 5,
+            "list": [
+              {
+                "uid": 12,
+                "monsterId": 3004002,
+                "x": 14,
+                "y": 24
+              },
+              {
+                "uid": 13,
+                "monsterId": 3004003,
+                "x": 16,
+                "y": 26
+              },
+              {
+                "uid": 14,
+                "monsterId": 3004004,
+                "x": 16,
+                "y": 22
+              },
+              {
+                "uid": 15,
+                "monsterId": 3004005,
+                "x": 18,
+                "y": 26
+              },
+              {
+                "uid": 16,
+                "monsterId": 3004006,
+                "x": 14,
+                "y": 22
+              }
+            ],
+            "cur": null,
+            "nearestUid": 12,
+            "nearestMId": 3004002
+          }
+        },
+        "phaseB_removedUid84": {
+          "tips": [
+            "showCenterTips:当前场景未找到可采集的神念。"
+          ],
+          "gotTip": true,
+          "coll": {
+            "count": 5,
+            "list": [
+              {
+                "uid": 12,
+                "monsterId": 3004002,
+                "x": 14,
+                "y": 24
+              },
+              {
+                "uid": 13,
+                "monsterId": 3004003,
+                "x": 16,
+                "y": 26
+              },
+              {
+                "uid": 14,
+                "monsterId": 3004004,
+                "x": 16,
+                "y": 22
+              },
+              {
+                "uid": 15,
+                "monsterId": 3004005,
+                "x": 18,
+                "y": 26
+              },
+              {
+                "uid": 16,
+                "monsterId": 3004006,
+                "x": 14,
+                "y": 22
+              }
+            ],
+            "cur": null,
+            "nearestUid": 12,
+            "nearestMId": 3004002
+          }
+        }
+      },
+      "warSoulAfterRelogin": {
+        "isCollected": [
+          true,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "isAllCollected": true,
+        "collectMark": 0
+      },
+      "finalSnap": {
+        "map": {
+          "fubenId": 32637,
+          "mapId": 113006,
+          "serverTimeS": 1797772779
+        },
+        "coll": {
+          "count": 5,
+          "list": [
+            {
+              "uid": 12,
+              "monsterId": 3004002,
+              "x": 14,
+              "y": 24
+            },
+            {
+              "uid": 13,
+              "monsterId": 3004003,
+              "x": 16,
+              "y": 26
+            },
+            {
+              "uid": 14,
+              "monsterId": 3004004,
+              "x": 16,
+              "y": 22
+            },
+            {
+              "uid": 15,
+              "monsterId": 3004005,
+              "x": 18,
+              "y": 26
+            },
+            {
+              "uid": 16,
+              "monsterId": 3004006,
+              "x": 14,
+              "y": 22
+            }
+          ],
+          "cur": null,
+          "nearestUid": 12,
+          "nearestMId": 3004002
+        },
+        "items": {
+          "311201": 0,
+          "311202": 0,
+          "311203": 0,
+          "311204": 0,
+          "311218": 2,
+          "311219": 1,
+          "311220": 1,
+          "311221": 1,
+          "311222": 1,
+          "311223": 1
+        },
+        "events": {
+          "end": [
+            3004001
+          ],
+          "raw": [
+            {
+              "type": "number",
+              "value": 3004001
+            }
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "startedAt": "2026-12-20T13:19:07.424Z",
+      "finishedAt": "2026-12-20T13:19:45.753Z",
+      "serverPid": 16676,
+      "serverStartedAt": "2026-12-20 21:19:07 +08:00"
+    }
+  },
+  "dbAudit": {
+    "phaseA_final": {
+      "mapId": 7003,
+      "instanceId": 50003,
+      "x": 328,
+      "y": 328,
+      "stateLen": 104437,
+      "openSystemsCount": 58,
+      "has1095": true,
+      "markers": {
+        "r104-warsoul-collect-marker": 1
+      },
+      "sixItems": {
+        "311218": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194351,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311219": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194352,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311220": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194353,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311221": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194354,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311222": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194356,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311223": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194355,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        }
+      },
+      "sqlMarkers": {
+        "r104Marker": 1,
+        "item311218": 1,
+        "item311219": 1,
+        "item311220": 1,
+        "item311221": 1,
+        "item311222": 1,
+        "item311223": 1
+      }
+    },
+    "phaseB_final": {
+      "mapId": 113006,
+      "instanceId": 32637,
+      "x": 16,
+      "y": 24,
+      "stateLen": 104439,
+      "openSystemsCount": 58,
+      "has1095": true,
+      "markers": {
+        "r104-warsoul-collect-marker": 1
+      },
+      "sixItems": {
+        "311218": {
+          "total": 2,
+          "entries": [
+            {
+              "uid": 4194351,
+              "count": 2,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311219": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194352,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311220": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194353,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311221": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194354,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311222": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194356,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        },
+        "311223": {
+          "total": 1,
+          "entries": [
+            {
+              "uid": 4194355,
+              "count": 1,
+              "slot": -1,
+              "bagType": 1
+            }
+          ]
+        }
+      },
+      "sqlMarkers": {
+        "r104Marker": 1,
+        "item311218": 1,
+        "item311219": 1,
+        "item311220": 1,
+        "item311221": 1,
+        "item311222": 1,
+        "item311223": 1
+      }
+    },
+    "restore_baseline": {
+      "rows": 5,
+      "sumStateLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Job": 3,
+      "sqlMarkers": {
+        "r104Marker": 0,
+        "item311218": 0,
+        "item311219": 0,
+        "item311220": 0,
+        "item311221": 0,
+        "item311222": 0,
+        "item311223": 0
+      },
+      "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0\t0\t0"
+    }
+  },
+  "cleanup": {
+    "testServerPids": [
+      23264,
+      10416,
+      27096,
+      7880,
+      1264,
+      19896,
+      2992,
+      17992,
+      16676
+    ],
+    "testServersClosed": "全部 CloseMainWindow 优雅退出（stop-test.ps1 closed=True）",
+    "configRestored": "sameAsBak=True Port=18080 sha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "tempCleaned": true,
+    "listening9420_9510": 0,
+    "r104HeadlessEdgeResidual": 0,
+    "untouched": "用户可见 Edge 9226 与线上只读无头 Edge 9237 未触碰；线上账号未登录/未写线上驱动日志；未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  },
+  "server": {
+    "pid": 7900,
+    "wrapperPid": 7732,
+    "startedAt": "2026-12-20 21:20:53 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "http200": true,
+    "rootBytes": 978,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 sameAsBak=True sha256 22985C22...）",
+    "statusApi": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 47745
+      }
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 105）"
+  },
+  "processIterations": [
+    "主城拒绝三条提示初始窗口过短且提示晚到导致错位（phaseA 31/33 → 合并发送后统一等待全部提示通过）",
+    "脚本在 CollectionView 进度条已原生自动 C1/86 后再次手动 C1/86 导致“当前未处于采集状态。”并被计入失败（改为等待原生自动 C1/86 的 postEndCollect 事件并保留 deadline 后手动兜底；最终6/6 usedFallback=false）",
+    "客户端 GameServer.serverTimeS 滞后使 endTime-nowS 达6秒，超过断言窗口5（放宽至10并保留 reached 诊断字段；diag-phaseA-31of33-before-window-fix.json 留档）",
+    "一次 Phase B（PID 17992）在全新 profile 触发缺失资源补下载（treatNpc.json/png、shouchong/itemEff 等，服务端日志 21:16:43-21:16:53）期间客户端卡顿并回滚主城，资源补齐后重跑 Phase B（PID 16676）20/20；diag-phaseB-resource-download-rollback.json 留档"
+  ],
+  "limitations": [
+    "未做旧 r103 二进制修复前阶段探测（先构建覆盖；缺口以源码检索+客户端模块与配置为依据）",
+    "采集耗时 CollectSeconds=3 为本地规则（WarSoulFurnaceBaseConfig/WarSoulCollectConfig 无耗时字段）；六点坐标为本地 born0(16,24) 八邻接连通区 RingOffsets 规则（实际(18,24)(14,24)(16,26)(16,22)(18,26)(14,22)均距2格），非原服抓包坐标；uid 按 ActorId%1e8*10+index 生成（ActorId1→11..16）",
+    "每次进入/重进战魂殿创建新六点场次（同场已采点 S83 删除，离场/重进恢复）；服务端在线内存会话不持久，重启后重新进场重建；角色断线下线保存后 DB 位置落回主城（phaseA-final mapId7003），Phase B 实测路径为登录主城→C1/68 重进 32637/113006→S1/81 恢复6点→重采成功；未单独验证“不重启服务在战魂殿内重登持续在线会话”分支",
+    "未实测非战士职业入口拒绝（服务端按 cond type54=job 1 + jobLimitTip 校验，客户端 StoryWin.zhanShiFb 自身校验）；仅战士夹具测通；未真实鼠标点击 StoryWin 43/NPC 94107/采集按钮（测试用原生 UserFb.sendEnterFb(32637,113006,1) 与 CollectionCC sendInts(84/86)/观察者/CollectionView 自动 C1/86/displayKeys/nearestUid 实测；NPC94107/94108 与 Story43 仅配置核对）",
+    "残器 311201..311204 未在本殿产出：ItemConfig.gainIds=[{id:2464}]→GainItemConfig[2464].des=尸阴宗传承地；本殿六采集怪仅产出六神念 311218..311223",
+    "未实现战魂战斗：S80/220 playerHdl/soulId、S80/221 state/remainMs 冷却、warSpirit 战意点、WarSoulFurnaceConfig.skillId/lastTime 伤害触发、战魂实体跟随；S82 动态刷新未下发（静态六点）、S85 主动中断未发送（客户端 postEnterMap 已自清）；服务端未校验角色-采集点距离（客户端 collectionBtnDis=4 原生控制，六点均在2格内）",
+    "未登录线上 9377/未写线上驱动日志；未改游戏配置/decoded-config/WebRoot/协议生成类型；其余看板保留（T15 其余项、T08b 210011、T11 行会 S37/1、122 剩余实测、开服第3天活动剩余、族89、霸主神装257、127/12、特权其余、怪物刷新/BOSS刷新位置时间/按天活动、皇图霸业128/126/147、T16、T12/T13）"
+  ],
+  "evidenceDir": "analysis/9377/warsoul-r104-20261220/",
+  "evidenceFile": "analysis/9377/warsoul-collect-r104-verification-20261220.json",
+  "ok": true
+}

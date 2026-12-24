@@ -1,0 +1,136 @@
+{
+ "time": "2026-12-22T01:09:49.434Z",
+ "drawState": {
+  "canDrawTime": 0,
+  "dailyDrawTime": 34,
+  "totalDrawTime": 179,
+  "curRewardIndex": 1,
+  "rewardFirstFlag": 3,
+  "rewardSecondFlag": 0,
+  "loseCount": 718,
+  "autoOpenCount": 0
+ },
+ "drawCodes": {
+  "sendReqRedData": "function(){this.sendBaseProto(122)}",
+  "sendOpenRedPacket": "function(t,e){void 0===e&&(e=f.DrawRedPacketType.manual),this.sendInts(120,t,e)}",
+  "checkOpenRedPacket": "function(){var t=d.SpecialAttrType.autoOpenRedPacket;c.iEntity.getSpecialAttrByType(t)>0&&this.canDrawTime>0&&this.sendOpenRedPacket(this.canDrawTime,f.DrawRedPacketType.automatic)}",
+  "sendGetReward": "function(t){this.sendInts(121,t)}",
+  "getRewardRp": "function(t){var e=p.iConf.BossRedPacketTotalConfig[this.curRewardIndex][t],i=u.DrawRedPacketGetType.One,o=u.DrawRedPacketGetType.Two;if(e.type==i&&this.dailyDrawTime<e.count)return!1;if(e.type==o&&this.totalDrawTime<e.count)return!1;var n=!!c.iEntity.getSpecialAttrByType(d.SpecialAttrType.bossRedPacketReward),s=[this.rewardFirstFlag,this.rewardSecondFlag],a=s[0],r=s[1];return e.type!=o&&n?!h.Common.getBit(r,e.index2-1):!h.Common.getBit(a,e.index2-1)}",
+  "getIds": "function(){var t=[],e=p.iConf.BossRedPacketTotalConfig[this.curRewardIndex];for(var i in e)t.push(+i);return t}",
+  "getRewardState": "function(t){var e=p.iConf.BossRedPacketTotalConfig[this.curRewardIndex][t],i=u.DrawRedPacketRewardType.Discontent,o=u.DrawRedPacketRewardType.FirstGet,n=u.DrawRedPacketRewardType.Finish,s=u.DrawRedPacketGetType.One,a=u.DrawRedPacketGetType.Two;return e.type==s&&this.dailyDrawTime<e.count||e.type==a&&this.totalDrawTime<e.count?i:h.Common.getBit(this.rewardFirstFlag,e.index2-1)?n:o}"
+ },
+ "drawInsKeys": [
+  "canDrawTime",
+  "dailyDrawTime",
+  "totalDrawTime",
+  "curRewardIndex",
+  "rewardFirstFlag",
+  "rewardSecondFlag",
+  "loseCount",
+  "autoOpenCount",
+  "sysId"
+ ],
+ "drawIds": "[1,2,3,4,5,6]",
+ "drawRewardRpErr": "TypeError: Cannot read properties of undefined (reading 'type')",
+ "drawRewardStateErr": "TypeError: Cannot read properties of undefined (reading 'type')",
+ "redBagState": {
+  "sysId": 80
+ },
+ "redBagArr": "{}",
+ "redBagCodes": {
+  "sendGetRedBagData": "function(){this.sendBaseProto(109)}",
+  "sendGetRedBag": "function(t){var e=this.getBytes(110);e.writeInt(t),this.sendToServer(e)}",
+  "isCanGet": "function(){var t=this.getOnTimeRedBag(),e=u.iConf.RedPacketLibConfig;for(var i in t){var o=e[t[i].id];if(!t[i].statue&&(!o.getCount||o.getCount>t[i].times))return!0}return!1}",
+  "getOnTimeRedBag": "function(){var t=[],e=this.redBagArr;for(var i in e)p.GameServer.serverTimeS<e[i].dueTime&&t.push(e[i]);return t}",
+  "checkShowRedBag": "function(){var t=(0,g.map2Array)(this.redBagArr),e=u.iConf.RedPacketBaseConfig.fubenIdLimitList;(null==t?void 0:t.length)&&-1!==e.indexOf(f.GameMap.fubenID)?this.isCanGet()&&(h.iView.isShow(\"customType\"+u.iConf.RedPacketBaseConfig.gainWay)||(0,h.openWin)(\"RedBagEnterTipsPanel\")):h.iView.isShow(\"RedBagEnterTipsPanel\")&&(0,h.closeWin)(\"RedBagEnterTipsPanel\")}"
+ },
+ "dayState": {
+  "keys": [
+   "getInfo",
+   "sysId"
+  ],
+  "getInfo": "{\"1\":{\"id\":1,\"getCount\":0},\"2\":{\"id\":2,\"getCount\":0},\"3\":{\"id\":3,\"getCount\":0}}"
+ },
+ "dayIds": "[1,2,3]",
+ "dayIndexArr": "[]",
+ "dayRound": 298,
+ "dayCurrTask": 0,
+ "dayCodes": {
+  "sendGetGift": "function(t){this.sendInts(83,t)}",
+  "getDayCfgIds": "function(){var t=[];for(var e in c.iConf.RechargeDailyConfig){var i=this.getDayCfg(+e);d.GameServer.checkOpenDayAddOne(i.dayRange[0])&&t.push(+e)}return t}",
+  "getDayCfg": "function(t){for(var e=c.iConf.RechargeDailyConfig[t],i=this.getDayCfgIndexArr(t),o=0;o<i.length;o++){var n=i[o],s=e[n].dayRange,a=s[0],r=s[1];if(d.GameServer.openDayAddOne>=a&&d.GameServer.openDayAddOne<=r)return e[n]}return e[i[i.length-1]]}",
+  "getRoundNum": "function(){for(var t=this.getDayCfgIds(),e=t.length-1;e>=0;e--){var i=this.getDayCfg(t[e]);if(d.GameServer.checkOpenDayAddOne(i.dayRange[0]))return i.recharge}return this.getDayCfg(t[0]).recharge}",
+  "getCurrTaskIndex": "function(){for(var t=c.iConf.MiscConfig.dayRecharge,e=t[0],i=t[1],o=this.getPerTaskIds(e,i),n=0,s=0;s<o.length;s++){var a=(0,c.getSys)(\"UserTask\").getTaskData(e,i,o[s]);if(null==a?void 0:a.canReceive())return s;(null==a?void 0:a.isReceive())&&(n=s)}return n}",
+  "postUpdateInfo": "function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];var i=s.call.apply(s,o([this],t,!1));return(\"boolean\"!=typeof i||i)&&n.MessageCenter.dispatch(a.funcallname,i),i}"
+ },
+ "dayCfgIdsSample": {
+  "1": "{\"recharge\":98,\"color\":3510072,\"index\":1,\"titleImg\":\"dayrecharge_font1\",\"id\":1,\"rewards\":[{\"id\":202000,\"type\":1,\"count\":45},{\"id\":201000,\"type\":1,\"count\":45},{\"id\":10081,\"type\":1,\"count\":30},{\"id\":33,\"type\":0,\"count\":100000}],\"bg\":\"dayrecharge_rewardBg1\",\"dayRange\":[1,9999]}",
+  "2": "{\"recharge\":198,\"color\":3510072,\"index\":1,\"titleImg\":\"dayrecharge_font2\",\"id\":2,\"rewards\":[{\"id\":202000,\"type\":1,\"count\":50},{\"id\":201000,\"type\":1,\"count\":50},{\"id\":10081,\"type\":1,\"count\":30},{\"id\":33,\"type\":0,\"count\":125000}],\"bg\":\"dayrecharge_rewardBg2\",\"dayRange\":[2,9999]}",
+  "3": "{\"recharge\":298,\"color\":3510072,\"index\":1,\"titleImg\":\"dayrecharge_font3\",\"id\":3,\"rewards\":[{\"id\":202000,\"type\":1,\"count\":55},{\"id\":201000,\"type\":1,\"count\":55},{\"id\":1,\"type\":0,\"count\":10000000},{\"id\":33,\"type\":0,\"count\":150000}],\"bg\":\"dayrecharge_rewardBg3\",\"dayRange\":[3,9999]}"
+ },
+ "bagCards": [
+  {
+   "uid": "78155",
+   "id": 300208,
+   "name": "苍天丹",
+   "useType": 0,
+   "count": 2134
+  },
+  {
+   "uid": "78157",
+   "id": 300205,
+   "name": "先天丹",
+   "useType": 0,
+   "count": 504
+  },
+  {
+   "uid": "78160",
+   "id": 300207,
+   "name": "荒古丹",
+   "useType": 0,
+   "count": 1944
+  },
+  {
+   "uid": "83773",
+   "id": 283007,
+   "name": "7000级等级丹",
+   "useType": 61,
+   "count": 2134
+  },
+  {
+   "uid": "95096",
+   "id": 283008,
+   "name": "8000级等级丹",
+   "useType": 61,
+   "count": 1273
+  },
+  {
+   "uid": "104739",
+   "id": 381628,
+   "name": "庆典礼盒",
+   "useType": 0,
+   "count": 1
+  },
+  {
+   "uid": "105386",
+   "id": 300206,
+   "name": "混沌丹",
+   "useType": 0,
+   "count": 934
+  },
+  {
+   "uid": "105435",
+   "id": 283009,
+   "name": "9000级等级丹",
+   "useType": 61,
+   "count": 8
+  },
+  {
+   "uid": "105497",
+   "id": 283010,
+   "name": "10000级等级丹",
+   "useType": 61,
+   "count": 2
+  }
+ ]
+}

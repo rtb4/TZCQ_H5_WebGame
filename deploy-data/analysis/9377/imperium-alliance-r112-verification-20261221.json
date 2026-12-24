@@ -1,0 +1,445 @@
+{
+  "schemaVersion": 1,
+  "round": 112,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 147/3..6 联盟申请/同意/拒绝 + 147/7 真实联盟视图 + 藩王/副指挥职位与 S147/1 allianceId / S147/20 联盟成员对齐",
+  "selectionReason": "按看板/state nextRoundTargets 首位（T15 其余项—147/* Imperium 剩余）执行。round 107 农田 147/14/15、108 日志 147/16、109 派兵记录 147/24、110 个人攻城值榜 147/23、111 皇城非决战每日 24 点结算已完成；本轮选择 nextRoundTargets 明确列首的 147/3..6/9 联盟操作与藩王/副指挥职位中协议语义最完整、客户端消费明确的结盟 147/3..7 完整链路（申请投靠/同意/拒绝/结果/盟约视图 + 联盟关系持久化 + 藩王/副指挥 + S147/1/S147/20 联动）。",
+  "onlineBasis": "ImperiumBaseConfig.allianceCreateStrArr：第4天（openLeagueDay=4）开启结盟，任意两阵营可结盟；未结盟阵营国王可主动申请投靠其他阵营成为其藩国；收到请求阵营国王同意后结盟并成为宗主国；一旦形成结盟本赛季无法解除。allianceHelpStrArr：联盟所有已占领城池共同占领/路线连接共享、宗主国与藩国王城值累加、各自赛季派兵第一为国王和藩王、昨日各自派兵第一为总指挥和副指挥、藩国领取50%奖励。客户端主包 bundle（captures-9377-compare/objects/2d/2d0e...js）ImperialSys（模块8340898）：sendApplyAlliance→C147/3{targetCampId}、sendAcceptAlliance→C147/4{applicantCampId}、sendRejectAlliance→C147/5{applicantCampId}、regPb(3,postApplyInfo) sentApplyList/receivedApplyList、regPb(6,postAllianceResult) 触发面板刷新、regPb(7,postAllianceView) selfAllianceCode+rows、sendAllianceView→C147/7 空消息、getSeasonDay/getAllianceOpenLeftSec（openLeagueDay=4 赛季第4天开放）、getAllyCampId/getAllyCampIdOf（overlordAllianceCode===selfAllianceCode 且 campId 匹配）、isSameAllianceCamp（campId 或 getAllyCampId）、getSelfAllianceRow/getSelfAllianceId（selfAllianceCode>0?selfAllianceCode:campId）、buildAllianceRows/getAllianceOperation（allied=4/sent=2/received=3/apply=1/none=0）、applyAllianceMemberContext（i=100*overlordCampId+vassalCampId；isSuzerain=!(i>0&&allianceId===i)||campId!==vassalCampId；已有 position 非0不覆盖）；bundle protobufjs imperiumAllianceApplyProto{applicantCampId=1,targetCampId=2}/imperiumAllianceViewRowProto{overlordCampId=1,overlordAllianceCode=2,overlordKingName=3,vassalCampId=4,vassalKingName=5,cityStats=6,vassalCampName=7}/imperiumCampCityStatsProto{kingCity=1,mainCity=2,city=3,pass=4}/c2sImperiumApplyAlliance/c2sImperiumAcceptAlliance/c2sImperiumRejectAlliance/c2sImperiumAllianceView/s2cImperiumApplyList/s2cImperiumAllianceResult/s2cImperiumAllianceView；配置 ImperiumBaseConfig.openLeagueDay=4/campName 模板 [\"青龙%d部\",\"朱雀%d部\",\"白虎%d部\",...]；ImperiumMapConfig[1202] 雷泽墟 nodeType=3/initShield=130000/canOccupy=1/openAtkCityDay=4；ImperiumMapConfig[1801..1816] nodeType=9 出生点 initialCampId/exclusiveCampId=1..16；ImperiumCampHelper.AssignedCampId=(ActorId-1)%16+1（ActorId1→camp1、ActorId3→camp3）。",
+  "codeChanges": [
+    "Imperium/alliance 新协议：imperium.proto 为 147/3 c2sImperiumApplyAlliance(targetCampId)、147/4 c2sImperiumAcceptAlliance(applicantCampId)、147/5 c2sImperiumRejectAlliance(applicantCampId)、S147/3 s2cImperiumApplyList(sentApplyList/receivedApplyList/zoneId)、S147/6 s2cImperiumAllianceResult(result/targetCampId/zoneId)、S147/7 s2cImperiumAllianceView 的 rows 字段（ImperiumAllianceViewRow/ImperiumAllianceCampCityStats：overlordCampId/overlordAllianceCode/overlordKingName/vassalCampId/vassalKingName/cityStats{kingCity/mainCity/city/pass}/vassalCampName）建模并生成 Generated/Imperium.cs",
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumAllianceHelper.cs：LeagueDay/LeagueDayOpen(openLeagueDay=4)、AllianceCodeOf/AllyCampOf/IsAlliedCamp、FirstRoleNames、BuildApplyList、BuildView、BuildCityStats（显式赋值 proto2 required 全 0 字段避免客户端缺 required）、ApplyErrorCode/AcceptErrorCode/RejectErrorCode、AppendApply/AcceptApply/RejectApply、Status 诊断（错误码 0 成功/1 未开放/2 未到开放日/3 非国王/4 目标无效/5 已结盟/6 重复或反向申请/7 无申请/8 提交拒绝）",
+    "ImperiumPublicInfo.cs 新增 ListSafe<ImperiumAllianceApplyEntry> AllianceApplies（SeasonId/ApplicantCampId/TargetCampId/CreatedAt）与 ListSafe<ImperiumAllianceEntry> Alliances（SeasonId/OverlordCampId/VassalCampId/AllianceCode/CreatedAt）；ImperiumPublicState.cs 读写/复制/保存/Validate/State/记录类接入（MaxAllianceApplies=64、MaxAlliances=8，唯一约束与 AllianceCode=100*Overlord+Vassal）；ImperiumSettlementHelper.Advance 赛季切换清理旧赛季 AllianceApplies/Alliances",
+    "ImperiumBattlePassHandler.cs：注册 147/3/4/5 protobuf handler（rejectUnknownFields:true）；HandleImperiumAllianceViewAsync 返回真实 S147/7（并附带本人视角 S147/3）；新增 HandleImperiumApplyAllianceAsync/HandleImperiumAcceptAllianceAsync/HandleImperiumRejectAllianceAsync（成功后公共保存；Apply 成功广播 S147/3；Accept/Reject 广播 S147/6；Accept 成功同时广播 S147/3 并重推全部在线 S147/1）；C147/1 响应后附带下发本人视角 S147/3；HandleImperiumAllianceMemberListAsync 传入 allianceCode/allyCampId 与带联盟职位；SendImperiumBaseInfoAsync 下发 allianceId=本阵营联盟码（未结盟0）与含联盟职位 pos；Assign/Dismiss/NotifyPositionChange 传入 state.Alliances/seasonId",
+    "ImperiumAppointHelper.cs：ComputePositions/PositionOf 增加 alliances/seasonId 参数（宗主国第一=国王1、总指挥2；藩国第一=藩王3、副指挥4；未结盟国王1/总指挥2）；AssignErrorCode/DismissErrorCode 支持同盟城池归属与同盟成员目标；Status 文案同步",
+    "ImperiumRankHelper.cs：BuildAllianceMembers 已结盟时合并同盟阵营双方真实角色，allianceId=同盟码（未结盟0），pos 含藩王/副指挥；Status 文案同步",
+    "ImperiumMapHelper.cs / ImperiumBattlePassHelper.cs / ImperiumSettlementHelper.cs / ImperiumAppointHelper.cs / ImperiumAllianceHelper.cs 等 status/note/notImplemented 文案同步：已实现 147/3..7 联盟申请/同意/拒绝/真实视图与藩王/副指挥、S147/1 allianceId、147/20 联盟成员；未实现联盟共享攻城值累加/路线连接共享/藩国50%奖励/联盟聊天频道（不伪造）",
+    "analysis/9377/imperium-alliance-r112-20261221/*（baseline-roleinfo.sql、fixture-A.json、phaseA/B/C/D-client.json/.png、phaseA/B/C/D-run.log、dbcheck-phaseD-final.json、dbcheck-post-formal-start.json、restore-final-db.txt、restore-stdout.txt、build.log、server-log-alliance.txt、status-api-final.json、config.ini.bak、formal-server-*、test-server-*、scripts/*）",
+    "analysis/9377/imperium-alliance-r112-verification-20261221.json、REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "warningsNote": "既有 10 个 nullable/unused 警告（build.log 中 MSBuild 尾部重复列示共 20 行 warning CS）",
+    "elapsed": "00:02:01.10",
+    "elapsedNote": "首次构建因 AssignErrorCode 局部变量重名失败（已删重复 currentYear）；成功构建 1:45.22 后又修复 BuildCityStats proto2 required 全 0 字段与 C147/1/C147/7 附带 S147/3，最终构建 00:02:01.10（exit 0）",
+    "log": "analysis/9377/imperium-alliance-r112-20261221/build.log"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "total": 23,
+      "passed": 23,
+      "failed": [],
+      "file": "phaseA-client.json",
+      "screenshot": "phaseA-client.png",
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "clientLogErrors": [],
+      "favicon404": 1,
+      "events": {
+        "base": 2,
+        "apply": 8,
+        "result": 6,
+        "view": 5,
+        "member": 1,
+        "city": 0,
+        "dispatch": 0
+      },
+      "anomalies": []
+    },
+    "B": {
+      "ok": true,
+      "total": 18,
+      "passed": 18,
+      "failed": [],
+      "file": "phaseB-client.json",
+      "screenshot": "phaseB-client.png",
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "clientLogErrors": [],
+      "favicon404": 1,
+      "events": {
+        "base": 19,
+        "apply": 14,
+        "result": 5,
+        "view": 7,
+        "member": 1,
+        "city": 1,
+        "dispatch": 14
+      },
+      "anomalies": []
+    },
+    "C": {
+      "ok": true,
+      "total": 27,
+      "passed": 27,
+      "failed": [],
+      "file": "phaseC-client.json",
+      "screenshot": "phaseC-client.png",
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "clientLogErrors": [],
+      "favicon404": 1,
+      "events": {
+        "base": 11,
+        "apply": 20,
+        "result": 7,
+        "view": 10,
+        "member": 2,
+        "city": 0,
+        "dispatch": 0
+      },
+      "anomalies": []
+    },
+    "D": {
+      "ok": true,
+      "total": 19,
+      "passed": 19,
+      "failed": [],
+      "file": "phaseD-client.json",
+      "screenshot": "phaseD-client.png",
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "clientLogErrors": [],
+      "favicon404": 1,
+      "events": {
+        "base": 4,
+        "apply": 9,
+        "result": 3,
+        "view": 5,
+        "member": 1,
+        "city": 1,
+        "dispatch": 0
+      },
+      "anomalies": []
+    }
+  },
+  "crossPhase": {
+    "name1AllEqual": true,
+    "name2AllEqual": true,
+    "name1NeName2": true,
+    "cRow1": {
+      "overlordCampId": 1,
+      "overlordAllianceCode": 103,
+      "overlordKingName": "?????185",
+      "vassalCampId": 3,
+      "vassalKingName": "閸曞洤锛?787",
+      "vassalCampName": "白虎1部",
+      "cityStats": {
+        "kingCity": 0,
+        "mainCity": 0,
+        "city": 1,
+        "pass": 0
+      }
+    },
+    "dRow1": {
+      "overlordCampId": 1,
+      "overlordAllianceCode": 103,
+      "overlordKingName": "?????185",
+      "vassalCampId": 3,
+      "vassalKingName": "閸曞洤锛?787",
+      "vassalCampName": "白虎1部",
+      "cityStats": {
+        "kingCity": 0,
+        "mainCity": 0,
+        "city": 1,
+        "pass": 0
+      }
+    },
+    "row1Equal": true,
+    "membersEqual": true,
+    "bCity": {
+      "nodeId": 1202,
+      "ownerCampId": 3,
+      "initShield": 130000,
+      "defenderAid": 3,
+      "defenderSid": 1,
+      "defenderHp": 252829,
+      "occupyTime": 1796702488,
+      "occupantName": "閸曞洤锛?787",
+      "disconnectTime": 0,
+      "belongAddTime": 0,
+      "allianceId": 3,
+      "dispatchCount": 0,
+      "attackList": [
+        {
+          "allianceId": 3,
+          "attackValue": 140000
+        }
+      ],
+      "defenseNative": 140000
+    },
+    "dCity": {
+      "nodeId": 1202,
+      "ownerCampId": 3,
+      "initShield": 130000,
+      "defenderAid": 3,
+      "defenderSid": 1,
+      "defenderHp": 252829,
+      "occupyTime": 1796702488,
+      "occupantName": "閸曞洤锛?787",
+      "disconnectTime": 0,
+      "belongAddTime": 0,
+      "allianceId": 3,
+      "dispatchCount": 0,
+      "attackList": [
+        {
+          "allianceId": 3,
+          "attackValue": 140000
+        }
+      ],
+      "defenseNative": 140000
+    },
+    "cMembers": [
+      {
+        "aid": 1,
+        "name": "?????185",
+        "campId": 1,
+        "allianceId": 103,
+        "position": 1,
+        "seasonTroops": 300000,
+        "power": 500000,
+        "isSuzerain": true,
+        "serverName": "青龙1部"
+      },
+      {
+        "aid": 3,
+        "name": "閸曞洤锛?787",
+        "campId": 3,
+        "allianceId": 103,
+        "position": 3,
+        "seasonTroops": 340000,
+        "power": 360000,
+        "isSuzerain": false,
+        "serverName": "白虎1部"
+      }
+    ],
+    "dMembers": [
+      {
+        "aid": 1,
+        "name": "?????185",
+        "campId": 1,
+        "allianceId": 103,
+        "position": 1,
+        "seasonTroops": 300000,
+        "power": 500000,
+        "isSuzerain": true,
+        "serverName": "青龙1部"
+      },
+      {
+        "aid": 3,
+        "name": "閸曞洤锛?787",
+        "campId": 3,
+        "allianceId": 103,
+        "position": 3,
+        "seasonTroops": 340000,
+        "power": 360000,
+        "isSuzerain": false,
+        "serverName": "白虎1部"
+      }
+    ],
+    "helpersC": {
+      "allyCampId": null,
+      "base": {
+        "seasonId": 2,
+        "lastState": 1,
+        "campId": 1,
+        "zoneId": 1,
+        "position": 1,
+        "allianceId": 103,
+        "troops": 500000,
+        "dailyTroops": 0,
+        "seasonTroops": 300000,
+        "serverReady": true
+      }
+    },
+    "names": {
+      "name1": {
+        "A": "?????185",
+        "C": "?????185",
+        "D": "?????185"
+      },
+      "name2": {
+        "A": "閸曞洤锛?787",
+        "B": "閸曞洤锛?787",
+        "C": "閸曞洤锛?787",
+        "D": "閸曞洤锛?787"
+      }
+    }
+  },
+  "dbAudit": {
+    "fixture": {
+      "label": "imperium-alliance-r112-phaseA",
+      "phase": "A",
+      "createdAt": 1797504144,
+      "rows": 5,
+      "sumLen": 276471,
+      "id1": {
+        "stateLen": 64259,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "seasonTroops": 300000,
+        "has147": true,
+        "openSystemsCount": 54
+      },
+      "id2": {
+        "stateLen": 51705,
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 3
+        },
+        "seasonTroops": 200000,
+        "has147": true,
+        "openSystemsCount": 33
+      },
+      "role2NameB64": "6Za45pue5rSk6ZSbPzc4Nw==",
+      "role1NameB64": "Pz8/Pz8xODU="
+    },
+    "phaseD": {
+      "stateNote": "dbcheck-phaseD-final 在停测试服务后读取；id1=RoleInfo Id=1（testuser01,camp1），id2 字段为 baseline RoleInfo Id=2（未修改，不属 testuser02）；testuser02 夹具为 RoleInfo Id=3（ActorId3,AccountId4,camp3，见 fixture-A.json.id2：stateLen 51705/imperiumCamp{2,1,3}/SeasonTroops200000）",
+      "public": {
+        "tables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+        "tableCount": "12",
+        "commit": "ERR:Command failed: D:/Tianzun/runtime/mysql-8.4.3-winx64/bin/mysql.exe -uroot -p123456 -h127.0.0.1 -P3306 --default-character-set=utf8mb4 --raw -N -B tzcq_local -e SELECT CONCAT(StateKind,'\t',EntityId,'\t',SnapshotId) FROM publicstatecommitinfo WHERE StateKind='ImperiumPublicInfo';\nmysql: [Warning] Usin",
+        "allianceApplies": "",
+        "alliances": "2|1|3|103|1796702534",
+        "allianceAppliesCount": "0",
+        "alliancesCount": "1",
+        "dispatches": "14",
+        "pending": "0",
+        "cities": "2:1202:3:1796702488",
+        "cityRows": "1",
+        "defenders": "1",
+        "defenderRows": "2|1202|3|1|閸曞洤锛?787|1|0|252829|1796702488",
+        "attackers": "1",
+        "attackerRows": "2|1202|3|3|閸曞洤锛?787|140000",
+        "history": "1",
+        "zoneLogs": "1",
+        "kingsettles": "1",
+        "settled": "14"
+      },
+      "commitNote": "phaseD dbcheck 的 commit 查询误用不存在列 EntityId 返回 ERR；phaseD 停服后 commit 行随后由 restore 删除，不影响公共子表数据证据（alliances=1 条 2|1|3|103|1796702534、allianceapplies=0、cities=2:1202:3:1796702488、defenders=1(actor3)、attackers=1(camp3 140000)、history=1、zonelogs=1、dispatches=14、settled=14、pending=0、12 表）"
+    },
+    "restoreBaseline": {
+      "text": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t7003\t50003\t330\t332\t1\t1\r\n2\t50312\t1797553433\t1\t1\t7003\t50003\t322\t318\t2\t2\r\n3\t51481\t1797557197\t141\t1\t7003\t50003\t328\t335\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t7003\t50003\t343\t327\t4\t5\r\n5\t53373\t1797558847\t1\t1\t7003\t50003\t330\t332\t5\t6\r\nTestMarkers\t0\t0\r\nPublicTables\t0\r\nPublicCommit\t0\r\n\nDroppedPublicTables: imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "createdAt": 1797504144,
+      "level": 1000,
+      "job": 3,
+      "mapId": 7003,
+      "instanceId": 50003,
+      "x": 330,
+      "y": 332,
+      "id3StateLen": 51481,
+      "id4StateLen": 56822,
+      "id5StateLen": 53373,
+      "markers": "TestMarkers 0 0（r112-imperium-alliance-marker / ImperiumCamp）",
+      "publicTables": 0,
+      "publicCommit": 0,
+      "droppedPublicTables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "configRestored": "bin config.ini restored from config.ini.bak/Port=18080/sameAsBak=True/sha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    },
+    "postFormalStart": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 63983,
+      "id1ImperiumCamp": null,
+      "id1Markers": {},
+      "publicTableCount": 12,
+      "publicTables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs",
+      "publicCommit": "ImperiumPublicInfo|1",
+      "counts": {
+        "alliances": 0,
+        "allianceApplies": 0,
+        "cities": 0,
+        "defenders": 0,
+        "attackers": 0,
+        "history": 0,
+        "zoneLogs": 0,
+        "kingsettles": 0,
+        "dispatches": 0,
+        "pending": 0,
+        "settled": 0
+      },
+      "raw": "dbcheck-post-formal-start.json"
+    }
+  },
+  "formalService": {
+    "pid": 24780,
+    "wrapperPid": 26364,
+    "startedAt": "2026-12-21 02:42:12 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "launch": "WMI Win32_Process.Create ReturnValue=0 wrapper=26364 cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 restored sameAsBak=True sha256=22985C22...）",
+    "statusApis": {
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 58580
+      }
+    },
+    "statusAll200": true,
+    "allianceStatusOk": true,
+    "statusApiDetail": "privilege-gift 200(1317B)、ai-assist 200(2248B)、daily-recharge-task 200(946B)、imperium-battle-pass 200(58580B，含 ImperiumAllianceHelper/allianceApply/allianceView/allianceCode 新文案，不含旧待办「147/3..6/9 联盟操作仍未实现」)",
+    "mysql3306": "LISTEN MySQL PID 15804（3306）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 113）",
+    "serverLogEvidence": "server-log-alliance.txt（02:38:21–02:41:11 申请/同意/拒绝/职位公告逐条 result 码）"
+  },
+  "limitations": [
+    "仅实测两阵营 camp1（testuser01，ActorId1，宗主国）与 camp3（testuser02，ActorId3，藩国）；未构造 16 阵营全量/多对联盟（MaxAlliances=8）样本；接受时对涉及双方旧申请（{1,3} 与遗留 {1,2}）清理已实测（C 结盟后 sent/received 均空），但未测第三方对无关阵营的申请保留路径",
+    "藩王(pos=3) 已实测（D 会话 camp3 testuser02）；总指挥(pos=2)/副指挥(pos=4) 需同阵营第二成员昨日派兵第一，本地 baseline 角色 ActorId1..5 分属 camp1..5 每 camp 仅一名，无法构造真实样本；总指挥/副指挥沿用既有昨日第一计算逻辑（代码核对），未实测",
+    "客户端 roleName 读取为测试夹具历史乱码（如 \"?????185\"/\"閸曞洤锛?787\"），跨阶段名字一致性以客户端 JSON 原样字符串相等验证（A/C/D name1、A/B/C/D name2 相同）；未清洗 baseline 名称",
+    "S147/1 field14 allianceId 与 S147/7 selfAllianceCode 在客户端共用 sys.selfAllianceCode；Accept 成功广播 S147/1 已由 auto.baseDelta>=1 证实到达，客户端值 103 同源，但未对两个协议来源做独立解耦实测",
+    "openWin(\"ImperialAllianceSignPanel\") 冒烟 err=\"\" 无异常但未进入 open 生命周期（viewDelta=0/applyDelta=0，CustomPanel 未触发 C147/7），未做真实鼠标点击/面板截图交互；协议经原生 sys.sendAllianceView()/sendApplyAlliance()/sendAcceptAlliance()/sendRejectAlliance() 实测",
+    "未实现且不伪造：联盟共享攻城值累加（campAllianceAttackList 仍按 campId 聚合、city.allianceId 仍=ownerCampId）、领地路线连接共享与 canAttack 连通性、藩国成员 50% 每日/终占/农田奖励（当前仍按全额）、联盟聊天频道、解除联盟协议（客户端设计本赛季一旦结盟不可解除，服务端无解除接口）",
+    "时间 override 2026-12-08T12:00:00+（赛季2 第4天）验证 openLeagueDay=4 开放后的成功路径；赛季日<4 的 ErrorLeagueDay 拒绝与赛季外 147/7 空视图/applylist 空仅代码路径核对，未实测；跨赛季清理 Alliances/AllianceApplies 仅代码路径核对",
+    "权限拒绝已实测：非国王藩王(pos=3) 在 D 阶段申请/同意/拒绝均被拒（服务端日志 result=3）；无效目标 0/1/17/99/self、无申请、重复/反向申请、已结盟再申请(result=5) 已实测；普通成员(pos=0) 与 16 阵营逐一枚举未测",
+    "测试夹具临时将 RoleInfo Id=1（testuser01，AccountId1）设 camp1、RoleInfo Id=3（ActorId3，localaccount testuser02 AccountId4）设 camp3 并追加 OpenSystems 147；测试后已 restore baseline（RowsCnt=5/SUM=276029/Id1 64041/CreatedAt1797504144/Id3 51481/markers 0 0/PublicTables 0），本服 baseline RoleInfo Id=2 不属于 testuser02（属 AccountId2 3820569），该角色未被夹具修改",
+    "旧公共实体新增 allianceapplies/alliances 两子表需重建公共表：本轮 restore 已 drop 全部 12 表并删除 commit 行，正式服务启动自动重建空图 SnapshotId=1（12 表全 0 行）",
+    "测试服务日志确认 02:38:21–02:41:11 全流程结果码与预期一致；未登录线上 9377、未写线上驱动日志、未触碰用户可见 Edge 9226 与只读 Edge 9237；未跑其它玩法全量回归"
+  ],
+  "changes": [
+    "Imperium/alliance 新协议：imperium.proto 为 147/3 c2sImperiumApplyAlliance(targetCampId)、147/4 c2sImperiumAcceptAlliance(applicantCampId)、147/5 c2sImperiumRejectAlliance(applicantCampId)、S147/3 s2cImperiumApplyList(sentApplyList/receivedApplyList/zoneId)、S147/6 s2cImperiumAllianceResult(result/targetCampId/zoneId)、S147/7 s2cImperiumAllianceView 的 rows 字段（ImperiumAllianceViewRow/ImperiumAllianceCampCityStats：overlordCampId/overlordAllianceCode/overlordKingName/vassalCampId/vassalKingName/cityStats{kingCity/mainCity/city/pass}/vassalCampName）建模并生成 Generated/Imperium.cs",
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumAllianceHelper.cs：LeagueDay/LeagueDayOpen(openLeagueDay=4)、AllianceCodeOf/AllyCampOf/IsAlliedCamp、FirstRoleNames、BuildApplyList、BuildView、BuildCityStats（显式赋值 proto2 required 全 0 字段避免客户端缺 required）、ApplyErrorCode/AcceptErrorCode/RejectErrorCode、AppendApply/AcceptApply/RejectApply、Status 诊断（错误码 0 成功/1 未开放/2 未到开放日/3 非国王/4 目标无效/5 已结盟/6 重复或反向申请/7 无申请/8 提交拒绝）",
+    "ImperiumPublicInfo.cs 新增 ListSafe<ImperiumAllianceApplyEntry> AllianceApplies（SeasonId/ApplicantCampId/TargetCampId/CreatedAt）与 ListSafe<ImperiumAllianceEntry> Alliances（SeasonId/OverlordCampId/VassalCampId/AllianceCode/CreatedAt）；ImperiumPublicState.cs 读写/复制/保存/Validate/State/记录类接入（MaxAllianceApplies=64、MaxAlliances=8，唯一约束与 AllianceCode=100*Overlord+Vassal）；ImperiumSettlementHelper.Advance 赛季切换清理旧赛季 AllianceApplies/Alliances",
+    "ImperiumBattlePassHandler.cs：注册 147/3/4/5 protobuf handler（rejectUnknownFields:true）；HandleImperiumAllianceViewAsync 返回真实 S147/7（并附带本人视角 S147/3）；新增 HandleImperiumApplyAllianceAsync/HandleImperiumAcceptAllianceAsync/HandleImperiumRejectAllianceAsync（成功后公共保存；Apply 成功广播 S147/3；Accept/Reject 广播 S147/6；Accept 成功同时广播 S147/3 并重推全部在线 S147/1）；C147/1 响应后附带下发本人视角 S147/3；HandleImperiumAllianceMemberListAsync 传入 allianceCode/allyCampId 与带联盟职位；SendImperiumBaseInfoAsync 下发 allianceId=本阵营联盟码（未结盟0）与含联盟职位 pos；Assign/Dismiss/NotifyPositionChange 传入 state.Alliances/seasonId",
+    "ImperiumAppointHelper.cs：ComputePositions/PositionOf 增加 alliances/seasonId 参数（宗主国第一=国王1、总指挥2；藩国第一=藩王3、副指挥4；未结盟国王1/总指挥2）；AssignErrorCode/DismissErrorCode 支持同盟城池归属与同盟成员目标；Status 文案同步",
+    "ImperiumRankHelper.cs：BuildAllianceMembers 已结盟时合并同盟阵营双方真实角色，allianceId=同盟码（未结盟0），pos 含藩王/副指挥；Status 文案同步",
+    "ImperiumMapHelper.cs / ImperiumBattlePassHelper.cs / ImperiumSettlementHelper.cs / ImperiumAppointHelper.cs / ImperiumAllianceHelper.cs 等 status/note/notImplemented 文案同步：已实现 147/3..7 联盟申请/同意/拒绝/真实视图与藩王/副指挥、S147/1 allianceId、147/20 联盟成员；未实现联盟共享攻城值累加/路线连接共享/藩国50%奖励/联盟聊天频道（不伪造）",
+    "analysis/9377/imperium-alliance-r112-20261221/*（baseline-roleinfo.sql、fixture-A.json、phaseA/B/C/D-client.json/.png、phaseA/B/C/D-run.log、dbcheck-phaseD-final.json、dbcheck-post-formal-start.json、restore-final-db.txt、restore-stdout.txt、build.log、server-log-alliance.txt、status-api-final.json、config.ini.bak、formal-server-*、test-server-*、scripts/*）",
+    "analysis/9377/imperium-alliance-r112-verification-20261221.json、REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "testProcessNotes": [
+    "Phase A 首跑 20/22：A.row16.candidate 误要求 camp16 行国王名非空（camp16 无角色应空）与 smoke 误要求 openWin(\"ImperialAllianceSignPanel\") 触发 C147/7（CustomPanel 未进入 open）；修正断言后重跑；期间发现 S147/7 首版 BuildCityStats 全 0 未赋值 proto2 required 字段（C# WriteTo 不写未赋值的 required 标量 → 客户端 decode missing required，postAllianceView 未触发），在 BuildCityStats 显式赋值 KingCity/MainCity/City/Pass=0 后 S147/7 正常到达；随后在 C147/1 与 C147/7 响应附带下发 S147/3 以恢复申请列表/红点。",
+    "Phase B 首次因 run-cdp.mjs 固定 sendEnterGame(1)（参数为 ActorId）无法进入 testuser02 角色，且 entered=false 后仍执行步骤耗时约 6 分钟；改为 --actorId 参数（A/C=1，B/D=3，主要 actorId=3 为 testuser02 ActorId3；ActorId2 属 3820569），并在进入失败时 run-cdp 30s 立即抛错、steps boot 22s 快速失败。",
+    "测试夹具首次误把 RoleInfo Id=2（ActorId2/AccountId2，属 3820569）当 testuser02；查 localaccount 表确认 testuser02 Id=4，其 baseline 角色为 RoleInfo Id=3（ActorId3/camp3），夹具改为 Id3 camp3 并以 1202 占城/城主统计/caln 验证；restore 已恢复 baseline（含 RoleInfo Id2 原始 AccountId=2），未改动线上账号数据。",
+    "Phase B 首轮 1202 派兵 14 次×5=140000 > initShield 130000 到达后成功占领（ownerCampId=3/defenderAid=3/occupyTime=1796702488/campAllianceAttackList[{allianceId:3,attackValue:140000}]）；C/D 阶段复用同一测试服务与保存状态完成联盟与重登验证。",
+    "全流程 A(23/23)、B(18/18)、C(27/27)、D(19/19) 共 87/87 全绿，四阶段 muted=true、entered=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon 404。"
+  ],
+  "evidenceFile": "analysis/9377/imperium-alliance-r112-verification-20261221.json",
+  "evidenceDir": "analysis/9377/imperium-alliance-r112-20261221/"
+}

@@ -1,0 +1,92 @@
+{
+  "round": 61,
+  "date": "2026-12-19",
+  "feature": "每日充值面板 91/1 累计充值次数任务族（SystemTypeTaskConfig/91/1，type=341，236 条）",
+  "status": "completed",
+  "evidencePolicy": "线上依据为固定配置表与客户端主包逻辑（未新增线上操作、未在线上充值/领奖）；本地静音无头 + DB 实测；未实测项不写入已完成。",
+  "onlineEvidence": {
+    "tables": {
+      "SystemTypeTaskConfig/91/1": "236 条，全部 type=341/index=1/taskType=91；id 1..236；desc=累计N次与 target 完全一致（badDesc=0）；target 1,3,5,10,15,20,25,30,35,40,45,50,60,70,80,90,100,120,140,160,180,200,220,240,260,280,300,320,340,360,380,400,420,...,10000；204 条带单条 preCond（id33..64 前置 id1..32；id65 前置 id33；… id236 前置 id204，即 id>=33 前置 id-32）；awardList 全部非空且物品存在于 ItemConfig（missing item ids=0）；字段集合仅 type,index,taskType,id,desc,target,awardList,isBigTip,preCond。",
+      "MiscConfig.dayRecharge": "[91,1]",
+      "TaskTypeBaseConfig": "无 91 组条目（不限制任务分配）。"
+    },
+    "clientMainBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "clientLogic": [
+      "DayRechargeCC(Msg82/83)：getDayCfgIds/getRoundNum 与任务无关；getTaskIds(91,1) 返回 SystemTypeTaskConfig[91][1] 全量 236 个 id；getPerTaskIds(91,1) 调用 processTaskItem：无 preCond 直接加入；有 preCond 时若 UserTask.getTaskData(91,1,前.id).state >= TaskState.yetGet(2) 则将前置 id 从列表移除并把当前 id 追加到末尾。",
+      "DayRechargeView.updateSmallList 使用 getPerTaskIds(91,1)；updatePro 取 getTaskIds(91,1) 最后一个任务 value/target；DayRechargeSmallItem.dataChanged 读取 UserTask.getTaskData(91,1,id) 的 currConfig.desc/awardList/state。",
+      "DayRechargeView.open 不发送 C9/31(91)（主包 .sendTaskData( 调用点共 8 处：UserTask.initLogin 发 0 组、Imperial 相关 6 处、PersonalModelType.task 定时器 1 处），因此服务端需在登录入场主动发送 S9/31(91) 并订阅 91 组，购买/领取变化由既有 SendTasksAsync 以 S9/33 增量推送。",
+      "TaskState: getTask=-1, ing=0, canGet=1, yetGet=2, finish=3；UserTask.postTaskData(S9/31) 读 type,endTime,count,每条(index,id,double value,state)；postSingleTaskData(S9/33) 读单条 TypeTaskData；sendTaskReward(C9/32) 发 taskType=91,index=1,id。"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Task/DailyRechargeTaskHelper.cs（新增）：TaskGroup=91/TaskIndex=1/TaskType=341/RechargeCountEventKind=recharge-count-total；Classify 校验复合键、type、MiscConfig.dayRecharge=[91,1]、target/desc 累计N次一致、awardList 非空且仅 type/id/count 正数、preCond 单条 91/1/{存在id}、未知字段阻塞；RequiresClaimedPrerequisite(91)；RechargeCount/Progress 读取 role.Game.Recharge.PurchaseSequence；Status 只读诊断。",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：Classify 为 system group=91 增加 DailyRechargeTaskHelper.Classify 分支（不再落入通用缺玩法事件阻塞）。",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 增加 recharge-count-total 绝对进度（Progress(role,target)）；OnEvent 跳过该绝对进度事件；IsAssigned 对 91 组要求前置已领取（Claims 包含），与客户端 processTaskItem 的 yetGet(2) 显示规则一致。",
+    "src/WebGame.Server/Game/Task/TaskHandler.cs：新增 SendDailyRechargeTasksAsync（登录后发送 S9/31(91) 并把 91 加入 TaskSendState.SystemGroups 订阅）。",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs：InitializeGameAsync 在 SendTasksAsync 之后调用 SendDailyRechargeTasksAsync。",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增只读诊断 GET /api/daily-recharge-task/status。"
+  ],
+  "configChanges": "未修改任何游戏配置/decoded-config/WebRoot；测试账号 RoleInfo 已恢复基线。",
+  "build": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release：首次 0 个错误、10 个既有警告；补充登录主动推送后增量构建 0 个错误（WebGame.Server.dll 2026-12-19 13:34:36）。",
+  "tests": {
+    "environment": "Microsoft Edge --headless=new --mute-audio --disable-gpu，独立临时 profile，window.__localAudioMuted=true；账号 testuser01/test123456（Id=1 ActorId=1，道士 job=3 subJob=0）；通过本地内购 Recharge.ins().showReCharge(9,0,1)（payId=9 普通充值第1档 12 元，type=0,param=1）累计充值次数；无真实扣费；未修改游戏配置。",
+    "probe": {
+      "file": "analysis/9377/daily-recharge-task-91-20261219/probe.json",
+      "result": "登录/进入 MainScene 正常；muted=true；exceptions=[]；consoleErrors=[]；logErrors 仅 favicon 404；UserTask/DayRechargeCC/Recharge/UserBag/Activity 可用。"
+    },
+    "runA_fullMultiTier": {
+      "note": "第一版构建（未加登录主动推送，脚本手动 C9/31(91)），测试服务 PID 22352；完整覆盖 5 次充值、3 档领奖、幂等与负向。",
+      "clientFile": "analysis/9377/daily-recharge-task-91-20261219/runA-client.json",
+      "initial": "手动 C9/31 后 taskDataList[91] 236 条；id1..32 全 value=0/state=0；perTaskIds=[1..32]；DayRechargeCC dayCfgIds=[1,2,3] roundNum=298 taskIdCount=236；货币 c1=60000 c33=74000。",
+      "purchase1": "dayRmbCard 0->12000；task1=1/1(canGet)，task2=1/0，task3=1/0，task33=0/0；stats nonzero=32；未完成领取 id1 被拒（保持 0/0）；前置 id1 未领取时领 id33 被拒（保持 0/0/0）。",
+      "claim1": "id1 state=2；perTaskIds 变为 [2..33]；客户端背包 i382301=1；重复领取幂等；重新 C9/31 后 task33 value=1/state=0（已分配）、task34/35=0/0。",
+      "purchase2_3": "p2 后 task2=2/0；p3 后 task2=3/1、task3=3/0、task4=3/0、task33=3/0；领取 id2 -> state=2、货币33 174000->374000（delta=200000，精确匹配 awardList 元宝33×200000）、perTaskIds 新增 34。",
+      "purchase4_5_claim3": "p4/p5 后 task3=5/1、task4=5/0、task5=5/0、task34=5/0；领取 id3 -> state=2、货币33 delta=0、客户端背包 i213101=1、perTaskIds 新增 35；未完成 id4 领取被拒（task4=5/0）。",
+      "final": "id1..3 state=2（claimed=[1,2,3]），id4/5/33/34/35 value=5/state=0，id36=0/0；stats total=236 states{0:233,2:3} maxV=5 nonzeroCount=35；无异常 consoleErrors=[] 仅 favicon 404。"
+    },
+    "runA_db": {
+      "file": "analysis/9377/daily-recharge-task-91-20261219/runA-db.txt",
+      "result": "Recharge.PurchaseSequence=5, TotalCardAmount=62000, DayCardAmount=60000, TotalItemAmount=100000, LastPurchaseKey len=32, StateLen=97020, Tasks=609；Tasks/91/1/1..3 State=2 Progress=1/3/5；id4 State=0 Progress=5；id33 State=0 Progress=5；id36 State=0 Progress=0；Claims 含 task:SystemTypeTaskConfig/91/1/1..3、不含 4；Items 382301×1(Uid 4194353)、213101×1(Uid 4194354)、无 213102，NextItemUid=4194355、itemRows=35；Currencies 1=60000、2=420000、33=374000。"
+    },
+    "runB_relogin_after_runA": {
+      "note": "Run A 后优雅停止测试服务 PID 22352，WMI 重启测试服务 PID 8320（保留 DB），新 profile、端口 9373、手动 C9/31。",
+      "clientFile": "analysis/9377/daily-recharge-task-91-20261219/runB-relogin-client.json",
+      "result": "登录恢复 Recharge dayRmbCard=60000/allRmbCard=62000；C9/31 后 claimed=[1,2,3]，task1=1/2、task2=3/2、task3=5/2、task4=5/0、task5=5/0、task33=5/0、task34=5/0、task35=5/0、task36=0/0；perTaskIds=[4..35]（35 条）；stats nonzeroCount=35；重复领 id2 幂等（state 2、货币不变）；未完成 id5 与前置未领 id36 领取被拒；客户端背包读数 i382301=1/i213101=1；无异常仅 favicon 404。"
+    },
+    "runC1_autoPush_finalBuild": {
+      "note": "恢复基线 RoleInfo 后，最终构建测试服务 PID 22552（基线 DB），新 profile、端口 9374；脚本不调用 sendTaskData(91)/C9/31，验证登录主动 S9/31 与购买/领取 S9/33 增量。",
+      "clientFile": "analysis/9377/daily-recharge-task-91-20261219/runC1-auto-client.json",
+      "result": "进入游戏等待 2.8s（未发 C9/31）：taskDataList[91] 236 条全 0/0；perTaskIds=[1..32]（证明登录主动 S9/31 已被客户端消费）。购买 1 次（未发 C9/31）：waitOk=true，dayRmbCard=12000；task1=1/1，task2..32=1/0，task33=0/0，stats nonzero=32（证明登录订阅后的 S9/33 增量自动更新）。未完成 id2 领取被拒（1/0）。领取 id1：claimPushed=true、unlockPushed=true；task1 state=2、task33 自动 value=1/state=0、task34=0/0；perTaskIds=[2..33]；客户端背包 i382301=1；前置未领 id34 领取被拒（0/0）；无异常仅 favicon 404。"
+    },
+    "runC1_db": {
+      "file": "analysis/9377/daily-recharge-task-91-20261219/runC-db.txt",
+      "result": "Recharge.PurchaseSequence=1, TotalCardAmount=14000, DayCardAmount=12000, StateLen=96794, Tasks=609；Tasks/91/1/1 State=2 Progress=1；id2 State=0 Progress=1；id33 State=0 Progress=1；id34 State=0 Progress=0；Claims 含 id1、不含 id2；Items 382301×1(Uid 4194353)；Currencies 1=60000、2=100000、33=174000。"
+    },
+    "runC2_autoRelogin_finalBuild": {
+      "note": "Run C1 后优雅停止测试服务 PID 22552，WMI 重启测试服务 PID 14940（保留 DB），新 profile、端口 9375；不调用 C9/31，验证重登自动恢复。",
+      "clientFile": "analysis/9377/daily-recharge-task-91-20261219/runC2-auto-relogin-client.json",
+      "result": "进入游戏等待 2.8s（未发 C9/31）：task1=1/2、task2=1/0、task3=1/0、task33=1/0、task34=0/0；claimed=[1]；perTaskIds=[2..33]；Recharge dayRmbCard=12000/allRmbCard=14000；未完成 id2 领取被拒；重复领 id1 幂等（state 2、货币不变）；无异常仅 favicon 404。客户端 bag getItemCount(1,382301) 本次重登读数为 0（既有客户端主背包登录同步现象，round 60 已记录；服务端 DB 中 382301×1 存在）。"
+    }
+  },
+  "restore": {
+    "file": "analysis/9377/daily-recharge-task-91-20261219/restore-final-db.txt",
+    "result": "TRUNCATE RoleInfo + SOURCE baseline-roleinfo.sql（314922 bytes）：rows=5, SUM(CHAR_LENGTH(StateJson))=276029；Id1 CreatedAt=1797504144 StateLen=64041；Id2-5 StateLen=50312/51481/56822/53373；Id1 Recharge.PurchaseSequence=0、LastPurchaseKey len=0、TotalCardAmount=2000、Tasks=371、LOCATE('SystemTypeTaskConfig/91')=0、LOCATE('382301')=0。测试临时脚本/副本目录已复制到证据目录，C:\\Users\\Administrator\\AppData\\Local\\Temp\\opencode\\r61 已删除；无 r61-profile 残留进程/目录。"
+  },
+  "serverStatus": {
+    "pid": 6472,
+    "startedAt": "2026-12-19 13:39:33 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "launch": "Invoke-CimMethod Win32_Process.Create cmd.exe /c set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe（无 override）",
+    "statusApi": "analysis/9377/daily-recharge-task-91-20261219/status-api-final.json：implemented=true, taskGroup=91, taskIndex=1, taskType=341, eventKind=recharge-count-total, miscConfig={dayRecharge:[91,1],valid:true}, config={total:236, executable:236, blocked:0, directCount:32, chainedCount:204, minTarget:1, maxTarget:10000}；/api/imperium-battle-pass/status overrideActive=false, isOpen=false, activeSeasonId=0。",
+    "log": "Log_Log_20261219.txt 最后启动 13:39:33 后服务已启动 13:39:59；启动后无 Exception/Error（server-log-final-tail.txt）。",
+    "mysql3306": "LISTEN MySQL 8.4.3 PID 20796",
+    "scheduledTask": "TianzunAutoRepairWatchdog 保持 enabled（每 1 分钟、IgnoreNew），下一轮 round 62。"
+  },
+  "limitations": [
+    "任务 91 进度使用 Recharge.PurchaseSequence 作为累计成功充值次数口径（每次真实充值/黄金抵扣购买提交后 +1，含普通充值、直购、战令、每日必买等；不随跨日重置）。",
+    "未在线上 9377 账号执行充值/领奖（线上账号未充值且仅只读政策），线上依据为固定配置表与客户端主包消费逻辑。",
+    "本轮未完成：3284 每日必买购买/领奖流程实测、第3天起 32/1321/1602 超倍返利、第4天起 19 登录奖励、特权/合成锻造/怪物刷新/BOSS 刷新时间等原最高优先其余项；T15 岁典夺宝剩余深入项、Imperium 147/* 剩余、126 剩余 type、T08b（260001/210011/270000）、T11、T16、T12/T13 保留。",
+    "既有现象：本地客户端主背包登录后 getItemCount 同步不稳定（round 60 观察 itemCntDict['1'] 仅 1000003；本轮 Run C2 重登读 382301=0，而 Run C1 同会话=1、DB 持久化正确），与本轮任务逻辑无关，继续列为候选排查。"
+  ]
+}

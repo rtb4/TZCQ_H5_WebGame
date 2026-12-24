@@ -1,0 +1,428 @@
+{
+  "round": 40,
+  "date": "2026-12-18",
+  "project": "D:/Tianzun",
+  "target": "T15 ImperiumBattlePass 9/86..87（神威战令状态/免费奖励/150914 经验道具）+ 147/1 皇图霸业赛季基础信息",
+  "nativeReference": {
+    "clientBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "module_ImperiumBattlePassCC": "325628: sysId=PackageID.Task(9), regPb(86, postInfo), sendPb(87,{round,lvList}), 字段 round/level/exp/advanced/freeMark/advancedMark；领取位图 key=ceil(level/32), bit=(level-1)%32",
+    "module_ImperialSys": "834574: sysId=PackageID.Imperial(147), regPb(1, postBaseInfo), sendPb(1,{}), s2cImperiumBaseInfo 18 字段",
+    "configs": [
+      "ImperiumSeasonConfig: 赛季1 2026-11-11 12:00~2026-11-23 00:00；赛季2 2026-12-05 12:00~2026-12-17 00:00",
+      "ImperiumBattlePassConfig: round 1..12，每轮 level 1..31、每级 exp=1000；round 1/2 freeAward Lv2..31（Lv1 为空）、advancedAward Lv1..31",
+      "ImperiumBattlePassBaseConfig: mail=889, advancedPayId=395, taskType=126",
+      "ItemConfig[150914]: useType=100, useArg=1, autoUse=2（[皇图霸业]战令经验）"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBattlePass/imperium-battle-pass.proto（新增，9/86 s2cImperiumBattlePassInfo 与 9/87 c2sImperiumBattlePassReward）",
+    "src/WebGame.Server/Game/Imperium/imperium.proto（新增，147/1 c2s/s2cImperiumBaseInfo 18 字段）",
+    "src/WebGame.Server/WebGame.Server.csproj（登记两个 Protobuf 生成条目）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassStateInfo.cs（新增角色持久状态：赛季/轮次/等级/经验/高级标记/免费与高级领取集合 + Validate）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs（新增赛季窗口解析/测试时间覆盖、轮次映射、Ensure、Validate、AddExperience、Claim、Status 诊断）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs（新增登记 9/87 与 147/1；登录/提交后下发 S9/86；位图编码与状态差异同步）",
+    "src/WebGame.Server/Models/RoleGameState.cs（新增 ImperiumBattlePass 字段与 Clone）",
+    "src/WebGame.Server/Mysql/GameRepository.cs（存档空值/Validate 校验链接入）",
+    "src/WebGame.Server/Game/Role/RoleAttrHelper.cs（Recalculate 校验接入）",
+    "src/WebGame.Server/Game/Role/GameplayEventHelper.cs（Refresh 调用 Ensure）",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs（无 OpenSystemConfig 条目的 147 仅在赛季窗口内加入 OpenSystems）",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs（登录 InitializeGameAsync 下发 S9/86）",
+    "src/WebGame.Server/Game/Role/GameplayHandler.cs（提交差异调用 SendImperiumBattlePassChangesAsync）",
+    "src/WebGame.Server/Network/PacketHandlerHelper.cs（注册 RegisterImperiumBattlePassHandlers）",
+    "src/WebGame.Server/Game/Item/ItemUseHelper.cs（useType=100/150914 专属分支 UseImperiumBattlePassExperience）",
+    "src/WebGame.Server/Game/Item/ItemUseHelper.Registry.cs（登记类型100 皇图霸业战令经验）",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs（新增只读 /api/imperium-battle-pass/status）"
+  ],
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告；两个 proto 生成 ImperiumBattlePass.cs 与 Imperium.cs",
+  "testService": {
+    "pid": 14884,
+    "env": "WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00（仅测试进程环境变量，未修改任何配置文件）",
+    "apiStatus": {
+      "now": "2026-12-10 12:00:00 +08:00",
+      "overrideActive": true,
+      "isOpen": true,
+      "activeSeasonId": 2,
+      "activeStartUnix": 1796443200,
+      "activeEndUnix": 1797436800,
+      "round": 2,
+      "roundIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "maxLevel": 31,
+      "freeRewardLevels": "2..31",
+      "advancedRewardLevels": "1..31",
+      "advancedPayId": 395,
+      "advancedPurchaseImplemented": false,
+      "taskType": 126,
+      "taskGroupImplemented": false
+    }
+  },
+  "phase2AutoUseAndClaim": {
+    "environment": "无头 Edge --headless=new --mute-audio --disable-gpu，独立 profile，testuser01/test123456；登录前 RoleInfo.Id=1 StateJson 添加 150914 数量1200（Uid 4194351/Index 19）；等待 iConf.$initFinish=true 后 RoleMgr.ins().sendEnterGame(1)",
+    "timeline": [
+      {
+        "tMs": 825,
+        "level": 1,
+        "exp": 0,
+        "item150914": 0,
+        "item150905": 0
+      },
+      {
+        "tMs": 1192,
+        "level": 1,
+        "exp": 0,
+        "item150914": 0,
+        "item150905": 0
+      },
+      {
+        "tMs": 1362,
+        "level": 1,
+        "exp": 0,
+        "item150914": 1200,
+        "item150905": 0
+      },
+      {
+        "tMs": 1625,
+        "level": 1,
+        "exp": 0,
+        "item150914": 1200,
+        "item150905": 0
+      },
+      {
+        "tMs": 1780,
+        "level": 1,
+        "exp": 0,
+        "item150914": 1200,
+        "item150905": 0
+      },
+      {
+        "tMs": 1934,
+        "level": 1,
+        "exp": 500,
+        "item150914": 700,
+        "item150905": 0
+      },
+      {
+        "tMs": 2100,
+        "level": 1,
+        "exp": 500,
+        "item150914": 700,
+        "item150905": 0
+      },
+      {
+        "tMs": 2265,
+        "level": 2,
+        "exp": 0,
+        "item150914": 200,
+        "item150905": 0
+      },
+      {
+        "tMs": 2431,
+        "level": 2,
+        "exp": 200,
+        "item150914": 0,
+        "item150905": 0
+      }
+    ],
+    "beforeClaim": {
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800,
+        "state": 0,
+        "serverReady": false
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": false,
+        "freeCan2": true,
+        "freeCan3": false,
+        "freeHad3": false,
+        "advHad1": false,
+        "advCan1": false,
+        "freeMap": "{}",
+        "advMap": "{}"
+      },
+      "item150914": 0,
+      "item150905": 0,
+      "muted": true,
+      "map": "7003/50003"
+    },
+    "afterClaimLv2": {
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeCan3": false,
+        "freeHad3": false,
+        "advHad1": false,
+        "advCan1": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3,
+      "item150914": 0
+    },
+    "afterRepeatClaimLv2": {
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeCan3": false,
+        "freeHad3": false,
+        "advHad1": false,
+        "advCan1": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3
+    },
+    "afterFutureLevelLv3Rejected": {
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeCan3": false,
+        "freeHad3": false,
+        "advHad1": false,
+        "advCan1": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3
+    },
+    "afterAdvancedLv1Rejected": {
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeCan3": false,
+        "freeHad3": false,
+        "advHad1": false,
+        "advCan1": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3
+    },
+    "afterWrongRoundRejected": {
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad1": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeCan3": false,
+        "freeHad3": false,
+        "advHad1": false,
+        "advCan1": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3
+    },
+    "claims": {
+      "lv2": "sent-claim-2",
+      "repeatLv2": "sent-claim-2-again",
+      "lv3": "sent-claim-3",
+      "lv1Advanced": "sent-claim-1",
+      "wrongRound": "sent-wrong-round"
+    },
+    "exceptions": [
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first."
+    ],
+    "consoleErrors": [],
+    "logErrors": [
+      "http://127.0.0.1:18080/favicon.ico Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "conclusion": "客户端按 ItemConfig autoUse=2 自动分三批(500+500+200)使用 150914，服务端 useType100 每次+经验并按 exp=1000 升级：1362ms 背包1200 → 1934ms exp=500/剩余700 → 2265ms Lv2 exp=0/剩余200 → 2431ms Lv2 exp=200/剩余0；随后 S9/86 主动更新客户端 level=2/exp=200、freeCan2=true。C9/87 领取 Lv2 免费奖励 150905x3 成功且位图 {1:2}；重复领取不增加；越级 Lv3、未购高级请求 Lv1、错误轮次 round=1 均被服务端拒绝且客户端无异常。"
+  },
+  "dbPersistence": {
+    "stateJsonAfter": "{\"SeasonId\":2,\"Round\":2,\"Level\":2,\"Experience\":200,\"Advanced\":0,\"FreeClaimed\":[2],\"AdvancedClaimed\":[]}",
+    "items": "150914 已用尽移除；150905 Count=3 Uid=4194352 Index=19；NextItemUid=4194353；角色位置 7003/50003 (330,332)，CreatedAt=1797504144",
+    "stateJsonLength": 61094
+  },
+  "relogin": {
+    "description": "关闭无头 Edge 后新 profile 重登 testuser01，不添加任何物品",
+    "afterRelogin": {
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3,
+      "item150914": 0,
+      "muted": true,
+      "map": "7003/50003"
+    },
+    "repeatClaim": "sent",
+    "afterRepeatClaim": {
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 2,
+        "seasonStartTime": 1796443200,
+        "seasonEndTime": 1797436800
+      },
+      "battlePass": {
+        "round": 2,
+        "level": 2,
+        "exp": 200,
+        "isBuyAdvanced": false,
+        "freeHad2": true,
+        "freeCan2": false,
+        "freeMap": "{\"1\":2}",
+        "advMap": "{}"
+      },
+      "item150905": 3,
+      "item150914": 0,
+      "muted": true,
+      "map": "7003/50003"
+    },
+    "exceptions": [
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first."
+    ],
+    "consoleErrors": [],
+    "logErrors": [
+      "http://127.0.0.1:18080/favicon.ico Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "conclusion": "重登后 S147/1 恢复 seasonId=2/start=1796443200/end=1797436800；S9/86 恢复 round=2/level=2/exp=200/freeMap {\"1\":2}/advMap {}；150905 仍为 3；再次 C9/87 重复领取幂等。"
+  },
+  "offseasonProduction": {
+    "description": "无 override 正式服务（真实时间 2026-12-18 23:25:41 +08:00，两配置赛季均已结束）",
+    "servicePid": 14972,
+    "apiStatus": {
+      "now": "2026-12-18 23:26:21 +08:00",
+      "overrideActive": false,
+      "activeSeasonId": 0,
+      "isOpen": false,
+      "round": 0,
+      "maxLevel": 0,
+      "seasons": "season1/season2 均 active=false"
+    },
+    "clientBefore": {
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 0,
+        "seasonStartTime": 0,
+        "seasonEndTime": 0
+      },
+      "battlePass": {
+        "round": 1,
+        "level": 0,
+        "freeHad2": false,
+        "freeCan2": false,
+        "freeMap": "{}",
+        "advMap": "{}"
+      },
+      "item150905": 0,
+      "item150914": 0,
+      "muted": true,
+      "map": "7003/50003"
+    },
+    "claimRequest": "sent",
+    "clientAfter": {
+      "imperial": {
+        "hasBaseInfo": true,
+        "seasonId": 0,
+        "seasonStartTime": 0,
+        "seasonEndTime": 0
+      },
+      "battlePass": {
+        "round": 1,
+        "level": 0,
+        "freeHad2": false,
+        "freeCan2": false,
+        "freeMap": "{}",
+        "advMap": "{}"
+      },
+      "item150905": 0,
+      "item150914": 0,
+      "muted": true,
+      "map": "7003/50003"
+    },
+    "exceptions": [
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first.",
+      "NotAllowedError: play() failed because the user didn't interact with the document first."
+    ],
+    "consoleErrors": [],
+    "logErrors": [
+      "http://127.0.0.1:18080/favicon.ico Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "conclusion": "真实时间无赛季：C147/1 返回 seasonId=0/start=0/end=0 且 hasBaseInfo=true；OpenSystems 不含147 且服务端不下发 S9/86，客户端 ImperiumBattlePassCC 保持初始 round=1/level=0；发送 C9/87 被服务端以未开放拒绝，客户端与背包无变化，无新增异常。"
+  },
+  "restore": {
+    "roleInfo": "测试服务/无赛季验证后均优雅 CloseMainWindow 停止，RoleInfo 用测试前 mysqldump 备份恢复（TRUNCATE TABLE RoleInfo exit=0 + mysql 导入 exit=0），最终校验 5 行与基线一致：Id1 Level=1000,MapId=7003,InstanceId=50003,X=330,Y=332,CreatedAt=1797504144,StateLen=60809, LOCATE(150914)=0, LOCATE(150905)=0, LOCATE(ImperiumBattlePass)=0；Id2-5 长度/位置/CreatedAt 与基线一致。",
+    "configFiles": "未修改任何配置文件（仅测试服务进程环境变量 WEBGAME_IMPERIUM_TIME_OVERRIDE）；未修改 decoded-config / bin Data。",
+    "cleanup": "临时 t15-r40 脚本/profile/原始结果/数据库备份已清理，无 t15-r40 残留无头 Edge 进程。"
+  },
+  "finalServer": {
+    "pid": 11392,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start \"\" WebGame.Server.exe\"（无 override，wmiReturn=0）",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-18 23:27:19 +08:00, overrideActive=false, overrideValue=null, isOpen=false, activeSeasonId=0, round=0, seasons=[{1,active:false},{2,active:false}], advancedPayId=395, taskType=126, advancedPurchaseImplemented=false, taskGroupImplemented=false",
+    "mysql3306": "LISTEN PID 20796",
+    "logCheck": "测试/正式服务日志无 Exception/Error；仅有正常停止、WebSocket 关闭握手提示与服务启动记录"
+  },
+  "remaining": [
+    "神威战令高级战令购买（ImperiumBattlePassBaseConfig.advancedPayId=395 直购/充值分派）与 advanced=1 领取高级奖励链路实测",
+    "皇图霸业 126 任务族（SystemTypeTaskConfig[126]，imperiumOpenDay 1..10 任务）进度/领奖与战令经验来源",
+    "147/* 皇图霸业其余系统：联盟/兵力/攻城/地图/排行/奖励/日志（当前仅 147/1 基础赛季信息与空战场字段）",
+    "T15 其余项与 T08b/T11/T16/T12/T13 剩余"
+  ],
+  "evidenceFiles": [
+    "analysis/9377/imperium-battle-pass-verification-20261218.json",
+    "analysis/9377/imperium-battle-pass-raw-phase2-20261218.json",
+    "analysis/9377/imperium-battle-pass-raw-relogin-20261218.json",
+    "analysis/9377/imperium-battle-pass-raw-offseason-20261218.json"
+  ]
+}

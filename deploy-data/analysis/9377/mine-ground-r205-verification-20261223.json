@@ -1,0 +1,399 @@
+{
+  "round": 205,
+  "title": "740 次元挖矿 MineCC 矿场基础闭环：208001/34001 次元矿进入 + S49/1 postInfo + C49/1 矿工升级",
+  "completedAt": "2026-12-23 20:02 +08:00",
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Mine/MineHelper.cs（MineCC 配置解析/等级与矿脉推导/储存上限/任务进度/S49/1 原始 int 编码/C49/1 升级/208001-34001 进入校验/Status 诊断）",
+    "新增 src/WebGame.Server/Game/Mine/MineHandler.cs（RegisterMineHandlers C49/1；SendMineStateAsync/SendMineInfoAsync；UpgradeMineWorkerAsync）",
+    "修改 src/WebGame.Server/Game/Map/MapEntryHelper.cs（208001/34001 专用放行与 ValidateEntry→MineHelper.ValidateEntry）",
+    "修改 src/WebGame.Server/Game/Map/MapHandler.cs（EnterSceneAsync 末尾 SendMineStateAsync）",
+    "修改 src/WebGame.Server/Network/PacketHandlerHelper.cs（RegisterMineHandlers()）",
+    "修改 src/WebGame.Server/Network/NetworkEngine.cs（C1/68 进入地图失败/异常记录具体原因，便于地图入口核对）",
+    "修改 src/WebGame.Server/Game/DimensionLode/DimensionLodeHelper.cs（Status 新增 mine 节点/rules.mineInfo+mineUpgrade/notImplemented 更新为 r205 剩余/verification r205）",
+    "未改 proto/Generated/WebRoot/游戏配置/DB schema；GET /api 仍 37 个；config.ini Port=18080 SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  ],
+  "configBasis": {
+    "OreBaseConfig": "crossFbId=208001/crossWarId=208002/openDay=2/openMainland=7/openlevel=1/oreLimit=3/allRedNum=80/internalRedNum=50/enterReward 4 项（21158,274601,33,1 各1）",
+    "InstanceConfig": "208001 type=43 fbid=208001 scenes=[34001] cross=1 isPublic=1 hiddenWeapon=1 attackMode=2",
+    "ScenesConfig": "34001 次元矿场 map20050 cond [[type21 limit id14>=1]]；ScenesAreaConfig born0 (10,17) 可通行",
+    "OreWorkerConfig": "26 级；specAttrStr 储存上限 Lv1 00:00:00=0s、Lv2 00:15:00=900s、Lv3 00:30:00=1800s、Lv4 2700s、Lv5 3600s、Lv6 7200s、Lv7 14400s、Lv26 24:00:00=86400s",
+    "OreWorkerTaskConfig": "25 档；Lv1 升 Lv2：角色30级；Lv2 升 Lv3：角色1000级+转生10；Lv3 升 Lv4：角色2000级+转生20；Lv7：角色6000级+转生60；Lv16 主线11大陆；Lv25 主线15大陆",
+    "OreHarvestConfig": "20 矿脉；cond 门槛 [1,2,3,4,5,7,9,11,13,15,16,17,18,19,20,21,22,23,24,25]；showCond 1..21；time=10",
+    "OreRecycleConfig": "26 项（21160..21171 十二项 + 681101..681116 十四项）",
+    "clientModules": "516061 MineCC（regNetMsg 1 postInfo/2 postBarrage/3 postSellResult/4 postDropItems/5 postAward；sendBaseProto(1) sendUpLevel、sendBaseProto(2) sendSell；time=clamp(now-(oreEndTime-oreMaxTime),0,oreMaxTime)）；360087 TaskData{id:int,value:double,state:int}；MinePanel/MineUpLevelWin/MineActivationWin/MineShowWin/MineTab；DimensionLodeEnterPanel.onGoBtn→C1/68 sendEnterFb(208001,34001,condIndex)"
+  },
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "duration": "00:01:28.98",
+    "log": "analysis/9377/mine-ground-r205-20261223/scripts/build-final3.log",
+    "zeroErrorsLine": true,
+    "warningsLine": true,
+    "note": "build-final3.log 控制台中文受 PowerShell 输出编码影响显示乱码，尾部为 0 个错误/10 个警告，退出码 0"
+  },
+  "clientEvidence": {
+    "mode": "--headless=new --mute-audio --disable-gpu ... --window-size=1280,720；CDP 9510；测试服务临时 Port=9420；TEMP profile 已清理",
+    "total": "73/73",
+    "allGreen": true,
+    "phases": {
+      "A": {
+        "passed": 20,
+        "total": 20,
+        "ok": true,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "events": [
+          "enterMine",
+          "upgrade1",
+          "rejectLv2"
+        ],
+        "db": {
+          "pos1": "34001/208001/10/17",
+          "mine1": {
+            "mine:level": 2,
+            "mine:mine-lv": 2,
+            "mine:ore-end": 1798027505
+          },
+          "rebirth1": 0,
+          "has740_1": true,
+          "pos3": "7003/50003/330/327",
+          "mine3": {},
+          "has740_3": false,
+          "sumLen": 418847
+        }
+      },
+      "B": {
+        "passed": 17,
+        "total": 17,
+        "ok": true,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "events": [
+          "enterMine",
+          "upgrade2",
+          "rejectLv3"
+        ],
+        "db": {
+          "pos1": "7003/50003/328/328",
+          "mine1": {
+            "mine:level": 3,
+            "mine:mine-lv": 3,
+            "mine:ore-end": 1798028461
+          },
+          "rebirth1": 10,
+          "has740_1": true,
+          "pos3": "7003/50003/330/327",
+          "mine3": {},
+          "has740_3": false,
+          "sumLen": 418860
+        }
+      },
+      "C": {
+        "passed": 13,
+        "total": 13,
+        "ok": true,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "events": [
+          "enterMine",
+          "rejectLv7"
+        ],
+        "db": {
+          "pos1": "34001/208001/10/17",
+          "mine1": {
+            "mine:level": 7,
+            "mine:mine-lv": 6,
+            "mine:ore-end": 1798041070
+          },
+          "rebirth1": 0,
+          "has740_1": true,
+          "pos3": "7003/50003/330/327",
+          "mine3": {},
+          "has740_3": false,
+          "sumLen": 418847
+        }
+      },
+      "D": {
+        "passed": 13,
+        "total": 13,
+        "ok": true,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "events": [
+          "enterMine",
+          "rejectMax"
+        ],
+        "db": {
+          "pos1": "7003/50003/328/328",
+          "mine1": {
+            "mine:level": 26,
+            "mine:mine-lv": 20,
+            "mine:ore-end": 1798113129
+          },
+          "rebirth1": 0,
+          "has740_1": true,
+          "pos3": "7003/50003/330/327",
+          "mine3": {},
+          "has740_3": false,
+          "sumLen": 418849
+        }
+      },
+      "E": {
+        "passed": 10,
+        "total": 10,
+        "ok": true,
+        "failures": [],
+        "muted": true,
+        "exceptions": [],
+        "consoleErrors": [],
+        "pageErrors": [],
+        "logErrors": [],
+        "events": [
+          "closedEnter",
+          "closedUpgrade"
+        ],
+        "db": {
+          "pos1": "7003/50003/328/328",
+          "mine1": {
+            "mine:level": 26,
+            "mine:mine-lv": 20,
+            "mine:ore-end": 1798113129
+          },
+          "rebirth1": 0,
+          "has740_1": true,
+          "pos3": "7003/50003/330/327",
+          "mine3": {},
+          "has740_3": true,
+          "sumLen": 465551
+        }
+      }
+    }
+  },
+  "serverLogEvidence": [
+    "19:50:05 角色1 升级矿工 Lv1→Lv2 矿脉Lv1→Lv2 储存上限900s oreEndTime=1798027505（r205 C49/1）",
+    "19:51:01 角色1 升级矿工 Lv2→Lv3 矿脉Lv2→Lv3 储存上限1800s oreEndTime=1798028461（r205 C49/1）",
+    "19:50:09 / 19:51:51 进入地图失败 1/68：地图进入条件组无效（测试 backToTown 用 C1/68 50003/7003 cond=0 被既有通用条件组校验拒绝；非 208001/34001 进入失败）",
+    "19:53:17 进入地图失败 1/68：次元挖矿活动尚未开放（E 阶段 WEBGAME_MINE_OPEN=0 强制关闭时进入 208001/34001 被拒）",
+    "A/C 阶段 208001/34001 进入成功日志无失败记录；DB 位置 34001/208001/10/17 证实进入成功"
+  ],
+  "restore": {
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1StateSameAsPrepare": true,
+    "id3StateSameAsPrepare": true,
+    "id1Position": "7003/50003/330/327",
+    "id3Position": "7003/50003/328/335",
+    "id1MineCounters": {},
+    "id3MineCounters": {},
+    "id1Has740": false,
+    "id3Has740": false,
+    "prepareSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "note": "restore.cjs 输出 Id1StateSameAsPrepare=true/Id3StateSameAsPrepare=true/Id1OpenSystemsSameAsPrepare=true/Id3OpenSystemsSameAsPrepare=true/RulesSame=true/ServerCalendarRulesSame=true/ConfigSameAsPrepare=true/PublicTables=0/PublicCommit=0"
+  },
+  "formalServer": {
+    "pid": 9748,
+    "wrapper": 21792,
+    "startedAt": "2026-12-23 20:01:02 +08:00 wrapper=21792",
+    "port": 18080,
+    "rootHttp": 200,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "statusOk": true,
+    "mineOk": true,
+    "mineSummary": {
+      "systemId": 740,
+      "packageId": 49,
+      "map": {
+        "instanceId": 208001,
+        "sceneId": 34001,
+        "instanceType": 43,
+        "mapFile": "map20050",
+        "openCond": "ScenesConfig[34001].cond type21 limit id14(显示等级)>=1 + OpenSystems 含 740",
+        "enterProtocol": "C1/68 EnterMapAsync(fbId=208001,sceneId=34001,condIndex)"
+      },
+      "protocols": {
+        "rawInt": true,
+        "c2s": [
+          1,
+          2
+        ],
+        "implementedC2s": [
+          1
+        ],
+        "pendingC2s": [
+          2
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "implementedS2c": [
+          1
+        ],
+        "pendingS2c": [
+          2,
+          3,
+          4,
+          5
+        ],
+        "s49_1": "原始小端 int：level,mineLv,oreMaxTime,oreEndTime；incomeCount + (id,count)*；taskCount + (id,double value,state)*（state 0=ing 1=canGet）",
+        "note": "r205 接入 S49/1 与 C49/1（MineCC.sendUpLevel/sendBaseProto(1)）；C49/2 sendSell 与 S49/2/3/4/5 待后续。"
+      },
+      "configCounts": {
+        "harvestCount": 20,
+        "workerCount": 26,
+        "workerTaskCount": 25,
+        "recycleCount": 26
+      },
+      "conds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        9,
+        11,
+        13,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "workersSample": [
+        {
+          "level": 1,
+          "oreMaxSeconds": 0,
+          "showId": 1101,
+          "recycleLimit": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 3000000
+            }
+          ]
+        },
+        {
+          "level": 2,
+          "oreMaxSeconds": 900,
+          "showId": 1101,
+          "recycleLimit": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 3000000
+            }
+          ]
+        },
+        {
+          "level": 3,
+          "oreMaxSeconds": 1800,
+          "showId": 1102,
+          "recycleLimit": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 3000000
+            }
+          ]
+        },
+        {
+          "level": 7,
+          "oreMaxSeconds": 14400,
+          "showId": 1106,
+          "recycleLimit": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 3000000
+            }
+          ]
+        },
+        {
+          "level": 26,
+          "oreMaxSeconds": 86400,
+          "showId": 1112,
+          "recycleLimit": [
+            {
+              "id": 33,
+              "type": 0,
+              "count": 3000000
+            }
+          ]
+        }
+      ],
+      "rulesKeys": [
+        "info",
+        "upgrade",
+        "oreMaxTime",
+        "mineLv"
+      ],
+      "notImplementedCount": 4
+    },
+    "postFormalDb": {
+      "rows": 6,
+      "sumLen": 418917,
+      "id1Pos": "7003/50003/330/327",
+      "id2Pos": "7003/50003/328/335"
+    }
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未触碰线上只读 Edge 9237 与驱动日志、未做 CDP 探针；依据本地 1460 decoded-config 与主包 MineCC/TaskData/MinePanel 等消费逻辑。",
+    "本轮仅接入 S49/1 与 C49/1；C49/2 出售、S49/2 弹幕、S49/3 结果、S49/4 矿石掉落、S49/5 奖励展示、OreRecycleConfig 26 项回收、OreHarvestConfig.time=10 与 reward2 万分比产出、income 收益汇总、BagType.Mine(11) 库存与 34001 采矿采集物未实现。",
+    "OreWorkerTaskConfig tasktype 394 未映射（返回 0 使任务保持未完成并拒绝升级）；307 大陆等级使用 MainlandHelper.DailyMainLandLevel（counters mainland:land）；本轮实测 8/211 条件，307/394 未端到端实测。",
+    "OreBaseConfig.enterReward 4 项仅见入口面板展示，发放时机无客户端证据，未自动发放。",
+    "mineLv 按 OreHarvestConfig.cond<=矿工等级最高矿脉推导（Lv1→1、Lv2→2、Lv3→3、Lv7→6、Lv26→20）；oreEndTime 在升级到有储存上限等级时写 now+oreMaxTime，产出/出售结算尚未实现。",
+    "测试中 backToTown 以 C1/68 cond=0 回城被通用地图条件组校验拒绝（既有行为），A/C 阶段结束客户端停留 34001、DB 位置 34001/208001/10/17，下一阶段 fixture gotoTown 复位；C1/4 原生退出 34001 未单独实测。",
+    "A 阶段首次登录后需等待服务端会话 Ready（首包 C1/68 可能被静默丢弃），测试脚本改为最多 4 次重试后首次即进入成功（attempts=1）；服务端本身无重试逻辑。",
+    "E 阶段 fixture 移除 740 后登录被 GameplaySystemHelper.Refresh 重新加入（Id3 等级141/大陆10 满足），最终用 WEBGAME_MINE_OPEN=0 环境变量强制验证未开放拒绝；正式服务不设置该变量。"
+  ],
+  "evidenceDir": "analysis/9377/mine-ground-r205-20261223/",
+  "files": [
+    "phaseA-client.json",
+    "phaseB-client.json",
+    "phaseC-client.json",
+    "phaseD-client.json",
+    "phaseE-client.json",
+    "dbcheck-phaseA-final.json",
+    "dbcheck-phaseB-final.json",
+    "dbcheck-phaseC-final.json",
+    "dbcheck-phaseD-final.json",
+    "dbcheck-phaseE-final.json",
+    "dbcheck-post-formal-final.json",
+    "status-api-final.json",
+    "run-all.log",
+    "check-api.log",
+    "restore-reset.log",
+    "prepare.json",
+    "baseline-roleinfo.sql"
+  ]
+}

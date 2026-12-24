@@ -1,0 +1,1975 @@
+{
+  "schemaVersion": 1,
+  "round": 78,
+  "date": "2026-12-19",
+  "target": "ComposeConfig[89] 生肖神相觉醒 [神相]6阶 12条接入（ZodiacAwakeType.shenxiang=89，无ComposeConfig/ComposeTabConfig，入口ZodiacShenXiangAwakeningPanel canShow=isSysOpen(1068)）+ 系统1068开放 + MapEnterCondType.type70(ShouZuShenShi)/S80/196章节同步",
+  "entryAndSemantics": {
+    "zodiacAwakeType": {
+      "bloodline": 53,
+      "divine": 87,
+      "shenxiang": 89
+    },
+    "panel": "ZodiacShenXiangAwakeningPanel(comType=89,name=神相觉醒,extends ZodiacAwakeBasePanel); canShow=isSysOpen(SystemType.ZodiacShenXiangAwakening=1068); redPoint ZodiacAwakeRedPoint.postShenXiang/postAwakeRp gated by isSysOpen(1068)",
+    "entranceHints": {
+      "ElevateConf171": {
+        "type": 91,
+        "name": "神相觉醒",
+        "link": 2497,
+        "id": 171,
+        "extParam": {
+          "type": 89
+        }
+      },
+      "GainItemConfig2497": {
+        "sysId": 1068,
+        "gainWay": [
+          1,
+          13,
+          3
+        ],
+        "id": 2497,
+        "mainIconId": 2,
+        "des": "神相觉醒"
+      }
+    },
+    "openSystem1068": {
+      "funName": "生肖神相觉醒",
+      "openlevel": 1,
+      "openday": 1,
+      "openzs": 0,
+      "propLimitInfo": [
+        {
+          "id": 165,
+          "type": ">=",
+          "value": 18
+        }
+      ],
+      "chapterIds": [
+        [
+          58,
+          113
+        ]
+      ],
+      "jump": 2497
+    },
+    "composeTab": "无 ComposeTabConfig 引用 89；ComposeConfig 无 89 记录；ItemComposeCostConfig[89][1][1..12] 由 ZodiacAwakeBasePanel.updateList 直接读取",
+    "rowsSummary": "12条固定：tab=1/index=i/comType=89/thirdTab=[神相]<生肖>·6阶/levelLimit=0/day=1/baseRate=500/failRate=100/isRed=1/isWear=1/dontCheckBetter=1/ypShow=2；字段仅 tab,thirdTab,index,levelLimit,failRate,day,comType,costItem,dontCheckBetter,baseRate,condTipsImgArr,failCost,isRed,isWear,cond,ypShow,giveItem（无 currency，灵符在 costItem[2]）；costItem=[400501..400512×1,21406×1,33灵符(type0)×3,000,000]；failCost=[21406×1,33×3,000,000]（不含主装备→失败保主）；giveItem=400601..400612；currencies=灵符",
+    "cond": "cond=[[{id:135..146,type:18,value:5}]]；index3..12 前置 [{value:2..6,type:70}]；condTipsImgArr 与 condGroup 同序（type70 缺章节图 sxjx_tixingwenzi[2..5] + type18 缺品阶图 sxjx_tixingwenzi_hs3..12）",
+    "type70Semantics": "MapEnterCondType.ShouZuShenShi=70 → 客户端 FuncEnterCC/MapEnterCondData 读取 ShouZuShenShiSys.curChapterId>=value；ShouZuShenShiSys(SmallFunc80) 默认 curChapterId=1，regPb(196 postInfo)/regPb(197 postDrawResult)；s2cBeastTrialInfo field1 curlPool(int32) + field2 repeated KeyKeyValueProto drawIndex；本地未实现兽祖神试抽奖，推送 S80/196 curlPool=beast-trial:chapter(默认1)",
+    "itemsCheck": "400501..400512 ItemConfig itemRank=5 descIndex=2211..2222 + EquipConfig + ItemDescConfig.pos=[135..146]；400601..400612 itemRank=6 同 desc/pos + EquipConfig；21406 生肖觉醒石 descIndex=100 overlayCount=99999999 无 EquipConfig；缺失0"
+  },
+  "fix": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs: Types 新增 89 及完整注释；RequireRecipe 对无 ComposeConfig 的 89 显式校验 role.Game.OpenSystems.Contains(1068)；更新 cond 注释为 53/87/89",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs: required 新增 1068（OpenSystemConfig[1068] 生肖神相觉醒 openlevel1/openday1/165>=18/chapterIds[[58,113]]）",
+    "src/WebGame.Server/Game/Mainland/GameplayConditionHelper.cs: 新增 BeastTrialChapterKey=\"beast-trial:chapter\"、ShouZuShenShiChapter(role)=Max(1, Counters.GetValueOrDefault(key,1))、case 70 return ShouZuShenShiChapter(role)>=required",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs: 新增 BeastTrialInfoState(role) 编码 S80/196 s2cBeastTrialInfo（PacketHelper.Int field1 curlPool；drawIndex 空）",
+    "src/WebGame.Server/Game/Map/MapHandler.cs: EnterSceneAsync 在 S0/7 LoginLevelState 后发送 SendAsync(session, 80, 196, BeastTrialInfoState(role))",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md: 追加第78轮章节（族89、系统1068、type70/S80/196、四阶段实测与限制）"
+  ],
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 82.93,
+    "log": "analysis/9377/compound-shenxiang89-20261219/build.log"
+  },
+  "phases": {
+    "A": {
+      "label": "A-land1-sys1068-closed",
+      "ok": true,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "sys1068Closed": true,
+        "canShowZXFalse": true,
+        "chapter1": true,
+        "compose89Absent": true,
+        "beastCfgOk": true,
+        "cfgOk": true,
+        "cond1_1Pass": true,
+        "cond1_3FailType70": true,
+        "initialShape": true,
+        "A1_reject": true,
+        "A2_reject": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "isSysOpen1068": false,
+        "isSysOpen713": false,
+        "isSysOpen941": false,
+        "canShowZX": false,
+        "curChapterId": 1,
+        "showChapterId": 1,
+        "compose89": null,
+        "tabHas89": false,
+        "cond1_1": {
+          "pass": 1,
+          "groups": [
+            [
+              {
+                "type": 18,
+                "id": 135,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi_hs1"
+          ]
+        },
+        "cond1_3": {
+          "pass": 0,
+          "groups": [
+            [
+              {
+                "type": 70,
+                "id": 0,
+                "value": 2
+              },
+              {
+                "type": 18,
+                "id": 137,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi",
+            "sxjx_tixingwenzi_hs3"
+          ]
+        },
+        "openSystem1068": null,
+        "elevate171": {
+          "type": 91,
+          "name": "神相觉醒",
+          "link": 2497,
+          "id": 171,
+          "extParam": {
+            "type": 89
+          }
+        },
+        "gainItem2497": {
+          "sysId": 1068,
+          "gainWay": [
+            1,
+            13,
+            3
+          ],
+          "id": 2497,
+          "mainIconId": 2,
+          "des": "神相觉醒"
+        },
+        "beastTrialShowKeys": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "beastTrialPoolKeys": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "cfgCheck": {
+        "ok": true,
+        "total": 12,
+        "bad": [],
+        "badCount": 0,
+        "itemBad": [],
+        "itemBadCount": 0,
+        "spotBad": [],
+        "sysOk": true
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 200000000
+        },
+        "bag": {
+          "21406": 200,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400501,
+            "rank": 5,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400502,
+            "rank": 5,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 200000000
+        },
+        "bag": {
+          "21406": 200,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400501,
+            "rank": 5,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400502,
+            "rank": 5,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "rejects": {
+        "A1_89_1_1_sys1068_closed_reject": {
+          "rejected": true,
+          "elapsedMs": 2651
+        },
+        "A2_89_1_3_sys1068_closed_reject": {
+          "rejected": true,
+          "elapsedMs": 2594
+        }
+      },
+      "querySame": null,
+      "querySameAfterReject": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9411/favicon.ico"
+      ],
+      "pid": 12576,
+      "fixture": {
+        "label": "compound-shenxiang89-phaseA",
+        "phase": "A",
+        "createdAtBefore": 1797504144,
+        "land": 1,
+        "claimAdded": null,
+        "chapterCounter": null,
+        "nextItemUid": 4194355,
+        "injectedCount": 4,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 200000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194351,
+            "id": 400501,
+            "count": 1,
+            "index": -1,
+            "slot": 135,
+            "bind": true
+          },
+          {
+            "uid": 4194352,
+            "id": 400502,
+            "count": 1,
+            "index": -1,
+            "slot": 136,
+            "bind": true
+          },
+          {
+            "uid": 4194353,
+            "id": 400503,
+            "count": 1,
+            "index": -1,
+            "slot": 137,
+            "bind": true
+          },
+          {
+            "uid": 4194354,
+            "id": 21406,
+            "count": 200,
+            "index": 19,
+            "slot": -1,
+            "bind": false
+          }
+        ],
+        "compoundCountersBefore": [],
+        "createdAtAfter": 1797504144,
+        "stateLenAfter": 64656
+      },
+      "muted": true
+    },
+    "B": {
+      "label": "B-land18-no-claim58-113-sys1068-closed",
+      "ok": true,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "sys713And941Open": true,
+        "sys1068Closed": true,
+        "canShowZXFalse": true,
+        "chapter1": true,
+        "compose89Absent": true,
+        "beastCfgOk": true,
+        "cfgOk": true,
+        "cond1_1Pass": true,
+        "cond1_3FailType70": true,
+        "initialShape": true,
+        "B1_reject": true,
+        "B2_reject": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "isSysOpen1068": false,
+        "isSysOpen713": true,
+        "isSysOpen941": true,
+        "canShowZX": false,
+        "curChapterId": 1,
+        "showChapterId": 1,
+        "compose89": null,
+        "tabHas89": false,
+        "cond1_1": {
+          "pass": 1,
+          "groups": [
+            [
+              {
+                "type": 18,
+                "id": 135,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi_hs1"
+          ]
+        },
+        "cond1_3": {
+          "pass": 0,
+          "groups": [
+            [
+              {
+                "type": 70,
+                "id": 0,
+                "value": 2
+              },
+              {
+                "type": 18,
+                "id": 137,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi",
+            "sxjx_tixingwenzi_hs3"
+          ]
+        },
+        "openSystem1068": null,
+        "elevate171": {
+          "type": 91,
+          "name": "神相觉醒",
+          "link": 2497,
+          "id": 171,
+          "extParam": {
+            "type": 89
+          }
+        },
+        "gainItem2497": {
+          "sysId": 1068,
+          "gainWay": [
+            1,
+            13,
+            3
+          ],
+          "id": 2497,
+          "mainIconId": 2,
+          "des": "神相觉醒"
+        },
+        "beastTrialShowKeys": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "beastTrialPoolKeys": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "cfgCheck": {
+        "ok": true,
+        "total": 12,
+        "bad": [],
+        "badCount": 0,
+        "itemBad": [],
+        "itemBadCount": 0,
+        "spotBad": [],
+        "sysOk": true
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 200000000
+        },
+        "bag": {
+          "21406": 200,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400501,
+            "rank": 5,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400502,
+            "rank": 5,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 200000000
+        },
+        "bag": {
+          "21406": 200,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400501,
+            "rank": 5,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400502,
+            "rank": 5,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "rejects": {
+        "B1_89_1_1_sys1068_chapterIds_closed_reject": {
+          "rejected": true,
+          "elapsedMs": 2517
+        },
+        "B2_89_1_3_sys1068_chapterIds_closed_reject": {
+          "rejected": true,
+          "elapsedMs": 2516
+        }
+      },
+      "querySame": null,
+      "querySameAfterReject": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9411/favicon.ico"
+      ],
+      "pid": 22732,
+      "fixture": {
+        "label": "compound-shenxiang89-phaseB",
+        "phase": "B",
+        "createdAtBefore": 1797504144,
+        "land": 18,
+        "claimAdded": null,
+        "chapterCounter": null,
+        "nextItemUid": 4194355,
+        "injectedCount": 4,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 200000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194351,
+            "id": 400501,
+            "count": 1,
+            "index": -1,
+            "slot": 135,
+            "bind": true
+          },
+          {
+            "uid": 4194352,
+            "id": 400502,
+            "count": 1,
+            "index": -1,
+            "slot": 136,
+            "bind": true
+          },
+          {
+            "uid": 4194353,
+            "id": 400503,
+            "count": 1,
+            "index": -1,
+            "slot": 137,
+            "bind": true
+          },
+          {
+            "uid": 4194354,
+            "id": 21406,
+            "count": 200,
+            "index": 19,
+            "slot": -1,
+            "bind": false
+          }
+        ],
+        "compoundCountersBefore": [],
+        "createdAtAfter": 1797504144,
+        "stateLenAfter": 64657
+      }
+    },
+    "C": {
+      "label": "C-land18-claim58-113-chapter1-89-1-1-1-2-prob-success-type70-reject",
+      "ok": true,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "sys1068Open": true,
+        "sys713And941Open": true,
+        "canShowZX": true,
+        "chapter1": true,
+        "compose89Absent": true,
+        "cfgOk": true,
+        "cond1_1Pass": true,
+        "cond1_3Fail": true,
+        "cond1_5Fail": true,
+        "initialShape": true,
+        "R11": true,
+        "R12": true,
+        "querySame": true,
+        "R13_reject": true,
+        "R15_reject": true,
+        "finalShape": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "isSysOpen1068": true,
+        "isSysOpen713": true,
+        "isSysOpen941": true,
+        "canShowZX": true,
+        "curChapterId": 1,
+        "showChapterId": 1,
+        "compose89": null,
+        "tabHas89": false,
+        "cond1_1": {
+          "pass": 1,
+          "groups": [
+            [
+              {
+                "type": 18,
+                "id": 135,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi_hs1"
+          ]
+        },
+        "cond1_3": {
+          "pass": 0,
+          "groups": [
+            [
+              {
+                "type": 70,
+                "id": 0,
+                "value": 2
+              },
+              {
+                "type": 18,
+                "id": 137,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi",
+            "sxjx_tixingwenzi_hs3"
+          ]
+        },
+        "cond1_5": {
+          "pass": 0,
+          "groups": [
+            [
+              {
+                "type": 70,
+                "id": 0,
+                "value": 3
+              },
+              {
+                "type": 18,
+                "id": 139,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi2",
+            "sxjx_tixingwenzi_hs5"
+          ]
+        },
+        "openSystem1068": null,
+        "elevate171": null,
+        "gainItem2497": null
+      },
+      "cfgCheck": {
+        "ok": true,
+        "total": 12,
+        "bad": [],
+        "badCount": 0,
+        "itemBad": [],
+        "itemBadCount": 0,
+        "spotBad": [],
+        "sysOk": true
+      },
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 500000000
+        },
+        "bag": {
+          "21406": 500,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400501,
+            "rank": 5,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400502,
+            "rank": 5,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 400504,
+            "rank": 5,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 400505,
+            "rank": 5,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 413000000
+        },
+        "bag": {
+          "21406": 471,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400601,
+            "rank": 6,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400602,
+            "rank": 6,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 400504,
+            "rank": 5,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 400505,
+            "rank": 5,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 1,
+          "89-1-2": 1,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "R11": {
+        "tries": 19,
+        "failCount": 18,
+        "ok": true,
+        "failCheckOk": true,
+        "success": {
+          "tries": 19,
+          "elapsedMs": 1097,
+          "conds": true,
+          "slotAfter": {
+            "itemId": 400601,
+            "rank": 6,
+            "uid": 0
+          },
+          "bag21406": 481,
+          "c33": 443000000,
+          "process": 1,
+          "fail": 0,
+          "otherProcOk": true
+        },
+        "firstFail": {
+          "tries": 1,
+          "elapsedMs": 995,
+          "conds": true,
+          "fail": 1,
+          "slotAfter": {
+            "itemId": 400501,
+            "rank": 5,
+            "uid": 0
+          },
+          "bag21406": 499,
+          "c33": 497000000
+        },
+        "anomalies": []
+      },
+      "R12": {
+        "tries": 10,
+        "failCount": 9,
+        "ok": true,
+        "failCheckOk": true,
+        "success": {
+          "tries": 10,
+          "elapsedMs": 1058,
+          "conds": true,
+          "slotAfter": {
+            "itemId": 400602,
+            "rank": 6,
+            "uid": 0
+          },
+          "bag21406": 471,
+          "c33": 413000000,
+          "process": 1,
+          "fail": 0,
+          "otherProcOk": true
+        },
+        "firstFail": {
+          "tries": 1,
+          "elapsedMs": 1128,
+          "conds": true,
+          "fail": 1,
+          "slotAfter": {
+            "itemId": 400502,
+            "rank": 5,
+            "uid": 0
+          },
+          "bag21406": 480,
+          "c33": 440000000
+        },
+        "anomalies": []
+      },
+      "rejects": {
+        "R13_89_1_3_type70_chapter1_reject": {
+          "rejected": true,
+          "elapsedMs": 2597
+        },
+        "R15_89_1_5_type70_chapter1_reject": {
+          "rejected": true,
+          "elapsedMs": 2592
+        }
+      },
+      "querySame": true,
+      "querySameAfterReject": null,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9411/favicon.ico"
+      ],
+      "pid": 14920,
+      "fixture": {
+        "label": "compound-shenxiang89-phaseC",
+        "phase": "C",
+        "createdAtBefore": 1797504144,
+        "land": 18,
+        "claimAdded": "task:GodsTransformTaskConfig/113",
+        "chapterCounter": null,
+        "nextItemUid": 4194357,
+        "injectedCount": 6,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 500000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194351,
+            "id": 400501,
+            "count": 1,
+            "index": -1,
+            "slot": 135,
+            "bind": true
+          },
+          {
+            "uid": 4194352,
+            "id": 400502,
+            "count": 1,
+            "index": -1,
+            "slot": 136,
+            "bind": true
+          },
+          {
+            "uid": 4194353,
+            "id": 400503,
+            "count": 1,
+            "index": -1,
+            "slot": 137,
+            "bind": true
+          },
+          {
+            "uid": 4194354,
+            "id": 400504,
+            "count": 1,
+            "index": -1,
+            "slot": 138,
+            "bind": true
+          },
+          {
+            "uid": 4194355,
+            "id": 400505,
+            "count": 1,
+            "index": -1,
+            "slot": 139,
+            "bind": true
+          },
+          {
+            "uid": 4194356,
+            "id": 21406,
+            "count": 500,
+            "index": 19,
+            "slot": -1,
+            "bind": false
+          }
+        ],
+        "compoundCountersBefore": [],
+        "createdAtAfter": 1797504144,
+        "stateLenAfter": 65026
+      }
+    },
+    "D": {
+      "label": "D-relogin-chapter2-S80-196-89-1-3-success-type70-value3-reject",
+      "ok": true,
+      "checks": {
+        "muted": true,
+        "openDay3": true,
+        "sys1068Open": true,
+        "canShowZX": true,
+        "chapter2PushedByS80_196": true,
+        "cond1_1PassRank6": true,
+        "cond1_3PassChapter2": true,
+        "cond1_5FailChapter2": true,
+        "persistedFromC": true,
+        "querySame": true,
+        "R13": true,
+        "D2_reject": true,
+        "D3_reject": true,
+        "finalShape": true,
+        "querySameAfterReject": true,
+        "finalUnchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "isSysOpen1068": true,
+        "canShowZX": true,
+        "curChapterId": 2,
+        "showChapterId": 2,
+        "compose89": null,
+        "cond1_1": {
+          "pass": 1,
+          "groups": [
+            [
+              {
+                "type": 18,
+                "id": 135,
+                "value": 5
+              }
+            ]
+          ]
+        },
+        "cond1_3": {
+          "pass": 1,
+          "groups": [
+            [
+              {
+                "type": 70,
+                "id": 0,
+                "value": 2
+              },
+              {
+                "type": 18,
+                "id": 137,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi",
+            "sxjx_tixingwenzi_hs3"
+          ]
+        },
+        "cond1_5": {
+          "pass": 0,
+          "groups": [
+            [
+              {
+                "type": 70,
+                "id": 0,
+                "value": 3
+              },
+              {
+                "type": 18,
+                "id": 139,
+                "value": 5
+              }
+            ]
+          ],
+          "tips": [
+            "sxjx_tixingwenzi2",
+            "sxjx_tixingwenzi_hs5"
+          ]
+        },
+        "openSystem1068": null,
+        "elevate171": null,
+        "gainItem2497": null
+      },
+      "cfgCheck": null,
+      "initial": {
+        "money": {
+          "c1": 60000,
+          "c33": 500000000
+        },
+        "bag": {
+          "21406": 971,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400601,
+            "rank": 6,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400602,
+            "rank": 6,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 400504,
+            "rank": 5,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 400505,
+            "rank": 5,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 1,
+          "89-1-2": 1,
+          "89-1-3": 0,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 470000000
+        },
+        "bag": {
+          "21406": 961,
+          "400501": 0,
+          "400502": 0,
+          "400503": 0,
+          "400504": 0,
+          "400505": 0,
+          "400601": 0,
+          "400602": 0,
+          "400603": 0
+        },
+        "slot": {
+          "135": {
+            "itemId": 400601,
+            "rank": 6,
+            "uid": 0
+          },
+          "136": {
+            "itemId": 400602,
+            "rank": 6,
+            "uid": 0
+          },
+          "137": {
+            "itemId": 400603,
+            "rank": 6,
+            "uid": 0
+          },
+          "138": {
+            "itemId": 400504,
+            "rank": 5,
+            "uid": 0
+          },
+          "139": {
+            "itemId": 400505,
+            "rank": 5,
+            "uid": 0
+          }
+        },
+        "process": {
+          "89-1-1": 1,
+          "89-1-2": 1,
+          "89-1-3": 1,
+          "89-1-5": 0
+        },
+        "fail": {
+          "89-1-1": 0,
+          "89-1-2": 0,
+          "89-1-3": 0,
+          "89-1-5": 0
+        }
+      },
+      "R13": {
+        "tries": 10,
+        "failCount": 9,
+        "ok": true,
+        "failCheckOk": true,
+        "success": {
+          "tries": 10,
+          "elapsedMs": 1096,
+          "conds": true,
+          "slotAfter": {
+            "itemId": 400603,
+            "rank": 6,
+            "uid": 0
+          },
+          "bag21406": 961,
+          "c33": 470000000,
+          "process": 1,
+          "fail": 0,
+          "otherProcOk": true
+        },
+        "firstFail": {
+          "tries": 1,
+          "elapsedMs": 1127,
+          "conds": true,
+          "fail": 1,
+          "slotAfter": {
+            "itemId": 400503,
+            "rank": 5,
+            "uid": 0
+          },
+          "bag21406": 970,
+          "c33": 497000000
+        },
+        "anomalies": []
+      },
+      "rejects": {
+        "D2_89_1_5_type70_value3_chapter2_reject": {
+          "rejected": true,
+          "elapsedMs": 2651
+        },
+        "D3_89_1_1_missing_main_400501_reject": {
+          "rejected": true,
+          "elapsedMs": 2599
+        }
+      },
+      "querySame": true,
+      "querySameAfterReject": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9411/favicon.ico"
+      ],
+      "pid": 21900,
+      "fixture": {
+        "label": "compound-shenxiang89-phaseD",
+        "phase": "D",
+        "createdAtBefore": 1797504144,
+        "land": 18,
+        "chapterCounter": 2,
+        "claimAdded": null,
+        "lingfuBefore": 413000000,
+        "lingfuAfter": 500000000,
+        "nextItemUid": 4194358,
+        "injectedCount": 1,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 500000000
+          }
+        ],
+        "injected": [
+          {
+            "uid": 4194357,
+            "id": 21406,
+            "count": 500,
+            "index": 20,
+            "slot": -1,
+            "bind": false
+          }
+        ],
+        "keptSlots": {
+          "135": {
+            "id": 400601,
+            "uid": 4194351
+          },
+          "136": {
+            "id": 400602,
+            "uid": 4194352
+          },
+          "137": {
+            "id": 400503,
+            "uid": 4194353
+          },
+          "139": {
+            "id": 400505,
+            "uid": 4194355
+          }
+        },
+        "compoundCountersBefore": [
+          [
+            "compound:89:1:1:count",
+            1
+          ],
+          [
+            "compound:89:1:1:attempts",
+            19
+          ],
+          [
+            "compound:89:1:2:count",
+            1
+          ],
+          [
+            "compound:89:1:2:attempts",
+            10
+          ]
+        ],
+        "createdAtAfter": 1797504144,
+        "stateLenAfter": 98331
+      }
+    }
+  },
+  "database": {
+    "A": {
+      "label": "phaseA",
+      "stateLen": 97568,
+      "createdAt": 1797504144,
+      "personalDay": 3,
+      "land": 1,
+      "beastTrialChapter": null,
+      "claim58_113": false,
+      "openSystemsCount": 54,
+      "has1068": false,
+      "compound89Counters": [],
+      "compoundAllCounters": [],
+      "slots": [
+        {
+          "itemId": 400501,
+          "count": 1,
+          "uid": 4194351,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400502,
+          "count": 1,
+          "uid": 4194352,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400503,
+          "count": 1,
+          "uid": 4194353,
+          "slot": 137,
+          "bind": true
+        }
+      ],
+      "items": [
+        {
+          "itemId": 400501,
+          "count": 1,
+          "uid": 4194351,
+          "index": -1,
+          "bagType": 1,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400502,
+          "count": 1,
+          "uid": 4194352,
+          "index": -1,
+          "bagType": 1,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400503,
+          "count": 1,
+          "uid": 4194353,
+          "index": -1,
+          "bagType": 1,
+          "slot": 137,
+          "bind": true
+        },
+        {
+          "itemId": 21406,
+          "count": 200,
+          "uid": 4194354,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        }
+      ],
+      "itemCount": 36,
+      "nextItemUid": 4194355,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 200000000
+        }
+      ]
+    },
+    "B": {
+      "label": "phaseB",
+      "stateLen": 97710,
+      "createdAt": 1797504144,
+      "personalDay": 3,
+      "land": 18,
+      "beastTrialChapter": null,
+      "claim58_113": false,
+      "openSystemsCount": 87,
+      "has1068": false,
+      "compound89Counters": [],
+      "compoundAllCounters": [],
+      "slots": [
+        {
+          "itemId": 400501,
+          "count": 1,
+          "uid": 4194351,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400502,
+          "count": 1,
+          "uid": 4194352,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400503,
+          "count": 1,
+          "uid": 4194353,
+          "slot": 137,
+          "bind": true
+        }
+      ],
+      "items": [
+        {
+          "itemId": 400501,
+          "count": 1,
+          "uid": 4194351,
+          "index": -1,
+          "bagType": 1,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400502,
+          "count": 1,
+          "uid": 4194352,
+          "index": -1,
+          "bagType": 1,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400503,
+          "count": 1,
+          "uid": 4194353,
+          "index": -1,
+          "bagType": 1,
+          "slot": 137,
+          "bind": true
+        },
+        {
+          "itemId": 21406,
+          "count": 200,
+          "uid": 4194354,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        }
+      ],
+      "itemCount": 36,
+      "nextItemUid": 4194355,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 200000000
+        }
+      ]
+    },
+    "C": {
+      "label": "phaseC",
+      "stateLen": 98197,
+      "createdAt": 1797504144,
+      "personalDay": 3,
+      "land": 18,
+      "beastTrialChapter": null,
+      "claim58_113": true,
+      "openSystemsCount": 88,
+      "has1068": true,
+      "compound89Counters": [
+        [
+          "compound:89:1:1:attempts",
+          19
+        ],
+        [
+          "compound:89:1:1:count",
+          1
+        ],
+        [
+          "compound:89:1:2:attempts",
+          10
+        ],
+        [
+          "compound:89:1:2:count",
+          1
+        ]
+      ],
+      "compoundAllCounters": [
+        [
+          "compound:89:1:1:attempts",
+          19
+        ],
+        [
+          "compound:89:1:1:count",
+          1
+        ],
+        [
+          "compound:89:1:2:attempts",
+          10
+        ],
+        [
+          "compound:89:1:2:count",
+          1
+        ]
+      ],
+      "slots": [
+        {
+          "itemId": 400601,
+          "count": 1,
+          "uid": 4194351,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400602,
+          "count": 1,
+          "uid": 4194352,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400503,
+          "count": 1,
+          "uid": 4194353,
+          "slot": 137,
+          "bind": true
+        },
+        {
+          "itemId": 400504,
+          "count": 1,
+          "uid": 4194354,
+          "slot": 138,
+          "bind": true
+        },
+        {
+          "itemId": 400505,
+          "count": 1,
+          "uid": 4194355,
+          "slot": 139,
+          "bind": true
+        }
+      ],
+      "items": [
+        {
+          "itemId": 400601,
+          "count": 1,
+          "uid": 4194351,
+          "index": -1,
+          "bagType": 1,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400602,
+          "count": 1,
+          "uid": 4194352,
+          "index": -1,
+          "bagType": 1,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400503,
+          "count": 1,
+          "uid": 4194353,
+          "index": -1,
+          "bagType": 1,
+          "slot": 137,
+          "bind": true
+        },
+        {
+          "itemId": 400504,
+          "count": 1,
+          "uid": 4194354,
+          "index": -1,
+          "bagType": 1,
+          "slot": 138,
+          "bind": true
+        },
+        {
+          "itemId": 400505,
+          "count": 1,
+          "uid": 4194355,
+          "index": -1,
+          "bagType": 1,
+          "slot": 139,
+          "bind": true
+        },
+        {
+          "itemId": 21406,
+          "count": 471,
+          "uid": 4194356,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        }
+      ],
+      "itemCount": 38,
+      "nextItemUid": 4194357,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 413000000
+        }
+      ]
+    },
+    "D": {
+      "label": "phaseD",
+      "stateLen": 98471,
+      "createdAt": 1797504144,
+      "personalDay": 3,
+      "land": 18,
+      "beastTrialChapter": 2,
+      "claim58_113": true,
+      "openSystemsCount": 88,
+      "has1068": true,
+      "compound89Counters": [
+        [
+          "compound:89:1:1:attempts",
+          19
+        ],
+        [
+          "compound:89:1:1:count",
+          1
+        ],
+        [
+          "compound:89:1:2:attempts",
+          10
+        ],
+        [
+          "compound:89:1:2:count",
+          1
+        ],
+        [
+          "compound:89:1:3:attempts",
+          10
+        ],
+        [
+          "compound:89:1:3:count",
+          1
+        ]
+      ],
+      "compoundAllCounters": [
+        [
+          "compound:89:1:1:attempts",
+          19
+        ],
+        [
+          "compound:89:1:1:count",
+          1
+        ],
+        [
+          "compound:89:1:2:attempts",
+          10
+        ],
+        [
+          "compound:89:1:2:count",
+          1
+        ],
+        [
+          "compound:89:1:3:attempts",
+          10
+        ],
+        [
+          "compound:89:1:3:count",
+          1
+        ]
+      ],
+      "slots": [
+        {
+          "itemId": 400601,
+          "count": 1,
+          "uid": 4194351,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400602,
+          "count": 1,
+          "uid": 4194352,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400603,
+          "count": 1,
+          "uid": 4194353,
+          "slot": 137,
+          "bind": true
+        },
+        {
+          "itemId": 400504,
+          "count": 1,
+          "uid": 4194354,
+          "slot": 138,
+          "bind": true
+        },
+        {
+          "itemId": 400505,
+          "count": 1,
+          "uid": 4194355,
+          "slot": 139,
+          "bind": true
+        }
+      ],
+      "items": [
+        {
+          "itemId": 400601,
+          "count": 1,
+          "uid": 4194351,
+          "index": -1,
+          "bagType": 1,
+          "slot": 135,
+          "bind": true
+        },
+        {
+          "itemId": 400602,
+          "count": 1,
+          "uid": 4194352,
+          "index": -1,
+          "bagType": 1,
+          "slot": 136,
+          "bind": true
+        },
+        {
+          "itemId": 400603,
+          "count": 1,
+          "uid": 4194353,
+          "index": -1,
+          "bagType": 1,
+          "slot": 137,
+          "bind": true
+        },
+        {
+          "itemId": 400504,
+          "count": 1,
+          "uid": 4194354,
+          "index": -1,
+          "bagType": 1,
+          "slot": 138,
+          "bind": true
+        },
+        {
+          "itemId": 400505,
+          "count": 1,
+          "uid": 4194355,
+          "index": -1,
+          "bagType": 1,
+          "slot": 139,
+          "bind": true
+        },
+        {
+          "itemId": 21406,
+          "count": 461,
+          "uid": 4194356,
+          "index": 19,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        },
+        {
+          "itemId": 21406,
+          "count": 500,
+          "uid": 4194357,
+          "index": 20,
+          "bagType": 1,
+          "slot": -1,
+          "bind": false
+        }
+      ],
+      "itemCount": 39,
+      "nextItemUid": 4194358,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 470000000
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "label": "post-restore-baseline",
+      "stateLen": 64041,
+      "createdAt": 1797504144,
+      "personalDay": 3,
+      "land": 1,
+      "beastTrialChapter": null,
+      "claim58_113": false,
+      "openSystemsCount": 54,
+      "has1068": false,
+      "compound89Counters": [],
+      "compoundAllCounters": [],
+      "slots": [],
+      "items": [],
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "failedAttempts": [
+    {
+      "attempt": "phaseA 首轮（PID 13052）cfgCheck 断言 currency 字段 + canShowZX 读 viewClasses",
+      "result": "失败：89 配置无 currency（灵符在 costItem[2]），客户端面板类挂 window.ZodiacShenXiangAwakeningPanel；修正断言与类引用后重跑全绿（留档 phaseA-firstrun-noclass-currency-client.json）"
+    },
+    {
+      "attempt": "phaseC 首轮（PID 10840）成功分支判定 dProc===1 && dFail===0",
+      "result": "业务成功（DB attempts 11/13、槽位产物与UID保留）但成功时 beforeFail>0→afterFail=0 故 dFail=-N，落入 anomalies；修正为 Number(after.fail)===0 后重跑（PID 14920）全绿并作为验收（首轮留档 phaseC-firstrun-assert-client.json）"
+    },
+    {
+      "attempt": "phaseC 第二轮（PID 20688）登录初始化未稳定即提交",
+      "result": "服务端处理一次 89/1/1 失败（DB attempts=1/fail=1）但客户端 10s 内未应用回包，后续断言失败；步骤增加等待主角实体 iActor.actorID+GameMap.mapID、6s 稳定期、响应等待 25s 后重跑（PID 14920）全绿（留档 phaseC-secondrun-initbusy-client.json）"
+    },
+    {
+      "attempt": "phaseD 首轮（PID 24444）finalUnchanged 比较对象错误",
+      "result": "业务全过（1/3 4次尝试成功、槽137→400603保留uid4194353、D2/D3拒绝），仅 finalUnchanged 误与成功前 query.after 比较；修正为拒绝后再查询（queryAfterReject/querySameAfterReject）对比后重跑（PID 21900）全绿（首轮留档 phaseD-firstrun-assert-client.json）"
+    }
+  ],
+  "restore": {
+    "baselineSqlBytes": 313756,
+    "restoreFinalDb": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0\t0\r\n",
+    "postRestoreBaseline": "RowsCnt=5 SUM=276029 Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3; land=1 beastTrialChapter=null claim58_113=false openSystemsCount=54 has1068=false compound89Counters=[] itemCount=32 NextItemUid=4194351 currencies=60000/74000",
+    "configIni": "restored Port=18080 from config.ini.bak",
+    "tempCleanup": "r78 + r78-profile-* removed; r78 headless Edge leftover 0"
+  },
+  "serverFinal": {
+    "root": 200,
+    "pid": 20532,
+    "startedAt": "2026-12-19 21:23:12 +08:00",
+    "apis": {
+      "/api/privilege-gift/status": {
+        "status": 200,
+        "length": 1317
+      },
+      "/api/ai-assist/status": {
+        "status": 200,
+        "length": 2248
+      },
+      "/api/daily-recharge-task/status": {
+        "status": 200,
+        "length": 946
+      },
+      "/api/imperium-battle-pass/status": {
+        "status": 200,
+        "length": 47745
+      }
+    },
+    "mysql3306": "PID 20796",
+    "port9411Listen": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running (PT1M, IgnoreNew)"
+  },
+  "limitations": [
+    "兽祖神试完整系统（SmallFunc80 196/197 抽奖、祭坛抽奖 pos、BeastTrialConfig/Pool/Show 消耗/图腾/奖励、章节推进与回收）未实现；beast-trial:chapter 仅夹具注入，正常角色章节保持1",
+    "族89 index3..12 的 type70 value2..6 仅实测 index3（value2，注入 chapter=2）成功与 index3/5 chapter1 拒绝、index5 chapter2 拒绝；未实测真实推进到章节3..6 与 index4/6..12 成功分支",
+    "89 未做原生“神相觉醒”面板人工点击/截图；未测背包(非穿戴)主材、乾坤袋(BagType=8)主材的 isWear 路径；概率 89/1/1、1/2、1/3 实测各成功一次（其余9条仅配置核对）",
+    "C80/196 祭坛抽奖（c2sBeastTrialDraw pos）本地无注册处理；S80/196 仅登录入图发送，未覆盖断线重连/跨日重发",
+    "ComposeConfig 剩余17族：26 大陆探索专用136条（51物品ID缺失暂缓）+ 非ComposeTabConfig 16族475条（13,52,62,63,64,65,66,67,108,115,116,117,118,119,120,121）",
+    "线上账号 3820568/3820567 未操作；特权其余项、怪物刷新、BOSS刷新位置/时间、按天活动剩余(3284/32/1321/1602/19)、原 T15 岁典夺宝剩余/T15其余/皇图霸业147剩余/126剩余/T08b/T11/T16/T12/T13 保留"
+  ],
+  "evidenceDir": "analysis/9377/compound-shenxiang89-20261219/"
+}

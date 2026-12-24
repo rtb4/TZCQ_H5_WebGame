@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-18",
+  "round": 32,
+  "feature": "T15 岁典夺宝（副本30000）开放窗口关闭/ReliveSysFbBase.fbTime 到期自动强制离场 + 登录归一化",
+  "environment": {
+    "server": "http://127.0.0.1:18080/",
+    "headlessEdge": "--headless=new --mute-audio --remote-debugging-port=9227（静态本地客户端，window.__localAudioMuted=true）",
+    "testAccount": "testuser01/test123456 (RoleInfo.Id=1，ActorId=1)",
+    "testTimeOverrideEnv": "WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE（支持 HH:mm 固定测试时刻；本轮新增 HH:mm[:ss]+ 从首次读取起随真实时间推进，仅测试用）",
+    "finalServerPid": 13012
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/ReliveSysFbHelper.cs：Now() 支持 HH:mm[:ss]+ 动态测试覆盖；新增 EntryCounterKey=relive-sys-fb:enter、MarkEntry/ClearEntry、FbTimeSeconds、TryForceLeaveReason（不在开放时段或进入+fbTime 已到）；Status 增加 forceLeave 摘要并将 fbTimeSeconds 统一按 FbTimeSeconds 读取",
+    "src/WebGame.Server/Game/Activity/FireAnniversaryHandler.cs：新增 AdvanceReliveSysFbAsync（复用角色秒回调检查强制离场，TransferDragonDungeonAsync 回盟重省 330,332、死亡恢复血蓝、清进入标记、写日志）、NormalizeReliveSysFbLogin（登录时已关窗/超时回城）、ReliveSysFbTownLanding（使用建角出生点 born1 330,332）",
+    "src/WebGame.Server/Game/Role/RoleTimerHandler.cs：AdvanceRoleTimerAsync 每秒调用 AdvanceReliveSysFbAsync",
+    "src/WebGame.Server/Game/Map/MapHandler.cs：TransferSceneAsync 提交时进入 30000 写入进入时刻、离开清除",
+    "src/WebGame.Server/Game/DragonDungeon/DragonDungeonHandler.cs：TransferDragonDungeonAsync 提交时同步维护进入/离开标记",
+    "src/WebGame.Server/Game/Login/LoginHandler.cs：两处登录归一化链增加 NormalizeReliveSysFbLogin"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "result": "0 个错误（exit=0）"
+  },
+  "tests": {
+    "fbTimeExpired": {
+      "temporaryConfig": "ReliveSysFbBase.json fbTime 1800→4（测试后已恢复原文件）",
+      "override": "16:05:00+",
+      "startedAtUtc": "2026-12-18T10:02:19.017Z",
+      "mapBefore": {"fid": 50003, "mid": 7003},
+      "enterCall": "UserFb.ins().sendEnterFb(30000,30000,1)",
+      "mapEntered": {"fid": 30000, "mid": 30000, "name": "岁典夺宝", "muted": true},
+      "enteredAtUtc": "2026-12-18T10:02:27.367Z",
+      "mapAfter": {"fid": 50003, "mid": 7003, "name": "盟重省(一大陆)", "muted": true},
+      "leftAtUtc": "2026-12-18T10:02:31.750Z",
+      "leaveElapsedMs": 4383,
+      "serverLog": "[18:02:31] 岁典夺宝强制离场：角色1 已返回盟重省（副本时限 4 秒已到）。",
+      "afterDatabase": {"Id": 1, "MapId": 7003, "InstanceId": 50003, "X": 330, "Y": 332, "CreatedAt": 1797504144, "StateJsonLength": 60809, "enterMarkerPos": 0},
+      "runtimeActiveCount": 0,
+      "client": {"muted": true, "consoleErrors": 0, "benignAudioErrors": 2, "existingTypeErrors": 14, "note": "组合并进入角色时客户端既有 TypeError（checkSysOpen 配置 undefined / stronger-adapter postUpdatePK），非本轮路径，未阻断地图切换"}
+    },
+    "openWindowClosed": {
+      "temporaryConfig": "无（fbTime=1800 原配置）",
+      "override": "16:29:30+",
+      "startedAtUtc": "2026-12-18T10:03:11.959Z",
+      "mapBefore": {"fid": 50003, "mid": 7003},
+      "mapEntered": {"fid": 30000, "mid": 30000, "muted": true},
+      "enteredAtUtc": "2026-12-18T10:03:16.397Z",
+      "mapAfter": {"fid": 50003, "mid": 7003, "name": "盟重省(一大陆)", "muted": true},
+      "leftAtUtc": "2026-12-18T10:03:47.574Z",
+      "leaveElapsedMs": 31177,
+      "serverLog": "[18:03:47] 岁典夺宝强制离场：角色1 已返回盟重省（不在开放时段（16:00-16:30、21:00-21:30））。",
+      "afterStatus": {"effectiveNow": "2026-12-18 16:30:16 +08:00", "isOpen": false, "fbTimeSeconds": 1800, "spawnCount": 8},
+      "afterDatabase": {"MapId": 7003, "InstanceId": 50003, "X": 330, "Y": 332, "enterMarkerPos": 0},
+      "runtimeActiveCount": 0,
+      "client": {"muted": true, "consoleErrors": 0, "benignAudioErrors": 2, "existingTypeErrors": 19}
+    },
+    "loginNormalization": {
+      "precondition": "停服后将 RoleInfo.Id=1 临时置为 MapId=30000、InstanceId=30000、X=125、Y=147（StateJson 无 relive-sys-fb:enter 标记）",
+      "override": "17:00（关窗时段）",
+      "startedAtUtc": "2026-12-18T10:04:35.769Z",
+      "mapAfterLogin": {"fid": 50003, "mid": 7003, "muted": true},
+      "afterDatabase": {"MapId": 7003, "InstanceId": 50003, "X": 330, "Y": 332, "enterMarkerPos": 0},
+      "client": {"muted": true, "consoleErrors": 0, "benignAudioErrors": 1, "existingTypeErrors": 15}
+    }
+  },
+  "restore": {
+    "config": "ReliveSysFbBase.json 从备份恢复并与备份 SHA256 一致，fbTime=1800",
+    "role": "RoleInfo.Id=1 恢复测试前备份行：MapId=7003、InstanceId=50003、X=330、Y=332、CreatedAt=1797504144、StateJson 60809（LOCATE relive-sys-fb:enter = 0）",
+    "temp": "临时无头 Edge/profile/脚本/CDP 结果与数据库备份已清理"
+  },
+  "finalService": {
+    "pid": 13012,
+    "launch": "WMI Win32_Process.Create -> cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d ...&& start WebGame.Server.exe\"（脱离 shell）",
+    "indexHttp": 200,
+    "reliveStatus": {"realNow": "2026-12-18 18:05:24 +08:00", "overrideTime": null, "isOpen": false, "isOpenRealTime": false, "fbTimeSeconds": 1800, "spawnCount": 8, "rewardCount": 16, "forceLeave": {"onWindowClose": true, "onFbTimeExpired": true, "entryCounterKey": "relive-sys-fb:enter", "returnMap": "50003/7003"}},
+    "fireAnniversary": {"open": false, "runtimeActiveCount": 0}
+  },
+  "remainingNotDone": [
+    "ReliveSysFbBase.reward 16 项奖池实际发放时机（当前击杀仍走 MonstersConfig.award，16 项池仅诊断 rewardCount=16）",
+    "第三组 273005-273008 客户端配置确实无 boosScenePos 坐标（仍用本地中央广场锚点）",
+    "多玩家并发时公共副本重置时序",
+    "客户端非开放时段可读提示（服务端仍仅通过 GameplayException 拒绝，客户端未显示文案）",
+    "fbTime 倒计时/结算客户端 UI 协议"
+  ]
+}

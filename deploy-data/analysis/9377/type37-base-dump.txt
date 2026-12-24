@@ -1,0 +1,26 @@
+
+
+########## e.ActivityTypeCCBase=void 0 @1800450 ##########
+id=877846:(t,e,i)=>{ len=539
+877846:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.ActivityTypeCCBase=void 0;
+var n=i(913267),s=i(109871),a=i(882351),r=i(510722),l=i(689577),p=function(t){function e(){var e=t.call(this)||this;
+return e.type=a.ActType.t0,e.dataCls=l.ActivityType0Data,e.storyId=1,e.sysId=r.PackageID.Activity,e}return o(e,t),e.prototype.initLogin=function(){s.Activity.ins().regTypeCC(this.type,this)},e}(n.BaseSystem);
+e.ActivityTypeCCBase=p,window.ActivityTypeCCBase=p,__reflect(p.prototype,"ActivityTypeCCBase")}
+
+
+########## e.ActivityBaseCC=void 0 @-1 ##########
+
+
+########## e.ActivityCCBase=void 0 @-1 ##########
+
+
+===== handleAwardLogic occurrences =====
+@1786014 240259),g=i(504079),v=i(342866),m=i(248401),C=function(t){function e(){return null!==t&&t.apply(this,arguments)||this}return o(e,t),e.prototype.initLogin=function(){this.observe(d.GameServer.ins().postServerOpenDay,this.onChangeOpenDay)},e.prototype.handleAwardLogic=function(t,e,i,o){for(var n=[],s=4;s<arguments.length;s++)n[s-4]=arguments[s];if(void 0!==t){var a=n[0],r=n[1];a=void 0!==a?a:0,r=void 0!==r?r:1,t==l.ActType.t25?o?(e.writeInt(i),e.writeShort(o)):(e.writeInt(i),e.writeShort(o),e.writeByte(a)):t==l.ActType.t5?(e.writeInt(i),e.writeShort(o),e.writeShort(a)):t==l.ActType.t11||t==l.ActType.t9||t==l.ActType.t22||t==l.ActType.t23?(e.writeInt(i),e.writeShort(o),e.writeShort(a),e.writeInt(r)):t==l.ActType.t2?(e.writeInt(i),e.writeShort(o),e.writeShort(a),e.writeShort(r)):t==l.ActType.t14?e.writeInt(i):t==l.ActType.t68?(e.writeInt(i),e.writeInt(o),e.writeDouble(a),e.writeInt(r)):t==l.ActType.t13?(e.writeInt(i),e.writeShort(o),e.writeShort(a)):t==l.ActType.t7?(e.writeInt(i),e.writeShort(o),e.writeShort(a),e.writeInt(r)):t==l.ActType.t27?(e.writeInt(i),e.writeShort(o),e.writeShort(a)):t==l.ActType.t33?(e.writeInt(i),e.writeShort(o),e.writeShort(a),e.writeInt(r)):t==l.ActType.t8||t==l.ActType.t43||t==l.ActType.t20||t==l.ActType.t28||t==l.ActType.t40||t==l.ActType.t77?(e.writeInt(i),e.writeShort(o),e.writeShort(a)):(e.writeInt(i),e.writeShort(o))}},e.prototype.onChangeOpenDay=function(){var t=n.iSetting.getValue(h.ClientSet.PersonalB);t=null==t?0:t,d.GameServer.openDayAddOne<=t||n.iSetting.setValue(h.ClientSet.PersonalB,0)},e.prototype.printAllActState=function(){var t=this.activityData;for(var e in t){var i=t[e];"活动id：".co
+---
+@1794462 t];this.handleAwardLogic.apply(this,n([null==a?void 0:a.activityType,s,t,e],i,!1)),"获取活动奖励：type ".concat(null==a?void 0:a.activityType,", id ").concat(t,", index ").concat(e,"  ").concat(null==i?void 0:i.toString()),this.sendToServer(s)},e.prototype.handleAwardLogic=function(t,e,i,o){for(var n=[],s=4;s<arguments.length;s++)n[s-4]=arguments[s]},e.prototype.createData=function(t,e,i,o,n,s){var a;void 0===n&&(n=1);var r=this.typeCC[t];if(r){var l=!1,c=this.activityData[e];if(!c){if((0,p.Assert)(r.dataCls,"未创建活动类型：".concat(t,"的数据类！！！")))return;l=!0,c=this.activityData[e]=new r.dataCls}if(c){if(c.isSendCreate||(l=!0,c.isSendCreate=!0),c.id=e,c.startTime=i,c.endTime=o,c.comebackMarker=n,s&&c.init(s),l&&void 0!==(null===(a=c.conf)||void 0===a?void 0:a.classify)){var d=c.conf,h=d.classify,u=d.sort,f=d.type,y=d.storyId,g=this.changeClassify(c.id),v=g[0],m=g[1],C=v||h,T=this.realClassifyMap[C];T||(T=this.realClassifyMap[C]=[]),void 0!==m&&(u=m);var S={id:e,original:h,change:v,real:C,sort:u,type:f,storyId:y};this.realClassifyIdMap[e]=S,T.push(S),this.postCreateAct(e)}this.postOneActChange(l?void 0:e)}else console.error("活动错误!!!!!：type ".concat(t))}},e.prototype.changeClassify=function(t){var e=p.iConf.ActivityBtnConfig[t];if(!e||!e.changeLocation)return[];var i=e.changeLocation,o=i[0],n=i[1],s=i[2];return c.GameServer.openDayAddOne>=s?(console.warn("活动分类已经满足条件改变了：原-".concat(e.classify,"  改变后-").concat(o,"  id-").concat(t)),[o,n]):[]},e.prototype.getActData=function(t){return this.activityData[t]},e.prototype.postAwardChange=function(t){return void 0!==t&&this.postActRedChange({actId:t}),t},e.prototype.postCreateAct=function(t){return
+---
+
+
+===== ActType t37 =====
+"t2",t[t.t3=3]="t3",t[t.t4=4]="t4",t[t.t5=5]="t5",t[t.t6=6]="t6",t[t.t7=7]="t7",t[t.t8=8]="t8",t[t.t9=9]="t9",t[t.t10=10]="t10",t[t.t11=11]="t11",t[t.t12=12]="t12",t[t.t13=13]="t13",t[t.t14=14]="t14",t[t.t15=15]="t15",t[t.t16=16]="t16",t[t.t17=17]="t17",t[t.t18=18]="t18",t[t.t19=19]="t19",t[t.t20=20]="t20",t[t.t21=21]="t21",t[t.t22=22]="t22",t[t.t23=23]="t23",t[t.t24=24]="t24",t[t.t25=25]="t25",t[t.t26=26]="t26",t[t.t27=27]="t27",t[t.t28=28]="t28",t[t.t29=29]="t29",t[t.t30=30]="t30",t[t.t31=31]="t31",t[t.t32=32]="t32",t[t.t33=33]="t33",t[t.t34=34]="t34",t[t.t35=35]="t35",t[t.t36=36]="t36",t[t.t37=37]="t37",t[t.t38=38]="t38",t[t.t39=39]="t39",t[t.t40=40]="t40",t[t.t41=41]="t41",t[t.t42=42]="t42",t[t.t43=43]="t43",t[t.t44=44]="t44",t[t.t48=48]="t48",t[t.t49=49]="t49",t[t.t50=50]="t50",t[t.t51=51]="t51",t[t.t52=52]="t52",t[t.t54=54]="t54",t[t.t55=55]="t55",t[t.t56=56]="t56",t[t.t57=57]="t57",t[t.t58=58]="t58",t[t.t59=59]="t59",t[t.t60=60]="t60",t[t.t61=61]="t61",t[t.t62=62]="t62",t[t.t63=

@@ -1,0 +1,1491 @@
+{
+  "round": 214,
+  "completedAt": "2026-12-24 03:11 +08:00",
+  "project": "D:\\Tianzun",
+  "title": "T15/开服玩法 — SilentFb=61 剑魂秘境 SpecialAttr(505) 沉默秘境双爆（TeQuanConfig[302]/ItemConfig[21242]）+ 实测 21242/21243/21244(autoUse=2) 登录自动激活 TeQuan 302/303/304（505/506/85）",
+  "summary": "A/B/C/D 4 阶段 14/14+14/14+10/10+10/10=48/48 断言全绿；聚合 phase/db/log/api/restore 63/63；logcheck 7/7；正式服务 PID 24888；未登录线上 9377。",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/SilentFb/SilentFbHelper.cs",
+    "src/WebGame.Server/Game/SilentFb/SilentFbHandler.cs",
+    "src/WebGame.Server/Game/Combat/CombatHandler.cs",
+    "src/WebGame.Server/Game/DragonDungeon/DragonDungeonHelper.cs"
+  ],
+  "build": {
+    "finalLog": "build.log",
+    "finalErrors": 0,
+    "finalWarnings": 0,
+    "finalElapsed": "00:00:00.90",
+    "priorIncrementalElapsed": "00:00:57.27",
+    "priorWarnings": 10
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "muted": true,
+      "assertions": "14/14",
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "capturedAt": "2026-12-23T19:05:09.591Z",
+        "events": [
+          {
+            "step": "sweep",
+            "gotW": true,
+            "win": {
+              "monsters": [
+                {
+                  "key": 130113,
+                  "value": 10
+                },
+                {
+                  "key": 130114,
+                  "value": 5
+                },
+                {
+                  "key": 281091,
+                  "value": 5
+                },
+                {
+                  "key": 281092,
+                  "value": 1
+                },
+                {
+                  "key": 281093,
+                  "value": 1
+                },
+                {
+                  "key": 281094,
+                  "value": 1
+                },
+                {
+                  "key": 283101,
+                  "value": 1
+                }
+              ],
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 300014,
+                  "count": 10
+                },
+                {
+                  "type": 1,
+                  "id": 300204,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 300203,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 300202,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 300201,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 1000761,
+                  "count": 10
+                },
+                {
+                  "type": 0,
+                  "id": 33,
+                  "count": 200000
+                }
+              ],
+              "isSweep": true
+            },
+            "sentPb": [
+              {
+                "id": 3,
+                "msg": {
+                  "layer": 1,
+                  "recycles": 0,
+                  "smelts": 0
+                }
+              },
+              {
+                "id": 8,
+                "msg": {
+                  "layer": 0,
+                  "recycles": 0,
+                  "smelts": 0
+                }
+              }
+            ],
+            "snap": {
+              "muted": true,
+              "map": {
+                "fb": 50003,
+                "map": 7003
+              },
+              "town": true,
+              "role": {
+                "x": 330,
+                "y": 327,
+                "handle": 3
+              },
+              "roles": {
+                "spec505": 0,
+                "spec506": 1,
+                "spec85": 1
+              },
+              "sp85_1": true,
+              "sp505_2": false,
+              "sp506_1": true,
+              "count": 1,
+              "remain": 3,
+              "monsterCount": 0,
+              "monsterN": 0,
+              "isShowSweepBtn": true,
+              "bag": {
+                "21242": 0,
+                "21243": 0,
+                "21244": 0,
+                "204016": 0,
+                "1000761": 10,
+                "1000762": 0,
+                "1000773": 0,
+                "1000776": 0
+              },
+              "money": {
+                "m1": 60000,
+                "m33": 274000
+              },
+              "sel": {
+                "rec1000761": false,
+                "sm1000761": false
+              }
+            }
+          }
+        ],
+        "drops": [],
+        "dropHook": false,
+        "init": {
+          "muted": true,
+          "map": {
+            "fb": 50003,
+            "map": 7003
+          },
+          "town": true,
+          "role": {
+            "x": 330,
+            "y": 327,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 0,
+            "spec506": 1,
+            "spec85": 1
+          },
+          "sp85_1": true,
+          "sp505_2": false,
+          "sp506_1": true,
+          "count": 0,
+          "remain": 4,
+          "monsterCount": 0,
+          "monsterN": 0,
+          "isShowSweepBtn": true,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 0,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        },
+        "autoUseOk": true,
+        "bagAfter": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "204016": 0,
+          "1000761": 10,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "sel": {
+          "rec1000761": false,
+          "sm1000761": false
+        },
+        "final": {
+          "muted": true,
+          "map": {
+            "fb": 50003,
+            "map": 7003
+          },
+          "town": true,
+          "role": {
+            "x": 330,
+            "y": 327,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 0,
+            "spec506": 1,
+            "spec85": 1
+          },
+          "sp85_1": true,
+          "sp505_2": false,
+          "sp506_1": true,
+          "count": 1,
+          "remain": 3,
+          "monsterCount": 0,
+          "monsterN": 0,
+          "isShowSweepBtn": true,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 10,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 274000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "muted": true,
+      "assertions": "14/14",
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "capturedAt": "2026-12-23T19:05:47.484Z",
+        "events": [
+          {
+            "step": "sweep",
+            "gotW": true,
+            "win": {
+              "monsters": [
+                {
+                  "key": 130113,
+                  "value": 10
+                },
+                {
+                  "key": 130114,
+                  "value": 5
+                },
+                {
+                  "key": 281091,
+                  "value": 5
+                },
+                {
+                  "key": 281092,
+                  "value": 1
+                },
+                {
+                  "key": 281093,
+                  "value": 1
+                },
+                {
+                  "key": 281094,
+                  "value": 1
+                },
+                {
+                  "key": 283101,
+                  "value": 1
+                }
+              ],
+              "rewards": [
+                {
+                  "type": 1,
+                  "id": 300014,
+                  "count": 10
+                },
+                {
+                  "type": 1,
+                  "id": 300204,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 300203,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 300202,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 300201,
+                  "count": 500
+                },
+                {
+                  "type": 1,
+                  "id": 1000761,
+                  "count": 20
+                },
+                {
+                  "type": 0,
+                  "id": 33,
+                  "count": 200000
+                }
+              ],
+              "isSweep": true
+            },
+            "sentPb": [
+              {
+                "id": 3,
+                "msg": {
+                  "layer": 1,
+                  "recycles": 0,
+                  "smelts": 0
+                }
+              },
+              {
+                "id": 8,
+                "msg": {
+                  "layer": 0,
+                  "recycles": 0,
+                  "smelts": 0
+                }
+              }
+            ],
+            "snap": {
+              "muted": true,
+              "map": {
+                "fb": 50003,
+                "map": 7003
+              },
+              "town": true,
+              "role": {
+                "x": 330,
+                "y": 327,
+                "handle": 3
+              },
+              "roles": {
+                "spec505": 2,
+                "spec506": 1,
+                "spec85": 1
+              },
+              "sp85_1": true,
+              "sp505_2": true,
+              "sp506_1": true,
+              "count": 1,
+              "remain": 3,
+              "monsterCount": 0,
+              "monsterN": 0,
+              "isShowSweepBtn": true,
+              "bag": {
+                "21242": 0,
+                "21243": 0,
+                "21244": 0,
+                "204016": 0,
+                "1000761": 20,
+                "1000762": 0,
+                "1000773": 0,
+                "1000776": 0
+              },
+              "money": {
+                "m1": 60000,
+                "m33": 274000
+              },
+              "sel": {
+                "rec1000761": false,
+                "sm1000761": false
+              }
+            }
+          }
+        ],
+        "drops": [],
+        "dropHook": false,
+        "init": {
+          "muted": true,
+          "map": {
+            "fb": 50003,
+            "map": 7003
+          },
+          "town": true,
+          "role": {
+            "x": 330,
+            "y": 327,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 2,
+            "spec506": 1,
+            "spec85": 1
+          },
+          "sp85_1": true,
+          "sp505_2": true,
+          "sp506_1": true,
+          "count": 0,
+          "remain": 4,
+          "monsterCount": 0,
+          "monsterN": 0,
+          "isShowSweepBtn": true,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 0,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        },
+        "autoUseOk": true,
+        "bagAfter": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "204016": 0,
+          "1000761": 20,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "sel": {
+          "rec1000761": false,
+          "sm1000761": false
+        },
+        "final": {
+          "muted": true,
+          "map": {
+            "fb": 50003,
+            "map": 7003
+          },
+          "town": true,
+          "role": {
+            "x": 330,
+            "y": 327,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 2,
+            "spec506": 1,
+            "spec85": 1
+          },
+          "sp85_1": true,
+          "sp505_2": true,
+          "sp506_1": true,
+          "count": 1,
+          "remain": 3,
+          "monsterCount": 0,
+          "monsterN": 0,
+          "isShowSweepBtn": true,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 20,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 274000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "muted": true,
+      "assertions": "10/10",
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "capturedAt": "2026-12-23T19:06:22.239Z",
+        "events": [
+          {
+            "step": "kill130113",
+            "killed": true,
+            "target": {
+              "handle": 1000000000007,
+              "x": 30,
+              "y": 20,
+              "hp": 0,
+              "hpMax": 0
+            },
+            "newDrops": [
+              {
+                "uid": 1,
+                "itemId": 274405,
+                "isFake": false,
+                "posX": 30,
+                "posY": 20
+              },
+              {
+                "uid": 2,
+                "itemId": 1000761,
+                "isFake": false,
+                "posX": 29,
+                "posY": 19
+              }
+            ],
+            "snap": {
+              "muted": true,
+              "map": {
+                "fb": 36801,
+                "map": 36801
+              },
+              "town": false,
+              "role": {
+                "x": 30,
+                "y": 20,
+                "handle": 3
+              },
+              "roles": {
+                "spec505": 0,
+                "spec506": 0,
+                "spec85": 0
+              },
+              "sp85_1": false,
+              "sp505_2": false,
+              "sp506_1": false,
+              "count": 0,
+              "remain": 3,
+              "monsterCount": 23,
+              "monsterN": 23,
+              "isShowSweepBtn": false,
+              "bag": {
+                "21242": 0,
+                "21243": 0,
+                "21244": 0,
+                "204016": 0,
+                "1000761": 1,
+                "1000762": 0,
+                "1000773": 0,
+                "1000776": 0
+              },
+              "money": {
+                "m1": 60000,
+                "m33": 74000
+              },
+              "sel": {
+                "rec1000761": false,
+                "sm1000761": false
+              }
+            }
+          }
+        ],
+        "drops": [
+          {
+            "uid": 1,
+            "itemId": 274405,
+            "isFake": false,
+            "posX": 30,
+            "posY": 20
+          },
+          {
+            "uid": 2,
+            "itemId": 1000761,
+            "isFake": false,
+            "posX": 29,
+            "posY": 19
+          }
+        ],
+        "dropHook": {
+          "ok": true
+        },
+        "autoUseWait": true,
+        "init": {
+          "muted": true,
+          "map": {
+            "fb": 36801,
+            "map": 36801
+          },
+          "town": false,
+          "role": {
+            "x": 30,
+            "y": 20,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 0,
+            "spec506": 0,
+            "spec85": 0
+          },
+          "sp85_1": false,
+          "sp505_2": false,
+          "sp506_1": false,
+          "count": 0,
+          "remain": 3,
+          "monsterCount": 24,
+          "monsterN": 24,
+          "isShowSweepBtn": false,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 0,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        },
+        "target": {
+          "handle": 1000000000007,
+          "x": 30,
+          "y": 20,
+          "hp": 0,
+          "hpMax": 0
+        },
+        "nearest": [
+          {
+            "handle": 1000000000007,
+            "x": 30,
+            "y": 20,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000022,
+            "x": 29,
+            "y": 21,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000018,
+            "x": 28,
+            "y": 18,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000002,
+            "x": 26,
+            "y": 38,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000019,
+            "x": 33,
+            "y": 50,
+            "hp": 0,
+            "hpMax": 0
+          }
+        ],
+        "attack": {
+          "roleHandle": 3,
+          "roleX": 30,
+          "roleY": 20,
+          "monHandle": 1000000000007,
+          "monX": 30,
+          "monY": 20
+        },
+        "pickLog": [
+          {
+            "round": 0,
+            "uids": [
+              2
+            ]
+          }
+        ],
+        "tierLow": {
+          "unique": 1,
+          "count": 1,
+          "ids": [
+            1000761
+          ],
+          "allIds": [
+            274405,
+            1000761
+          ]
+        },
+        "bagDeltaTierLow": 1,
+        "final": {
+          "muted": true,
+          "map": {
+            "fb": 36801,
+            "map": 36801
+          },
+          "town": false,
+          "role": {
+            "x": 30,
+            "y": 20,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 0,
+            "spec506": 0,
+            "spec85": 0
+          },
+          "sp85_1": false,
+          "sp505_2": false,
+          "sp506_1": false,
+          "count": 0,
+          "remain": 3,
+          "monsterCount": 23,
+          "monsterN": 23,
+          "isShowSweepBtn": false,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 1,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        }
+      }
+    },
+    "D": {
+      "ok": true,
+      "muted": true,
+      "assertions": "10/10",
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "data": {
+        "capturedAt": "2026-12-23T19:06:59.962Z",
+        "events": [
+          {
+            "step": "kill130113",
+            "killed": true,
+            "target": {
+              "handle": 1000000000008,
+              "x": 10,
+              "y": 40,
+              "hp": 0,
+              "hpMax": 0
+            },
+            "newDrops": [
+              {
+                "uid": 1,
+                "itemId": 274405,
+                "isFake": false,
+                "posX": 10,
+                "posY": 40
+              },
+              {
+                "uid": 2,
+                "itemId": 330009,
+                "isFake": false,
+                "posX": 9,
+                "posY": 39
+              },
+              {
+                "uid": 3,
+                "itemId": 1000762,
+                "isFake": false,
+                "posX": 9,
+                "posY": 41
+              },
+              {
+                "uid": 4,
+                "itemId": 274405,
+                "isFake": false,
+                "posX": 10,
+                "posY": 39
+              },
+              {
+                "uid": 5,
+                "itemId": 283009,
+                "isFake": false,
+                "posX": 10,
+                "posY": 41
+              },
+              {
+                "uid": 6,
+                "itemId": 330009,
+                "isFake": false,
+                "posX": 11,
+                "posY": 39
+              },
+              {
+                "uid": 7,
+                "itemId": 1000761,
+                "isFake": false,
+                "posX": 11,
+                "posY": 41
+              }
+            ],
+            "snap": {
+              "muted": true,
+              "map": {
+                "fb": 36801,
+                "map": 36801
+              },
+              "town": false,
+              "role": {
+                "x": 10,
+                "y": 40,
+                "handle": 3
+              },
+              "roles": {
+                "spec505": 2,
+                "spec506": 1,
+                "spec85": 1
+              },
+              "sp85_1": true,
+              "sp505_2": true,
+              "sp506_1": true,
+              "count": 0,
+              "remain": 4,
+              "monsterCount": 23,
+              "monsterN": 23,
+              "isShowSweepBtn": true,
+              "bag": {
+                "21242": 0,
+                "21243": 0,
+                "21244": 0,
+                "204016": 0,
+                "1000761": 1,
+                "1000762": 1,
+                "1000773": 0,
+                "1000776": 0
+              },
+              "money": {
+                "m1": 60000,
+                "m33": 74000
+              },
+              "sel": {
+                "rec1000761": false,
+                "sm1000761": false
+              }
+            }
+          }
+        ],
+        "drops": [
+          {
+            "uid": 1,
+            "itemId": 274405,
+            "isFake": false,
+            "posX": 10,
+            "posY": 40
+          },
+          {
+            "uid": 2,
+            "itemId": 330009,
+            "isFake": false,
+            "posX": 9,
+            "posY": 39
+          },
+          {
+            "uid": 3,
+            "itemId": 1000762,
+            "isFake": false,
+            "posX": 9,
+            "posY": 41
+          },
+          {
+            "uid": 4,
+            "itemId": 274405,
+            "isFake": false,
+            "posX": 10,
+            "posY": 39
+          },
+          {
+            "uid": 5,
+            "itemId": 283009,
+            "isFake": false,
+            "posX": 10,
+            "posY": 41
+          },
+          {
+            "uid": 6,
+            "itemId": 330009,
+            "isFake": false,
+            "posX": 11,
+            "posY": 39
+          },
+          {
+            "uid": 7,
+            "itemId": 1000761,
+            "isFake": false,
+            "posX": 11,
+            "posY": 41
+          }
+        ],
+        "dropHook": {
+          "ok": true
+        },
+        "autoUseWait": true,
+        "init": {
+          "muted": true,
+          "map": {
+            "fb": 36801,
+            "map": 36801
+          },
+          "town": false,
+          "role": {
+            "x": 10,
+            "y": 40,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 2,
+            "spec506": 1,
+            "spec85": 1
+          },
+          "sp85_1": true,
+          "sp505_2": true,
+          "sp506_1": true,
+          "count": 0,
+          "remain": 4,
+          "monsterCount": 24,
+          "monsterN": 24,
+          "isShowSweepBtn": true,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 0,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        },
+        "target": {
+          "handle": 1000000000008,
+          "x": 10,
+          "y": 40,
+          "hp": 0,
+          "hpMax": 0
+        },
+        "nearest": [
+          {
+            "handle": 1000000000008,
+            "x": 10,
+            "y": 40,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000002,
+            "x": 26,
+            "y": 38,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000022,
+            "x": 26,
+            "y": 25,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000019,
+            "x": 33,
+            "y": 50,
+            "hp": 0,
+            "hpMax": 0
+          },
+          {
+            "handle": 1000000000007,
+            "x": 30,
+            "y": 20,
+            "hp": 0,
+            "hpMax": 0
+          }
+        ],
+        "attack": {
+          "roleHandle": 3,
+          "roleX": 10,
+          "roleY": 40,
+          "monHandle": 1000000000008,
+          "monX": 10,
+          "monY": 40
+        },
+        "pickLog": [
+          {
+            "round": 0,
+            "uids": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ]
+          }
+        ],
+        "tierLow": {
+          "unique": 2,
+          "count": 2,
+          "ids": [
+            1000762,
+            1000761
+          ],
+          "allIds": [
+            274405,
+            330009,
+            1000762,
+            274405,
+            283009,
+            330009,
+            1000761
+          ]
+        },
+        "bagDeltaTierLow": 2,
+        "final": {
+          "muted": true,
+          "map": {
+            "fb": 36801,
+            "map": 36801
+          },
+          "town": false,
+          "role": {
+            "x": 10,
+            "y": 40,
+            "handle": 3
+          },
+          "roles": {
+            "spec505": 2,
+            "spec506": 1,
+            "spec85": 1
+          },
+          "sp85_1": true,
+          "sp505_2": true,
+          "sp506_1": true,
+          "count": 0,
+          "remain": 4,
+          "monsterCount": 23,
+          "monsterN": 23,
+          "isShowSweepBtn": true,
+          "bag": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "204016": 0,
+            "1000761": 1,
+            "1000762": 1,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "money": {
+            "m1": 60000,
+            "m33": 74000
+          },
+          "sel": {
+            "rec1000761": false,
+            "sm1000761": false
+          }
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "rows": 3,
+      "ids": "1,3,5",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "privileges": [
+          "5",
+          "7",
+          "303",
+          "304",
+          "391"
+        ],
+        "silentFb": {
+          "silent-fb:count": 1,
+          "silent-fb:day": 20261224,
+          "silent-fb:first:1": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "204016": 0,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "1000761": 10,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 274000
+        },
+        "itemCount": 27
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "B": {
+      "rows": 3,
+      "ids": "1,3,5",
+      "id1": {
+        "position": "7003/50003/330/327",
+        "privileges": [
+          "5",
+          "7",
+          "302",
+          "303",
+          "304",
+          "391"
+        ],
+        "silentFb": {
+          "silent-fb:count": 1,
+          "silent-fb:day": 20261224,
+          "silent-fb:first:1": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "204016": 0,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "1000761": 20,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 274000
+        },
+        "itemCount": 37
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "C": {
+      "rows": 3,
+      "ids": "1,3,5",
+      "id1": {
+        "position": "36801/36801/30/20",
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "silentFb": {
+          "silent-fb:enter-at": 1798052753,
+          "silent-fb:enter-layer": 1,
+          "silent-fb:first:1": 1,
+          "silent-fb:kill:1:7": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "204016": 0,
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0,
+          "1000761": 1,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "itemCount": 14
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "D": {
+      "rows": 3,
+      "ids": "1,3,5",
+      "id1": {
+        "position": "36801/36801/10/40",
+        "privileges": [
+          "5",
+          "7",
+          "302",
+          "303",
+          "304",
+          "391"
+        ],
+        "silentFb": {
+          "silent-fb:enter-at": 1798052789,
+          "silent-fb:enter-layer": 1,
+          "silent-fb:first:1": 1,
+          "silent-fb:kill:1:8": 1
+        },
+        "levelKeys": {
+          "level-system:155:1": 1,
+          "level-system:180:1": 9
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "204016": 0,
+          "300014": 0,
+          "300201": 0,
+          "300202": 0,
+          "300203": 0,
+          "300204": 0,
+          "1000761": 1,
+          "1000762": 1,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "itemCount": 17
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "checks": {
+      "sweep_off_one": true,
+      "sweep_on_one": true,
+      "sweep_total_two": true,
+      "double_log_one_actor1_130113": true,
+      "double_log_total_one": true,
+      "kill_remaining23_two": true,
+      "kill_remaining23_other_none": true
+    },
+    "counts": {
+      "sweep": 2,
+      "sweepOff": 1,
+      "sweepOn": 1,
+      "doubleLog": 1,
+      "kill": 2,
+      "hiddenLines": 107
+    },
+    "lines": 5
+  },
+  "aggregate": {
+    "ok": true,
+    "passed": 63,
+    "total": 63,
+    "failures": [],
+    "phaseAssertions": {
+      "A": "14/14",
+      "B": "14/14",
+      "C": "10/10",
+      "D": "10/10"
+    },
+    "restoreChecks": {
+      "rows3": true,
+      "ids135": true,
+      "sum208010": true,
+      "idLens": true,
+      "accountsSame": true,
+      "id1Created": true,
+      "id3Created": true,
+      "id1StateSame": true,
+      "id3StateSame": true,
+      "id1OpenSame": true,
+      "id3OpenSame": true,
+      "id1Priv": true,
+      "id3Priv": true,
+      "id1SilentFbEmpty": true,
+      "id3SilentFbEmpty": true,
+      "id1SilentFirstEmpty": true,
+      "id3SilentFirstEmpty": true,
+      "id1LevelEmpty": true,
+      "id3LevelEmpty": true,
+      "noMarkers": true,
+      "id1WatchEmpty": true,
+      "id3WatchSame": true,
+      "publicZero": true,
+      "configRestored": true
+    }
+  },
+  "api": {
+    "total": 37,
+    "ok": 37,
+    "statusOk": true,
+    "failed": [],
+    "silentFbBaseConfig": {
+      "count": 3,
+      "actIdArr": [
+        576,
+        601,
+        631,
+        661
+      ],
+      "actJump": 1665,
+      "sweepSpecialAttrType": 85,
+      "dailySpecialAttrType": 506,
+      "doubleDropSpecialAttrType": 505
+    },
+    "notImplemented": [
+      "SpecialAttr(505)/(506)/(85) 由通用 useType=38 道具 21242/21243/21244 激活 TeQuanConfig 302/303/304 后生效（r214 实测真实道具使用与 505 双爆）；TeQuan 32 旧扫荡卡与经验卡 ExperienceCardCC 305/306（沉默秘境送灵符/送材料）的额外奖励未新增单独来源",
+      "副本内怪物掉落仍走本地通用 CreateDrops 地面掉落（未改为通关直发），S61/3 rewards 仅展示 passReward；秘境失败/死亡退出未做单独结算提示",
+      "remainTime=5 按分钟折算 300 秒为依据 NavSilentFbView 显示挑战时间推断，未登录线上抓包核对具体秒数"
+    ]
+  },
+  "restore": "RowsCnt=3\nIds=1,3,5\nSUM=208010\nIdLens=1:103156/3:51481/5:53373\nAccountKeys=1:testuser01/3:3820568/4:testuser02/6:testuser03\nAccountsSameAsPrepare=true\nId1CreatedAtSameAsPrepare=true\nId3CreatedAtSameAsPrepare=true\nId1Position=7003/50003/330/327\nId3Position=7003/50003/328/335\nId5Position=7003/50003/330/332\nId1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]\nId3Currencies=[]\nId5Currencies=[{\"Type\":1,\"Amount\":42000},{\"Type\":33,\"Amount\":252300}]\nId1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163\nId3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1\nId5StateSha256=F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38\nId1StateSameAsPrepare=true\nId3StateSameAsPrepare=true\nId1OpenSystemsSameAsPrepare=true\nId3OpenSystemsSameAsPrepare=true\nId1Privileges=[\"5\",\"7\",\"391\"]\nId3Privileges=[\"5\",\"7\",\"391\"]\nId1SilentFbCounters={}\nId3SilentFbCounters={}\nId1SilentFirstCounters={}\nId3SilentFirstCounters={}\nId1Level155_180={}\nId3Level155_180={}\nId1Markers214={}\nId3Markers214={}\nId1WatchItems=[]\nId3WatchItems=[]\nId1ItemCount=32\nId3ItemCount=14\nRulesSame=true\nServerCalendarRulesSame=true\nConfigPort=Port=18080\nConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE\nConfigSameAsPrepare=true\nPublicTablesGuild=0\nPublicTablesSilentFirst=0\nPublicCommit=0\nDroppedTables=10\n",
+  "postFormal": {
+    "rows": 3,
+    "ids": "1,3,5",
+    "sumLen": 208010,
+    "id1": {
+      "position": "7003/50003/330/327",
+      "level": 1000,
+      "itemCount": 32,
+      "privileges": [
+        "5",
+        "7",
+        "391"
+      ]
+    },
+    "id3": {
+      "position": "7003/50003/328/335",
+      "level": 141,
+      "itemCount": 14
+    },
+    "id5": {
+      "position": "7003/50003/330/332",
+      "level": 1,
+      "itemCount": 28
+    }
+  },
+  "formalServer": {
+    "pid": 24888,
+    "wrapperPid": 13872,
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "startedAt": "2026-12-24 03:07 +08:00",
+    "listening": [
+      "18080(24888)",
+      "3306(11156)"
+    ],
+    "notListening": [
+      "9420",
+      "9510",
+      "9237"
+    ]
+  },
+  "online": "未登录线上 9377、未写线上、未做 CDP 探针；未启动自动挂机驱动 v5.5 与无头 Edge 9237（保持无监听）；未触碰驱动日志。",
+  "testOnlyFixtures": [
+    "WEBGAME_SILENTFB_TEST_ONLY_DROP=1000761（仅 A/B 阶段测试服务进程设置；只影响 RollMonsterRewards 扫荡逐怪抽取）",
+    "WEBGAME_SILENTFB_TEST_HP=100（仅 C/D 阶段测试服务进程设置；降低秘境怪物实例生命便于单次技能击杀）"
+  ],
+  "limitations": [
+    "未新增 TeQuan 32 旧扫荡卡独立来源，未接入经验卡 ExperienceCardCC 305/306（沉默秘境送灵符/送材料）额外奖励（TeQuan 305/306 specAttr 为空；经验卡 dataMap 305/306 + LevelUpTaskCC.linkReward 属经验卡系统）。",
+    "真实击杀仅验证 130113 点位7/8 单只的 tierLow 必掉族 1→2 件地面掉落与 C1/65 拾取（tierLow 具体物品加权随机：C=1000761；D=1000762+1000761）；未逐只验证 24 点位/其他怪物族。",
+    "autoUse=2 的 21242/21243/21244 在登录后自动消耗激活（实测 Privileges 302/303/304 与特殊属性 505/506/85 生效）；未对手动 C3/8 发包单独留正式证据（过程首轮手动调用已生效）。",
+    "未做真实鼠标点击/截图；使用真实客户端方法 sendChallenge(1,true)->C61/3、DropCC.sendPick->C1/65、iUSkill.sendUseSkill->C2/1、DropCC.addDrop 捕获 S1/72。",
+    "SilentFb 仍待办：地面掉落通关直发、失败/死亡退出单独结算提示（主包 SilentFbResultWin 仅通关/扫荡，无单独失败提示证据）、remainTime 秒数线上核对。"
+  ],
+  "evidenceDir": "analysis/9377/silentfb-double-r214-20261224/"
+}

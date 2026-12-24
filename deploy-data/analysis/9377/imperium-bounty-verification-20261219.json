@@ -1,0 +1,157 @@
+{
+  "round": 43,
+  "date": "2026-12-19",
+  "target": "T15 皇图霸业 126 悬赏任务族（BOUNTY_TASK）第一阶段：配置分类/imperiumOpenDay 赛季日可见性/306 今日累计真实充值/awardAdd 580 加成/1104 真实开放条件/165 与 33 实体属性下发/测试 override 客户端时间同步",
+  "onlineEvidence": {
+    "masterBundle": "captures-9377/objects/2d/2d0e0a348a3b2be0bd842c5793e6ea2d34d503f7e2e267c5f648d043ff19f9f1.js",
+    "tables": "analysis/9377/decoded-config/tables",
+    "clientContract": {
+      "taskType": "ImperialTaskTypes.BOUNTY_TASK=126（模块 655437），DAILY_TASK=128",
+      "requestList": "UserTask.sendTaskData(126) → C9/31(int 126)；S9/31 格式 (type, endTime, count, 每项 index,id,double value,state)",
+      "requestReward": "ImperialBountyTaskItem.doGet → UserTask.sendTaskReward(126,1,id) → C9/32(taskType,index,id)；S9/33 单项 (type,index,id,double value,state)",
+      "visibility": "ImperialTaskRowData.isVisibleToday：imperiumOpenDay[0..1] 与 ImperialSys.getSeasonDay() 闭区间比较（getSeasonDay 在 isOpen 为 false 时返回 0）；openWeek 按 UTC+8 星期（周日=7）过滤",
+      "seasonDay": "ImperialSys.getSeasonDay = floor((UTC+8 今日零点 - 赛季开始日零点)/86400)+1；isOpen = 当前时间在 seasonStartTime..seasonEndTime 且 isSysOpen(SystemType.Imperial=1104)",
+      "openSystem1104": "OpenSystemConfig[1104]={funName:皇图霸业,openlevel:10000,openday:90,openzs:100,propLimitInfo:[{id:165,type:'>=',value:15}]}；客户端 checkSysOpen 比较 Actor.level/openDayAddOne/iSubRoles.zsLevel 与 getMainRole().getProp(165)",
+      "specialAttributes": "EntitySys.getSpecialAttrByType(specAttr) 来自服务端 0/62；TeQuanConfig[543] specAttr 580=2000,581=10000；客户端 ImperialTaskRowData.buildShowAwardList 对 awardAdd 匹配 itemId 的奖励按 count+floor(count*r/10000) 显示加成",
+      "entityProps": "EnProp.mainland=165（iSubRoles.mainLandLv 与 1104 propLimit），EnProp.zsLevel=33（iSubRoles.zsLevel 与 1104 openzs），EnProp.level=14"
+    },
+    "config126": {
+      "count": 62,
+      "index": 1,
+      "sysId": "TaskTypeBaseConfig[126].sysId=1104",
+      "resetRanges": {
+        "imperiumOpenDay[1,10]": "id 1..29（1..11 reset=1；12..25 reset=2；26 reset=1 每日礼包；27..29 reset=1 306 真充 30/60/128 元）",
+        "imperiumOpenDay[11,12]": "id 30..62（30..40 reset=1；41..54 reset=2；55 reset=1 每日礼包；56..62 reset=1 306 真充 30/60/128/328/648/1980/5000 元）"
+      },
+      "types": {
+        "306": "今日累计真实充值（10 条：27,28,29,56..62，target 单位元×1000）",
+        "awardAdd": "每条 126 任务含 awardAdd=[{specAttr:580,itemId:150913}]；150913 为霸业兵力/[特权]道具（useType=96,useArg=1,autoUse=2）",
+        "otherTypes": "10/228/302/330/361/362/381/389/396/439/462/464/473/474 共 52 条（含 reset=2 的 24 条）真实玩法事件或重置周期尚未接入，保持明确阻塞"
+      }
+    }
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBounty/ImperiumBountyHelper.cs（新增）：TaskGroup=126、TaskSystemId=1104、RealRechargeTodayType=306、TroopsRewardItemId=150913、AwardAddSpecialAttr=580；TryOpenDays/SeasonDay（与客户端 getSeasonDay 一致，UTC+8 零点差+1，赛季外用 0）/IsVisibleToday（imperiumOpenDay 与 openWeek）/Classify（126 校验 reset/imperiumOpenDay/awardList/awardAdd；306 接入 imperium-real-recharge-today 且 Daily=true；reset=2 加未确认阻塞；其他 type 加缺玩法事件阻塞）/ApplyAwardAdd（同客户端 buildShowAwardList：r=PrivilegeHelper.SpecialAttributes(specAttr) 之和，count+floor(count*r/10000)）/Status（bountyTasks 只读诊断）",
+    "src/WebGame.Server/Game/Task/TaskConfigCache.cs：TaskDefinition.Daily 由 init 改为可写；Classify 在国战分支后对 system 组 126 调用 ImperiumBountyHelper.Classify 并返回",
+    "src/WebGame.Server/Game/Task/TaskHelper.cs：Refresh 增加 imperium-real-recharge-today → RechargeHelper.DayRealAmount(role)（今日真充，元×1000）；OnEvent 跳过该重算型事件；IsAssigned 对 126 族加 ImperiumBountyHelper.IsVisibleToday 过滤；ClaimSystem 对 126 组在 RewardHelper.Apply 前用 ImperiumBountyHelper.ApplyAwardAdd 应用 awardAdd 580 加成",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs：required 集合加入 ImperiumBountyHelper.TaskSystemId(1104)，按 OpenSystemConfig[1104] 的真实条件（openlevel=10000/openday=90/openzs=100/大陆165>=15）评估开放，不强制开放",
+    "src/WebGame.Server/Game/Role/RoleHelper.cs：Attributes(role) 追加实体属性 165（mainland:land，至少1）与 33（RebirthLevel+ExtraRebirthLevel），使客户端 getProp(165)/iSubRoles.zsLevel 与 1104 开放条件一致；ServerTime() 在设置 WEBGAME_IMPERIUM_TIME_OVERRIDE 时同步返回 ImperiumBattlePassHelper.Now()（仅测试进程环境变量生效，正式进程无 override 仍为实时 UTC），使客户端 ImperialSys.isOpen/getSeasonDay 与服务端赛季判断一致",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status 增加 taskGroupPartial=true 与 bountyTasks=ImperiumBountyHelper.Status(config)，更新 note 说明 126 部分实现范围；taskGroupImplemented 保持 false（不虚报全量）"
+  ],
+  "noConfigChanges": "未修改任何游戏配置、decoded-config、bin Data、WebRoot 或 proto 文件",
+  "build": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release => 0 个错误、10 个既有警告（WebGame.Server.dll 2026-12-19 00:56:05）",
+  "testEnvironment": "无头 Edge --headless=new --mute-audio --disable-gpu --remote-debugging-port=9237/9238，独立临时 profile，window.__localAudioMuted=true；testuser01/test123456；等 iConf.$initFinish=true 后 RoleMgr.ins().sendEnterGame(1)，主动 ImperialSys.ins().sendBaseInfo()；页面 hook WebSocket 抓帧（应用包 0xCCEE，s2c sys/msg 在偏移 12/13，c2s 在 16/17）",
+  "testData": "测试前 RoleInfo 5 行 mysqldump 备份；Id=1 临时注入 CreatedAt=当前 UTC-100天（PersonalOpenDay=101）、StateJson ExtraLevel=9000（DisplayLevel=10000）、ExtraRebirthLevel=100（zsLevel=100，普通 RebirthLevel 保持 0）、Counters[\"mainland:land\"]=15；阶段B额外在 Items 追加 150916×1（Uid=4194351,Index=19,BagType=1,NextItemUid=4194352）；测试服务 override 2026-12-10T12:00:00+08:00（阶段A，赛季2第6天）与 2026-12-16T12:00:00+08:00（阶段B，赛季2第12天）；测后全部恢复",
+  "phaseA": {
+    "raw": "analysis/9377/imperium-bounty-raw-phase-a-20261219.json",
+    "serverPid": 13032,
+    "override": "2026-12-10T12:00:00+08:00",
+    "initial": {
+      "serverTime": "2026-12-10T04:00:06.446Z（北京时间12:00）",
+      "actorLevel": 10000, "zsLevel": 100, "mainLandLv": 15, "props": { "14": 10000, "33": 100, "165": 15 },
+      "isSysOpen1104": true, "isSysOpen147": true,
+      "imperial": { "seasonId": 2, "seasonStartTime": 1796443200, "seasonEndTime": 1797436800, "isOpen": true, "seasonDay": 6 },
+      "buildListCount": 17,
+      "buildListIds": [1,2,3,4,5,6,7,8,9,10,11,18,19,26,27,28,29],
+      "task27_28_29": "value=0,state=0（S9/31 下发 3 条 index=1,id=27/28/29）",
+      "bag": { "150909": 0, "150913": 0, "150914": 0, "150916": 0 },
+      "bp": { "round": 2, "level": 1, "exp": 0, "isBuyAdvanced": false }
+    },
+    "c931": {
+      "c2s": "C9/31 body=7e000000（126）",
+      "s2c": "S9/31 body=7e000000 00000000 03000000 01000000 1b000000 0000000000000000 00000000 01000000 1c000000 0000000000000000 00000000 01000000 1d000000 0000000000000000 00000000（group=126,endTime=0,count=3,index=1,id=27/28/29,value=0,state=0）"
+    },
+    "buy": {
+      "call": "Recharge.ins().showReCharge(395,40)",
+      "frames": "S27/110 body=088b03102818002001（payId=395,type=40,param=0,canBuy=1）；S9/86 神威战令高级购买推送",
+      "taskProgress": { "27": "value=30000,state=1（可领取）", "28": "value=60000,state=1", "29": "value=128000,state=1" },
+      "canReceive": [27, 28, 29],
+      "s933": "依次推送 (126,1,27,30000,1)、(126,1,28,60000,1)、(126,1,29,128000,1)"
+    },
+    "claim27": {
+      "call": "UserTask.sendTaskReward(126,1,27) → C9/32 body=7e000000010000001b000000",
+      "result": "S9/33 (126,1,27,30000,2)；state=2；bag 150909=200、150913=5000（awardList 5000 无加成）、150914 自动使用后 0；ImperiumBattlePass Lv1 exp=500；canReceive=[28,29]",
+      "idempotentRepeat": "重复 sendTaskReward(126,1,27) 后 state/bag/bp 完全不变（150909=200,150913=5000,exp=500）"
+    },
+    "claim28": {
+      "result": "state=2；bag 150909=500、150913=10000（+5000）、ImperiumBattlePass Lv2 exp=200（累计 1200 经验）；canReceive=[29]"
+    },
+    "unsupportedAndInvisible": {
+      "id1_unimplemented": "C9/32(126,1,1) 被服务端拒绝，无状态/物品变化",
+      "id12_invisibleDay6": "C9/32(126,1,12) 被拒绝（reset=2 未实现且当前非 openWeek 可见日），无状态/物品变化"
+    },
+    "windowDiag": "errors=[]，exceptions=3（均为静音无头音频自动播放 NotAllowedError，无发声），consoleErrors=0，muted=true"
+  },
+  "phaseB": {
+    "raw": "analysis/9377/imperium-bounty-raw-phase-b-20261219.json",
+    "statusDay12": "analysis/9377/imperium-bounty-status-day12-20261216.json（seasonDay=12, assignedTaskIdsToday=[56..62], visibleTaskIdsToday 21 个）",
+    "serverPid": 10176,
+    "override": "2026-12-16T12:00:00+08:00",
+    "privilege543Activation": "注入 150916×1 后 3.2s 内 autoUse=2 自动使用完成（150916=0）；抓帧 S8 使用 → S3/36 body=1f020000 0080bf20fa7f4d42 01000000（id=543,EndTime=253402300799,Count=1）；S0/62 特殊属性帧含 580=2000（44020000 d0070000）与 581=10000（45020000 10270000）；客户端 ExperienceCardCC 543={id:543,endTime:253402300799,num:1}、special580=2000",
+    "initial": {
+      "serverTime": "2026-12-16T04:00:07.933Z（北京时间12:00）",
+      "imperial": { "seasonId": 2, "isOpen": true, "seasonDay": 12 },
+      "buildListCount": 21,
+      "buildListIds": [30,31,32,33,34,35,36,37,38,39,40,45,46,55,56,57,58,59,60,61,62],
+      "c931": "C9/31(126) → S9/31 body=7e000000 00000000 07000000 + 7 条 (index=1,id=56..62,value=0,state=0)；27/28/29 不在下发列表且 taskData=0/0",
+      "bag": { "150909": 0, "150913": 0, "150914": 0, "150916": 0, "150917": 0 },
+      "bp": { "round": 2, "level": 1, "exp": 0, "isBuyAdvanced": false }
+    },
+    "buy": {
+      "call": "Recharge.ins().showReCharge(395,40)",
+      "taskProgress": "56=30000,state=1；57=60000,state=1；58=128000,state=1；59=328000,state=1；60..62=328000,state=0（未达 648000/1980000/5000000）",
+      "canReceive": [56, 57, 58, 59],
+      "s933": "推送 (126,1,56,30000,1)、(126,1,57,60000,1)、(126,1,58,128000,1)、(126,1,59,328000,1)、(126,1,60..62,328000,0)"
+    },
+    "claim56": {
+      "result": "state=2；150909=200、150913=12000（awardList 10000 × (1+2000/10000)=12000，awardAdd 580 加成生效）、150914 自动使用后 0；ImperiumBattlePass Lv1 exp=500；canReceive=[57,58,59]",
+      "idempotentRepeat": "重复 sendTaskReward(126,1,56) 后 state/bag/bp 完全不变（150909=200,150913=12000,exp=500）"
+    },
+    "claim57": {
+      "result": "state=2；150909=500（+300）、150913=24000（+12000）、ImperiumBattlePass Lv2 exp=200（累计 1200 经验）；canReceive=[58,59]"
+    },
+    "invisible27InDay12": "C9/32(126,1,27) 被服务端拒绝，27 状态保持 0/0，bag/bp 不变",
+    "windowDiag": "errors=[]，exceptions=3（均为静音无头音频自动播放 NotAllowedError，无发声），consoleErrors=0，muted=true"
+  },
+  "dbSnapshots": {
+    "phaseA": "关闭 Edge 后 DB Id=1 StateLen=65669：Tasks 126/1/27 State=2 Progress=30000 DayStamp=20261219；28 State=2 Progress=60000；29 State=1 Progress=128000；Claims 含 27/28；Recharge DayCardAmount=328000 TotalCardAmount=330000 PurchaseSequence=1；ImperiumBattlePass={SeasonId:2,Round:2,Level:2,Advanced:1,Experience:200}；NextItemUid=4194364",
+    "phaseB": "关闭 Edge 后 DB Id=1 StateLen=63848：Tasks 126/1/56 State=2 Progress=30000；57 State=2 Progress=60000；58 State=1 Progress=128000；Claims 含 56/57 不含 27；Privileges.543={Count:1,EndTime:253402300799}；Counters imperium-battle-pass:privilege:543=2；Recharge DayCardAmount=328000 TotalCardAmount=330000；ImperiumBattlePass={SeasonId:2,Round:2,Level:2,Advanced:1,Experience:200}；Items 34 件（150913 Count=24000 Uid=4194352）、NextItemUid=4194356"
+  },
+  "restore": {
+    "method": "测试前 RoleInfo 全表 5 行 mysqldump 备份；两阶段测试服务均 CloseMainWindow 优雅停止；最终 TRUNCATE TABLE RoleInfo + 导入备份",
+    "verification": "Id1 Level=1000 MapId=7003 InstanceId=50003 X=330 Y=332 CreatedAt=1797504144 StateLen=60809 NextItemUid=4194351；ExtraLevel=0 ExtraRebirthLevel=0 DayCardAmount=2000 TotalCardAmount=2000 Items=32 Privileges=[5,7,391]；LOCATE('150913')=0、LOCATE('150916')=0、LOCATE('SystemTypeTaskConfig/126')=0、Privileges 无 543；Id2-5 行 (1,7003,50003,322,318,1797553433,50312)/(141,7003,50003,328,335,1797557197,51481)/(1000,7003,50003,343,327,1797557662,56822)/(1,7003,50003,330,332,1797558847,53373) 与基线一致",
+    "cleanup": "临时目录 t15-r43（脚本/profile/备份/中间文件）已删除；无 t15-r43 残留无头 Edge（0 条）；未修改任何游戏配置或 decoded-config"
+  },
+  "finalServer": {
+    "pid": 20612,
+    "launch": "Invoke-CimMethod Win32_Process.Create（脱离 shell，无 override）：cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start \"\" WebGame.Server.exe\"；ReturnValue=0",
+    "indexHttp": 200,
+    "statusApi": "now=2026-12-19 01:06:09 +08:00, overrideActive=false, isOpen=false, activeSeasonId=0, round=0, taskType=126, taskGroupImplemented=false, taskGroupPartial=true, bountyTasks={seasonDay:0, assignedTaskIdsToday:[], visibleTaskIdsToday:[], executableTaskIds:[27,28,29,56..62], configTotal:62}（原始响应见 analysis/9377/imperium-bounty-status-final-20261219.json）",
+    "mysql3306": "LISTEN PID 20796",
+    "logCheck": "正式服务 Log_20261219.txt 末尾仅正常资源/地图/BOSS 刷新/道具使用登记与监听提示，无 Exception/Error（测试阶段日志仅无头 Edge 关闭造成的 WebSocket 断开）"
+  },
+  "scopeAndRemaining": {
+    "completedThisRound": [
+      "126 悬赏任务族配置解析与 S9/31、S9/33、C9/31、C9/32 协议闭环（HandleSystemTaskListAsync 不再拒绝 126）",
+      "imperiumOpenDay 赛季日可见性 [1,10]/[11,12] 与 openWeek 过滤（阶段A day6 17 个可见、3 条 306 下发；阶段B day12 21 个可见、7 条 306 下发）",
+      "306 今日累计真实充值 10 条（27,28,29,56..62）使用真实 RechargeHelper.DayRealAmount 进度，每日重置沿用 Daily 跨日清理机制",
+      "领奖 C9/32：奖励发放、幂等、不可见/未接入任务拒绝；DB 持久化",
+      "awardAdd specAttr=580 奖励加成（阶段B 543 激活 580=2000 后 150913×10000 → ×12000，与客户端 buildShowAwardList 一致）",
+      "OpenSystemConfig[1104] 真实开放条件接入（等级10000/开服日90/openzs 100/大陆165>=15），不满足时不开放",
+      "实体属性 165（大陆）与 33（转生等级）下发，修复客户端 getProp(165)/iSubRoles.zsLevel 始终为 0/1 的问题",
+      "测试环境 override 时间同步 0/14（仅 WEBGAME_IMPERIUM_TIME_OVERRIDE 设置时生效），使客户端 ImperialSys.isOpen/getSeasonDay 与服务端一致"
+    ],
+    "notImplemented": [
+      "126 其余 13 种 type（10/228/302/330/361/362/381/389/396/439/462/464/473/474，共 52 条含 reset=2 24 条）真实玩法事件与 reset=2 重置周期未确认，保持明确阻塞",
+      "150913 useType=96（皇图霸业兵力）服务端使用分支未接入，客户端 autoUse=2 使用请求被既有预留分支拒绝、物品保留在背包（未伪造兵力）",
+      "ImperiumBattlePassBaseConfig.mail=889 未领奖励补发邮件",
+      "147/* 皇图霸业联盟/兵力/攻城/战场/地图/排行/奖励/日志",
+      "T15 其余项：80/223..230 原始抽奖/翻牌、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升、172 火龙之心 366 页签完整成长",
+      "T08b 剩余任务（260001/210011/270000）、T11 行会 S37/1 等、T16 全量点击抓包对照、T12/T13 剩余细节"
+    ],
+    "notTested": [
+      "真实 UTC+8 跨日（Daily 每日重置）端到端未实测：本轮两个阶段均为真实日期 2026-12-19 同日，跨日清理复用现有 TaskHelper.Refresh 的 Daily 逻辑",
+      "正式服务无 override 下的 1104 不开放路径仅通过 API 诊断确认（bountyTasks.seasonDay=0、assigned=[]）；未再启动无头客户端验证赛季外 buildList=0"
+    ]
+  }
+}

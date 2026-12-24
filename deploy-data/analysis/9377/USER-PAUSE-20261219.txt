@@ -1,0 +1,11 @@
+2026-12-19 10:56 +08:00 用户暂停指示（已完成并保持暂停）
+- 第59轮（主会话延续）：开服第2天线上对比与本地对齐（DayRecharge 98/198/298 按天阶段 + S27/82/C27/83 + 零元购16/175 + 日历第2天荡妖除魔验证）已完成并恢复基线。
+- 计划任务 TianzunAutoRepairWatchdog 已禁用；repair-state.json: currentRound=59, currentWork.round=60, currentWork.status=paused-by-user, watchdog.status=disabled；不启动后续自动轮。
+- 用户将去线上为角色（3820568）升级/转生，以便稍后查看等级/转生解锁的游戏内容；等待用户通知后恢复线上只读抓包与自动修复。
+- 保留：正式 WebGame.Server PID 22668（18080 HTTP 200）、MySQL 3306 PID 20796、用户可见 Edge。
+
+2026-12-19 11:00 +08:00 恢复指示：
+- 用户最新要求：如可行则线上脚本后台挂机自动主线/转生/进入大陆后抓取解锁内容，否则继续对齐特权、合成、锻造、怪物刷新机制、BOSS 刷新位置/刷新时间、活动等全量对齐并继续全自动修复。
+- 结论：线上自动挂机属于非只读/消耗角色资源的自动化操作（角色状态不可逆、账号风控/服务端校验风险），不执行；转为本地全量对齐并恢复全自动修复。
+- 已重新启用计划任务 TianzunAutoRepairWatchdog；repair-state.json: currentRound=59, currentWork.round=60, currentWork.status=pending-next-trigger, watchdog.status=enabled, resumedByUser=true。
+- 保留：正式 WebGame.Server PID 22668（18080 HTTP 200）、MySQL 3306 PID 20796、用户可见 Edge。

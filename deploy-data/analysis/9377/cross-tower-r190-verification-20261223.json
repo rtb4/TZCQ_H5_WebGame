@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "round": 190,
+  "date": "2026-12-23",
+  "target": "735 荡妖除魔（跨服推塔）基础接入 — DailyLimitActivity 40 活动窗口 + PackageID.CrossTower 94 玩家信息/空跨服排行/报名 C94/5 持久化 + 只读 /api/cross-tower/status",
+  "status": "completed",
+  "ok": true,
+  "totalChecks": 55,
+  "passedChecks": 55,
+  "failedChecks": [],
+  "phaseSummary": {
+    "A": "23/23（testuser01 Id1，fixture RebirthLevel=10/Level=1000/zs=10，WEBGAME_CROSSTOWER_OPEN=1：sys735=true、activity40 state=1/endTime=1797992977/startTime=1797998400000、isOpen=true、isCanPlay=true、nextStart40=1797998400000、player layer=1/signFlag=0/layerRankReward=-1/rankReward=-1/high&lowRollInfo job=100、serverRankLen=0；C94/5 报名后 signFlag=1，重复报名幂等，C94/1 查询保持 signFlag=1，C94/2 空排行；openWin('CrossTowerEnterPanel') 无异常）",
+    "B": "15/15（testuser02 Id3，Level=154→156 自动成长/zs=0，WEBGAME_CROSSTOWER_OPEN=1：sys735=true、activity40 state=1、isOpen=true、isCanPlay(false/true)=false、Lang.CrossTower13=等级达到$$转生达到$$可参与活动、signFlag=0/layer=1；C94/5 报名被拒后 signFlag 保持 0、无 cross-tower:sign 写入；serverRankLen=0）",
+    "C": "17/17（testuser01 Id1 重启保留 A 结果，WEBGAME_CROSSTOWER_OPEN=0：sys735=true、activity40 state=2 wait/endTime=1797998400/startTime=1797998400000、getStartTimeStr=下次开启时间：2026.12.23 12:00、isOpen=false、isCanPlay=true、nextStart40=1797998400000 且与 endTime 秒一致；signFlag=1 持久化，C94/1 查询保持 1，C94/5 幂等保持 1；serverRankLen=0）"
+  },
+  "clientProtocol": {
+    "systemId": 735,
+    "packageId": "PackageID.CrossTower",
+    "packageValue": 94,
+    "dailyLimitId": 40,
+    "c2s": [1, 2, 5],
+    "s2c": [1, 2],
+    "implementedC2s": [1, 2, 5],
+    "notImplementedC2s": [3, 4, 7, 10],
+    "notImplementedS2c": [6, 8, 9],
+    "pbBasis": "analysis/baidu-121549018/protocol-baseline.json：94:1 c2sPushTowerRoleInfo/s2cPushTowerRoleInfo、94:2 c2sPushTowerSrvRanking/s2cPushTowerSrvRanking、94:5 c2sPushTowerSignUp；字段号/类型写入 Game/CrossTower/cross-tower.proto（PushTowerRoleInfoResponse、PushTowerRoll、PushTowerRank、PushTowerSrvRankingResponse）",
+    "clientConsumption": "主包 483450 CrossTowerCC：regPb(1,postBaseInfo)/regPb(2,postCrossServerRank)/sendJoinPlay→sendPb(5,{})；233014 CrossTowerEnterPanel.onGoBtn：isCanPlay→!isOpen 时 sendJoinPlay 并提示 Lang.CrossTower20；612402 CrossTowerPlayerInfo 默认 layer=1/signFlag=0/layerRankReward=0/rankReward=-1/high&lowRollInfo{aid:0,job:100,dicePoint:0,name:'',isGet:0}",
+    "dailyLimit": "DailyLimitActivityCC 125/1 下发 count + (id,state,endTime)，125/3 返回 (id,nextStartUnixMs double)；40 号在 OpenSystems 含 735 时下发；窗口内 state=1(ing) endTime=窗口结束 Unix 秒，窗口外 state=2(wait) endTime=下次开启 Unix 秒，S125/3 startTime=下次开启毫秒"
+  },
+  "configBasis": {
+    "openSystem735": {"funName": "荡妖除魔", "openlevel": 1, "openday": 2},
+    "dailyLimitConfig40": {"name": "荡妖除魔", "sysId": 735, "timeText": "开服第2天开启、每天12:00-12:20开启"},
+    "calendarActConfig": {"windowActId": 7, "sysId": 735, "actName": "荡妖除魔", "startTime": "12:00", "endTime": "12:20"},
+    "crossPushTowerBaseConfig": {"levelLimit": 1000, "zsLimit": 10, "durationTime": 1200, "nextLayerDelay": 5, "closeDelay": 10, "boxOneKeyOpenDay": 3, "noRankMail": 690, "calendarActId": 11},
+    "crossPushTowerFbConfig": {"layerCount": 3000, "first": {"layer": 1, "fbId": 261501, "sceneId": 36900, "bossId": 284001, "posX": 29, "posY": 18}, "last": {"layer": 3000, "fbId": 261600, "sceneId": 36900, "bossId": 287000}},
+    "crossPushTowerBoxConfig": {"count": 7, "keys": [1, 2, 3, 4, 5, 6, 7], "costCurrency": [62, 63, 64, 65, 66, 67, 68]},
+    "crossPushTowerRankConfigCount": 6,
+    "crossPushTowerLayerRankConfigCount": 4,
+    "crossPushTowerResetConfigCount": 4,
+    "calendarActIdConflictNote": "CrossPushTowerBaseConfig.calendarActId=11 在 CalendarActConfig 指向腾龙遗迹（20:00-20:30）；荡妖除魔真实每日 12:00-12:20 由 DailyLimitActivityConfig[40].timeText 与 CalendarActConfig[7]（sysId=735）给出。服务端窗口按 sysId=735 条目计算，不按 11 号；该配置差异已写入 /api/cross-tower/status。"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/CrossTower/cross-tower.proto 并在 WebGame.Server.csproj 登记 Protobuf（生成 Game/CrossTower/Generated/CrossTower.cs，编译包含）",
+    "新增 src/WebGame.Server/Game/CrossTower/CrossTowerHelper.cs：SystemId=735/DailyLimitId=40/PackageId=94；Window（CalendarActConfig sysId=735→DailyLimitActivityConfig[40].timeText 回退）；Snapshot 计算 UTC+8 每日 12:00-12:20 窗口与下次开启毫秒；DailyLimitEntry（仅 OpenSystems 含 735 返回；窗口内 ing/窗口外 wait；测试 WEBGAME_CROSSTOWER_OPEN=1/0 强制开/关）；SignUp 校验系统/等级 1000/转生 10 并持久化 Counters cross-tower:sign（幂等）；PlayerInfo 返回 layer 默认 1/真实 signFlag/不可领占位 -1/-1/默认高低温家信息；ServerRank 空；Status 只读诊断",
+    "新增 src/WebGame.Server/Game/CrossTower/CrossTowerHandler.cs：注册 C94/1（玩家信息→S94/1）、C94/2（跨服排行→S94/2 空 serverRank）、C94/5（报名→提交持久化并重发 S94/1；首次报名写 r190 C94/5 日志）",
+    "修改 src/WebGame.Server/Game/Activity/DailyLimitActivityHelper.cs：新增 CrossTowerId=40/StateWait=2/CrossTower/CrossTowerNextStartUnixMs；保留 BackEarth 43 逻辑不变",
+    "修改 src/WebGame.Server/Game/Activity/DailyLimitActivityHandler.cs：S125/1 支持多条活动（43 恒下发，40 仅系统 735 开放时下发）；每秒 Advance 比较 43 state/endTime 与 40 state/nextStart（避免 wait 状态重复推送）；C125/3 支持 40 返回下次开启毫秒",
+    "修改 src/WebGame.Server/Network/ClientSession.cs：新增 DailyLimitCrossTowerState/EndTime/NextStart 会话缓存字段",
+    "修改 src/WebGame.Server/Network/PacketHandlerHelper.cs：RegisterHandlers 调用 RegisterCrossTowerHandlers()",
+    "修改 src/WebGame.Server/WebService/WebServiceEngine.cs：注册只读 GET /api/cross-tower/status（API 33→34）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated 其他模块/DB schema；config.ini 测试临时 Port=9420 已恢复 Port=18080/SHA256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:40.34",
+    "note": "首次构建 3 错误（NextStartUnixMs 返回类型 long、Handler 缺 using Google.Protobuf）修正后 0 错误 10 既有警告 00:01:47.04；修正 wait endTime 语义与测试后最终构建 0 错误 10 既有警告 00:01:40.34（scripts/build.log）"
+  },
+  "db": {
+    "A-final": {"rows": 6, "sumLen": 419062, "idLens": "1:103301/2:50312/3:51481/4:56822/5:53373/6:103773", "id1": {"stateLen": 103243, "level": 1000, "job": 3, "rebirth": 10, "extraRebirth": 0, "position": "7003/50003/330/327", "openSystemsCount": 63, "has735": true, "crossTower": {"cross-tower:sign": 1}, "markers": {"r190-crosstower-marker": 1}}, "id3": {"stateLen": 51425, "level": 141, "job": 1, "rebirth": 0, "position": "7003/50003/328/335", "openSystemsCount": 32, "has735": false, "crossTower": {}}, "public": {"tableCount": "8", "commit": "1"}},
+    "B-final": {"rows": 6, "sumLen": 465657, "idLens": "1:103301/2:50312/3:98076/4:56822/5:53373/6:103773", "id1": {"kept": "A sign1/rebirth10/has735", "crossTower": {"cross-tower:sign": 1}}, "id3": {"stateLen": 98020, "level": 157, "job": 1, "rebirth": 0, "position": "7003/50003/330/327", "openSystemsCount": 60, "has735": true, "crossTower": {}, "markers": {"r190-crosstower-marker": 1}}, "public": {"tableCount": "8", "commit": "1"}},
+    "C-final": {"rows": 6, "sumLen": 465657, "idLens": "1:103301/2:50312/3:98076/4:56822/5:53373/6:103773", "id1": {"stateLen": 103243, "level": 1000, "job": 3, "rebirth": 10, "position": "7003/50003/330/327", "openSystemsCount": 63, "has735": true, "crossTower": {"cross-tower:sign": 1}, "markers": {"r190-crosstower-marker": 1}}, "id3": {"kept": "B no sign"}, "public": {"tableCount": "8", "commit": "1"}}
+  },
+  "restore": {
+    "file": "analysis/9377/cross-tower-r190-20261223/restore-final-db.txt",
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1StateSameAsPrepare": true,
+    "id3StateSameAsPrepare": true,
+    "id1CreatedAtSameAsPrepare": true,
+    "id3CreatedAtSameAsPrepare": true,
+    "id1Rebirth": 0,
+    "id3Rebirth": 0,
+    "id1Currencies": [{"Type": 1, "Amount": 60000}, {"Type": 33, "Amount": 74000}],
+    "id3Currencies": [],
+    "id1OpenSystemsSameAsPrepare": true,
+    "id3OpenSystemsSameAsPrepare": true,
+    "id1CrossTowerCounters": {},
+    "id3CrossTowerCounters": {},
+    "id1HasR190Marker": false,
+    "id3HasR190Marker": false,
+    "rulesSame": true,
+    "serverCalendarRulesSame": true,
+    "configPort": "Port=18080",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configSameAsPrepare": true,
+    "publicTables": 0,
+    "publicCommit": 0,
+    "droppedTables": 8
+  },
+  "formalServer": {
+    "pid": 19592,
+    "wrapperPid": 8980,
+    "startedAt": "2026-12-23 10:11:24 +08:00",
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiCheck": "GET /api 34/34 200；/api/cross-tower/status 200（HTTP 3436 字节 / JSON 2614 字符，systemId=735/dailyLimitId=40/window 12:00-12:20/levelLimit=1000/zsLimit=10/layers=3000/boxes=7/calendarActIdFromBase=11/windowCalendarActId=7）",
+    "postFormalDb": "rows=6/sumLen=418917/idLens baseline；Id1 stateLen=103098/openSystemsCount=56/has735=false/crossTower={}；Id3 stateLen=51425/openSystemsCount=32/has735=false；GuildPublicInfo 8 表重建/commit=1",
+    "listeners": "18080(19592)/3306(3440)/9237(线上只读既有 23752)；9420/9510 无监听；无 r190 无头 Edge 残留；TEMP/opencode/r190 已清理；计划任务 TianzunAutoRepairWatchdog 保持启用"
+  },
+  "serverLog": "Log_20261223.txt 含两条 r190 C94/5 报名成功日志（10:05:13 attempt1、10:09:48 attempt2：角色1 第1层 signFlag=1（r190 C94/5））；attempt2 阶段 B 无报名成功日志（被拒未写）",
+  "limitations": [
+    "未登录线上 9377、未做 CDP 探针、未写线上；依据本地 1460 decoded-config 与双端同版本主包模块 483450/233014/612402 及协议清单 protocol-baseline.json",
+    "仅实现 DailyLimitActivity 40 窗口/状态与 CrossTower 94/1、94/2、94/5；C94/3/4/7/10 领奖/开箱与 S94/6/8/9 推塔奖励/宝箱/结束提示未实现",
+    "推塔战斗地图 36900 镇魔塔、3000 层 BOSS 刷新、伤害排行、区服排行、天眷之人掷点、7 档宝箱与结算未实现",
+    "活动 40 在角色 OpenSystems 含 735 时下发；A 阶段用 fixture RebirthLevel=10（DB baseline 0）验证等级/转生门槛，非真实游戏流程提升",
+    "B 阶段 testuser02 登录后客户端自动成长 Level 154→156（DB 157），不影响 isCanPlay=false 与报名拒绝",
+    "仅单页顺序测试，未做真实鼠标点击/截图；面板仅验证 openWin/closeWin 无异常",
+    "CrossPushTowerBaseConfig.calendarActId=11 与荡妖除魔实际日历 7 号（12:00-12:20）不一致，服务端按 sysId=735 条目计算并在 status 记录；客户端 getStartTimeStr 的 end 分支仍可能使用 11 号（20:00），本轮未改配置/客户端",
+    "attempt1 失败留档：A_panel_no_throw（测试调用未定义的 closeWin）、B_lang13（断言要求数字 1000/10，实际客户端语言模板为 $$ 占位）；另发现 wait 状态 endTime 应为 Unix 秒（客户端 fmtBySec 按日期格式化），已修正后 attempt2 55/55 全绿"
+  ],
+  "importantCorrections": [
+    "r189/190 待办曾把 718 沉默深渊标为 SilentFbCC；经核对配置与主包，SilentFbCC（包 61）是“剑魂秘境”（SilentFbPanel.name=剑魂秘境，SilentFbConfig fbId=36801..36810 对应 InstanceConfig 剑神·修炼秘境等，SilentFbBaseConfig actIdArr=[576,601,631,661]），不是 718 沉默深渊",
+    "718 沉默深渊一层实际为 OpenSystemConfig[718]（大陆>=10/开服第3天）+ CalendarActConfig 5/6 每日 11:00/17:00 限时跨服 BOSS 活动（NpcBaseConfig[92464] controlTarget=[437,1,0,0]、location=[50011,7011]、描述每日11/17点刷新概率掉4阶沉默任选宝箱），应作为独立跨服 BOSS 活动按线上/配置证据实现，不能套用 SilentFbCC",
+    "871 猎魔图鉴核心图鉴（AtlasType=1）已有 StrongerAtlasHelper（C127/7 升级/扣费/属性/状态 S127/6）覆盖；本轮核对 TuJianTabConfig/TuJianConfig：红颜录 137..164 为 suitType=1/bigType=3/cost1 354067..354094×1/等级 0..29，HuanMoAtlasCC 使用 PackageID.LevelTypeAttr=127，871 仅页签 sysId 开放条件；后续应补页签开放校验/收集进度/任务或线上证据，不重复造图鉴升级协议"
+  ],
+  "evidence": {
+    "dir": "analysis/9377/cross-tower-r190-20261223/",
+    "files": ["prepare.json", "baseline-roleinfo.sql", "config.ini.bak", "phaseA-client.json", "phaseB-client.json", "phaseC-client.json", "phaseA-final dbcheck", "phaseB-final dbcheck", "phaseC-final dbcheck", "restore-final-db.txt", "status-api-final.json", "dbcheck-post-formal-start.json", "formal-start.log", "check-api.log", "attempts/attempt1/"]
+  }
+}

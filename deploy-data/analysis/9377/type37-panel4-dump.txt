@@ -1,0 +1,81 @@
+
+
+########## OSATarget37Panel4 id=445816 ##########
+len=4347
+445816:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Panel4=void 0;
+var n=i(735683),s=i(829151),a=i(931263),r=i(22136),l=i(771981),p=i(691826),c=i(474152),d=i(534742),h=i(202729),u=i(983854),f=i(342866),y=i(504079),g=i(965797),v=function(t){function e(){var e=null!==t&&t.apply(this,arguments)||this;
+return e.state=0,e}return o(e,t),e.prototype.skinChanged=function(){t.prototype.skinChanged.call(this),this.list.itemRenderer=u.OSATarget37Item4,this.list2.itemRenderer=u.OSATarget37Item4},e.prototype.getSkinFun=function(){return"OSATarget37Panel4Skin"},e.prototype.open=function(){this.state=0,t.prototype.open.call(this),this.observeRedPoint((0,s.getSys)("ActRedPoint").postActRed,this.lotteryBtn,this.btnCfg.classify,this.activityID),this.showRewardEff(),this.updateTimeFun(!0)},e.prototype.updateData=function(t){t===this.activityID&&(this.showCfg=this.actData.getShowCfg(),this.showCost(),1!==this.state||1!==this.actData.state?this.showAwardResult():this.actCC.sendReward(this.activityID,this.actData.getRound()))},e.prototype.showAwardResult=function(){if(this.showBase(),0!==this.state){this.effBg=new eui.Image,this.effBg.source="dark",this.effBg.scale9Grid=new egret.Rectangle(1,2,8,13),this.effBg.left=this.effBg.right=this.effBg.top=this.effBg.bottom=0,f.LayerManager.UI_Popup.addChild(this.effBg);
+var t=g.StageUtils.ins().getStage(),e=(0,l.playEff)(f.LayerManager.UI_Popup,"csjsz_choujiang",1,this.playEff2.bind(this));
+e.x=t.stageWidth/2,e.y=t.stageHeight/2}},e.prototype.playEff2=function(){(0,y.removeSelf)(this.effBg),(0,l.playEff)(this.lotteryEffGroup,"csjsz_choujiang2",1,this.onEffComplete.bind(this))},e.prototype.onEffComplete=function(){var t,e=null===(t=s.iConf.ActivityType37Config[this.activityID][1])||void 0===t?void 0:t.info;
+if(e){var i=e[this.actData.getIndex-1].item,o=h.RewardData.create(i.id,i.count,i.type);
+(0,d.openWin)("OSATarget37Panel4ResultWin",[o]),this.state=0,this.lotteryBtn.enabled=!0}},e.prototype.showCost=function(){var t=this;
+this.costCom.visible=!1;
+var e=this.getShowRewardArr().every((function(e){return t.actData.hasGetIndexs.indexOf(e.index)>=0}));
+if(this.actData.getLeftFreeCnt()>0&&!e)this.freeLabel.visible=!0;
+else{var i=this.actData.getRound(),o=s.iConf.ActivityType37Config[this.activityID][i];
+this.freeLabel.visible=!1,(null==o?void 0:o.consume)&&(this.costCom.setCostData([o.consume]),this.costCom.visible=!0)}},e.prototype.showBase=function(){var t=this,e=this.getShowRewardArr(),i=e.slice(0,4),o=e.slice(4);
+(0,a.setList)(this.list,i),(0,a.setList)(this.list2,o||[]);
+var n=e.every((function(e){return t.actData.hasGetIndexs.indexOf(e.index)>=0}));
+this.getAllImg.visible=n,this.countGroup.visible=this.lotteryBtn.visible=!n,this.countGroup.visible&&(this.countLabel.text=this.showCfg.info.length-this.actData.hasGetIndexs.length+"")},e.prototype.getShowRewardArr=function(){for(var t=[],e=0;
+e<this.showCfg.info.length;
+e++){var i=this.showCfg.info[e];
+if(i.show){var o=new r.ActivityType37AwardData;
+o.actId=this.activityID,o.index=e+1,o.item=i.item,t.push(o)}}return t},e.prototype.showRewardEff=function(){var t=this.showCfg.effInfoArr;
+if(null==t?void 0:t.length)for(var e=0;
+e<4;
+e++){var i=t[e],o=this.skin["effGroup".concat(e)];
+if((null==i?void 0:i.res)&&o){o.removeChildren();
+var n=(0,l.playEff)(o,i.res,-1);
+n.x=i.x||0,n.y=i.y||0,n.scaleX=n.scaleY=i.scale||1}}},e.prototype.onTouchTap=function(e){if(t.prototype.onTouchTap.call(this,e),this.showCfg){var i=this.showCfg,o=i.helpId,n=i.gainId;
+switch(e.target){case this.lotteryBtn:this.lottery();
+break;
+case this.gainBtn:c.GlobalFun.gainItemTap(n);
+break;
+case this.helpBtn:(0,d.openWin)("CommonHelpWin",o)}}},e.prototype.lottery=function(){var t=this.actData.getRound();
+if(0!==t){if(p.iBag.checkBag(1)){if(this.actData.getLeftFreeCnt()<=0){var e=this.actData.getCurChargeCfg().recharge-this.actData.rechargeNum;
+if(e>0&&!this.actData.getCondition(t))return void(0,s.Tips)("再充值".concat((0,s.toRMB)(e),"元可抽奖"));
+var i=s.iConf.ActivityType37Config[this.activityID][t];
+if(!p.iBag.isConsumeEnough(i.consume,!0))return}this.state=1,this.lotteryBtn.enabled=!1,this.actCC.sendReward(this.activityID,t)}}else(0,s.Tips)("奖励已抽完！！！")},e.prototype.getTimeLb=function(){return this.timeLabel},e}(n.ActTabBasePanel);
+e.OSATarget37Panel4=v,window.OSATarget37Panel4=v,__reflect(v.prototype,"OSATarget37Panel4")}
+
+
+########## OSATarget37Item4 id=983854 ##########
+len=681
+983854:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Item4=void 0;
+var n=i(978252),s=i(691826),a=i(829151),r=i(432595),l=function(t){function e(){return null!==t&&t.apply(this,arguments)||this}return o(e,t),e.prototype.dataChanged=function(){var t=this.data,e=t.actId,i=t.item,o=t.index,n=s.iActivity.getActData(e);
+this.item.data=i,this.nameImg.source=a.iConf.ItemConfig[i.id].picName,n&&(this.getImg.visible=n.hasGetIndexs.indexOf(o)>=0)},e.prototype.onTouchTap=function(){r.ItemShow.showTipsWithId(this.data.item.id)},e}(n.BaseItemRender);
+e.OSATarget37Item4=l,window.OSATarget37Item4=l,__reflect(l.prototype,"OSATarget37Item4")}
+
+
+########## OSATarget37Panel4ResultWin id=801369 ##########
+len=589
+801369:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Panel4ResultWin=void 0;
+var n=i(534742),s=i(19845),a=i(931263),r=i(580285),l=function(t){function e(){var e=t.call(this)||this;
+return e.skinName="OSATarget37Panel4ResultSkin",e}return o(e,t),e.prototype.open=function(t){this.list.itemRenderer=r.ItemIcon,(0,a.setList)(this.list,t),this.addTouchEvent(this.sureBtn,this.CLOSE)},e}(s.BaseEuiView);
+e.OSATarget37Panel4ResultWin=l,window.OSATarget37Panel4ResultWin=l,__reflect(l.prototype,"OSATarget37Panel4ResultWin"),(0,n.regPopupView)(l)}
+
+
+===== regNetMsg(2 / msg 2 in Activity =====
+--- regNetMsg(2,
+@1236715 (690593),u=i(699774),f=i(642604),y=i(9162),g=i(589767),v=i(778338),m=i(211972),C=i(70199),T=i(220055),S=i(534742),I=function(t){function e(){var e=t.call(this)||this;return e.roles=[],e.jobDic=[],e._job=p.JobConst.None,e._power=0,e.sysId=c.PackageID.Default,e.regNetMsg(2,e.postChange),e.regNetMsg(8,e.doAtt),e.regNetMsg(27,e.doExtAtt),e.regNetMsg(46,e.postChangeHeroModel),e.regNetMsg(47,e.postHeroExp),e}return o(e,t),Object.defineProperty(e.prototype,"zsLevel",{get:function(){var t,e;return(null===(e=null===(t=(0,r.getSys)("EntityManager").getMainRole())||void 0===t?void 0:t
+@1790891 78338),y=i(456540),g=function(t){function e(){var e=t.call(this)||this;return e.typeCC={},e.activityData={},e.realClassifyMap={},e.realClassifyIdMap={},e.actIdList=[],e.actTagTimeData={},e.isSuccess=!1,e.sysId=l.PackageID.Activity,e.regNetMsg(1,e.doActInfo),e.regNetMsg(2,e.doAwardChange),e.regNetMsg(7,e.doReceivedOneInfo),e.regNetMsg(130,e.postActTagTimeInfo),e.regNetMsg(135,e.postUpdateRecords),e}return o(e,t),e.prototype.regTypeCC=function(t,e){this.typeCC[t]=e},e.prototype.sendGetInfo=function(t){this.sendInts(7,t)},e.prototype.doActInfo=function(t){if((0,p.getSys)("KFSe
+@3779410 iftBatchMerge=!1,s.giftBatchPending=0,s.giftBatchRewards=[],s.itemCntPostSet=new Set,s.itemChangePostSet=new Set,s._slotCache={},s.quickEquipCheckPending=!1,s.enterGameTime=0,s.flyCache={},s.flyConfigMap={},s.sysId=f.PackageID.Bag,s.regNetMsg(1,s.doBagData),s.regNetMsg(2,s.doItemCountChange),s.regNetMsg(3,s.doAddItem),s.regNetMsg(4,s.doDeleteItem),s.regNetMsg(6,s.postHistoryGetItemRecord),s.regNetMsg(12,s.postGridExpand),s.regNetMsg(14,s.postUseItemBack),s.regNetMsg(21,s.postSourceInfo),s.regNetMsg(22,s.doAllUseCnt),s.regNetMsg(23,s.doOneUseCnt),s.regNetMsg(24,s.postItemCoo
+@4054655 742),b=i(85072),w=function(t){function e(){var e=t.call(this)||this;return e.scoreDataArr=[],e.rankDataMap={},e.kingDataArr=[],e.monsterDataMap={},e.myRank=0,e.myScore=0,e.betFlag=0,e.sysId=a.PackageID.BattleFields,e.regNetMsg(1,e.postBattleFieldsScoreInfo),e.regNetMsg(2,e.postMonsterSingleInfo),e.regNetMsg(3,e.postMonsterAllInfo),e.regNetMsg(4,e.postBattleFieldsRankInfo),e.regNetMsg(5,e.postBattleFieldsKingInfo),e.regNetMsg(6,e.postSecondBossInfo),e.regNetMsg(7,e.postBetInfo),e.regNetMsg(8,e.postAddScore),e}return o(e,t),e.prototype.initLogin=function(){this.observe(u.iGam
+@4861700 ),S=i(57265),I=i(532652),b=i(389357),w=i(595161),R=i(174964),P=i(928875),k=function(t){function e(){var e=t.call(this)||this;return e.cardIndex=0,e.saveExperience={job:0,subJob:0},e.isShowChannel=!1,e.sysId=c.PackageID.changjob,e.regNetMsg(1,e.postChangJob),e.regNetMsg(2,e.doChangeSkillArr),e.regNetMsg(6,e.post9377ChangeJobSuc),p.GameSocket.ins().setOnConnected(e.changeConnectFlag,e),e}return o(e,t),e.prototype.changeConnectFlag=function(){e.changingConnect&&(e.changingConnect=!1)},e.prototype.initLogin=function(){this.observe((0,s.getSys)("StorySys").postEnd,this.onStoryEn
+@5219134 var e=t.call(this)||this;return e.sellList=[],e.mySellList=[],e.logList=[],e.totalCount=0,e.curPage=1,e.pageMap={},e.isLogin=!0,e.sysId=r.PackageID.Consign,e.addRegNet(),e}return o(e,t),e.prototype.addRegNet=function(){this.regNetMsg(1,this.postSellInfo),this.regNetMsg(2,this.postMyInfo),this.regNetMsg(4,this.postBusinessLog),this.regNetMsg(5,this.postBuy),this.regNetMsg(9,this.doNoticeBetterEquipToSell)},e.prototype.initLogin=function(){t.prototype.initLogin.call(this),this.sendSellInfo()},e.prototype.postSellInfo=function(t){var e;this.totalCount=0,e=t.readInts(2),this.to
+--- msgId=2
+--- sendReward(e.activityID
+@2294789 r i=this.actData.dMap[this.eTab.selectedIndex+1];if(!i)return;var o=i.state,n=i.day;n<this.actData.startDay()&&!o&&(v.iTimer.once(100,(function(){e.sealG.visible=!1}),this),(0,y.playEff)(this.effG,"zhaocaibao_open",1,(function(){e.sealG.visible=!0,d.iActivity.sendReward(e.activityID,n)}),!0))}},e}(s.ActTabBasePanel);e.OSATarget32Panel=C,window.OSATarget32Panel=C,__reflect(C.prototype,"OSATarget32Panel")},461129:(t,e,i)=>{var o=i(570655).__extends;Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget32PlayEffPanel=void 0;var n=i(534742),s=i(771981),a=i(829151),r=funct
+@2397425 activityID)},e.prototype.beginLottery=function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.zhenImg),n=(0,s.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((function(){e.actCC.sendReward(e.activityID,e.round)}),this).wait(500).call((function(){var i,o;e.rolling=!1,e.isClick=!1,e.updateData(e.activityID);var n=null===(i=a.iConf.ActivityType37Config[e.activityID][1])||void 0===i?void 0:i.info,s=null===(o=null==n?void 0:n[t-1])||void 0===o?void 0:o.item;if(s){var r=[y.RewardData.create(s.id,s.c
+@2568715 etIndex)},e.prototype.beginLottery=function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.pointerImg),n=(0,s.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((function(){e.actCC.sendReward(e.activityID,e.round)}),this).wait(500).call((function(){e.rolling=!1,e.isClick=!1,e.updateData(e.activityID)}),this)},e.prototype.updateData=function(t){if(this.activityID===t){var e=r.iActivity.getActData(t);if(e){var i=a.iConf.ActivityType49Config[this.activityID];if(i){var o=this.round=e.getRound(),n=!th
+@2836300 beginLottery=function(t){var e=this;if(!this.rolling){var i=1440+36*(t-1),o=(0,h.getTw)(this.pointerImg),n=(0,h.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((function(){e.actCC.sendReward(e.activityID,e.round),(0,g.openWin)("OSATarget70RewardTipWin",e.activityID,e.round,e.actData.getIndex)}),this).wait(500).call((function(){e.rolling=!1,e.isClick=!1,e.updateData(e.activityID)}),this)}},e.prototype.updateData=function(t){var e;if(this.activityID===t){var i=s.iConf.ActivityType70Config[this.act
+--- postOneActChange
+@1795290 yId,g=this.changeClassify(c.id),v=g[0],m=g[1],C=v||h,T=this.realClassifyMap[C];T||(T=this.realClassifyMap[C]=[]),void 0!==m&&(u=m);var S={id:e,original:h,change:v,real:C,sort:u,type:f,storyId:y};this.realClassifyIdMap[e]=S,T.push(S),this.postCreateAct(e)}this.postOneActChange(l?void 0:e)}else console.error("活动错误!!!!!：type ".concat(t))}},e.prototype.changeClassify=function(t){var e=p.iConf.ActivityBtnConfig[t];if(!e||!e.changeLocation)return[];var i=e.changeLocation,o=i[0],n=i[1],s=i[2];return c.GameServer.openDayAddOne>=s?(console.warn("活动分类已经满足条件改变了：原-".concat(e.classify,"
+@1795878 .concat(o,"  id-").concat(t)),[o,n]):[]},e.prototype.getActData=function(t){return this.activityData[t]},e.prototype.postAwardChange=function(t){return void 0!==t&&this.postActRedChange({actId:t}),t},e.prototype.postCreateAct=function(t){return t},e.prototype.postOneActChange=function(t){return void 0!==t&&this.postActRedChange({actId:t}),t},e.prototype.postActRedChange=function(t){return t},e.prototype.sendActTagTime=function(t,e,i){this.sendInts(130,t,e,i)},e.prototype.postActTagTimeInfo=function(t){for(var e=t.readInt(),i=0;i<e;i++){var o=t.readInts(3),n=o[0],s=o[1],a=o[
+@1796637 pdateRecords(t)},e.prototype.sendReqRecords=function(t){this.sendInts(130,t)},s([r.callLater],e.prototype,"getFullData",null),s([(0,r.post)()],e.prototype,"postAwardChange",null),s([(0,r.post)()],e.prototype,"postCreateAct",null),s([(0,r.post)()],e.prototype,"postOneActChange",null),s([(0,r.post)()],e.prototype,"postActRedChange",null),s([(0,r.post)()],e.prototype,"postActTagTimeInfo",null),s([(0,r.post)()],e.prototype,"postUpdateRecords",null),e}(a.BaseSystem);e.ActivityBCC=g,window.ActivityBCC=g,__reflect(g.prototype,"ActivityBCC")},931895:(t,e,i)=>{Object.defineProperty(
+@1968812 r t=f.ClientDataKey.ExChangeAct,e=c.iSetting.getDataByKey(t)||[],i=this.data.Id+"-"+this.data.index;e.splice(e.indexOf(i+(this.cb.selected?"-0":"-1")),1),e.push(i+(this.cb.selected?"-1":"-0")),c.iSetting.setDataByKey(t,m.Common.copyDataHandler(e)),c.iActivity.postOneActChange(this.data.Id),this.setCbHint()},e.prototype.onTapExchange=function(){var t=this.data,e=t.Id,i=t.index,o=t.rewards,n=c.iActivity.getActData(e);if(n&&n.singleDataArr[i]){for(var a=0,r=o;a<r.length;a++){var l=r[a];if(!c.iBag.checkSpecialBuyLimit(l,!0,l.id))return}(0,s.openWin)("ActivityType11BuyWin",n.sin
+@1970640 .scroller.top},e.prototype.getSkinFun=function(){return"ActType11Skin"},e.prototype.getTimeLb=function(){return this.actTime},e.prototype.open=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];this.associated(this.updateViewByAct,this.actCC.postOneActChange,this.actCC.postAwardChange),this.associated(this.updateViewByItem,p.iBag.postItemCountChange,p.iBag.postItemChange);var i=u.RechargeRewardSys.ins();this.observe(i.postUpdate,this.showGiftItem),this.updateTimeFun(),this.updateViewByAct(this.activityID),this.showGiftItem(),this.showPriceList()},e.prototy
+@1971741 taKey.ExChangeAct,o=p.iSetting.getDataByKey(i)||[],n=!1,s=0,r=t;s<r.length;s++){var l=r[s];e=l.Id+"-"+l.index,o.indexOf(e+"-0")<0&&o.indexOf(e+"-1")<0&&(o.push(e+"-"+l.defaultSelect),n=!0)}n&&(p.iSetting.setDataByKey(i,a.Common.copyDataHandler(o)),p.iActivity.postOneActChange(this.activityID))},e.prototype.showGiftItem=function(){this.actData.isShowGift()?this.giftItem.open(this.actData.id):(this.scroller.top=this.defaultTop0,(0,h.removeSelf)(this.giftItem))},e.prototype.showPriceList=function(){var t,e=(0,r.iCfgFirst)(r.iConf.ActivityType11Config[this.actData.id]);if(e&&(n

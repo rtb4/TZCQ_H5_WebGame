@@ -1,0 +1,388 @@
+{
+ "time": "2026-12-20T06:20:49.001Z",
+ "equipTypeFive": {
+  "onFiveEquipBtn": "function(){(0,a.openWin)(\"DragonEquipMergeWin\")}",
+  "updateView": "function(){this.updateLREquip(),this.equipItemIdArr=s.iConf.EquipTypeBaseConfig.fiveEquip,this.equipPosArr=s.iConf.EquipTypeSuitConfig[r.EquipSuitType.fiveSuit].range;for(var t=0;t<this.equipPosArr.length;t++){var e=this.equipCC.getEquipByPos(l.RoleIdType.role,this.equipPosArr[t]),i={};i.configId=this.equipItemIdArr[t],i.equipData=e,i.pos=this.equipPosArr[t],e&&(this.equipItems[t].data=i),u.Colors.setGray(this.equipItems[t],!e.hasEquip())}}",
+  "updatePosData": "function(t){var e=this.equipItemAry[t.pos];e&&(t.hasEquip()?this.equipCC.flyItem(e.parent.localToGlobal(e.x,e.y)):this.updateView())}"
+ },
+ "fiveEquip": {
+  "onTapUp": "function(t){void 0===t&&(t=!0);var e=c.iLevelAttr.getData(this._curRole,this.type,this.id);e.getIsCanUp(1,t)&&e.getSpecialCost(t)&&(c.iLevelAttr.sendLevelUp(e.roleIndex,e.type,e.id,1),this.autoUp&&(this.mc||(this.mc=(0,l.playEff)(this.btnEffGrp,\"tongyong_btn3\",-1))))}",
+  "onTouchTap": "function(e){switch(t.prototype.onTouchTap.call(this,e),e.target){case this.powerB:this.openWin(\"FiveElementGainView\");break;case this.btn1:this.onTapTimerUp()}}",
+  "onTouchUpdateId": "function(t){var e,i=null===(e=t.currentTarget)||void 0===e?void 0:e.id;i>0&&(this.id=i,this.onUpdateView(!0))}",
+  "getAutoId": "function(){for(var t=[],e=0;e<this.posAry.length;e++){var i=this.posAry[e],o=s.iConf.EquipTypeConfig[i].levelType[0],n=o[0],a=o[1],r=c.iLevelAttr.getData(this._curRole,n,a);(0,s.getSys)(\"EquipTypeAttrSystem\").getEquipByPos(this._curRole,+i).hasEquip()&&t.push({id:e+1,lv:r.level})}return(t=f.Algorithm.sortOn(t,[\"lv\",\"id\"],[y.Sorting.ascending,y.Sorting.ascending])).length?t[0].id:1}",
+  "removeUpEquip": "function(){var t;r.iTimer.remove(this.onLoopTapUp,this),null===(t=this.mc)||void 0===t||t.destroy(),this.mc=null,this.autoUp=!1,this.updateBtnIcon()}",
+  "updateEquipItems": "function(t){for(var e=this.posAry,i=this.id,o=0,n=this.posAry;o<n.length;o++){var s=n[o],a=this[\"item\"+s];a&&this.updateEquipItem(a,s,i,t)}this.updateEquipItem(this.item,e[i-1],null,t,!1),this.updateName(),this.updateRightItem(),this.updateAttrList(this.attr1,this.data,e[i-1])}",
+  "getNextUpId": "function(){for(var t=[],e=0;e<this.posAry.length;e++){var i=this.posAry[e],o=s.iConf.EquipTypeConfig[i].levelType[0],n=o[0],a=o[1],r=c.iLevelAttr.getData(this._curRole,n,a);(0,s.getSys)(\"EquipTypeAttrSystem\").getEquipByPos(this._curRole,+i).hasEquip()&&(r.getIsCanUp(1)&&r.getSpecialCost()&&t.push({id:e+1,lv:r.level}))}if((t=f.Algorithm.sortOn(t,[\"lv\",\"id\"],[y.Sorting.ascending,y.Sorting.ascending])).length)return t[0].id}"
+ },
+ "fiveItem": {
+  "doubleClick": "function(){var e;t.prototype.doubleClick.call(this),(null===(e=this.data)||void 0===e?void 0:e.hasEquip())&&(this.data.other||(0,a.getSys)(\"EquipTypeAttrSystem\").sendChangeEquip(this.data.roleId,this.data.pos,0))}",
+  "dataChanged": "function(){var t=a.iConf.EquipTypeConfig[this.data.pos].levelType[0],e=t[0],i=t[1],o=t[2];this.observeRed();var n=r.iLevelAttr.getData(this.data.roleId,e,i);this.id=i,this.lab_add.text=n.level<=0?\"\":(0,a.langF)(p.Lang.fiveelementEquTips6,n.level);var s=a.iConf.FiveElementEquPosConfig,l=!this.bg&&o;this.data.hasEquip()?(this.data.item.roleId=this.data.roleId,this.item&&(this.item.data=this.data.item,this.item.visible=!0,this.item.imgBg.visible=!1),this.setSource(s[this.data.item.configID],a.iConf.ItemConfig[this.data.item.configID])):l?(this.data.item.roleId=this.data.roleId,this.item&&(this.item.data=u.ItemData.create(o,1),this.item.visible=!0,this.item.imgBg.visible=!1),this.setSource(s[o],a.iConf.ItemConfig[o])):(this.item&&(this.item.data=null,this.item.visible=!1),this.setSource(null,null)),this.bg&&(this.data.hasEquip()?this.bg.visible=!1:(this.bg.visible=!0,this.bg.source=n.getPosImg()))}"
+ },
+ "equipAttrSys": {
+  "getSpecialEquip": "function(t,e,i,o){var n,s,a;return o?o.getSpecialEquip(t,e,i):null===(a=null===(s=null===(n=this.specialEquipMap)||void 0===n?void 0:n[t])||void 0===s?void 0:s[e])||void 0===a?void 0:a[i]}",
+  "getEquipByPos": "function(t,e){var i,o,n,s,r,l,p,c,d,h=this;t=void 0===t?A.RoleIdType.role:t;if(this.dataMap[t]){var u=a.iConf.EquipTypeConfig[e];if(null==u?void 0:u.fakePosParam){var f;(f=(c=this.dataMap[t])[e]||(c[e]=new H.EquipTypeSlotData(t,e,(null===(i=C.iSubRoles.getRole())||void 0===i?void 0:i.job)||K.JobConst.None))).openState=!1;var y=u.fakePosParam,g=y.fakePosType,v=y.param;switch(g){case Y.FakePosType.Dress:if(null==v?void 0:v[1]){var m=v[0][0];if(m){var T=null===(o=C.iEmgr.getMainRole())||void 0===o?void 0:o.getProp(m);if(T){var S=(0,a.getSys)(\"Dress\").getItemId(T);S?(f.openState=!0,f.item=E.ItemData.create(S)):f.item=null}else f.item=null}}break;case Y.FakePosType.LevelType:if(null==v?void 0:v[0]){var I=v[0],b=I[0],w=I[1],R=C.iLevelAttr.getData(t,b,w);(null===(n=null==R?void 0:R.currConfig)||void 0===n?void 0:n.fakeEquipItem)?(f.openState=!0,f.item=E.ItemData.create(R.currConfig.fakeEquipItem)):f.item=null}}return f}if((f=(d=this.dataMap[t])[e]||(d[e]=new H.EquipTypeSlotData(t,e,(null===(s=C.iSubRoles.getRole())||void 0===s?void 0:s.job)||K.JobConst.None))).isMountOrStepShadow){var P=a.iConf.MiscConfig.mountHolePos;if(e==P[0]){var k=null===(r=C.iEmgr.getMainRole())||void 0===r?void 0:r"
+ },
+ "fiveItemsCfg": [
+  {
+   "id": 410101,
+   "c": {
+    "name": "[破天]神之青木々盔",
+    "itemRank": 1,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410102,
+   "c": {
+    "name": "[开天]神之青木々盔",
+    "itemRank": 2,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410201,
+   "c": {
+    "name": "[破天]神之庚金々链",
+    "itemRank": 1,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410301,
+   "c": {
+    "name": "[破天]神之离火々腕",
+    "itemRank": 1,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410401,
+   "c": {
+    "name": "[破天]神之庚金々戒",
+    "itemRank": 1,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410501,
+   "c": {
+    "name": "[破天]神之癸水々带",
+    "itemRank": 1,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410601,
+   "c": {
+    "name": "[破天]神之厚土々靴",
+    "itemRank": 1,
+    "entry": [
+     "五行神装",
+     "传说级",
+     "超强属性"
+    ]
+   }
+  },
+  {
+   "id": 410705,
+   "c": {
+    "name": "[拘灵]圣魂冥泽々斗笠",
+    "itemRank": 5,
+    "entry": [
+     "五行神装",
+     "|C:0xd25ef3&T:仙品级|",
+     "超强属性"
+    ]
+   }
+  }
+ ],
+ "slots": {
+  "0": {
+   "name": "【紫霞】仙王·斩",
+   "rank": 62,
+   "id": 1000621,
+   "descType": 0
+  },
+  "1": {
+   "name": "【紫霞】神佑·盔",
+   "rank": 62,
+   "id": 1000623,
+   "descType": 0
+  },
+  "2": {
+   "name": "【天龙】流风·甲",
+   "rank": 108,
+   "id": 1001082,
+   "descType": 0
+  },
+  "3": {
+   "name": "【玄霄】天裁·链",
+   "rank": 63,
+   "id": 1000634,
+   "descType": 0
+  },
+  "4": {
+   "name": "【玄霄】狂风·镯",
+   "rank": 63,
+   "id": 1000635,
+   "descType": 0
+  },
+  "5": {
+   "name": "【玄霄】狂风·镯",
+   "rank": 63,
+   "id": 1000635,
+   "descType": 0
+  },
+  "6": {
+   "name": "【玄霄】疾风·戒",
+   "rank": 63,
+   "id": 1000636,
+   "descType": 0
+  },
+  "7": {
+   "name": "【紫霞】疾风·戒",
+   "rank": 62,
+   "id": 1000626,
+   "descType": 0
+  },
+  "8": {
+   "name": "【紫霞】血魔·带",
+   "rank": 62,
+   "id": 1000627,
+   "descType": 0
+  },
+  "9": {
+   "name": "【紫霞】微步·靴",
+   "rank": 62,
+   "id": 1000628,
+   "descType": 0
+  },
+  "10": {
+   "name": "【六大陆】火龙之心々16阶",
+   "rank": 16,
+   "id": 200013,
+   "descType": 0
+  },
+  "11": {},
+  "12": {},
+  "13": {
+   "name": "25阶盾牌",
+   "rank": 25,
+   "id": 201022,
+   "descType": 0
+  },
+  "14": {
+   "name": "25阶斗笠",
+   "rank": 25,
+   "id": 202022,
+   "descType": 0
+  },
+  "15": {},
+  "16": {},
+  "117": {
+   "name": "13阶复活戒指",
+   "rank": 13,
+   "id": 204013,
+   "descType": 0
+  },
+  "118": {
+   "name": "13阶战鼓",
+   "rank": 13,
+   "id": 205013,
+   "descType": 0
+  },
+  "119": {
+   "name": "4阶麻痹戒指",
+   "rank": 4,
+   "id": 206004,
+   "descType": 0
+  },
+  "120": {
+   "name": "13阶治疗宝珠",
+   "rank": 13,
+   "id": 207013,
+   "descType": 0
+  }
+ },
+ "singletons": {
+  "FiveElementFbRp": [
+   "postTotal",
+   "$postList",
+   "sourceArr",
+   "$isDelaypostFightRp",
+   "$delayIdpostFightRp",
+   "$$_delayTimers",
+   "$isDelaypostTotal",
+   "$delayIdpostTotal"
+  ],
+  "DragonEquipRedPoint": [
+   "postTotal",
+   "$postList",
+   "sourceArr",
+   "sys",
+   "$isDelaypostType",
+   "$delayIdpostType",
+   "$$_delayTimers"
+  ],
+  "DragonEquipSystem": [
+   "posDataMap"
+  ],
+  "EquipSpiritCC": [
+   "spiritCount",
+   "attrArr",
+   "specAttrArr",
+   "successType",
+   "sysId"
+  ],
+  "EquipSpiritRp": [
+   "postTotal",
+   "$postList",
+   "sourceArr",
+   "$isDelaypostMapAwardRp",
+   "$delayIdpostMapAwardRp",
+   "$$_delayTimers",
+   "$isDelaypostTotal",
+   "$delayIdpostTotal"
+  ],
+  "FiveElementAltarRp": [
+   "postTotal",
+   "$postList",
+   "sourceArr",
+   "sys",
+   "$isDelaypostDrawRp",
+   "$delayIdpostDrawRp",
+   "$$_delayTimers",
+   "$isDelaypostTotal",
+   "$delayIdpostTotal"
+  ],
+  "FiveElementCC": [
+   "saveMap",
+   "reviveItemStr",
+   "fArr"
+  ],
+  "FiveElementGiftRpCC": [
+   "postTotal",
+   "$postList",
+   "sourceArr",
+   "cc",
+   "$isDelaypostBuy",
+   "$delayIdpostBuy",
+   "$$_delayTimers",
+   "$isDelaypostLottery",
+   "$delayIdpostLottery",
+   "$isDelaypostExtReward",
+   "$delayIdpostExtReward",
+   "$isDelaypostTotal",
+   "$delayIdpostTotal"
+  ]
+ },
+ "compound": {
+  "keys": [
+   "mwIns",
+   "choseBagItemArr",
+   "defBagItemArr",
+   "serverData",
+   "serverGroupData",
+   "ensureData",
+   "investData",
+   "investStateData",
+   "autoCompoundIndexMap",
+   "autoCompoundStartTime",
+   "successMap",
+   "sMaterialMap",
+   "nMaterialMap",
+   "rateSaveMap",
+   "compoundTimeMap",
+   "bagTypes",
+   "eCC",
+   "lastAttemptItem",
+   "_bagGoodsMemo",
+   "_wearEquipMemo",
+   "_isBetterMemo",
+   "maxWearItemRank",
+   "autoCompoundRunning",
+   "_pendingSupplementKeys",
+   "mountActive",
+   "sysId",
+   "msgId",
+   "$callAsynconNoRedAutoSel"
+  ],
+  "methods": [
+   "postCompoundData",
+   "sendServerData",
+   "postAutoCompoundIndex",
+   "sendAutoSelectedIndex",
+   "getProcessKey",
+   "getProcessNum",
+   "getEnsureNum",
+   "sendCompoundData",
+   "getTypeListDataArr",
+   "getSubListDataArr",
+   "getGoodListDataArr",
+   "_memoGetBagGoods",
+   "getWearEquip",
+   "_getWearEquipCore",
+   "getHaveCount",
+   "getCanCompoundNum",
+   "getIsCompoundLimit",
+   "isCanAutoCompound",
+   "isOpenAutoCompound",
+   "checkAutoCompound",
+   "getSkillLv",
+   "postCompoundRedChange",
+   "getSupMergeNumByItemId",
+   "getSupplementNumByItemId",
+   "postCompoundSuccessInitInfo",
+   "postCompoundSuccessSingleInfo",
+   "getSuccessInfo",
+   "sendTuCao",
+   "sendServerGroupData",
+   "sendInvest",
+   "sendResetInvest",
+   "getHasInvestNum",
+   "getInvestState",
+   "getCompoundTime",
+   "getTypeSubDataArr",
+   "getGoodItems",
+   "getGiveItemHaveBiggerIndex",
+   "getCompoundMatArr",
+   "getCompoundMatArr1",
+   "autoSupplementCheckBox",
+   "getMinLvByEquipSuitId",
+   "setAutoCheckBox",
+   "flushAutoCheckBox",
+   "getHaveSelectMat",
+   "getMatCostArr",
+   "getCostHaveCurItem",
+   "getProgress",
+   "getIsPreCompoundFinish",
+   "getIsReachLimitMergeHide",
+   "onNoRedAutoSel"
+  ]
+ },
+ "sendCode": "function(t,e,i,o,n,s,a,l,p,c){var d,h,u;void 0===s&&(s=[]),void 0===a&&(a=1),void 0===l&&(l={}),void 0===p&&(p=[]),void 0===c&&(c=0);var f=this,y=function(){for(var r=[],d=0,h=s;d<h.length;d++){var u=h[d];r.push({slot:u.slot,index:u.item})}for(var y in l)r.push({id:+y,count:l[y]});var g={roleId:t,type:e,tab:i,index:o,count:n,selectCosts:r,currency:a,rateCosts:[],supplement:p,clientFlag:c};f.sendPb(20,g)},g=null===(u=null===(h=null===(d=r.iConf.ItemComposeCostConfig)||void 0===d?void 0:d[e])||void 0===h?void 0:h[i])||void 0===u?void 0:u[o];(null==g?void 0:g.tips)?(0,r.showComWarn)({desc:g.tips,callObj:this,okFunc:function(){y()}}):y()}"
+}

@@ -1,0 +1,2621 @@
+{
+  "schemaVersion": 1,
+  "round": 182,
+  "date": "2026-12-23",
+  "target": "T11 行会剩余 — C37/63 sendVisitNPC、C37/64 sendPlantFlag、C37/65 sendTaskSweep 行会领地协议接入",
+  "status": "completed",
+  "ok": true,
+  "totalChecks": 115,
+  "passedChecks": 115,
+  "failedChecks": [],
+  "summary": "T11 行会剩余 — 行会领地协议 C37/63 sendVisitNPC（8 字节 LE double npcId）、C37/64 sendPlantFlag（空包）、C37/65 sendTaskSweep（空包）接入：GuildHelper 新增 ManorSweepDay(GuildConfig.sweepDay=8) 与 ManorNpcs(ScenesAreaConfig[110001].npc 6 个 70115-70120) 及 Status protocols.c2s 63/64/65、config.manor.npcIds/sweepDay/actions、guildConfig.sweepDay/guildActNpcId、rules.manorActions、clientContract.sendVisitNPC/sendPlantFlag/sendTaskSweep、onlineBasis r182、notImplemented r182；GuildHandler 注册 63 VisitGuildManorNpcAsync（校验 8 字节 double 整数、已入会、当前在行会领地 110001、npcId 属于领地 6 个静态 NPC；成功记录会话 LastNpcId+日志 r182 C37/63）、64 PlantGuildFlagAsync（校验空包、已入会、在行会领地、会话最近进入领地归属为敌对行会；成功 PlantCount+日志 r182 C37/64）、65 SweepGuildTaskAsync（校验空包、已入会、role.PersonalOpenDay>=GuildConfig.sweepDay(8) 否则「行会任务扫荡尚未开放。」；开放时受理请求写日志 r182 C37/65 并重发 S37/19 任务列表，不修改任务状态/不发奖）；静音无头 Edge + DB 3 阶段 115/115 全绿（A 41/41、B 46/46、C 28/28）且服务端日志增量校验 3 阶段全绿（A C37/63×3、B C37/63×4+C37/64×3、C C37/63×1+C37/65×2）；构建 0 错误 10 既有警告 00:01:47.29；restore baseline 一致 rows=6/sum=418917/StateSha256 同 prepare/PublicTables=0/PublicCommit=0/DroppedTables=5；正式服务 WMI PID 25152（wrapper 25692，2026-12-23 05:55:46 +08:00 wrapper=25692）18080 HTTP 200 root 978B、GET /api 30/30 200、/api/guild/status 52966B 含 c2s 63/64/65、config.manor sweepDay=8/npcIds 6 项/actions、rules.manorActions、clientContract 3 项、notImplemented r182、verification r182；线上仅 CDP 9237 Runtime.evaluate 只读探针（未点击/未写入/未写驱动日志）。",
+  "selectionReason": "按 repair-state.json round 182 currentWork.nextPriority：0) 礼包/宝箱审计缺口剩余全部证据不足保持拒绝；1) T15 其余项需线上证据/逐系统核对；2) T08b 210011 HuntTask 三表缺失阻塞；选择第 3 项 T11 行会剩余明确列出的最小协议缺口：行会领地内 C37/64 sendPlantFlag、C37/63 sendVisitNPC、C37/65 sendTaskSweep 未注册（r181 已接入领地进入 C37/58 与 S37/56/58）。线上仅 CDP 9237 Runtime.evaluate 只读探针（未登录游戏/未点击/未写入/未触碰驱动日志）。",
+  "onlineBasis": {
+    "localConfig": "本地 analysis/9377/decoded-config（sha256：GuildConfig=AC92BCCC.../GuildTaskConfig=D69DBCFB.../ScenesAreaConfig=32FC1D89.../ScenesConfig=DF054EAC.../InstanceConfig=87554729...）：GuildConfig.sweepDay=8、fbId=110001、collection={monster:50004,pos:[[58,45],[38,27],[30,59],[114,121],[71,73]]}、monsterId=[59,61,50003]、guildActNpcId=[90004,70317]；ScenesAreaConfig[110001].npc 6 个 70115-70120；GuildTaskConfig 9 项（id1 type405 财神日签、id2..9 type406 官职达到太史/司马/将军/都督/丞相/皇帝/仙王/神王，均 mission=1，无 npcId/npcDialogId 字段、无 emFightGuildFlag(271)/emFightGuildDestroy(272)/emFightGuildTravel(273)/emGuildDonateCnt(274)/emJoinGuildLeaderCnt(275) 任务）。",
+    "clientContract": "主包模块 72250 Guild（1460 captures/objects/95/9589ea2b...js 与 9377 captures-9377/objects/2d/2d0e0a34...js 同模块）：sendVisitNPC(t){ getBytes(63).writeDouble(t); sendToServer() }（8 字节 LE double）、sendPlantFlag(){ sendBaseProto(64) }、sendTaskSweep(){ sendBaseProto(65) }；regNetMsg 列表 1..76 无 63/64/65 下行；GameLogic 点击 NPC 后仅当 GameMap.fubenID==GuildConfig.fbId(110001) 发 sendVisitNPC(c.id)；Guild.openGuildNpcPanel 打开 GuildTaskNpcWin 时发 sendVisitNPC(i[0])；Guild.doGuildTask 在行会领地且 curFbGuildId!=guildID、未完成敌对任务 type==TaskType.emFightGuildFlag(271) 时 moveForward 到 collection.pos 随机点后回调 sendPlantFlag；GuildActTaskItem.onSweep 在 sweepBtn 显示（mission==1（rivalry）、GuildConfig.sweepDay(8)<=GameServer.openDayAddOne、getHadFinishTaskLen(mission)<任务数）时调用 sendTaskSweep；GuildTaskNpcWin.onList/AI 相关：emFightGuildTravel(273) 移动至任务 NPC，emFightGuildDestroy(272) 移动至 monsterId[0]/[1]、emGuildDonateCnt(274) 打开 GuildActDonatePanel、emJoinGuildLeaderCnt(275) 打开 customUI 109。",
+    "onlineReadOnlyProbe": {
+      "at": "2026-12-22T21:39:03.565Z",
+      "readOnly": true,
+      "targetUrlPrefix": "https://logpay.tzcq.longget.com/jsqqyysh/login/login?channal=s9377&channel_uid=3820568&game_appid=f7e993267c69ef5f&user_id=44d8d4a388cb3268bb812db2560a1614&toke",
+      "method": "CDP 9237 现有线上只读 Edge；Runtime.enable + Runtime.evaluate（无点击/无输入/无网络写）",
+      "data": {
+        "ready": true,
+        "actorId": null,
+        "level": null,
+        "guildID": 3270300001,
+        "guildName": "骷髅殿",
+        "myOffice": 0,
+        "members": 43,
+        "curFbGuildName": "",
+        "curFbGuildId": 0,
+        "map": {
+          "mapID": 400042,
+          "fubenID": 400042,
+          "fbType": 0
+        },
+        "cfg": {
+          "sweepDay": 8,
+          "fbId": 110001,
+          "collection": {
+            "monster": 50004,
+            "pos": [
+              [
+                58,
+                45
+              ],
+              [
+                38,
+                27
+              ],
+              [
+                30,
+                59
+              ],
+              [
+                114,
+                121
+              ],
+              [
+                71,
+                73
+              ]
+            ]
+          },
+          "monsterId": [
+            59,
+            61,
+            50003
+          ],
+          "guildActRewardTime": [
+            6,
+            7
+          ],
+          "guildActNpcId": [
+            90004,
+            70317
+          ]
+        },
+        "area": null,
+        "taskCfg": {
+          "count": 9,
+          "rows": [
+            {
+              "id": 1,
+              "type": 405,
+              "mission": 1,
+              "target": 1,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 2,
+              "type": 406,
+              "mission": 1,
+              "target": 3,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 3,
+              "type": 406,
+              "mission": 1,
+              "target": 6,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 4,
+              "type": 406,
+              "mission": 1,
+              "target": 9,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 5,
+              "type": 406,
+              "mission": 1,
+              "target": 10,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 6,
+              "type": 406,
+              "mission": 1,
+              "target": 11,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 7,
+              "type": 406,
+              "mission": 1,
+              "target": 12,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 8,
+              "type": 406,
+              "mission": 1,
+              "target": 13,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            },
+            {
+              "id": 9,
+              "type": 406,
+              "mission": 1,
+              "target": 14,
+              "npcId": null,
+              "npcDialogIdLen": 0
+            }
+          ]
+        },
+        "taskInfo": [
+          {
+            "taskId": 1,
+            "param": 0,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 2,
+            "param": 3,
+            "npcId": 0,
+            "state": 2
+          },
+          {
+            "taskId": 3,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 4,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 5,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 6,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 7,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 8,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          },
+          {
+            "taskId": 9,
+            "param": 4,
+            "npcId": 0,
+            "state": 0
+          }
+        ],
+        "rivalry": {
+          "id": 1,
+          "type": 405,
+          "mission": 1
+        },
+        "finished": 1,
+        "hasSendPlantFlag": "function",
+        "hasSendVisitNPC": "function",
+        "hasSendTaskSweep": "function",
+        "hasPostTaskInfoList": "function",
+        "hasPostTaskUpdate": "function",
+        "serverOpenDay": 5,
+        "openDayAddOne": 6,
+        "inCross": false
+      }
+    }
+  },
+  "codeChanges": [
+    "修改 src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 DefaultManorSweepDay=8、ManorSweepDay(config)（读 GuildConfig.sweepDay，缺失/非法回退 8，clamp 0..100000）、ManorNpcs(config)（从 config.GetMap(fbId=110001,sceneId=110001).Area.npc 读取 npcId 升序去重，本地 70115-70120）；Status protocols.c2s 增加 63/64/65；config.manor 新增 npcIds/sweepDay/actions（visitNpc/plantFlag/taskSweep 说明、状态与限制）；guildConfig 新增 sweepDay/guildActNpcId；rules 新增 manorActions；clientContract 新增 sendVisitNPC/sendPlantFlag/sendTaskSweep；onlineBasis 追加 r182 本地配置/主包消费/线上只读探针依据；notImplemented 首条新增 r182 说明并更新 r181/行会任务/行会战旧条目；verification 指向 analysis/9377/guild-manor-proto-r182-verification-20261223.json。",
+    "修改 src/WebGame.Server/Game/Guild/GuildHandler.cs：ManorVisitState 新增 LastNpcId/PlantCount/SweepCount/LastActionAt（仅内存）；注册 RegisterBinary(GuildSystem, 63, VisitGuildManorNpcAsync)、64 PlantGuildFlagAsync、65 SweepGuildTaskAsync；新增 IsInGuildManor(role)（config.GetMap(fbId,sceneId) 比较 InstanceId/MapId）与 GetOrCreateManorVisit(session)；VisitGuildManorNpcAsync 校验 body 8 字节 LE double 整数 1..int.MaxValue（否则「行会领地 NPC 编号无效。」）、已入会（「您尚未加入行会。」）、在行会领地（「您不在行会领地内。」）、npcId∈ManorNpcs（「行会领地 NPC 无效。」），成功记录会话 LastNpcId/LastActionAt 并写日志 r182 C37/63；PlantGuildFlagAsync 校验空包、已入会、在行会领地、会话 OwnerGuildId>0 且 != 自己行会（否则「只能在敌对行会领地内插旗。」），成功 PlantCount++ 并写日志 r182 C37/64；SweepGuildTaskAsync 校验空包、已入会、role.PersonalOpenDay>=GuildConfig.sweepDay（否则「行会任务扫荡尚未开放。」），开放时计数/日志 r182 C37/65 并重发 S37/19 当前任务列表（不改任务状态/不发奖）；类注释补充。",
+    "未修改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema/GET /api 路由；未新增数据库表或列；config.ini 仅测试期间临时 Port=9420 并已恢复 Port=18080/SHA256=22985C22...。"
+  ],
+  "build": {
+    "command": "dotnet build D:\\Tianzun\\src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:47.29",
+    "log": "analysis/9377/guild-manor-proto-r182-20261223/build.log",
+    "tail": [
+      "\u0000 \u0000 \u0000 \u0000 \u00001\u00000\u0000 \u0000�mG�\u001f�[�?\u0000\r\u0000",
+      "\u0000 \u0000 \u0000 \u0000 \u00000\u0000 \u0000�mH�Je�t?\u0000\r\u0000",
+      "\u0000\r\u0000",
+      "\u0000�[,�deÓ\u0015X�h \u00000\u00000\u0000:\u00000\u00001\u0000:\u00004\u00007\u0000.\u00002\u00009\u0000\r\u0000",
+      "\u0000"
+    ]
+  },
+  "verification": {
+    "client": {
+      "A": {
+        "ok": true,
+        "stepsOk": true,
+        "muted": true,
+        "checksTotal": 41,
+        "checksPassed": 41,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "error": null,
+        "checks": {
+          "muted": true,
+          "env_sendVisitNPC_fn": true,
+          "env_sendPlantFlag_fn": true,
+          "env_sendTaskSweep_fn": true,
+          "env_gc_manor": true,
+          "A_open_day_3": true,
+          "A_initial_no_guild": true,
+          "A_initial_city": true,
+          "A_no_guild_visit_tip": true,
+          "A_no_guild_plant_tip": true,
+          "A_no_guild_sweep_tip": true,
+          "A_guild_created": true,
+          "A_c37_1_s56_self_map": true,
+          "A_city_visit_tip": true,
+          "A_city_plant_tip": true,
+          "A_city_sweep_tip": true,
+          "A_enter_own_map": true,
+          "A_enter_own_s58": true,
+          "A_enter_own_tip": true,
+          "A_own_visit_70115_noerr": true,
+          "A_own_visit_70116_noerr": true,
+          "A_own_visit_70120_noerr": true,
+          "A_own_visit_invalid_npc_tip": true,
+          "A_own_visit_zero_tip": true,
+          "A_own_visit_negative_tip": true,
+          "A_own_visit_fraction_tip": true,
+          "A_own_plant_rejected_tip": true,
+          "A_own_sweep_not_open_tip": true,
+          "A_exit_city_map": true,
+          "A_after_city_visit_tip": true,
+          "A_after_city_plant_tip": true,
+          "A_api_200": true,
+          "A_api_protocols_63_64_65": true,
+          "A_api_manor_npcs": true,
+          "A_api_manor_sweepday": true,
+          "A_api_manor_actions": true,
+          "A_api_rules_manor_actions": true,
+          "A_api_contract": true,
+          "A_api_notimpl_r182": true,
+          "A_api_verification_r182": true,
+          "A_final_city_guild": true
+        },
+        "data": {
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "myOffice": 0,
+            "membersLen": 0,
+            "curFbGuildName": "",
+            "curFbGuildId": 0,
+            "guildNameMap": [],
+            "fubenID": 50003,
+            "mapID": 7003,
+            "fbType": 20,
+            "sceneCfgName": "盟重省(一大陆)",
+            "openDayAddOne": 3,
+            "serverOpenDay": 2,
+            "taskInfoLen": 9,
+            "taskInfo": [
+              {
+                "taskId": 1,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 2,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 3,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 4,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 5,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 6,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 7,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 8,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 9,
+                "state": 0,
+                "param": 0
+              }
+            ]
+          },
+          "created": {
+            "createErr": null,
+            "created": true,
+            "mapped": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "",
+              "curFbGuildId": 0,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            }
+          },
+          "enterOwn": {
+            "mode": 0,
+            "err": null,
+            "before": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "",
+              "curFbGuildId": 0,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "after": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "tipOk": true,
+            "tips": [
+              "返回己方领地"
+            ],
+            "matched": [
+              true
+            ],
+            "mapOk": true
+          },
+          "leftCity": {
+            "left": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "协议测试行会",
+            "myOffice": 6,
+            "membersLen": 1,
+            "curFbGuildName": "协议测试行会",
+            "curFbGuildId": 1,
+            "guildNameMap": [
+              [
+                1,
+                "协议测试行会"
+              ]
+            ],
+            "fubenID": 50003,
+            "mapID": 7003,
+            "fbType": 20,
+            "sceneCfgName": "盟重省(一大陆)",
+            "openDayAddOne": 3,
+            "serverOpenDay": 2,
+            "taskInfoLen": 9,
+            "taskInfo": [
+              {
+                "taskId": 1,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 2,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 3,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 4,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 5,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 6,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 7,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 8,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 9,
+                "state": 0,
+                "param": 0
+              }
+            ]
+          }
+        }
+      },
+      "B": {
+        "ok": true,
+        "stepsOk": true,
+        "muted": true,
+        "checksTotal": 46,
+        "checksPassed": 46,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "error": null,
+        "checks": {
+          "muted": true,
+          "env_sendVisitNPC_fn": true,
+          "env_sendPlantFlag_fn": true,
+          "env_sendTaskSweep_fn": true,
+          "env_gc_manor": true,
+          "B_open_day_3": true,
+          "B_initial_no_guild": true,
+          "B_initial_city": true,
+          "B_no_guild_visit_tip": true,
+          "B_no_guild_plant_tip": true,
+          "B_no_guild_sweep_tip": true,
+          "B_guild2_created": true,
+          "B_c37_1_s56_self_map": true,
+          "B_city_visit_tip": true,
+          "B_city_plant_tip": true,
+          "B_city_sweep_tip": true,
+          "B_enter_enemy_map": true,
+          "B_enter_enemy_s58": true,
+          "B_enter_enemy_tip": true,
+          "B_enter_enemy_s56_all": true,
+          "B_enemy_plant_1_noerr": true,
+          "B_enemy_plant_2_noerr": true,
+          "B_enemy_visit_70118_noerr": true,
+          "B_enemy_visit_70119_noerr": true,
+          "B_enemy_visit_70115_noerr": true,
+          "B_enemy_visit_invalid_npc_tip": true,
+          "B_back_own_map": true,
+          "B_back_own_s58": true,
+          "B_back_own_tip": true,
+          "B_own_plant_rejected_tip": true,
+          "B_own_visit_70115_noerr": true,
+          "B_own_sweep_not_open_tip": true,
+          "B_reenter_enemy_map": true,
+          "B_enemy_plant_3_noerr": true,
+          "B_exit_city_map": true,
+          "B_after_city_plant_tip": true,
+          "B_api_200": true,
+          "B_api_protocols_63_64_65": true,
+          "B_api_manor_npcs": true,
+          "B_api_manor_sweepday": true,
+          "B_api_manor_actions": true,
+          "B_api_rules_manor_actions": true,
+          "B_api_contract": true,
+          "B_api_notimpl_r182": true,
+          "B_api_verification_r182": true,
+          "B_final_city_guild": true
+        },
+        "data": {
+          "initial": {
+            "actorId": -1,
+            "guildID": 0,
+            "guildName": "",
+            "myOffice": 0,
+            "membersLen": 0,
+            "curFbGuildName": "",
+            "curFbGuildId": 0,
+            "guildNameMap": [],
+            "fubenID": 50003,
+            "mapID": 7003,
+            "fbType": 20,
+            "sceneCfgName": "盟重省(一大陆)",
+            "openDayAddOne": 3,
+            "serverOpenDay": 2,
+            "taskInfoLen": 9,
+            "taskInfo": [
+              {
+                "taskId": 1,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 2,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 3,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 4,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 5,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 6,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 7,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 8,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 9,
+                "state": 0,
+                "param": 0
+              }
+            ]
+          },
+          "created": {
+            "createErr": null,
+            "created": true,
+            "mapped": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "",
+              "curFbGuildId": 0,
+              "guildNameMap": [
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            }
+          },
+          "enterEnemy": {
+            "mode": 1,
+            "err": null,
+            "before": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "",
+              "curFbGuildId": 0,
+              "guildNameMap": [
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "after": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "tipOk": true,
+            "tips": [
+              "进入协议测试行会行会领地",
+              "经验值增加100000"
+            ],
+            "matched": [
+              true
+            ],
+            "mapOk": true
+          },
+          "backOwn": {
+            "mode": 0,
+            "err": null,
+            "before": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "after": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "敌方协议行会",
+              "curFbGuildId": 3,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "tipOk": true,
+            "tips": [
+              "返回己方领地",
+              "经验值增加100000",
+              "经验值增加100000"
+            ],
+            "matched": [
+              true
+            ],
+            "mapOk": true
+          },
+          "reEnemy": {
+            "mode": 1,
+            "err": null,
+            "before": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "敌方协议行会",
+              "curFbGuildId": 3,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "after": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "tipOk": true,
+            "tips": [
+              "经验值增加100000",
+              "进入协议测试行会行会领地",
+              "经验值增加100000"
+            ],
+            "matched": [
+              true
+            ],
+            "mapOk": true
+          },
+          "leftCity": {
+            "left": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 3,
+              "guildName": "敌方协议行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 3,
+              "serverOpenDay": 2,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 3,
+            "guildName": "敌方协议行会",
+            "myOffice": 6,
+            "membersLen": 1,
+            "curFbGuildName": "协议测试行会",
+            "curFbGuildId": 1,
+            "guildNameMap": [
+              [
+                1,
+                "协议测试行会"
+              ],
+              [
+                3,
+                "敌方协议行会"
+              ]
+            ],
+            "fubenID": 50003,
+            "mapID": 7003,
+            "fbType": 20,
+            "sceneCfgName": "盟重省(一大陆)",
+            "openDayAddOne": 3,
+            "serverOpenDay": 2,
+            "taskInfoLen": 9,
+            "taskInfo": [
+              {
+                "taskId": 1,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 2,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 3,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 4,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 5,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 6,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 7,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 8,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 9,
+                "state": 0,
+                "param": 0
+              }
+            ]
+          }
+        }
+      },
+      "C": {
+        "ok": true,
+        "stepsOk": true,
+        "muted": true,
+        "checksTotal": 28,
+        "checksPassed": 28,
+        "failed": [],
+        "exceptions": [],
+        "consoleErrors": [],
+        "logErrors": [
+          "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+        ],
+        "error": null,
+        "checks": {
+          "muted": true,
+          "env_sendVisitNPC_fn": true,
+          "env_sendPlantFlag_fn": true,
+          "env_sendTaskSweep_fn": true,
+          "env_gc_manor": true,
+          "C_open_day_ge_sweepday": true,
+          "C_initial_guild": true,
+          "C_initial_city": true,
+          "C_client_sweep_condition": true,
+          "C_initial_task_list_9": true,
+          "C_sweep_open_1_noerr": true,
+          "C_sweep_task_list_still_9": true,
+          "C_enter_own_map": true,
+          "C_enter_own_tip": true,
+          "C_own_visit_70117_noerr": true,
+          "C_own_plant_rejected_tip": true,
+          "C_sweep_open_2_noerr": true,
+          "C_exit_city_map": true,
+          "C_api_200": true,
+          "C_api_protocols_63_64_65": true,
+          "C_api_manor_npcs": true,
+          "C_api_manor_sweepday": true,
+          "C_api_manor_actions": true,
+          "C_api_rules_manor_actions": true,
+          "C_api_contract": true,
+          "C_api_notimpl_r182": true,
+          "C_api_verification_r182": true,
+          "C_final_city_guild": true
+        },
+        "data": {
+          "initial": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "协议测试行会",
+            "myOffice": 6,
+            "membersLen": 1,
+            "curFbGuildName": "",
+            "curFbGuildId": 0,
+            "guildNameMap": [
+              [
+                1,
+                "协议测试行会"
+              ]
+            ],
+            "fubenID": 50003,
+            "mapID": 7003,
+            "fbType": 20,
+            "sceneCfgName": "盟重省(一大陆)",
+            "openDayAddOne": 9,
+            "serverOpenDay": 8,
+            "taskInfoLen": 9,
+            "taskInfo": [
+              {
+                "taskId": 1,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 2,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 3,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 4,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 5,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 6,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 7,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 8,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 9,
+                "state": 0,
+                "param": 0
+              }
+            ]
+          },
+          "enterOwn": {
+            "mode": 0,
+            "err": null,
+            "before": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "",
+              "curFbGuildId": 0,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 9,
+              "serverOpenDay": 8,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "after": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 110001,
+              "mapID": 110001,
+              "fbType": 2,
+              "sceneCfgName": "行会领地",
+              "openDayAddOne": 9,
+              "serverOpenDay": 8,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            },
+            "tipOk": true,
+            "tips": [
+              "返回己方领地"
+            ],
+            "matched": [
+              true
+            ],
+            "mapOk": true
+          },
+          "leftCity": {
+            "left": true,
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "协议测试行会",
+              "curFbGuildId": 1,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ],
+                [
+                  3,
+                  "敌方协议行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 9,
+              "serverOpenDay": 8,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            }
+          },
+          "clientSide": {
+            "openDayAddOne": 9,
+            "sweepDay": 8,
+            "openDayOk": true,
+            "rivalry": {
+              "id": 1,
+              "type": 405,
+              "mission": 1
+            },
+            "finished": 0,
+            "taskCfgCount": 9,
+            "sweepBtnCond": true
+          },
+          "afterSweep": {
+            "sweepOk1": {
+              "label": "C_sweep_open_1",
+              "err": null,
+              "newTips": [],
+              "errTips": []
+            },
+            "snap": {
+              "actorId": -1,
+              "guildID": 1,
+              "guildName": "协议测试行会",
+              "myOffice": 6,
+              "membersLen": 1,
+              "curFbGuildName": "",
+              "curFbGuildId": 0,
+              "guildNameMap": [
+                [
+                  1,
+                  "协议测试行会"
+                ]
+              ],
+              "fubenID": 50003,
+              "mapID": 7003,
+              "fbType": 20,
+              "sceneCfgName": "盟重省(一大陆)",
+              "openDayAddOne": 9,
+              "serverOpenDay": 8,
+              "taskInfoLen": 9,
+              "taskInfo": [
+                {
+                  "taskId": 1,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 2,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 3,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 4,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 5,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 6,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 7,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 8,
+                  "state": 0,
+                  "param": 0
+                },
+                {
+                  "taskId": 9,
+                  "state": 0,
+                  "param": 0
+                }
+              ]
+            }
+          },
+          "final": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "协议测试行会",
+            "myOffice": 6,
+            "membersLen": 1,
+            "curFbGuildName": "协议测试行会",
+            "curFbGuildId": 1,
+            "guildNameMap": [
+              [
+                1,
+                "协议测试行会"
+              ],
+              [
+                3,
+                "敌方协议行会"
+              ]
+            ],
+            "fubenID": 50003,
+            "mapID": 7003,
+            "fbType": 20,
+            "sceneCfgName": "盟重省(一大陆)",
+            "openDayAddOne": 9,
+            "serverOpenDay": 8,
+            "taskInfoLen": 9,
+            "taskInfo": [
+              {
+                "taskId": 1,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 2,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 3,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 4,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 5,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 6,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 7,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 8,
+                "state": 0,
+                "param": 0
+              },
+              {
+                "taskId": 9,
+                "state": 0,
+                "param": 0
+              }
+            ]
+          }
+        }
+      }
+    },
+    "logcheck": {
+      "A": {
+        "ok": true,
+        "expected": {
+          "c63": 3,
+          "c64": 0,
+          "c65": 0,
+          "must63": [
+            "角色1",
+            "行会1",
+            "领地归属1",
+            "npcId=70115",
+            "npcId=70116",
+            "npcId=70120"
+          ]
+        },
+        "counts": {
+          "c63": 3,
+          "c64": 0,
+          "c65": 0
+        },
+        "lines63": [
+          "[05:51:06] 行会领地访问 NPC：角色1 行会1 领地归属1 npcId=70115 坐标71,66（r182 C37/63）",
+          "[05:51:07] 行会领地访问 NPC：角色1 行会1 领地归属1 npcId=70116 坐标71,66（r182 C37/63）",
+          "[05:51:08] 行会领地访问 NPC：角色1 行会1 领地归属1 npcId=70120 坐标71,66（r182 C37/63）"
+        ],
+        "lines64": [],
+        "lines65": []
+      },
+      "B": {
+        "ok": true,
+        "expected": {
+          "c63": 4,
+          "c64": 3,
+          "c65": 0,
+          "must63": [
+            "角色3",
+            "行会3",
+            "领地归属1",
+            "领地归属3",
+            "npcId=70118",
+            "npcId=70119",
+            "npcId=70115"
+          ],
+          "must64": [
+            "角色3",
+            "行会3",
+            "敌方领地1",
+            "累计1次",
+            "累计2次"
+          ]
+        },
+        "counts": {
+          "c63": 4,
+          "c64": 3,
+          "c65": 0
+        },
+        "lines63": [
+          "[05:53:08] 行会领地访问 NPC：角色3 行会3 领地归属1 npcId=70118 坐标71,66（r182 C37/63）",
+          "[05:53:09] 行会领地访问 NPC：角色3 行会3 领地归属1 npcId=70119 坐标71,66（r182 C37/63）",
+          "[05:53:11] 行会领地访问 NPC：角色3 行会3 领地归属1 npcId=70115 坐标71,66（r182 C37/63）",
+          "[05:53:16] 行会领地访问 NPC：角色3 行会3 领地归属3 npcId=70115 坐标71,66（r182 C37/63）"
+        ],
+        "lines64": [
+          "[05:53:05] 行会领地插旗：角色3 行会3 敌方领地1 坐标71,66 累计1次（r182 C37/64）",
+          "[05:53:07] 行会领地插旗：角色3 行会3 敌方领地1 坐标71,66 累计2次（r182 C37/64）",
+          "[05:53:20] 行会领地插旗：角色3 行会3 敌方领地1 坐标71,66 累计1次（r182 C37/64）"
+        ],
+        "lines65": []
+      },
+      "C": {
+        "ok": true,
+        "expected": {
+          "c63": 1,
+          "c64": 0,
+          "c65": 2,
+          "must63": [
+            "角色1",
+            "行会1",
+            "npcId=70117"
+          ],
+          "must65": [
+            "角色1",
+            "行会1",
+            "个人开服日9",
+            "sweepDay=8"
+          ]
+        },
+        "counts": {
+          "c63": 1,
+          "c64": 0,
+          "c65": 2
+        },
+        "lines63": [
+          "[05:55:16] 行会领地访问 NPC：角色1 行会1 领地归属1 npcId=70117 坐标71,66（r182 C37/63）"
+        ],
+        "lines64": [],
+        "lines65": [
+          "[05:55:12] 行会任务扫荡请求：角色1 行会1 个人开服日9 sweepDay=8 任务数9 已完成0（r182 C37/65；仅受理并刷新 S37/19）",
+          "[05:55:18] 行会任务扫荡请求：角色1 行会1 个人开服日9 sweepDay=8 任务数9 已完成0（r182 C37/65；仅受理并刷新 S37/19）"
+        ]
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "label": "phaseA-final",
+      "phase": "phaseA-final",
+      "at": "2026-12-22T21:51:21.959Z",
+      "rows": "6",
+      "sumLen": "418998",
+      "idLens": "1:103266/2:50312/3:51452/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103220,
+        "guildId": 1,
+        "guildName": "协议测试行会",
+        "position": "50003/7003/327/332",
+        "createdAt": 1797803368,
+        "itemsCount": 32,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {
+          "r182-manor-proto-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 51452,
+        "guildId": 0,
+        "guildName": "",
+        "position": "50003/7003/330/327",
+        "createdAt": 1797803368,
+        "itemsCount": 14,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|5",
+        "guildsCount": "1",
+        "guildRows": "4|1|协议测试行会|1|0|0",
+        "membersCount": "1",
+        "memberRows": "1:1:6:1000:96862",
+        "appliesCount": "0",
+        "skillsCount": "3"
+      }
+    },
+    "B": {
+      "label": "phaseB-final",
+      "phase": "phaseB-final",
+      "at": "2026-12-22T21:53:33.546Z",
+      "rows": "6",
+      "sumLen": "465587",
+      "idLens": "1:103266/2:50312/3:98041/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103220,
+        "guildId": 1,
+        "guildName": "协议测试行会",
+        "position": "50003/7003/327/332",
+        "createdAt": 1797803368,
+        "itemsCount": 32,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {
+          "r182-manor-proto-marker": 1
+        }
+      },
+      "id3": {
+        "stateLen": 97997,
+        "guildId": 3,
+        "guildName": "敌方协议行会",
+        "position": "50003/7003/327/332",
+        "createdAt": 1797803483,
+        "itemsCount": 14,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|12",
+        "guildsCount": "2",
+        "guildRows": "17|1|协议测试行会|1|0|0;18|3|敌方协议行会|1|0|0",
+        "membersCount": "2",
+        "memberRows": "1:1:6:1000:96862;3:3:6:299:4643",
+        "appliesCount": "0",
+        "skillsCount": "6"
+      }
+    },
+    "C": {
+      "label": "phaseC-final",
+      "phase": "phaseC-final",
+      "at": "2026-12-22T21:55:28.780Z",
+      "rows": "6",
+      "sumLen": "465578",
+      "idLens": "1:103257/2:50312/3:98041/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103211,
+        "guildId": 1,
+        "guildName": "协议测试行会",
+        "position": "50003/7003/327/332",
+        "createdAt": 1797285215,
+        "itemsCount": 32,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {}
+      },
+      "id3": {
+        "stateLen": 97997,
+        "guildId": 3,
+        "guildName": "敌方协议行会",
+        "position": "50003/7003/327/332",
+        "createdAt": 1797803483,
+        "itemsCount": 14,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|16",
+        "guildsCount": "2",
+        "guildRows": "25|1|协议测试行会|1|0|0;26|3|敌方协议行会|1|0|0",
+        "membersCount": "2",
+        "memberRows": "1:1:6:1000:96862;3:3:6:299:4643",
+        "appliesCount": "0",
+        "skillsCount": "6"
+      }
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "phase": "post-formal-start",
+      "at": "2026-12-22T21:55:50.077Z",
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103098,
+        "guildId": 0,
+        "guildName": "",
+        "position": "50003/7003/330/327",
+        "createdAt": 1797504144,
+        "itemsCount": 32,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {}
+      },
+      "id3": {
+        "stateLen": 51425,
+        "guildId": null,
+        "guildName": "",
+        "position": "50003/7003/328/335",
+        "createdAt": 1797557197,
+        "itemsCount": 14,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "memberRows": "NULL",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    }
+  },
+  "restore": {
+    "RowsCnt": "6",
+    "SUM": "418917",
+    "IdLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "Id1CreatedAt": "1797504144",
+    "Id3CreatedAt": "1797557197",
+    "Id1Level": "1000",
+    "Id3Level": "141",
+    "Id1Position": "7003/50003/330/327",
+    "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "Id3Currencies": "[]",
+    "Id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "Id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+    "Id1StateSameAsPrepare": "true",
+    "Id3StateSameAsPrepare": "true",
+    "Id1CreatedAtSameAsPrepare": "true",
+    "Id3CreatedAtSameAsPrepare": "true",
+    "Id1GuildId": "0",
+    "Id3GuildId": "null",
+    "Id1GuildName": "\"\"",
+    "Id1Horn300003": "0",
+    "Id1Card270009": "0",
+    "Id1Item200060": "0",
+    "Id3Item200060": "0",
+    "Id1HasMarker": "false",
+    "RulesSame": "true",
+    "ConfigPort": "Port=18080",
+    "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare": "true",
+    "GuildConfigSha256": "AC92BCCC151AD6653132742F5138A7083EDB0164B2EF4876E68F07DACD7EF9BB",
+    "GuildTaskConfigSha256": "D69DBCFB74448B809F34B066846C285A4F71A006B61B227BF6006DB72E1826D2",
+    "ScenesAreaConfigSha256": "32FC1D89BFF3A0C79DD2A92C0CB6FA75B45D0DBAEE3E8ECD288F3026017D77DE",
+    "ItemConfigSha256": "B79E15B7B882990D0E0652F1A70E757EF20418D91CAA4E24181549F4946A07AA",
+    "PublicTables": "0",
+    "PublicCommit": "0",
+    "DroppedTables": "5"
+  },
+  "prepareBaseline": {
+    "rows": 6,
+    "sumLen": 418917,
+    "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+    "id1CreatedAt": 1797504144,
+    "id3CreatedAt": 1797557197,
+    "id1Level": 1000,
+    "id3Level": 141,
+    "id1Position": "7003/50003/330/327",
+    "id1Currencies": [
+      {
+        "Type": 1,
+        "Amount": 60000
+      },
+      {
+        "Type": 33,
+        "Amount": 74000
+      }
+    ],
+    "id3Currencies": [],
+    "id1GuildId": 0,
+    "id1GuildName": "",
+    "id3GuildId": null,
+    "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+    "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1"
+  },
+  "formalServer": {
+    "pid": 25152,
+    "wrapper": 25692,
+    "startedAt": "2026-12-23 05:55:46 +08:00 wrapper=25692",
+    "root": {
+      "status": 200,
+      "bytes": 978
+    },
+    "listeners": [
+      "18080(25152)",
+      "9237(20356)",
+      "3306(3440)"
+    ],
+    "edgeR182Residual": 0,
+    "tmpR182Exists": false,
+    "tmpProfileExists": false,
+    "api": {
+      "total": 30,
+      "ok": 30,
+      "failed": [],
+      "guildBytes": 52966,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          21,
+          22,
+          25,
+          26,
+          27,
+          28,
+          30,
+          31,
+          32,
+          58,
+          60,
+          62,
+          63,
+          64,
+          65,
+          66,
+          69,
+          70
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          19,
+          20,
+          22,
+          25,
+          26,
+          27,
+          28,
+          30,
+          31,
+          32,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          66,
+          69,
+          70,
+          73,
+          74,
+          75,
+          76
+        ]
+      },
+      "manor": {
+        "fbId": 110001,
+        "sceneId": 110001,
+        "sweepDay": 8,
+        "npcIds": [
+          70115,
+          70116,
+          70117,
+          70118,
+          70119,
+          70120
+        ],
+        "actions": {
+          "visitNpc": "C37/63（Guild.sendVisitNPC(npcId)=getBytes(63).writeDouble(npcId)，8 字节 LE double；调用点：GameLogic 在行会领地点击静态 NPC 且 GameMap.fubenID==GuildConfig.fbId 时发送、Guild.openGuildNpcPanel 打开任务 NPC 面板时发送）：校验 body 8 字节 double 为整数、已入会（「您尚未加入行会。」）、当前在行会领地 fbId/sceneId（「您不在行会领地内。」）、npcId 属于 ScenesAreaConfig[sceneId].npc（「行会领地 NPC 无效。」；本地 6 个 70115-70120）；成功记录会话 LastNpcId 与日志 r182 C37/63。客户端主包未注册 S37/63 下行，无回包；当前 GuildTaskConfig 9 项均为 type405/406 且无 npcId/npcDialogId（线上只读探针一致），故无 emFightGuildTravel 任务可推进",
+          "plantFlag": "C37/64（Guild.sendPlantFlag()→sendBaseProto(64) 空包；调用点：Guild.doGuildTask 对首个未完成敌对任务 type=emFightGuildFlag(271) 先 moveForward 到 GuildConfig.collection.pos 任一坐标后回调发送，仅当在 GuildConfig.fbId 行会领地且 curFbGuildId!=guildID（敌方领地））：校验空包、已入会（「您尚未加入行会。」）、当前在行会领地（「您不在行会领地内。」）、会话最近进入领地归属为敌对行会（OwnerGuildId>0 且 != 自己行会，否则「只能在敌对行会领地内插旗。」；登录/重连无归属记录按己方处理）；成功累加会话 PlantCount 并写日志 r182 C37/64；客户端无 S37/64 下行，无回包；当前 GuildTaskConfig 无 type=emFightGuildFlag 任务，故无敌对任务进度/奖励推进，领地内也未生成怪物/NPC/采集物/雕像实体",
+          "taskSweep": "C37/65（Guild.sendTaskSweep()→sendBaseProto(65) 空包；调用点：GuildActTaskItem.onSweep 点击扫荡按钮，按钮显示条件 mission==1（敌对任务）、GuildConfig.sweepDay(8)<=GameServer.openDayAddOne、已完成次数<任务数）：校验空包、已入会（「您尚未加入行会。」）、个人开服日 role.PersonalOpenDay>=sweepDay（否则「行会任务扫荡尚未开放。」）；开放时受理请求、重发 S37/19 当前任务列表并写日志 r182 C37/65（不修改任务 state/不发放奖励——原服 C37/65 任务推进与奖励规则无抓包/配置证据，不臆造）；本地基线个人开服日 3-6，线上只读探针 openDayAddOne=6，均小于 8，客户端扫荡按钮当前不显示"
+        }
+      },
+      "verification": "analysis/9377/guild-manor-proto-r182-verification-20261223.json"
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "phase": "post-formal-start",
+      "at": "2026-12-22T21:55:50.077Z",
+      "rows": "6",
+      "sumLen": "418917",
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1": {
+        "stateLen": 103098,
+        "guildId": 0,
+        "guildName": "",
+        "position": "50003/7003/330/327",
+        "createdAt": 1797504144,
+        "itemsCount": 32,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "markers": {}
+      },
+      "id3": {
+        "stateLen": 51425,
+        "guildId": null,
+        "guildName": "",
+        "position": "50003/7003/328/335",
+        "createdAt": 1797557197,
+        "itemsCount": 14,
+        "currencies": [],
+        "markers": {}
+      },
+      "public": {
+        "tables": "guildpublicinfo,guildpublicinfo_applies,guildpublicinfo_guilds,guildpublicinfo_members,guildpublicinfo_skills",
+        "tableCount": "5",
+        "commit": "GuildPublicInfo|1",
+        "guildsCount": "0",
+        "guildRows": "NULL",
+        "membersCount": "0",
+        "memberRows": "NULL",
+        "appliesCount": "0",
+        "skillsCount": "0"
+      }
+    }
+  },
+  "limits": [
+    "未登录抓原服 C37/63/64/65 回包；仅 CDP 9237 Runtime.evaluate 只读探针（线上行会骷髅殿 GuildConfig.sweepDay=8/fbId=110001/collection/monsterId/guildActNpcId 与本地一致、GuildTaskConfig 9 项均 type405/406 无 npcId/npcDialogId、taskInfoList 9 项 taskId2 state=2 finished=1、openDayAddOne=6<8、sendPlantFlag/sendVisitNPC/sendTaskSweep 为 function），未点击/未写入线上。",
+    "客户端主包 regNetMsg 无 S37/63/64/65 下行，三协议成功无回包；以真实 iGuild.sendVisitNPC/sendPlantFlag/sendTaskSweep 调用 + 客户端无错误提示（拒绝时捕获提示）+ 服务端日志增量（A C37/63×3、B C37/63×4+C37/64×3、C C37/63×1+C37/65×2）验证；未做真实鼠标坐标点击/截图。",
+    "本地与线上只读探针 GuildTaskConfig 均仅 9 项 type405/406 任务，无 emFightGuildFlag(271)/emFightGuildTravel(273)/emFightGuildDestroy(272)/emGuildDonateCnt(274)/emJoinGuildLeaderCnt(275) 配置：C37/63 仅校验/记录不推进任务；C37/64 仅校验/记录不推进任务且不发奖励；C37/65 在个人开服日>=8 时仅受理并重发 S37/19，不修改任务状态、不发奖（原服扫荡推进/奖励规则无证据，不臆造）。",
+    "行会领地内未生成 NPC/怪物/采集物/雕像实体（静态 NPC 由客户端 ScenesAreaConfig 创建，服务端无实体交互/采集/雕像改名）；测试通过原生 sendVisitNPC(70115..70120) 验证合法 npcId 集合，不是点击场景实体。",
+    "C37/64 仅在会话最近进入领地归属为敌对行会（先 C37/58 mode=1 进入）时允许；登录/重连无记录按己方处理（r181 归一化规则）；会话状态仅内存，每次进入领地重新创建 ManorVisitState，PlantCount 从 1 重新计数（Phase B 第 3 次进入敌方领地日志累计1次）。",
+    "C37/63 合法 npcId 取自 ScenesAreaConfig[110001].npc 6 个（70115-70120）；未验证 GuildConfig.guildActNpcId(90004/70317) 等非领地静态 NPC 在 C37/63 场景（当前 GuildTaskConfig 无 npcDialogId/npcId 配置，openGuildNpcPanel 不会发送）。",
+    "仅 testuser01/testuser02 单页测试，无双会话同图广播/可见性；未测 C37/63 非 8 字节 body（InvalidDataException 静默）与 NaN/Infinity；Phase C 通过 fixture 将 Id1 CreatedAt 设为当前 UTC 秒-8 天得到个人开服日 9 验证 openDayAddOne>=sweepDay 开放受理分支，未改配置/真实时间。",
+    "过程：第一次完整运行 Phase A 41/41 与 Phase B 客户端 46/46 全过，但 Phase B 日志校验因预期误写「累计3次」（重新进入领地后会话计数重置为 1 次）失败退出；修正 logcheck 预期后完整重跑 A/B/C 一次全绿（源码未改）；TEMP r182、r182-profile-9510 已清理，r182 Edge 残留 0。"
+  ],
+  "process": "静音无头 Edge（--headless=new --mute-audio --disable-gpu --disable-extensions --no-first-run --no-default-browser-check --window-size=1280,720；CDP 9510；profile TEMP/opencode/r182-profile-9510 已清理；Port=9420 临时 config；每阶段 muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon 404）；首次完整运行因 logcheck 预期错误失败后修正测试脚本重跑，最终 115/115 + 日志 3/3 全绿；随后 config-port restore、restore.cjs 恢复 baseline 并清 GuildPublicInfo 5 表/commit、start-formal.ps1 WMI 启动正式服务。",
+  "evidenceDir": "analysis/9377/guild-manor-proto-r182-20261223/",
+  "evidenceFile": "analysis/9377/guild-manor-proto-r182-verification-20261223.json"
+}

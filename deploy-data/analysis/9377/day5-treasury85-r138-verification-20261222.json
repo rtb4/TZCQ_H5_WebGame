@@ -1,0 +1,1931 @@
+{
+  "schemaVersion": 1,
+  "round": 138,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 00:46 +08:00",
+  "endedAt": "2026-12-21T17:02:10.452Z",
+  "target": "开服第5天活动剩余 — 火龙宝库85(type43) 接入（12档龙焰币兑换+活动限购剩余次数+C25/2回执+S25/7状态+GET /api/fire-dragon-treasury/status）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 21/21、Phase B 9/9 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon.ico 404；Release 构建 0 错误 10 既有警告（00:01:58.00）；正式服务 PID 13988（wrapper 13148）18080 HTTP 200，21/21 status API 200（新增 fire-dragon-treasury 6213B）；baseline 恢复一致、无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位“开服第5天活动剩余”：86幸运转盘 r137 已完成勿重复；本轮先只读 CDP 9237 复核线上 day5 新开 85 火龙宝库（act85.exists/open=true，act43CC 初始逐档=limit.count=1/1/1/2/3/4/2/10/10/1/15/1），确认 act43CC 为剩余可购次数且本地完全未支持 type43；按“每轮至少落地一个具体可验证修复”完成 85 火龙宝库 12 档兑换接入并静音无头实测。81/83/84/20001 与 3285/182 入口差异留待下一轮。",
+  "onlineRecon": {
+    "at": "2026-12-22 00:47 +08:00",
+    "evidence": "analysis/9377/day5-recon-r138-20261222/online-r138-recon.json",
+    "script": "analysis/9377/day5-recon-r138-20261222/scripts/grab-act85-readonly.cjs",
+    "copy": "analysis/9377/day5-treasury85-r138-20261222/online-r138-recon.json",
+    "server": {
+      "openDayAddOne": 5,
+      "serverOpenDay": 4
+    },
+    "act85": {
+      "exists": true,
+      "open": true,
+      "startTime": 1797868800,
+      "endTime": 1798300800,
+      "act43CC": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 2,
+        "5": 3,
+        "6": 4,
+        "7": 2,
+        "8": 10,
+        "9": 10,
+        "10": 1,
+        "11": 15,
+        "12": 1
+      },
+      "canReward": false,
+      "conclusion": "act43CC 逐档等于 ActivityType43Config[85][index].limit.count，确认为剩余可购次数；购买后递减。"
+    },
+    "day5Added": [
+      81,
+      83,
+      84,
+      85,
+      86,
+      3285,
+      20001
+    ],
+    "day5Removed": [
+      182,
+      3284
+    ],
+    "note": "仅只读 Runtime.evaluate，不触碰线上驱动、不做任何写操作。"
+  },
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:58.00",
+    "log": "build.log"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Activity/Type43Helper.cs（新增）：火龙宝库85(type43) Tiers 配置校验（id/index/costInfo/goods/limit.type=1/limit.count>=1）、Bought/Remaining（Counters act43:bought:85:<index>）、WriteState（S25/7 正文 int count + count×(int index,int 剩余次数)）、Purchase（C25/2 校验开放/quantity==1/档位/剩余>0 → Consume costInfo + Apply goods → 计数+日志 → 返回剩余次数）、Status 只读诊断",
+    "src/WebGame.Server/Game/Activity/ActivityHelper.cs：SupportedIds 追加 85 及注释（4-0:0~9-0:0 个人第5~9天，classify=142/sort=21/showType=2）",
+    "src/WebGame.Server/Game/Activity/ActivityHandler.cs：HandleActivityTargetRewardAsync 新增 Type43Helper 分支（body=8 字节 int id+short index+short quantity；回执 S25/2=byte(1)+int(85)+short(index)+int(剩余次数)，重推 S25/7，拒绝写日志）；SendActivityAsync 新增 activityType=43 分支",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：新增 GET /api/fire-dragon-treasury/status → Type43Helper.Status(gameConfig)",
+    "src/WebGame.Server/Game/Activity/TYPE43-FIRE-DRAGON-TREASURY.md（新增）：线上取证/配置/客户端契约/协议/规则说明",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "phases": {
+    "A": {
+      "ok": true,
+      "phase": "A",
+      "summary": {
+        "total": 21,
+        "passed": 21,
+        "failed": []
+      },
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "serverPid": 14328,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A-muted": true,
+        "A-envClasses": true,
+        "A-cfgOk": true,
+        "A-act85Open": true,
+        "A-initialState": true,
+        "A-initial360102": true,
+        "A-api200": true,
+        "A-apiFields": true,
+        "A-panelSmoke": true,
+        "A-tiers12Ok": true,
+        "A-costSum26216": true,
+        "A-after12": true,
+        "A-tier4SecondBuyOk": true,
+        "A-tier4ThirdBuyRejected": true,
+        "A-tier8SecondBuyOk": true,
+        "A-badIndexRejected": true,
+        "A-badQtyRejected": true,
+        "A-tier11Bulk12Ok": true,
+        "A-noMaterialRejected": true,
+        "A-rewardDeltas": true,
+        "A-finalState": true
+      },
+      "env": {
+        "muted": true,
+        "phase": "A",
+        "openDayAddOne": 6,
+        "serverTime": 1797872189516,
+        "actorId": 0,
+        "roleName": "",
+        "isSysOpen602": true,
+        "hasActivity43CC": true,
+        "hasActivity43DataClass": true,
+        "hasOSATarget43PanelClass": true,
+        "hasOSATarget43ItemClass": true,
+        "hasOSATarget43Item2Class": true,
+        "hasSendReward": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "tiersOk": true
+      },
+      "apiSummary": {
+        "implemented": true,
+        "activityId": 85,
+        "activityType": 43,
+        "activityCount": 199,
+        "tierCount": 12,
+        "initialAct43CC": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 3,
+          "6": 4,
+          "7": 2,
+          "8": 10,
+          "9": 10,
+          "10": 1,
+          "11": 15,
+          "12": 1
+        },
+        "tierLimits": [
+          1,
+          1,
+          1,
+          2,
+          3,
+          4,
+          2,
+          10,
+          10,
+          1,
+          15,
+          1
+        ],
+        "tierCosts": [
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 5888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 3888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 3000
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 2888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 2000
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 1288
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 688
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 500
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 500
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 800
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 3888
+          }
+        ],
+        "tierGoods": [
+          {
+            "type": 1,
+            "id": 381395,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 271511,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 380253,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 41020,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10734,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 300033,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 11120,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 320801,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10729,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 641001,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 270362,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 214401,
+            "count": 1
+          }
+        ],
+        "button": {
+          "type": 43,
+          "classify": 142,
+          "sort": 21,
+          "activityHide": 0,
+          "showType": 2,
+          "tableName": "火龙宝库",
+          "pageSkin": "OSATarget43PanelSkin"
+        },
+        "activity": {
+          "tabName": "火龙宝库",
+          "timeType": 0,
+          "startTime": "4-0:0",
+          "endTime": "9-0:0",
+          "openLevel": 602
+        },
+        "rulesKeys": 6,
+        "onlineDay5": {
+          "at": "2026-12-22 00:47 +08:00（只读 CDP 9237，Runtime.evaluate）",
+          "evidence": "analysis/9377/day5-recon-r138-20261222/online-r138-recon.json",
+          "openDayAddOne": 5,
+          "serverOpenDay": 4,
+          "act85": {
+            "exists": true,
+            "open": true,
+            "startTime": 1797868800,
+            "endTime": 1798300800,
+            "act43CC": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 2,
+              "5": 3,
+              "6": 4,
+              "7": 2,
+              "8": 10,
+              "9": 10,
+              "10": 1,
+              "11": 15,
+              "12": 1
+            },
+            "note": "线上 act43CC 初始值逐档等于 limit.count，证明该字段为剩余可购次数；canReward=false（360102 不足或无满足条件档，仅观测未购买）"
+          },
+          "calendarDay5": [
+            16,
+            5,
+            7,
+            8,
+            17,
+            12,
+            25,
+            6,
+            1,
+            26,
+            9,
+            19,
+            35,
+            36
+          ],
+          "added": [
+            81,
+            83,
+            84,
+            85,
+            86,
+            3285,
+            20001
+          ],
+          "removed": [
+            182,
+            3284
+          ],
+          "note": "85 火龙宝库为 day5 相对 day4 新增活动；86 幸运转盘 r137 已完成，81/83/84/20001 为后续轮次"
+        },
+        "notImplemented": [
+          "ActivityType43Config 其余 198 个 id 未逐一接入；本轮仅对齐线上 day5 开放的 85火龙宝库",
+          "原生 OSATarget43Panel 真实鼠标点击与截图未自动化（原生协议 C25/2 + S25/7 状态 + openWin 冒烟 + 截图）",
+          "未实测活动窗口关闭（个人第9天后 endTime）拒绝与跨日活动重置语义（配置为活动限购，按累计 Counters 持久化；线上仅抓取 day5 初始值）",
+          "day5 其余新增活动 81火龙任务/83直购礼包/84火龙好礼/20001闯关礼包与 3285/3284/182 入口差异为后续轮次项"
+        ]
+      },
+      "keySteps": {
+        "initial": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 2,
+              "5": 3,
+              "6": 4,
+              "7": 2,
+              "8": 10,
+              "9": 10,
+              "10": 1,
+              "11": 15,
+              "12": 1
+            },
+            "canReward": true
+          },
+          "c360102": 40000,
+          "loaded": true,
+          "rewardBase": {
+            "10729": 0,
+            "10734": 0,
+            "11120": 0,
+            "41020": 0,
+            "214401": 0,
+            "270362": 0,
+            "271511": 0,
+            "300033": 0,
+            "320801": 0,
+            "380253": 0,
+            "381395": 0,
+            "641001": 0
+          }
+        },
+        "panel": {
+          "called": true
+        },
+        "tiers": [
+          {
+            "idx": 1,
+            "ok": true,
+            "remBefore": 1,
+            "remAfter": 0,
+            "cBefore": 40000,
+            "cAfter": 34112,
+            "expectedCost": 5888,
+            "goodsId": 381395,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 5888</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">[至尊]暗血战魂</font> "
+            ]
+          },
+          {
+            "idx": 2,
+            "ok": true,
+            "remBefore": 1,
+            "remAfter": 0,
+            "cBefore": 34112,
+            "cAfter": 30224,
+            "expectedCost": 3888,
+            "goodsId": 271511,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 3888</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">暗夜龍翼</font> "
+            ]
+          },
+          {
+            "idx": 3,
+            "ok": true,
+            "remBefore": 1,
+            "remAfter": 0,
+            "cBefore": 30224,
+            "cAfter": 27224,
+            "expectedCost": 3000,
+            "goodsId": 380253,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 3000</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">九幽镇魔</font> "
+            ]
+          },
+          {
+            "idx": 4,
+            "ok": true,
+            "remBefore": 2,
+            "remAfter": 1,
+            "cBefore": 27224,
+            "cAfter": 24336,
+            "expectedCost": 2888,
+            "goodsId": 41020,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 2888</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">火龙铭纹·任选</font> "
+            ]
+          },
+          {
+            "idx": 5,
+            "ok": true,
+            "remBefore": 3,
+            "remAfter": 2,
+            "cBefore": 24336,
+            "cAfter": 22336,
+            "expectedCost": 2000,
+            "goodsId": 10734,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 2000</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">帝级神宝自选箱</font> "
+            ]
+          },
+          {
+            "idx": 6,
+            "ok": true,
+            "remBefore": 4,
+            "remAfter": 3,
+            "cBefore": 22336,
+            "cAfter": 21048,
+            "expectedCost": 1288,
+            "goodsId": 300033,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 1288</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">五行晶石</font> "
+            ]
+          },
+          {
+            "idx": 7,
+            "ok": true,
+            "remBefore": 2,
+            "remAfter": 1,
+            "cBefore": 21048,
+            "cAfter": 20360,
+            "expectedCost": 688,
+            "goodsId": 11120,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 688</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">天判玄纹</font> "
+            ]
+          },
+          {
+            "idx": 8,
+            "ok": true,
+            "remBefore": 10,
+            "remAfter": 9,
+            "cBefore": 20360,
+            "cAfter": 19860,
+            "expectedCost": 500,
+            "goodsId": 320801,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 500</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">1阶生肖神装任选</font> "
+            ]
+          },
+          {
+            "idx": 9,
+            "ok": true,
+            "remBefore": 10,
+            "remAfter": 9,
+            "cBefore": 19860,
+            "cAfter": 19360,
+            "expectedCost": 500,
+            "goodsId": 10729,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 500</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">神宝随机箱</font> "
+            ]
+          },
+          {
+            "idx": 10,
+            "ok": true,
+            "remBefore": 1,
+            "remAfter": 0,
+            "cBefore": 19360,
+            "cAfter": 18472,
+            "expectedCost": 888,
+            "goodsId": 641001,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 888</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">转职卡</font> "
+            ]
+          },
+          {
+            "idx": 11,
+            "ok": true,
+            "remBefore": 15,
+            "remAfter": 14,
+            "cBefore": 18472,
+            "cAfter": 17672,
+            "expectedCost": 800,
+            "goodsId": 270362,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 800</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16657709\">680元充值卡</font> "
+            ]
+          },
+          {
+            "idx": 12,
+            "ok": true,
+            "remBefore": 1,
+            "remAfter": 0,
+            "cBefore": 17672,
+            "cAfter": 13784,
+            "expectedCost": 3888,
+            "goodsId": 214401,
+            "goodsDelta": 1,
+            "tips": [
+              "<font color =\"#fe2d2d\">消耗</font> <font color =\"16657709\">龙焰币</font><font color =\"16657709\"> x 3888</font>",
+              "<font color =\"#35e62d\">获得</font> <font color =\"16767295\">[帝兵]々冥煞幽霓刃</font> "
+            ]
+          }
+        ],
+        "after12": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 1,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 9,
+              "9": 9,
+              "10": 0,
+              "11": 14,
+              "12": 0
+            },
+            "canReward": true
+          },
+          "c360102": 13784,
+          "goods": {
+            "10729": 1,
+            "10734": 1,
+            "11120": 1,
+            "41020": 1,
+            "214401": 1,
+            "270362": 1,
+            "271511": 1,
+            "300033": 1,
+            "320801": 1,
+            "380253": 1,
+            "381395": 1,
+            "641001": 1
+          }
+        },
+        "tier4SoldOut": {
+          "okSecondBuy": true,
+          "snapAfter2": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 9,
+              "9": 9,
+              "10": 0,
+              "11": 14,
+              "12": 0
+            },
+            "canReward": true
+          },
+          "cAfter2": 10896,
+          "goods41020": 2,
+          "tipsThirdBuy": [
+            "火龙宝库该档位兑换次数已用完。"
+          ],
+          "snapAfter3": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 9,
+              "9": 9,
+              "10": 0,
+              "11": 14,
+              "12": 0
+            },
+            "canReward": true
+          },
+          "cAfter3": 10896
+        },
+        "tier8Second": {
+          "ok": true,
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 8,
+              "9": 9,
+              "10": 0,
+              "11": 14,
+              "12": 0
+            },
+            "canReward": true
+          },
+          "c360102": 10396,
+          "goods320801": 2
+        },
+        "badIdx": [
+          {
+            "idx": 0,
+            "tips": [
+              "火龙宝库档位不存在。"
+            ],
+            "cBefore": 10396,
+            "cAfter": 10396,
+            "sameMap": true
+          },
+          {
+            "idx": 13,
+            "tips": [
+              "火龙宝库档位不存在。"
+            ],
+            "cBefore": 10396,
+            "cAfter": 10396,
+            "sameMap": true
+          },
+          {
+            "idx": -1,
+            "tips": [
+              "火龙宝库档位不存在。"
+            ],
+            "cBefore": 10396,
+            "cAfter": 10396,
+            "sameMap": true
+          }
+        ],
+        "badQty": [
+          {
+            "qty": 0,
+            "tips": [
+              "火龙宝库兑换数量无效。"
+            ],
+            "cBefore": 10396,
+            "cAfter": 10396,
+            "sameMap": true
+          },
+          {
+            "qty": 2,
+            "tips": [
+              "火龙宝库兑换数量无效。"
+            ],
+            "cBefore": 10396,
+            "cAfter": 10396,
+            "sameMap": true
+          }
+        ],
+        "tier11Bulk": [
+          {
+            "n": 1,
+            "ok": true,
+            "rem": 13,
+            "c360102": 9596
+          },
+          {
+            "n": 2,
+            "ok": true,
+            "rem": 12,
+            "c360102": 8796
+          },
+          {
+            "n": 3,
+            "ok": true,
+            "rem": 11,
+            "c360102": 7996
+          },
+          {
+            "n": 4,
+            "ok": true,
+            "rem": 10,
+            "c360102": 7196
+          },
+          {
+            "n": 5,
+            "ok": true,
+            "rem": 9,
+            "c360102": 6396
+          },
+          {
+            "n": 6,
+            "ok": true,
+            "rem": 8,
+            "c360102": 5596
+          },
+          {
+            "n": 7,
+            "ok": true,
+            "rem": 7,
+            "c360102": 4796
+          },
+          {
+            "n": 8,
+            "ok": true,
+            "rem": 6,
+            "c360102": 3996
+          },
+          {
+            "n": 9,
+            "ok": true,
+            "rem": 5,
+            "c360102": 3196
+          },
+          {
+            "n": 10,
+            "ok": true,
+            "rem": 4,
+            "c360102": 2396
+          },
+          {
+            "n": 11,
+            "ok": true,
+            "rem": 3,
+            "c360102": 1596
+          },
+          {
+            "n": 12,
+            "ok": true,
+            "rem": 2,
+            "c360102": 796
+          }
+        ],
+        "tier9Second": {
+          "ok": true,
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 8,
+              "9": 8,
+              "10": 0,
+              "11": 2,
+              "12": 0
+            },
+            "canReward": false
+          },
+          "c360102": 296
+        },
+        "noMaterial": [
+          {
+            "idx": 5,
+            "tips": [
+              "道具数量不足。"
+            ],
+            "cBefore": 296,
+            "cAfter": 296,
+            "remBefore": 2,
+            "remAfter": 2
+          },
+          {
+            "idx": 7,
+            "tips": [
+              "道具数量不足。"
+            ],
+            "cBefore": 296,
+            "cAfter": 296,
+            "remBefore": 1,
+            "remAfter": 1
+          }
+        ],
+        "final": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 8,
+              "9": 8,
+              "10": 0,
+              "11": 2,
+              "12": 0
+            },
+            "canReward": false
+          },
+          "c360102": 296,
+          "rewardDeltas": {
+            "10729": 2,
+            "10734": 1,
+            "11120": 1,
+            "41020": 2,
+            "214401": 1,
+            "270362": 13,
+            "271511": 1,
+            "300033": 1,
+            "320801": 2,
+            "380253": 1,
+            "381395": 1,
+            "641001": 1
+          },
+          "expectedAdds": {
+            "10729": 2,
+            "10734": 1,
+            "11120": 1,
+            "41020": 2,
+            "214401": 1,
+            "270362": 13,
+            "271511": 1,
+            "300033": 1,
+            "320801": 2,
+            "380253": 1,
+            "381395": 1,
+            "641001": 1
+          }
+        }
+      },
+      "fixture": {
+        "mode": "A",
+        "rows": 5,
+        "sumLen": 276161,
+        "id1StateLen": 64173,
+        "id1Level": 1000,
+        "injectedItem": {
+          "uid": 4194351,
+          "itemId": 360102,
+          "count": 40000,
+          "index": 19,
+          "bagType": 1
+        },
+        "bag360102": 40000,
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ],
+        "marker": 1,
+        "rewardBaseline": {
+          "10729": 0,
+          "10734": 0,
+          "11120": 0,
+          "41020": 0,
+          "214401": 0,
+          "270362": 0,
+          "271511": 0,
+          "300033": 0,
+          "320801": 0,
+          "380253": 0,
+          "381395": 0,
+          "641001": 0
+        }
+      },
+      "screenshot": "phaseA-client.png",
+      "evidence": "phaseA-client.json"
+    },
+    "B": {
+      "ok": true,
+      "phase": "B",
+      "summary": {
+        "total": 9,
+        "passed": 9,
+        "failed": []
+      },
+      "failed": [],
+      "anomalies": [],
+      "error": null,
+      "serverPid": 11872,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B-muted": true,
+        "B-act85Open": true,
+        "B-persistedRemaining": true,
+        "B-persisted360102": true,
+        "B-api200": true,
+        "B-persistedGoods": true,
+        "B-rejectsAfterRelogin": true,
+        "B-panelSmoke": true,
+        "B-finalState": true
+      },
+      "env": {
+        "muted": true,
+        "phase": "B",
+        "openDayAddOne": 6,
+        "serverTime": 1797872373543,
+        "actorId": 0,
+        "roleName": "",
+        "isSysOpen602": true,
+        "hasActivity43CC": true,
+        "hasActivity43DataClass": true,
+        "hasOSATarget43PanelClass": true,
+        "hasOSATarget43ItemClass": true,
+        "hasOSATarget43Item2Class": true,
+        "hasSendReward": true
+      },
+      "cfgOk": {
+        "acOk": true,
+        "btnOk": true,
+        "tiersOk": true
+      },
+      "apiSummary": {
+        "implemented": true,
+        "activityId": 85,
+        "activityType": 43,
+        "activityCount": 199,
+        "tierCount": 12,
+        "initialAct43CC": {
+          "1": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 3,
+          "6": 4,
+          "7": 2,
+          "8": 10,
+          "9": 10,
+          "10": 1,
+          "11": 15,
+          "12": 1
+        },
+        "tierLimits": [
+          1,
+          1,
+          1,
+          2,
+          3,
+          4,
+          2,
+          10,
+          10,
+          1,
+          15,
+          1
+        ],
+        "tierCosts": [
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 5888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 3888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 3000
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 2888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 2000
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 1288
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 688
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 500
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 500
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 888
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 800
+          },
+          {
+            "type": 1,
+            "id": 360102,
+            "count": 3888
+          }
+        ],
+        "tierGoods": [
+          {
+            "type": 1,
+            "id": 381395,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 271511,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 380253,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 41020,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10734,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 300033,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 11120,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 320801,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 10729,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 641001,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 270362,
+            "count": 1
+          },
+          {
+            "type": 1,
+            "id": 214401,
+            "count": 1
+          }
+        ],
+        "button": {
+          "type": 43,
+          "classify": 142,
+          "sort": 21,
+          "activityHide": 0,
+          "showType": 2,
+          "tableName": "火龙宝库",
+          "pageSkin": "OSATarget43PanelSkin"
+        },
+        "activity": {
+          "tabName": "火龙宝库",
+          "timeType": 0,
+          "startTime": "4-0:0",
+          "endTime": "9-0:0",
+          "openLevel": 602
+        },
+        "rulesKeys": 6,
+        "onlineDay5": {
+          "at": "2026-12-22 00:47 +08:00（只读 CDP 9237，Runtime.evaluate）",
+          "evidence": "analysis/9377/day5-recon-r138-20261222/online-r138-recon.json",
+          "openDayAddOne": 5,
+          "serverOpenDay": 4,
+          "act85": {
+            "exists": true,
+            "open": true,
+            "startTime": 1797868800,
+            "endTime": 1798300800,
+            "act43CC": {
+              "1": 1,
+              "2": 1,
+              "3": 1,
+              "4": 2,
+              "5": 3,
+              "6": 4,
+              "7": 2,
+              "8": 10,
+              "9": 10,
+              "10": 1,
+              "11": 15,
+              "12": 1
+            },
+            "note": "线上 act43CC 初始值逐档等于 limit.count，证明该字段为剩余可购次数；canReward=false（360102 不足或无满足条件档，仅观测未购买）"
+          },
+          "calendarDay5": [
+            16,
+            5,
+            7,
+            8,
+            17,
+            12,
+            25,
+            6,
+            1,
+            26,
+            9,
+            19,
+            35,
+            36
+          ],
+          "added": [
+            81,
+            83,
+            84,
+            85,
+            86,
+            3285,
+            20001
+          ],
+          "removed": [
+            182,
+            3284
+          ],
+          "note": "85 火龙宝库为 day5 相对 day4 新增活动；86 幸运转盘 r137 已完成，81/83/84/20001 为后续轮次"
+        },
+        "notImplemented": [
+          "ActivityType43Config 其余 198 个 id 未逐一接入；本轮仅对齐线上 day5 开放的 85火龙宝库",
+          "原生 OSATarget43Panel 真实鼠标点击与截图未自动化（原生协议 C25/2 + S25/7 状态 + openWin 冒烟 + 截图）",
+          "未实测活动窗口关闭（个人第9天后 endTime）拒绝与跨日活动重置语义（配置为活动限购，按累计 Counters 持久化；线上仅抓取 day5 初始值）",
+          "day5 其余新增活动 81火龙任务/83直购礼包/84火龙好礼/20001闯关礼包与 3285/3284/182 入口差异为后续轮次项"
+        ]
+      },
+      "keySteps": {
+        "initial": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 8,
+              "9": 8,
+              "10": 0,
+              "11": 2,
+              "12": 0
+            },
+            "canReward": false
+          },
+          "c360102": 296,
+          "loaded": true,
+          "rewardNow": {
+            "10729": 2,
+            "10734": 1,
+            "11120": 1,
+            "41020": 2,
+            "214401": 1,
+            "270362": 13,
+            "271511": 1,
+            "300033": 1,
+            "320801": 2,
+            "380253": 1,
+            "381395": 1,
+            "641001": 1
+          }
+        },
+        "rejects": [
+          {
+            "idx": 4,
+            "qty": 1,
+            "expect": "次数已用完",
+            "tips": [
+              "火龙宝库该档位兑换次数已用完。"
+            ],
+            "cBefore": 296,
+            "cAfter": 296,
+            "sameMap": true
+          },
+          {
+            "idx": 5,
+            "qty": 1,
+            "expect": "道具数量不足",
+            "tips": [
+              "道具数量不足。"
+            ],
+            "cBefore": 296,
+            "cAfter": 296,
+            "sameMap": true
+          },
+          {
+            "idx": 7,
+            "qty": 1,
+            "expect": "道具数量不足",
+            "tips": [
+              "道具数量不足。"
+            ],
+            "cBefore": 296,
+            "cAfter": 296,
+            "sameMap": true
+          },
+          {
+            "idx": 99,
+            "qty": 1,
+            "expect": "档位不存在",
+            "tips": [
+              "火龙宝库档位不存在。"
+            ],
+            "cBefore": 296,
+            "cAfter": 296,
+            "sameMap": true
+          }
+        ],
+        "panel": {
+          "called": true
+        },
+        "final": {
+          "snap": {
+            "has": true,
+            "openAct": true,
+            "inList": true,
+            "id": 85,
+            "startTime": 1797782400,
+            "endTime": 1798214400,
+            "clsOk": true,
+            "len": 12,
+            "act43CC": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 2,
+              "6": 3,
+              "7": 1,
+              "8": 8,
+              "9": 8,
+              "10": 0,
+              "11": 2,
+              "12": 0
+            },
+            "canReward": false
+          },
+          "c360102": 296,
+          "rewardNow": {
+            "10729": 2,
+            "10734": 1,
+            "11120": 1,
+            "41020": 2,
+            "214401": 1,
+            "270362": 13,
+            "271511": 1,
+            "300033": 1,
+            "320801": 2,
+            "380253": 1,
+            "381395": 1,
+            "641001": 1
+          }
+        }
+      },
+      "fixture": {
+        "mode": "B",
+        "note": "read-only，不重新注入，保留 Phase A 存档",
+        "rows": 5,
+        "sumLen": 318207,
+        "id1StateLen": 106219,
+        "bag360102": 296,
+        "counters": {
+          "r138-fire-treasury-marker": 1,
+          "act43:bought:85:1": 1,
+          "act43:lasttime:85": 1797872220,
+          "act43:bought:85:2": 1,
+          "act43:bought:85:3": 1,
+          "act43:bought:85:4": 2,
+          "act43:bought:85:5": 1,
+          "act43:bought:85:6": 1,
+          "act43:bought:85:7": 1,
+          "act43:bought:85:8": 2,
+          "act43:bought:85:9": 2,
+          "act43:bought:85:10": 1,
+          "act43:bought:85:11": 13,
+          "act43:bought:85:12": 1
+        },
+        "rewardCounts": {
+          "10729": 2,
+          "10734": 1,
+          "11120": 1,
+          "41020": 2,
+          "214401": 1,
+          "270362": 13,
+          "271511": 1,
+          "300033": 1,
+          "320801": 2,
+          "380253": 1,
+          "381395": 1,
+          "641001": 1
+        }
+      },
+      "screenshot": "phaseB-client.png",
+      "evidence": "phaseB-client.json"
+    }
+  },
+  "db": {
+    "A": {
+      "tag": "A-final",
+      "rows": 5,
+      "sumLen": 318207,
+      "id1StateLen": 106219,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "counters": {
+        "r138-fire-treasury-marker": 1,
+        "act43:bought:85:1": 1,
+        "act43:lasttime:85": 1797872220,
+        "act43:bought:85:2": 1,
+        "act43:bought:85:3": 1,
+        "act43:bought:85:4": 2,
+        "act43:bought:85:5": 1,
+        "act43:bought:85:6": 1,
+        "act43:bought:85:7": 1,
+        "act43:bought:85:8": 2,
+        "act43:bought:85:9": 2,
+        "act43:bought:85:10": 1,
+        "act43:bought:85:11": 13,
+        "act43:bought:85:12": 1
+      },
+      "markers": {
+        "r138-fire-treasury-marker": 1
+      },
+      "bought": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        1,
+        13,
+        1
+      ],
+      "remaining": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        1,
+        8,
+        8,
+        0,
+        2,
+        0
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "bag360102": 296,
+      "stack360102": [
+        {
+          "uid": 4194351,
+          "itemId": 360102,
+          "count": 296,
+          "index": 19,
+          "bagType": 1,
+          "equipSlot": -1,
+          "bind": true
+        }
+      ],
+      "itemsCount": 31,
+      "itemTotal": 45,
+      "NextItemUid": 4194364,
+      "rewardCounts": {
+        "10729": 2,
+        "10734": 1,
+        "11120": 1,
+        "41020": 2,
+        "214401": 1,
+        "270362": 13,
+        "271511": 1,
+        "300033": 1,
+        "320801": 2,
+        "380253": 1,
+        "381395": 1,
+        "641001": 1
+      },
+      "openSystemsHas602": true,
+      "activitiesProgressKeys": []
+    },
+    "B": {
+      "tag": "B-final",
+      "rows": 5,
+      "sumLen": 318207,
+      "id1StateLen": 106219,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "counters": {
+        "r138-fire-treasury-marker": 1,
+        "act43:bought:85:1": 1,
+        "act43:lasttime:85": 1797872220,
+        "act43:bought:85:2": 1,
+        "act43:bought:85:3": 1,
+        "act43:bought:85:4": 2,
+        "act43:bought:85:5": 1,
+        "act43:bought:85:6": 1,
+        "act43:bought:85:7": 1,
+        "act43:bought:85:8": 2,
+        "act43:bought:85:9": 2,
+        "act43:bought:85:10": 1,
+        "act43:bought:85:11": 13,
+        "act43:bought:85:12": 1
+      },
+      "markers": {
+        "r138-fire-treasury-marker": 1
+      },
+      "bought": [
+        1,
+        1,
+        1,
+        2,
+        1,
+        1,
+        1,
+        2,
+        2,
+        1,
+        13,
+        1
+      ],
+      "remaining": [
+        0,
+        0,
+        0,
+        0,
+        2,
+        3,
+        1,
+        8,
+        8,
+        0,
+        2,
+        0
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "bag360102": 296,
+      "stack360102": [
+        {
+          "uid": 4194351,
+          "itemId": 360102,
+          "count": 296,
+          "index": 19,
+          "bagType": 1,
+          "equipSlot": -1,
+          "bind": true
+        }
+      ],
+      "itemsCount": 31,
+      "itemTotal": 45,
+      "NextItemUid": 4194364,
+      "rewardCounts": {
+        "10729": 2,
+        "10734": 1,
+        "11120": 1,
+        "41020": 2,
+        "214401": 1,
+        "270362": 13,
+        "271511": 1,
+        "300033": 1,
+        "320801": 2,
+        "380253": 1,
+        "381395": 1,
+        "641001": 1
+      },
+      "openSystemsHas602": true,
+      "activitiesProgressKeys": []
+    },
+    "postFormalStart": {
+      "tag": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id1CreatedAt": 1797504144,
+      "id1Level": 1000,
+      "id1Job": 3,
+      "id2to5": "50312/51481/56822/53373",
+      "counters": {},
+      "markers": {},
+      "bought": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "remaining": [
+        1,
+        1,
+        1,
+        2,
+        3,
+        4,
+        2,
+        10,
+        10,
+        1,
+        15,
+        1
+      ],
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "bag360102": 0,
+      "stack360102": [],
+      "itemsCount": 18,
+      "itemTotal": 32,
+      "NextItemUid": 4194351,
+      "rewardCounts": {
+        "10729": 0,
+        "10734": 0,
+        "11120": 0,
+        "41020": 0,
+        "214401": 0,
+        "270362": 0,
+        "271511": 0,
+        "300033": 0,
+        "320801": 0,
+        "380253": 0,
+        "381395": 0,
+        "641001": 0
+      },
+      "openSystemsHas602": true,
+      "activitiesProgressKeys": []
+    }
+  },
+  "restore": {
+    "lines": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Markers={}",
+      "Id1Counters={\"ascension:extra-level\":0,\"stronger:treasure:world-journey-start:lo\":0,\"stronger:treasure:world-journey-start:hi\":0,\"stronger:treasure:world-journey-until:lo\":0,\"stronger:treasure:world-journey-until:hi\":0,\"heaven-trial:day\":20261219,\"heaven-trial:success\":0,\"heaven-trial:resets\":0,\"client-setting:256\":1,\"client-setting:231\":1,\"level-system:230:1\":1,\"client-setting:46\":1104,\"client-setting:207\":0,\"client-setting:237\":1796875201,\"client-setting:238\":0,\"client-setting:250\":0,\"client-setting:251\":0,\"client-setting:252\":0,\"client-setting:270\":0,\"client-setting:272\":0,\"client-setting:328\":0,\"client-setting:247\":0,\"boss-reminder:26611:26611:780001\":1,\"boss-reminder:26612:26612:780002\":1,\"boss-reminder:26613:26613:780003\":1,\"boss-reminder:26614:26614:780004\":1,\"boss-reminder:302001:302001:39104\":1,\"boss-reminder:302002:302002:39105\":1,\"boss-reminder:302002:302002:39106\":1,\"client-setting:347\":0,\"recycle:auto\":1,\"mainland:land\":1,\"mainland:entered:1\":1,\"client-setting:329\":1,\"act8890:got:2\":1,\"act8890:turn\":1,\"act8890:index\":2,\"act8890:state\":1,\"act8890:free\":1}",
+      "Id1Bag360102=[]",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+    ],
+    "rulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+  },
+  "config": {
+    "restoredFromBak": true,
+    "port": 18080,
+    "sha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+  },
+  "formalServer": {
+    "pid": 13988,
+    "wrapperPid": 13148,
+    "startedAt": "2026-12-22 01:00:24 +08:00 wrapper=13148 return=0",
+    "http200": true,
+    "rootBytes": 978,
+    "statusApisTotal": 21,
+    "statusApisAll200": true,
+    "count200": 21,
+    "newStatusApi": "fire-dragon-treasury 6213B",
+    "fireDragonSummary": {
+      "implemented": true,
+      "activityId": 85,
+      "activityType": 43,
+      "tierCount": 12,
+      "activityCount": 199,
+      "initialAct43CC": {
+        "1": 1,
+        "2": 1,
+        "3": 1,
+        "4": 2,
+        "5": 3,
+        "6": 4,
+        "7": 2,
+        "8": 10,
+        "9": 10,
+        "10": 1,
+        "11": 15,
+        "12": 1
+      },
+      "button": {
+        "type": 43,
+        "classify": 142,
+        "sort": 21,
+        "activityHide": 0,
+        "showType": 2,
+        "tableName": "火龙宝库"
+      },
+      "activity": {
+        "tabName": "火龙宝库",
+        "timeType": 0,
+        "startTime": "4-0:0",
+        "endTime": "9-0:0",
+        "openLevel": 602
+      },
+      "rulesKeys": 6,
+      "notImplemented": 4
+    },
+    "statusApis": {
+      "lucky-wheel": {
+        "status": 200,
+        "bytes": 7328
+      },
+      "fire-dragon-treasury": {
+        "status": 200,
+        "bytes": 6213
+      },
+      "beast-trial": {
+        "status": 200,
+        "bytes": 22818
+      },
+      "superior-equip": {
+        "status": 200,
+        "bytes": 19365
+      },
+      "relive-sys-fb": {
+        "status": 200,
+        "bytes": 4031
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 8733
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 108385
+      },
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 19069
+      },
+      "imperium-morale": {
+        "status": 200,
+        "bytes": 2100
+      },
+      "imperium-belong": {
+        "status": 200,
+        "bytes": 3251
+      },
+      "imperium-break": {
+        "status": 200,
+        "bytes": 4384
+      },
+      "imperium-troops": {
+        "status": 200,
+        "bytes": 12325
+      },
+      "zhaocaibao": {
+        "status": 200,
+        "bytes": 5196
+      },
+      "merge-notice": {
+        "status": 200,
+        "bytes": 2942
+      },
+      "warsoul": {
+        "status": 200,
+        "bytes": 2611
+      },
+      "legacy-bounty": {
+        "status": 200,
+        "bytes": 4742
+      },
+      "guild": {
+        "status": 200,
+        "bytes": 7460
+      },
+      "primordial": {
+        "status": 200,
+        "bytes": 23502
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946
+      }
+    },
+    "mysql3306Pid": 15804,
+    "watchdog": "TianzunAutoRepairWatchdog Running/enabled，下一轮 round 139"
+  },
+  "cleanup": {
+    "tempR138Removed": true,
+    "ports9420_9510_9511Listening": [],
+    "r138HeadlessEdgeResidue": 0
+  },
+  "limitations": [
+    "仅本地 testuser01(Id=1) 静音无头实测；未跑其它玩法全量回归；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema",
+    "仅接入 ActivityType43Config 中线上 day5 开放的 85 火龙宝库；其余 198 个 type43 活动未逐一接入",
+    "原生 OSATarget43Panel 真实鼠标点击与商品按钮坐标点击未自动化：用原生协议 act.sendReward(85,index,qty) 驱动 C25/2 + 服务端 S25/2/S25/7 更新 + openWin('OSATarget43Panel',85) 冒烟 + 截图",
+    "未实测活动窗口关闭（个人第 9 天 endTime 后开放拒绝）与跨日活动重置；活动限购以角色 Counters act43:bought:85:<index> 累计持久化（对齐线上 day5 初始 act43CC=limit.count）",
+    "线上 day5 仅只读获取 act85.act43CC 初始值；未在线上做任何购买/写操作，未验证线上购买后回执值（按客户端 ActivityType43Data.update/short+int 语义实现并在本地实测）",
+    "day5 其余新增活动 81 火龙任务/83 直购礼包/84 火龙好礼/20001 闯关礼包、3285 day5 入口与 182 线上 day5 exists=true/open=false 差异留待下一轮"
+  ],
+  "nextRoundTargets": [
+    "1) 开服第5天活动剩余：81 火龙任务(type7, OSATarget7Panel11/17档/type237/361/357/353/238)、83 直购礼包(type2/showType3/payId 1002/17/311/312)、84 火龙好礼(type2/showType3/灵符33 cost 68888/258888/999999 限购20/10/5)、20001 闯关礼包(type2/showType19/land7-8/payId 345/313/302/activityHide=1) 逐项对齐；核对 3285 day5 开/3284 下线与线上 182 day5 exists=true/open=false 与本机 Type69 open 口径差异；85 火龙宝库 r138 已完成勿重复",
+    "2) 霸主神装257 剩余（cond=12/subCond=7 保持关闭、56016xxx/56021xxx 等 cond2 其它技能、ExclusiveSkillSourceUid/缴械返还/EquipSuitHelper top SupId 独立黑盒、满包替换/乾坤袋/死亡掉落边界、原生UI点击；勿重复 r136 63005000）",
+    "3) 127/12 剩余细节（乾坤袋满格卸下回退主包/替换边界、重登持久化、更多槽119/134装备）",
+    "4) 特权其余（503/192 端到端复核、RechargePrivilegeConfig/useItemReward 展示、AI 助手 UI 联动）",
+    "5) 怪物刷新/BOSS刷新位置/时间/按天活动（12 必爆神宝 BOSS、2 沙城争霸逐鹿皇城 338、残器 311201..311204 归属 2464 评估）",
+    "6) 皇图霸业 128/126 剩余类型/type",
+    "7) T16 全量点击抓包对照",
+    "8) T12/T13 剩余细节",
+    "9) T11 行会扩展后续剩余（捐献累计奖励领取 GuildDonRewardConfig 500/1250/2500/4000 与 S37/32、职位变更 C37/9、禅让 C37/10、踢人 C37/11、公告 C37/14、改名 C37/31、行会任务 C37/19-21、聊天 C37/26/27、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）",
+    "已完成勿重复：族89 r134、122图腾魂印 r133、T08b210011 r131、战魂遗留 r130、T15其余项 147/* Imperium 与 9/86..87 战令剩余边角 r128、828 r129、T11行会核心 r132 与 C37/13 捐献/技能/练功房 r135、霸主神装 cond2 r136、373 本地 r89、86 幸运转盘 r137、85 火龙宝库 r138"
+  ],
+  "evidenceDir": "analysis/9377/day5-treasury85-r138-20261222/",
+  "evidenceFile": "analysis/9377/day5-treasury85-r138-verification-20261222.json"
+}

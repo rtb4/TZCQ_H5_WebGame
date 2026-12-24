@@ -1,0 +1,582 @@
+{
+  "id": "taoist-demon-material-r228-verification-20261224",
+  "round": 228,
+  "title": "T15 其余项 — 天师伏妖 useType=73 图鉴材料主背包回收使用（45 条 TaoistDemonMonsterConfig.itemId；发回收奖励+累计伏妖经验+推送 S80/166/167）",
+  "completedAt": "2026-12-24T01:32:04.270Z",
+  "status": "completed",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/Stronger/Welfare/TaoistDemonHelper.cs: 新增 IsAtlasMaterial / UseAtlasMaterial / TaoistDemonMaterialResult（按 TaoistDemonMonsterConfig.itemId 匹配模板，累计 stronger:demon:exp，按 rewards×count 发奖）",
+    "src/WebGame.Server/Game/Item/ItemUseHelper.cs: RejectExclusiveEntry 移除 useType=73 一律拒绝；ResolveEffect 对 Selection=0 && type=73 返回 UseTaoistDemonMaterial（未匹配模板仍抛原提示并保留）",
+    "src/WebGame.Server/Game/Item/ItemHandler.cs: 提交成功后 useType=73 且图鉴材料 -> 打开710时推送 S80/166/167 并写 r228 useType73 成功日志"
+  ],
+  "build": {
+    "log": "analysis/9377/taoist-demon-material-r228-20261224/build.log",
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:55.20",
+    "exitCode": 0
+  },
+  "client": {
+    "phaseA": {
+      "passed": 17,
+      "total": 17,
+      "checks": {
+        "A_muted": true,
+        "A_sys_710_open": true,
+        "A_init_exp0_daily0_box0_reach_empty": true,
+        "A_init_demon_empty": true,
+        "A_init_bag_materials": true,
+        "A_init_money_74000_60000": true,
+        "A_init_att2_positive": true,
+        "A_13001x3_consumed_reward_exp180_m1_90000": true,
+        "A_13002x1_consumed_exp260_m1_100000": true,
+        "A_13101x1_consumed_exp10260_m33_124000": true,
+        "A_13201x1_consumed_exp40260_m33_224000": true,
+        "A_13301x1_consumed_exp140260_m33_324000": true,
+        "A_exp_cross_50000_title_att2_increased": true,
+        "A_neg_count501_rejected_kept": true,
+        "A_13001x1_last_consumed_exp140320_m1_110000": true,
+        "A_neg_depleted_rejected_no_side_effect": true,
+        "A_final_bag_all_zero_demon_empty": true
+      }
+    },
+    "phaseB": {
+      "passed": 7,
+      "total": 7,
+      "checks": {
+        "B_muted": true,
+        "B_sys_710_open_after_restart": true,
+        "B_exp_140320_persisted": true,
+        "B_money_324000_110000_persisted": true,
+        "B_bag_all_zero_persisted": true,
+        "B_demon_empty_persisted": true,
+        "B_depleted_use_rejected_after_restart": true
+      }
+    },
+    "phaseC": {
+      "passed": 4,
+      "total": 4,
+      "checks": {
+        "C_muted": true,
+        "C_sys_710_closed": true,
+        "C_init_bag_13101x2": true,
+        "C_closed710_rejected_tip_kept_items_money_exp": true
+      }
+    },
+    "totalPassed": 28,
+    "total": 28,
+    "mutedAll": true,
+    "exceptions": [],
+    "consoleErrors": [],
+    "pageErrors": []
+  },
+  "aggregate": {
+    "total": 24,
+    "passed": 24,
+    "ok": true,
+    "checks": {
+      "client_A_ok_muted_all_checks": true,
+      "client_B_ok_muted_all_checks": true,
+      "client_C_ok_muted_all_checks": true,
+      "client_A_total_17": true,
+      "client_B_total_7": true,
+      "client_C_total_4": true,
+      "db_A_rows3_sumlen": true,
+      "db_A_id1_exp140320_marker_currencies": true,
+      "db_A_id1_open710_claim92": true,
+      "db_A_id1_targets_zero": true,
+      "db_A_id3_baseline_untouched": true,
+      "db_B_rows3_same_sumlen": true,
+      "db_B_id1_exp_and_currencies_persisted": true,
+      "db_B_id1_targets_zero_open710": true,
+      "db_B_id3_baseline_untouched": true,
+      "db_C_id1_13101x2_kept_no_exp": true,
+      "db_C_id1_open710_closed_claim92_empty": true,
+      "db_C_id3_id5_baseline_untouched": true,
+      "restore_baseline_all_expected": true,
+      "restore_accounts_and_privileges": true,
+      "formal_rows_baseline_same": true,
+      "formal_all_targets_zero_no_counters": true,
+      "logcheck_r228_ok_6_lines": true,
+      "api_root_200_and_all_37_routes_200": true
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "lines": 6,
+    "checks": {
+      "r228_total_6_lines": true,
+      "r228_sequence_matches_expected": true,
+      "r228_all_actor1_no_other_or_negative": true,
+      "r228_final_exp_140320": true
+    },
+    "uses": [
+      {
+        "actor": 1,
+        "itemId": 13001,
+        "count": 3,
+        "before": 0,
+        "after": 180,
+        "rewards": "0:1x30000"
+      },
+      {
+        "actor": 1,
+        "itemId": 13002,
+        "count": 1,
+        "before": 180,
+        "after": 260,
+        "rewards": "0:1x10000"
+      },
+      {
+        "actor": 1,
+        "itemId": 13101,
+        "count": 1,
+        "before": 260,
+        "after": 10260,
+        "rewards": "0:33x50000"
+      },
+      {
+        "actor": 1,
+        "itemId": 13201,
+        "count": 1,
+        "before": 10260,
+        "after": 40260,
+        "rewards": "0:33x100000"
+      },
+      {
+        "actor": 1,
+        "itemId": 13301,
+        "count": 1,
+        "before": 40260,
+        "after": 140260,
+        "rewards": "0:33x100000"
+      },
+      {
+        "actor": 1,
+        "itemId": 13001,
+        "count": 1,
+        "before": 140260,
+        "after": 140320,
+        "rewards": "0:1x10000"
+      }
+    ]
+  },
+  "phaseAData": {
+    "taskReq": "sent92",
+    "stabilized": true,
+    "init": {
+      "exp": 0,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 4,
+        "13002": 1,
+        "13101": 1,
+        "13201": 1,
+        "13301": 1
+      },
+      "m33": 74000,
+      "m1": 60000,
+      "att2": 3034866,
+      "sys710": true,
+      "sys948": false
+    },
+    "step1": {
+      "exp": 180,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 1,
+        "13002": 1,
+        "13101": 1,
+        "13201": 1,
+        "13301": 1
+      },
+      "m33": 74000,
+      "m1": 90000,
+      "att2": 3034866,
+      "sys710": true,
+      "sys948": false
+    },
+    "step2": {
+      "exp": 260,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 1,
+        "13002": 0,
+        "13101": 1,
+        "13201": 1,
+        "13301": 1
+      },
+      "m33": 74000,
+      "m1": 100000,
+      "att2": 3034866,
+      "sys710": true,
+      "sys948": false
+    },
+    "step3": {
+      "exp": 10260,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 1,
+        "13002": 0,
+        "13101": 0,
+        "13201": 1,
+        "13301": 1
+      },
+      "m33": 124000,
+      "m1": 100000,
+      "att2": 3034866,
+      "sys710": true,
+      "sys948": false
+    },
+    "step4": {
+      "exp": 40260,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 1,
+        "13002": 0,
+        "13101": 0,
+        "13201": 0,
+        "13301": 1
+      },
+      "m33": 224000,
+      "m1": 100000,
+      "att2": 3034866,
+      "sys710": true,
+      "sys948": false
+    },
+    "step5": {
+      "exp": 140260,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 1,
+        "13002": 0,
+        "13101": 0,
+        "13201": 0,
+        "13301": 0
+      },
+      "m33": 324000,
+      "m1": 100000,
+      "att2": 13613013,
+      "sys710": true,
+      "sys948": false
+    },
+    "neg501": {
+      "state": {
+        "exp": 140260,
+        "daily": 0,
+        "box": 0,
+        "reach": [],
+        "demon": [],
+        "bag": {
+          "13001": 1,
+          "13002": 0,
+          "13101": 0,
+          "13201": 0,
+          "13301": 0
+        },
+        "m33": 324000,
+        "m1": 100000,
+        "att2": 13613013,
+        "sys710": true,
+        "sys948": false
+      },
+      "tips": [
+        "showCenterTips:道具使用数量、容器或选择项无效，物品已保留。"
+      ]
+    },
+    "step7": {
+      "exp": 140320,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 0,
+        "13002": 0,
+        "13101": 0,
+        "13201": 0,
+        "13301": 0
+      },
+      "m33": 324000,
+      "m1": 110000,
+      "att2": 13613013,
+      "sys710": true,
+      "sys948": false
+    },
+    "negEmpty": {
+      "state": {
+        "exp": 140320,
+        "daily": 0,
+        "box": 0,
+        "reach": [],
+        "demon": [],
+        "bag": {
+          "13001": 0,
+          "13002": 0,
+          "13101": 0,
+          "13201": 0,
+          "13301": 0
+        },
+        "m33": 324000,
+        "m1": 110000,
+        "att2": 13613013,
+        "sys710": true,
+        "sys948": false
+      },
+      "tips": [
+        "showCenterTips:物品不存在、归属不符或数量不足，物品已保留。"
+      ]
+    },
+    "final": {
+      "exp": 140320,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 0,
+        "13002": 0,
+        "13101": 0,
+        "13201": 0,
+        "13301": 0
+      },
+      "m33": 324000,
+      "m1": 110000,
+      "att2": 13613013,
+      "sys710": true,
+      "sys948": false
+    }
+  },
+  "phaseBData": {
+    "taskReq": "sent92",
+    "stabilized": true,
+    "init": {
+      "exp": 140320,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 0,
+        "13002": 0,
+        "13101": 0,
+        "13201": 0,
+        "13301": 0
+      },
+      "m33": 324000,
+      "m1": 110000,
+      "att2": 13613013,
+      "sys710": true,
+      "sys948": false
+    },
+    "afterReject": {
+      "state": {
+        "exp": 140320,
+        "daily": 0,
+        "box": 0,
+        "reach": [],
+        "demon": [],
+        "bag": {
+          "13001": 0,
+          "13002": 0,
+          "13101": 0,
+          "13201": 0,
+          "13301": 0
+        },
+        "m33": 324000,
+        "m1": 110000,
+        "att2": 13613013,
+        "sys710": true,
+        "sys948": false
+      },
+      "tips": [
+        "showCenterTips:物品不存在、归属不符或数量不足，物品已保留。"
+      ]
+    }
+  },
+  "phaseCData": {
+    "taskReq": "skipped-closed-710",
+    "stabilized": true,
+    "init": {
+      "exp": 0,
+      "daily": 0,
+      "box": 0,
+      "reach": [],
+      "demon": [],
+      "bag": {
+        "13001": 0,
+        "13002": 0,
+        "13101": 2,
+        "13201": 0,
+        "13301": 0
+      },
+      "m33": 74000,
+      "m1": 60000,
+      "att2": 3034866,
+      "sys710": false,
+      "sys948": false
+    },
+    "afterReject": {
+      "state": {
+        "exp": 0,
+        "daily": 0,
+        "box": 0,
+        "reach": [],
+        "demon": [],
+        "bag": {
+          "13001": 0,
+          "13002": 0,
+          "13101": 2,
+          "13201": 0,
+          "13301": 0
+        },
+        "m33": 74000,
+        "m1": 60000,
+        "att2": 3034866,
+        "sys710": false,
+        "sys948": false
+      },
+      "gotTip": true,
+      "tips": [
+        "showCenterTips:天师伏妖尚未开放。"
+      ]
+    }
+  },
+  "db": {
+    "A": {
+      "sumLen": 208413,
+      "id1": {
+        "counters": {
+          "r228-marker": 1,
+          "stronger:demon:exp": 140320
+        },
+        "currencies": {
+          "1": 110000,
+          "33": 324000
+        },
+        "counts": {
+          "13001": 0,
+          "13002": 0,
+          "13101": 0,
+          "13201": 0,
+          "13301": 0
+        },
+        "itemCount": 32,
+        "open": {
+          "s710": true,
+          "s948": false
+        },
+        "claims": [
+          "task:SystemTypeTaskConfig/92/1/15"
+        ]
+      },
+      "id3Sha": "984A204C",
+      "id5Sha": "F5999255"
+    },
+    "B": {
+      "sumLen": 208413,
+      "id1": {
+        "counters": {
+          "r228-marker": 1,
+          "stronger:demon:exp": 140320
+        },
+        "currencies": {
+          "1": 110000,
+          "33": 324000
+        },
+        "counts": {
+          "13001": 0,
+          "13002": 0,
+          "13101": 0,
+          "13201": 0,
+          "13301": 0
+        },
+        "itemCount": 32
+      }
+    },
+    "C": {
+      "sumLen": 208542,
+      "id1": {
+        "counters": {
+          "r228-marker": 1
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 74000
+        },
+        "counts": {
+          "13001": 0,
+          "13002": 0,
+          "13101": 2,
+          "13201": 0,
+          "13301": 0
+        },
+        "open": {
+          "s710": false,
+          "s948": false
+        },
+        "claims": []
+      },
+      "id3Sha": "984A204C",
+      "id5Sha": "F5999255"
+    },
+    "postFormalFinal": {
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "id1Sha": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "id3Sha": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "id5Sha": "F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38"
+    }
+  },
+  "restore": {
+    "file": "analysis/9377/taoist-demon-material-r228-20261224/restore-final-db.txt"
+  },
+  "server": {
+    "pid": 14476,
+    "wrapperPid": 9796,
+    "startedAt": "2026-12-24 09:30:49 +08:00",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "listen": [
+      "18080(14476)",
+      "3306(11156)"
+    ],
+    "configPort": "18080",
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "watchdog": "Running/enabled"
+  },
+  "online": "未登录线上 9377/未写线上/未做 CDP 探针/未触碰驱动日志",
+  "evidenceDir": "analysis/9377/taoist-demon-material-r228-20261224/",
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针",
+    "45 条 useType=73 材料中仅逐协议实测 13001/13002/13101/13201/13301 五条（分别覆盖妖物/异兽/精怪/妖王）；其余 40 条共用 TaoistDemonMonsterConfig.itemId 匹配路径未逐条实测",
+    "仅测试主背包提取后的道具使用；天师暂存容器 bagType=12 物品仍不通过 C3/8/C3/14 直接使用（C3/14 仅接受 1/2/8 容器，客户端/服务端先由 80/165 Take 提取到主背包）",
+    "批量使用覆盖 13001×3 合并扣减/发奖/累计经验；单批 500 件真实成功未实测（仅以 501 越界拒绝验证上限）",
+    "exp 跨 50,000 称号1 仅通过整体面板 att2（3,034,866→13,613,013）观测，未逐属性拆解；更高称号（200,000 等）未触发",
+    "未做真实鼠标双击/截图 UI；使用客户端真实协议入口 C3/8 sendInts 与 SubdueDemonsCC 状态断言",
+    "C 阶段 710 关闭回滚在 Id1 baseline 完成（道具 13101×2 保留、提示「天师伏妖尚未开放。」、货币/exp 无变化）；改用 Id1 系因夹具在 Id3 上注入时触发既有登录通知 KeyNotFoundException（与本轮 useType=73 代码路径无关，未在本轮修复）",
+    "过程 attempt1(948 未开放断言误设)、attempt2/3/4(Id3 夹具通知异常/删 baseline 任务键/run-all C 账号未改)、attempt5(run-all C 账号误配 Id3) 留档 attempts/；服务端源码首次构建后未改动",
+    "下一轮 0) 今日开服第6天剩余（SilentFb 剩余/740 真实1v1/718/871 面板点击）与 T15 剩余（S55/5 他人查看、战位4/5 实测、品阶比较、41 领域技能、useType=24/20 觉醒玩法等）未在本轮实施"
+  ]
+}

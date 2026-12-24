@@ -29,7 +29,7 @@
 
 ### 财神日签的独立当日黄金购物资格
 
-财神日签888不使用上述通用真充日账，也不使用历史累计金额。
+财神日签899（线上 9377 第2~5天 openIds 实际编号；r143 由888切换）不使用上述通用真充日账，也不使用历史累计金额。
 只在当天游戏内完成有效黄金抵扣购物后，将配置实付元数乘以`rechargeRatio`
 写入`RechargeInfo.DayGoldShoppingAmount`，所属UTC+8日期保存为`GoldShoppingDayStamp`。
 统一从`AddPurchaseReal`登记，覆盖已接通的普通直购、材料礼包、每日必买、投资、五行、飞剑商品及黄金抵扣商城商品。
@@ -304,3 +304,38 @@ C27/41为`type、id、count`三个int，仅允许46、1或2、1；
 10. 每笔成功含黄金复购均发送S27/75作为权威完成通知；额度不变不代表购买没有成功。
 
 本轮只执行protoc生成协议源码，未编译、启动、运行测试或连接数据库。
+
+## 第99轮：大陆礼包 C27/90/S27/90 与成就任务 260001（type404）
+
+### 客户端依据
+
+- 模块 508196 `MainLandGiftPanel`：页签仅显示 `LandGiftConfig` 中 `iFnc.getPassCondIndex(n.cond)!=0` 的礼包；
+  `onBuy` 对 `btnLf` 仅在 `iBag.isConsumeEnough(e.cost,true)` 时发 `Recharge.sendBuyMainLandGift(e.index,1)`，
+  对 `btnRmb` 仅在 `getRealRecharge()>=e.recharge` 时发 `sendBuyMainLandGift(e.index,2)`，否则 `TipsFail("累计真充不足")`；
+  已购（`buyCount>0`）隐藏购买按钮。
+- 模块 829151 `Recharge`：`regNetMsg(90,postMainLandGift)` 读取 `int count` + 每条 `int[3]=index,buyType,buyCount`；
+  `sendBuyMainLandGift(index,type)` 发 `sendInts(90,index,type)`（`sysId=PackageID.Recharge=27`，故为 C27/90/S27/90）；
+  `getRealRecharge()=allRmb+allRmbCard`，本服 `allRmb=0`、`allRmbCard=S27/75 第六项 Recharge.TotalCardAmount`（元×1000）。
+- `LandGiftConfig` 共 14 项（index 1..14）：第1大陆礼包 `cost=灵符33×40000`、`recharge=10000`、
+  `cond=[[{limit:[{id:14,type:">=",value:1}],type:21}]]`、`properyLimit=[{id:165,type:">=",value:1}]`；
+  奖励 `rewards`（未转职，10 项含 job1/2/3）与 `rewards2`（转职，16 项含 job101..303），
+  客户端用 `filterAwardByJobAndSex`：`SubJob>0` 取 `rewards2`，否则取 `rewards`，按当前职业（含新职业）与性别过滤。
+- 模块 13457120 任务状态计算：`type==emLandGiftAward(404)` 时取 `LandGiftConfig[param]`，
+  `getRealRecharge()>=LandGiftConfig[param].recharge` 即置 `TaskState.canGet`。
+  本地 `AchievementTaskConfig` 中 `260001`（achievementId=2600、index=118、type404、target=1、param=1、
+  isFirst=1、showCond type3>=1、无 autoReceive）对应“领取第1大陆礼包”，奖励灵符33×1000；
+  领取走原 C9/3（achievementId,taskId）与既有 TaskHelper.Claim。
+
+### 本服实现口径
+
+- `MainLandGiftHelper.Buy`：校验 index 存在于 `LandGiftConfig`、未购买（`Counters["land-gift:{index}"]` 缺失）、
+  buyType∈{1,2}、`cond` 满足（`GameplayConditionHelper.Satisfied`，与客户端 `MapEnterCondData` 同源）；
+  type=1 用 `RewardHelper.Consume` 扣 `cost`；type=2 校验 `Recharge.TotalCardAmount>=recharge`（不扣真充）；
+  按 `SubJob>0 ? rewards2 : rewards` 使用 `RechargePurchaseHelper.ReadRewards` 过滤职业/性别后 `RewardHelper.Apply`；
+  写入 `Counters["land-gift:{index}"]=buyType` 与角色 JSON 同事务保存。
+  `properyLimit` 未被 `MainLandGiftPanel` 用于购买拦截，服务端亦不作为拒绝条件（仅客户端展示）。
+- `MainLandGiftHandler`：注册 C27/90；购买提交后推送 S27/90 全量状态；
+  `SendRechargeStateAsync` 末尾追加 S27/90，覆盖登录与充值/真充卡变更后的同步。
+- 任务 260001：`TaskConfigCache.Classify` 识别 achievement type404 且 param 指向有效 `LandGiftConfig`
+  （EventKind=`land-gift-award`）；`TaskHelper.Refresh` 按真实充值累计达标将进度置 target（可领取 state=1），
+  未达标为 0；`TaskHelper.OnEvent` 跳过该绝对条件事件。其余成就任务判定（isFirst/showCond/Claim）沿用原链路。

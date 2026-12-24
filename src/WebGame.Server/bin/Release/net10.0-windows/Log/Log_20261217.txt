@@ -1,0 +1,875 @@
+[18:36:23] WebGame GameServer 1.0
+[18:36:23] 配置文件：D:\Tianzun\src\WebGame.Server\bin\Release\net10.0-windows\config.ini
+[18:36:23] 正在合并历史会话、共享缓存和下载清单，生成服务端资源表……
+[18:36:23] 资源表生成完成：9 条，无效索引 0 条，耗时 0.06 秒。
+文件：D:\Tianzun\src\WebGame.Server\bin\Release\net10.0-windows\Data\resource-table.json
+[18:36:23] 本地资源表已加载：9 条，耗时 0.03 秒。
+[18:36:23] 缺失资源自动下载：开启，统一对象目录：D:\Tianzun\captures\objects\
+[18:36:28] 怪物刷新目录：182 个副本场景、36,529 个实体位置，未启用记录 20,237 条。
+[18:36:28] 普通地图小怪本地布点：75 张地图，重新分布并新增 29,324 只。
+[18:36:28] 全量刷怪覆盖与缺口：Data/monster-coverage-report.json。
+[18:36:28] 全量地图配置：场景 1,418，副本 2,152，副本场景组合 2,154，共享网格 360，已接入口 437（含首次转职秘境）。
+[18:36:28] 地图逐项状态及刷新缺口：Data/map-coverage-report.json。
+[18:36:28] 地图 7003/map20018：1000×800，出生点 330,332。
+[18:36:28] 所有缓存已清除
+[18:36:30] 道具使用已登记 76 种配置类型；专属玩法保留明确分支。
+[18:36:31] 自动启动服务失败：数据库写入失败。
+[18:37:42] WebGame GameServer 1.0
+[18:37:42] 配置文件：D:\Tianzun\src\WebGame.Server\bin\Release\net10.0-windows\config.ini
+[18:37:42] 本地资源表已加载：9 条，耗时 0.04 秒。
+[18:37:42] 缺失资源自动下载：开启，统一对象目录：D:\Tianzun\captures\objects\
+[18:37:47] 怪物刷新目录：182 个副本场景、36,529 个实体位置，未启用记录 20,237 条。
+[18:37:47] 普通地图小怪本地布点：75 张地图，重新分布并新增 29,324 只。
+[18:37:47] 全量刷怪覆盖与缺口：Data/monster-coverage-report.json。
+[18:37:47] 全量地图配置：场景 1,418，副本 2,152，副本场景组合 2,154，共享网格 360，已接入口 437（含首次转职秘境）。
+[18:37:47] 地图逐项状态及刷新缺口：Data/map-coverage-report.json。
+[18:37:47] 地图 7003/map20018：1000×800，出生点 330,332。
+[18:37:47] 所有缓存已清除
+[18:37:48] 道具使用已登记 76 种配置类型；专属玩法保留明确分支。
+[18:37:48] 自动启动服务失败：数据库写入失败。
+[18:37:48] System.InvalidOperationException: 数据库写入失败。
+ ---> MySql.Data.MySqlClient.MySqlException (0x80004005): You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version for the right syntax to use near 'System INT, ActorId BIGINT, Name VARCHAR(255), Claimed TINYINT(1), FirstAchievem' at line 1
+   at MySql.Data.MySqlClient.MySqlStream.ReadPacketAsync(Boolean execAsync)
+   at MySql.Data.MySqlClient.NativeDriver.GetResultAsync(Int32 affectedRow, Int64 insertedId, Boolean execAsync)
+   at MySql.Data.MySqlClient.Driver.GetResultAsync(Int32 statementId, Int32 affectedRows, Int64 insertedId, Boolean execAsync)
+   at MySql.Data.MySqlClient.Driver.NextResultAsync(Int32 statementId, Boolean force, Boolean execAsync)
+   at MySql.Data.MySqlClient.MySqlDataReader.NextResultAsync(Boolean execAsync, CancellationToken cancellationToken)
+   at MySql.Data.MySqlClient.MySqlDataReader.NextResultAsync(Boolean execAsync, CancellationToken cancellationToken)
+   at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderAsync(CommandBehavior behavior, Boolean execAsync, CancellationToken cancellationToken)
+   at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderAsync(CommandBehavior behavior, Boolean execAsync, CancellationToken cancellationToken)
+   at MySql.Data.MySqlClient.MySqlCommand.ExecuteReaderAsync(CommandBehavior behavior, Boolean execAsync, CancellationToken cancellationToken)
+   at MySql.Data.MySqlClient.MySqlCommand.ExecuteNonQueryAsync(Boolean execAsync, CancellationToken cancellationToken)
+   at MySql.Data.MySqlClient.MySqlCommand.ExecuteNonQuery()
+   at WebGame.Server.Mysql.RunSQL(String SQLScript, Boolean returnLastInsertedId) in D:\Tianzun\src\WebGame.Server\Mysql\Mysql.cs:line 203
+   --- End of inner exception stack trace ---
+   at WebGame.Server.Mysql.RunSQL(String SQLScript, Boolean returnLastInsertedId) in D:\Tianzun\src\WebGame.Server\Mysql\Mysql.cs:line 209
+   at WebGame.Server.MysqlHelpers.CreateTableIfNotExists[T](String tableName) in D:\Tianzun\src\WebGame.Server\Mysql\MysqlHelper.cs:line 643
+   at WebGame.Server.MysqlHelpers.QueryEntity[T](String whereQuery, Boolean throwOnError) in D:\Tianzun\src\WebGame.Server\Mysql\MysqlHelper.cs:line 1067
+   at WebGame.Server.PublicStateStore`1.Save(T candidate) in D:\Tianzun\src\WebGame.Server\Mysql\PublicStateStore.cs:line 70
+   at WebGame.Server.PublicStateStore`1.Load(Func`1 createDefault) in D:\Tianzun\src\WebGame.Server\Mysql\PublicStateStore.cs:line 45
+   at WebGame.Server.FirstAchievementPublicState..ctor(Int32 serverId, GameConfig config) in D:\Tianzun\src\WebGame.Server\Game\FirstAchievement\FirstAchievementPublicState.cs:line 16
+   at WebGame.Server.NetworkEngine.FirstAchievementStore() in D:\Tianzun\src\WebGame.Server\Game\FirstAchievement\FirstAchievementCacheHandler.cs:line 15
+   at WebGame.Server.NetworkEngine.StartFirstAchievementsAsync() in D:\Tianzun\src\WebGame.Server\Game\FirstAchievement\FirstAchievementCacheHandler.cs:line 23
+   at WebGame.Server.NetworkEngine.StartBackgroundAsync() in D:\Tianzun\src\WebGame.Server\Network\NetworkEngine.cs:line 572
+   at WebGame.Server.ServerEngine.StartAsync() in D:\Tianzun\src\WebGame.Server\ServerEngine.cs:line 105
+   at WebGame.Server.ServerEngine.StartAsync() in D:\Tianzun\src\WebGame.Server\ServerEngine.cs:line 127
+   at WebGame.Server.Form1.<Form1_Shown>b__11_1() in D:\Tianzun\src\WebGame.Server\Form1.cs:line 58
+   at WebGame.Server.Form1.RunOperationAsync(Func`1 operation, String name) in D:\Tianzun\src\WebGame.Server\Form1.cs:line 221
+[18:38:56] WebGame GameServer 1.0
+[18:38:56] 配置文件：D:\Tianzun\src\WebGame.Server\bin\Release\net10.0-windows\config.ini
+[18:38:56] 本地资源表已加载：9 条，耗时 0.04 秒。
+[18:38:56] 缺失资源自动下载：开启，统一对象目录：D:\Tianzun\captures\objects\
+[18:39:01] 怪物刷新目录：182 个副本场景、36,529 个实体位置，未启用记录 20,237 条。
+[18:39:01] 普通地图小怪本地布点：75 张地图，重新分布并新增 29,324 只。
+[18:39:01] 全量刷怪覆盖与缺口：Data/monster-coverage-report.json。
+[18:39:01] 全量地图配置：场景 1,418，副本 2,152，副本场景组合 2,154，共享网格 360，已接入口 437（含首次转职秘境）。
+[18:39:01] 地图逐项状态及刷新缺口：Data/map-coverage-report.json。
+[18:39:01] 地图 7003/map20018：1000×800，出生点 330,332。
+[18:39:01] 所有缓存已清除
+[18:39:02] 道具使用已登记 76 种配置类型；专属玩法保留明确分支。
+[18:39:04] 服务已启动：http://127.0.0.1:18080
+[18:40:30] 缺少本地资源：/h32/483/resource/sheet/chuangjue_h32.json
+[18:40:30] 缺少本地资源：/h32/481/resource/image/single/chuangjue_bg.jpg
+[18:40:30] 正在补下载官方静态资源：/h32/483/resource/sheet/chuangjue_h32.json
+[18:40:30] 正在补下载官方静态资源：/h32/481/resource/image/single/chuangjue_bg.jpg
+[18:40:30] 缺少本地资源：/h32/277/resource/sheet/bag.json
+[18:40:30] 正在补下载官方静态资源：/h32/277/resource/sheet/bag.json
+[18:40:30] 资源补下载完成：/h32/483/resource/sheet/chuangjue_h32.json，5,780 字节。
+[18:40:30] 缺少本地资源：/h32/483/resource/sheet/chuangjue_h32.png
+[18:40:30] 正在补下载官方静态资源：/h32/483/resource/sheet/chuangjue_h32.png
+[18:40:30] 资源补下载完成：/h32/277/resource/sheet/bag.json，3,475 字节。
+[18:40:30] 缺少本地资源：/h32/277/resource/sheet/bag.png
+[18:40:30] 正在补下载官方静态资源：/h32/277/resource/sheet/bag.png
+[18:40:30] 资源补下载完成：/h32/481/resource/image/single/chuangjue_bg.jpg，204,706 字节。
+[18:40:30] 缺少本地资源：/h32/0/resource/image/single/bg_znq_xuanren.jpg
+[18:40:30] 正在补下载官方静态资源：/h32/0/resource/image/single/bg_znq_xuanren.jpg
+[18:40:30] 资源补下载完成：/h32/277/resource/sheet/bag.png，371,677 字节。
+[18:40:30] 缺少本地资源：/h32/481/resource/image/single/openDoor_bg.jpg
+[18:40:30] 正在补下载官方静态资源：/h32/481/resource/image/single/openDoor_bg.jpg
+[18:40:30] 资源补下载完成：/h32/0/resource/image/single/bg_znq_xuanren.jpg，280,393 字节。
+[18:40:30] 缺少本地资源：/h32/513/res/eff/create_role_openDoor.json
+[18:40:30] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor.json
+[18:40:30] 资源补下载完成：/h32/513/res/eff/create_role_openDoor.json，2,146 字节。
+[18:40:30] 缺少本地资源：/h32/0/resource/sound/100.mp3
+[18:40:30] 正在补下载官方静态资源：/h32/0/resource/sound/100.mp3
+[18:40:30] 资源补下载完成：/h32/481/resource/image/single/openDoor_bg.jpg，768,399 字节。
+[18:40:30] 资源补下载完成：/h32/483/resource/sheet/chuangjue_h32.png，719,082 字节。
+[18:40:30] 缺少本地资源：/h32/513/res/eff/create_role_openDoor.png
+[18:40:30] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor.png
+[18:40:31] 资源补下载完成：/h32/0/resource/sound/100.mp3，48,933 字节。
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_1.png
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_2.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_1.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_2.png
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_3.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_3.png
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor.png，738,242 字节。
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_2.png，757,600 字节。
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_4.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_4.png
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_5.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_5.png
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_1.png，736,997 字节。
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_6.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_6.png
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_4.png，771,738 字节。
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_7.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_7.png
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_6.png，783,076 字节。
+[18:40:31] 缺少本地资源：/h32/513/res/eff/create_role_openDoor_8.png
+[18:40:31] 正在补下载官方静态资源：/h32/513/res/eff/create_role_openDoor_8.png
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_5.png，791,539 字节。
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_8.png，47,827 字节。
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_7.png，387,816 字节。
+[18:40:31] 资源补下载完成：/h32/513/res/eff/create_role_openDoor_3.png，762,998 字节。
+[18:40:33] 缺少本地资源：/h32/1267/resource/sheet/tongyong.json
+[18:40:33] 正在补下载官方静态资源：/h32/1267/resource/sheet/tongyong.json
+[18:40:33] 缺少本地资源：/h32/0/resource/sheet/chuangjue_h32_2.json
+[18:40:33] 正在补下载官方静态资源：/h32/0/resource/sheet/chuangjue_h32_2.json
+[18:40:33] 缺少本地资源：/h32/0/resource/sheet/createrole9377.json
+[18:40:33] 正在补下载官方静态资源：/h32/0/resource/sheet/createrole9377.json
+[18:40:33] 缺少本地资源：/h32/513/res/eff/role_eff301.json
+[18:40:33] 正在补下载官方静态资源：/h32/513/res/eff/role_eff301.json
+[18:40:34] 资源补下载完成：/h32/1267/resource/sheet/tongyong.json，17,485 字节。
+[18:40:34] 缺少本地资源：/h32/1267/resource/sheet/tongyong.png
+[18:40:34] 正在补下载官方静态资源：/h32/1267/resource/sheet/tongyong.png
+[18:40:34] 资源补下载完成：/h32/513/res/eff/role_eff301.json，1,919 字节。
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff_dragon301.json
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff_dragon301.json
+[18:40:34] 资源补下载完成：/h32/0/resource/sheet/createrole9377.json，593 字节。
+[18:40:34] 缺少本地资源：/h32/0/resource/sheet/createrole9377.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/resource/sheet/createrole9377.png
+[18:40:34] 资源补下载完成：/h32/0/resource/sheet/chuangjue_h32_2.json，2,986 字节。
+[18:40:34] 缺少本地资源：/h32/0/resource/sheet/chuangjue_h32_2.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/resource/sheet/chuangjue_h32_2.png
+[18:40:34] 资源补下载完成：/h32/0/res/eff/role_eff_dragon301.json，487 字节。
+[18:40:34] 缺少本地资源：/h32/0/resource/sound/main_theme.mp3
+[18:40:34] 正在补下载官方静态资源：/h32/0/resource/sound/main_theme.mp3
+[18:40:34] 资源补下载完成：/h32/1267/resource/sheet/tongyong.png，244,462 字节。
+[18:40:34] 缺少本地资源：/h32/515/res/eff/cj_eff_select.json
+[18:40:34] 正在补下载官方静态资源：/h32/515/res/eff/cj_eff_select.json
+[18:40:34] 资源补下载完成：/h32/515/res/eff/cj_eff_select.json，885 字节。
+[18:40:34] 缺少本地资源：/h32/513/res/eff/weapon_eff101.json
+[18:40:34] 正在补下载官方静态资源：/h32/513/res/eff/weapon_eff101.json
+[18:40:34] 资源补下载完成：/h32/0/resource/sound/main_theme.mp3，432,274 字节。
+[18:40:34] 资源补下载完成：/h32/513/res/eff/weapon_eff101.json，1,707 字节。
+[18:40:34] 缺少本地资源：/h32/513/res/eff/weapon_eff201.json
+[18:40:34] 正在补下载官方静态资源：/h32/513/res/eff/weapon_eff201.json
+[18:40:34] 缺少本地资源：/h32/513/res/eff/weapon_eff301.json
+[18:40:34] 正在补下载官方静态资源：/h32/513/res/eff/weapon_eff301.json
+[18:40:34] 资源补下载完成：/h32/513/res/eff/weapon_eff201.json，1,707 字节。
+[18:40:34] 资源补下载完成：/h32/513/res/eff/weapon_eff301.json，1,707 字节。
+[18:40:34] 缺少本地资源：/h32/513/res/eff/role_eff301.png
+[18:40:34] 正在补下载官方静态资源：/h32/513/res/eff/role_eff301.png
+[18:40:34] 资源补下载完成：/h32/0/resource/sheet/createrole9377.png，164,229 字节。
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff301_1.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff301_1.png
+[18:40:34] 资源补下载完成：/h32/513/res/eff/role_eff301.png，566,028 字节。
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff301_2.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff301_2.png
+[18:40:34] 资源补下载完成：/h32/0/res/eff/role_eff301_1.png，564,497 字节。
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff301_3.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff301_3.png
+[18:40:34] 资源补下载完成：/h32/0/resource/sheet/chuangjue_h32_2.png，693,444 字节。
+[18:40:34] 缺少本地资源：/h32/513/res/eff/cj_eff_select2.json
+[18:40:34] 正在补下载官方静态资源：/h32/513/res/eff/cj_eff_select2.json
+[18:40:34] 资源补下载完成：/h32/0/res/eff/role_eff301_2.png，560,509 字节。
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff301_4.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff301_4.png
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff301_5.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff301_5.png
+[18:40:34] 资源补下载完成：/h32/0/res/eff/role_eff301_3.png，566,015 字节。
+[18:40:34] 缺少本地资源：/h32/0/res/eff/role_eff_dragon301.png
+[18:40:34] 正在补下载官方静态资源：/h32/0/res/eff/role_eff_dragon301.png
+[18:40:34] 资源补下载完成：/h32/513/res/eff/cj_eff_select2.json，1,721 字节。
+[18:40:34] 缺少本地资源：/h32/515/res/eff/cj_eff_select.png
+[18:40:34] 正在补下载官方静态资源：/h32/515/res/eff/cj_eff_select.png
+[18:40:35] 资源补下载完成：/h32/515/res/eff/cj_eff_select.png，180,165 字节。
+[18:40:35] 缺少本地资源：/h32/513/res/eff/weapon_eff101.png
+[18:40:35] 正在补下载官方静态资源：/h32/513/res/eff/weapon_eff101.png
+[18:40:35] 资源补下载完成：/h32/0/res/eff/role_eff301_5.png，576,788 字节。
+[18:40:35] 资源补下载完成：/h32/0/res/eff/role_eff_dragon301.png，730,584 字节。
+[18:40:35] 缺少本地资源：/h32/513/res/eff/weapon_eff201.png
+[18:40:35] 正在补下载官方静态资源：/h32/513/res/eff/weapon_eff201.png
+[18:40:35] 缺少本地资源：/h32/513/res/eff/weapon_eff301.png
+[18:40:35] 正在补下载官方静态资源：/h32/513/res/eff/weapon_eff301.png
+[18:40:35] 资源补下载完成：/h32/513/res/eff/weapon_eff101.png，314,725 字节。
+[18:40:35] 缺少本地资源：/h32/513/res/eff/cj_eff_select2.png
+[18:40:35] 正在补下载官方静态资源：/h32/513/res/eff/cj_eff_select2.png
+[18:40:35] 资源补下载完成：/h32/513/res/eff/weapon_eff301.png，220,383 字节。
+[18:40:35] 资源补下载完成：/h32/0/res/eff/role_eff301_4.png，567,347 字节。
+[18:40:35] 资源补下载完成：/h32/513/res/eff/cj_eff_select2.png，519,299 字节。
+[18:40:35] 资源补下载完成：/h32/513/res/eff/weapon_eff201.png，267,241 字节。
+[18:40:38] 缺少本地资源：/h32/1095/resource/sheet/tongyong1.json
+[18:40:38] 正在补下载官方静态资源：/h32/1095/resource/sheet/tongyong1.json
+[18:40:38] 缺少本地资源：/h32/1365/resource/sheet/damageNum.json
+[18:40:38] 正在补下载官方静态资源：/h32/1365/resource/sheet/damageNum.json
+[18:40:38] 缺少本地资源：/h32/0/resource/image/single/xuanzhongfanwei.png
+[18:40:38] 正在补下载官方静态资源：/h32/0/resource/image/single/xuanzhongfanwei.png
+[18:40:38] 缺少本地资源：/h32/0/resource/sheet/main_target.json
+[18:40:38] 正在补下载官方静态资源：/h32/0/resource/sheet/main_target.json
+[18:40:39] 资源补下载完成：/h32/1095/resource/sheet/tongyong1.json，3,186 字节。
+[18:40:39] 缺少本地资源：/h32/1095/resource/sheet/tongyong1.png
+[18:40:39] 正在补下载官方静态资源：/h32/1095/resource/sheet/tongyong1.png
+[18:40:39] 资源补下载完成：/h32/1365/resource/sheet/damageNum.json，54,657 字节。
+[18:40:39] 缺少本地资源：/h32/1365/resource/sheet/damageNum.png
+[18:40:39] 正在补下载官方静态资源：/h32/1365/resource/sheet/damageNum.png
+[18:40:39] 资源补下载完成：/h32/0/resource/sheet/main_target.json，1,652 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/sheet/main_target.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/sheet/main_target.png
+[18:40:39] 资源补下载完成：/h32/0/resource/image/single/xuanzhongfanwei.png，38,970 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/sheet/moveWheel.json
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/sheet/moveWheel.json
+[18:40:39] 资源补下载完成：/h32/0/resource/sheet/main_target.png，33,561 字节。
+[18:40:39] 缺少本地资源：/h32/1372/resource/sheet/zjmhead.json
+[18:40:39] 正在补下载官方静态资源：/h32/1372/resource/sheet/zjmhead.json
+[18:40:39] 资源补下载完成：/h32/0/resource/sheet/moveWheel.json，697 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/sheet/moveWheel.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/sheet/moveWheel.png
+[18:40:39] 资源补下载完成：/h32/1372/resource/sheet/zjmhead.json，3,524 字节。
+[18:40:39] 缺少本地资源：/h32/1372/resource/sheet/zjmhead.png
+[18:40:39] 正在补下载官方静态资源：/h32/1372/resource/sheet/zjmhead.png
+[18:40:39] 资源补下载完成：/h32/1095/resource/sheet/tongyong1.png，177,826 字节。
+[18:40:39] 资源补下载完成：/h32/0/resource/sheet/moveWheel.png，4,709 字节。
+[18:40:39] 缺少本地资源：/h32/297/resource/sheet/team.json
+[18:40:39] 正在补下载官方静态资源：/h32/297/resource/sheet/team.json
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/hpBar.json
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/hpBar.json
+[18:40:39] 资源补下载完成：/h32/297/resource/sheet/team.json，293 字节。
+[18:40:39] 缺少本地资源：/h32/297/resource/sheet/team.png
+[18:40:39] 正在补下载官方静态资源：/h32/297/resource/sheet/team.png
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/hpBar.json，357 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/hpBar.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/hpBar.png
+[18:40:39] 资源补下载完成：/h32/1372/resource/sheet/zjmhead.png，167,225 字节。
+[18:40:39] 资源补下载完成：/h32/297/resource/sheet/team.png，9,030 字节。
+[18:40:39] 缺少本地资源：/h32/739/resource/sheet/tongyonghd.json
+[18:40:39] 正在补下载官方静态资源：/h32/739/resource/sheet/tongyonghd.json
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/hpBar.png，133 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/num_attr1.fnt
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/num_attr1.fnt
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/num_attr1.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/num_attr1.png
+[18:40:39] 资源补下载完成：/h32/1365/resource/sheet/damageNum.png，1,342,162 字节。
+[18:40:39] 资源补下载完成：/h32/739/resource/sheet/tongyonghd.json，2,115 字节。
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/num_attr1.fnt，828 字节。
+[18:40:39] 缺少本地资源：/h32/739/resource/sheet/tongyonghd.png
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/num_attr1.png，3,513 字节。
+[18:40:39] 正在补下载官方静态资源：/h32/739/resource/sheet/tongyonghd.png
+[18:40:39] 缺少本地资源：/h32/1201/resource/sheet/main_miniMap.json
+[18:40:39] 正在补下载官方静态资源：/h32/1201/resource/sheet/main_miniMap.json
+[18:40:39] 缺少本地资源：/h32/1353/resource/sheet/main_skill.json
+[18:40:39] 正在补下载官方静态资源：/h32/1353/resource/sheet/main_skill.json
+[18:40:39] 缺少本地资源：/h32/1320/resource/sheet/main.json
+[18:40:39] 正在补下载官方静态资源：/h32/1320/resource/sheet/main.json
+[18:40:39] 资源补下载完成：/h32/1201/resource/sheet/main_miniMap.json，772 字节。
+[18:40:39] 缺少本地资源：/h32/1201/resource/sheet/main_miniMap.png
+[18:40:39] 正在补下载官方静态资源：/h32/1201/resource/sheet/main_miniMap.png
+[18:40:39] 资源补下载完成：/h32/739/resource/sheet/tongyonghd.png，26,127 字节。
+[18:40:39] 资源补下载完成：/h32/1353/resource/sheet/main_skill.json，15,571 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/chat_wenben_level.fnt
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/chat_wenben_level.fnt
+[18:40:39] 缺少本地资源：/h32/1353/resource/sheet/main_skill.png
+[18:40:39] 正在补下载官方静态资源：/h32/1353/resource/sheet/main_skill.png
+[18:40:39] 资源补下载完成：/h32/1320/resource/sheet/main.json，15,839 字节。
+[18:40:39] 缺少本地资源：/h32/1320/resource/sheet/main.png
+[18:40:39] 正在补下载官方静态资源：/h32/1320/resource/sheet/main.png
+[18:40:39] 资源补下载完成：/h32/1201/resource/sheet/main_miniMap.png，19,093 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/chat_wenben_level.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/chat_wenben_level.png
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/chat_wenben_level.fnt，834 字节。
+[18:40:39] 资源补下载完成：/h32/1320/resource/sheet/main.png，1,008,658 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/chat_ascension_lv_num.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/chat_ascension_lv_num.png
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/chat_wenben_level.png，2,626 字节。
+[18:40:39] 缺少本地资源：/h32/0/resource/image/public/chat_ascension_lv_num.fnt
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/image/public/chat_ascension_lv_num.fnt
+[18:40:39] 缺少本地资源：/h32/0/resource/preloadDefRes.json
+[18:40:39] 正在补下载官方静态资源：/h32/0/resource/preloadDefRes.json
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/chat_ascension_lv_num.png，3,347 字节。
+[18:40:39] 资源补下载完成：/h32/0/resource/image/public/chat_ascension_lv_num.fnt，841 字节。
+[18:40:39] 资源补下载完成：/h32/0/resource/preloadDefRes.json，270 字节。
+[18:40:39] 缺少本地资源：/h32/0/res/body/body10012_0_4s.json
+[18:40:39] 正在补下载官方静态资源：/h32/0/res/body/body10012_0_4s.json
+[18:40:39] 缺少本地资源：/h32/0/res/weapon/weapon10034_0_4s.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/res/weapon/weapon10034_0_4s.png
+[18:40:39] 缺少本地资源：/h32/0/res/body/body10012_0_4s.png
+[18:40:39] 正在补下载官方静态资源：/h32/0/res/body/body10012_0_4s.png
+[18:40:40] 资源补下载完成：/h32/0/res/weapon/weapon10034_0_4s.png，1,803 字节。
+[18:40:40] 缺少本地资源：/h32/0/res/weapon/weapon10034_0_4s.json
+[18:40:40] 正在补下载官方静态资源：/h32/0/res/weapon/weapon10034_0_4s.json
+[18:40:40] 资源补下载完成：/h32/0/res/body/body10012_0_4s.json，335 字节。
+[18:40:40] 资源补下载完成：/h32/0/res/body/body10012_0_4s.png，6,465 字节。
+[18:40:40] 资源补下载完成：/h32/0/res/weapon/weapon10034_0_4s.json，336 字节。
+[18:40:40] 资源补下载完成：/h32/1353/resource/sheet/main_skill.png，1,533,200 字节。
+[18:42:25] 缺少本地资源：/h32/0/resource/sound/longlin_a_chuangjue.mp3
+[18:42:25] 正在补下载官方静态资源：/h32/0/resource/sound/longlin_a_chuangjue.mp3
+[18:42:25] 资源补下载完成：/h32/0/resource/sound/longlin_a_chuangjue.mp3，37,560 字节。
+[18:42:25] 缺少本地资源：/h32/0/res/eff/circula_saog.json
+[18:42:25] 正在补下载官方静态资源：/h32/0/res/eff/circula_saog.json
+[18:42:25] 资源补下载完成：/h32/0/res/eff/circula_saog.json，953 字节。
+[18:42:25] 缺少本地资源：/h32/481/resource/sheet/main_assist.json
+[18:42:25] 正在补下载官方静态资源：/h32/481/resource/sheet/main_assist.json
+[18:42:25] 资源补下载完成：/h32/481/resource/sheet/main_assist.json，3,779 字节。
+[18:42:26] 缺少本地资源：/h32/257/resource/image/single/tongyongkuang_bg.png
+[18:42:26] 正在补下载官方静态资源：/h32/257/resource/image/single/tongyongkuang_bg.png
+[18:42:26] 缺少本地资源：/h32/481/resource/sheet/main_assist.png
+[18:42:26] 正在补下载官方静态资源：/h32/481/resource/sheet/main_assist.png
+[18:42:26] 资源补下载完成：/h32/257/resource/image/single/tongyongkuang_bg.png，223,775 字节。
+[18:42:26] 资源补下载完成：/h32/481/resource/sheet/main_assist.png，129,605 字节。
+[18:42:28] 缺少本地资源：/h32/372/resource/sheet/compound.json
+[18:42:28] 正在补下载官方静态资源：/h32/372/resource/sheet/compound.json
+[18:42:28] 资源补下载完成：/h32/372/resource/sheet/compound.json，2,652 字节。
+[18:42:28] 缺少本地资源：/h32/1353/resource/sheet/huobi.json
+[18:42:28] 正在补下载官方静态资源：/h32/1353/resource/sheet/huobi.json
+[18:42:29] 资源补下载完成：/h32/1353/resource/sheet/huobi.json，8,033 字节。
+[18:42:29] 缺少本地资源：/h32/0/map/map20018/small.jpg
+[18:42:29] 正在补下载官方静态资源：/h32/0/map/map20018/small.jpg
+[18:42:30] 缺少本地资源：/h32/372/resource/sheet/compound.png
+[18:42:30] 正在补下载官方静态资源：/h32/372/resource/sheet/compound.png
+[18:42:30] 资源补下载完成：/h32/372/resource/sheet/compound.png，117,481 字节。
+[18:42:30] 资源补下载完成：/h32/0/map/map20018/small.jpg，373,494 字节。
+[18:42:30] 缺少本地资源：/h32/1353/resource/sheet/huobi.png
+[18:42:30] 正在补下载官方静态资源：/h32/1353/resource/sheet/huobi.png
+[18:42:30] 资源补下载完成：/h32/1353/resource/sheet/huobi.png，216,303 字节。
+[18:42:31] 缺少本地资源：/h32/900/resource/sheet/main_btn.json
+[18:42:31] 正在补下载官方静态资源：/h32/900/resource/sheet/main_btn.json
+[18:42:31] 缺少本地资源：/h32/345/resource/sheet/gongchenghuodong.json
+[18:42:31] 正在补下载官方静态资源：/h32/345/resource/sheet/gongchenghuodong.json
+[18:42:31] 资源补下载完成：/h32/345/resource/sheet/gongchenghuodong.json，701 字节。
+[18:42:31] 资源补下载完成：/h32/900/resource/sheet/main_btn.json，9,247 字节。
+[18:42:31] 缺少本地资源：/h32/0/resource/sheet/activity57.json
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/sheet/activity57.json
+[18:42:31] 缺少本地资源：/h32/345/resource/sheet/gongchenghuodong.png
+[18:42:31] 正在补下载官方静态资源：/h32/345/resource/sheet/gongchenghuodong.png
+[18:42:31] 缺少本地资源：/h32/900/resource/sheet/main_btn.png
+[18:42:31] 正在补下载官方静态资源：/h32/900/resource/sheet/main_btn.png
+[18:42:31] 缺少本地资源：/h32/1276/resource/sheet/actznqcflx_sddb.json
+[18:42:31] 正在补下载官方静态资源：/h32/1276/resource/sheet/actznqcflx_sddb.json
+[18:42:31] 资源补下载完成：/h32/0/resource/sheet/activity57.json，1,005 字节。
+[18:42:31] 缺少本地资源：/h32/0/resource/sheet/activity57.png
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/sheet/activity57.png
+[18:42:31] 资源补下载完成：/h32/345/resource/sheet/gongchenghuodong.png，32,227 字节。
+[18:42:31] 资源补下载完成：/h32/1276/resource/sheet/actznqcflx_sddb.json，1,659 字节。
+[18:42:31] 缺少本地资源：/h32/1276/resource/sheet/chongshengfuben.json
+[18:42:31] 正在补下载官方静态资源：/h32/1276/resource/sheet/chongshengfuben.json
+[18:42:31] 缺少本地资源：/h32/1276/resource/sheet/actznqcflx_sddb.png
+[18:42:31] 正在补下载官方静态资源：/h32/1276/resource/sheet/actznqcflx_sddb.png
+[18:42:31] 资源补下载完成：/h32/900/resource/sheet/main_btn.png，130,656 字节。
+[18:42:31] 缺少本地资源：/h32/1249/resource/sheet/yuansushenzhuang.json
+[18:42:31] 正在补下载官方静态资源：/h32/1249/resource/sheet/yuansushenzhuang.json
+[18:42:31] 资源补下载完成：/h32/1276/resource/sheet/chongshengfuben.json，6,272 字节。
+[18:42:31] 资源补下载完成：/h32/0/resource/sheet/activity57.png，168,564 字节。
+[18:42:31] 缺少本地资源：/h32/1276/resource/sheet/chongshengfuben.png
+[18:42:31] 正在补下载官方静态资源：/h32/1276/resource/sheet/chongshengfuben.png
+[18:42:31] 缺少本地资源：/h32/0/resource/image/public/fssz_kangxing_num.fnt
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/image/public/fssz_kangxing_num.fnt
+[18:42:31] 资源补下载完成：/h32/1249/resource/sheet/yuansushenzhuang.json，14,883 字节。
+[18:42:31] 缺少本地资源：/h32/1249/resource/sheet/yuansushenzhuang.png
+[18:42:31] 正在补下载官方静态资源：/h32/1249/resource/sheet/yuansushenzhuang.png
+[18:42:31] 资源补下载完成：/h32/1276/resource/sheet/actznqcflx_sddb.png，79,076 字节。
+[18:42:31] 缺少本地资源：/h32/948/resource/sheet/qunxiongzhulu.json
+[18:42:31] 正在补下载官方静态资源：/h32/948/resource/sheet/qunxiongzhulu.json
+[18:42:31] 资源补下载完成：/h32/0/resource/image/public/fssz_kangxing_num.fnt，927 字节。
+[18:42:31] 缺少本地资源：/h32/0/resource/image/public/fssz_kangxing_num.png
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/image/public/fssz_kangxing_num.png
+[18:42:31] 资源补下载完成：/h32/948/resource/sheet/qunxiongzhulu.json，3,721 字节。
+[18:42:31] 资源补下载完成：/h32/0/resource/image/public/fssz_kangxing_num.png，13,594 字节。
+[18:42:31] 缺少本地资源：/h32/948/resource/sheet/qunxiongzhulu.png
+[18:42:31] 正在补下载官方静态资源：/h32/948/resource/sheet/qunxiongzhulu.png
+[18:42:31] 资源补下载完成：/h32/1276/resource/sheet/chongshengfuben.png，606,108 字节。
+[18:42:31] 缺少本地资源：/h32/0/resource/sheet/guild.json
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/sheet/guild.json
+[18:42:31] 缺少本地资源：/h32/0/resource/sheet/main_csmj.json
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/sheet/main_csmj.json
+[18:42:31] 资源补下载完成：/h32/0/resource/sheet/guild.json，3,597 字节。
+[18:42:31] 缺少本地资源：/h32/0/resource/sheet/guild.png
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/sheet/guild.png
+[18:42:31] 资源补下载完成：/h32/0/resource/sheet/main_csmj.json，3,262 字节。
+[18:42:31] 缺少本地资源：/h32/0/resource/sheet/main_csmj.png
+[18:42:31] 正在补下载官方静态资源：/h32/0/resource/sheet/main_csmj.png
+[18:42:31] 资源补下载完成：/h32/948/resource/sheet/qunxiongzhulu.png，328,063 字节。
+[18:42:32] 缺少本地资源：/h32/799/resource/sheet/BOSSxuetiao.json
+[18:42:32] 正在补下载官方静态资源：/h32/799/resource/sheet/BOSSxuetiao.json
+[18:42:32] 资源补下载完成：/h32/0/resource/sheet/guild.png，61,242 字节。
+[18:42:32] 缺少本地资源：/h32/1304/resource/sheet/tongyong_new2.json
+[18:42:32] 正在补下载官方静态资源：/h32/1304/resource/sheet/tongyong_new2.json
+[18:42:32] 资源补下载完成：/h32/1304/resource/sheet/tongyong_new2.json，14,467 字节。
+[18:42:32] 缺少本地资源：/h32/1304/resource/sheet/tongyong_new2.png
+[18:42:32] 正在补下载官方静态资源：/h32/1304/resource/sheet/tongyong_new2.png
+[18:42:32] 资源补下载完成：/h32/0/resource/sheet/main_csmj.png，92,294 字节。
+[18:42:32] 缺少本地资源：/h32/891/resource/sheet/wuyuzhengba_main.json
+[18:42:32] 正在补下载官方静态资源：/h32/891/resource/sheet/wuyuzhengba_main.json
+[18:42:32] 资源补下载完成：/h32/1249/resource/sheet/yuansushenzhuang.png，1,460,139 字节。
+[18:42:32] 资源补下载完成：/h32/891/resource/sheet/wuyuzhengba_main.json，5,639 字节。
+[18:42:32] 缺少本地资源：/h32/891/resource/sheet/wuyuzhengba_main.png
+[18:42:32] 正在补下载官方静态资源：/h32/891/resource/sheet/wuyuzhengba_main.png
+[18:42:32] 资源补下载完成：/h32/799/resource/sheet/BOSSxuetiao.json，2,906 字节。
+[18:42:32] 缺少本地资源：/h32/799/resource/sheet/BOSSxuetiao.png
+[18:42:32] 正在补下载官方静态资源：/h32/799/resource/sheet/BOSSxuetiao.png
+[18:42:32] 资源补下载完成：/h32/1304/resource/sheet/tongyong_new2.png，502,726 字节。
+[18:42:32] 缺少本地资源：/h32/799/resource/sheet/wuyuzhengba_pop.json
+[18:42:32] 正在补下载官方静态资源：/h32/799/resource/sheet/wuyuzhengba_pop.json
+[18:42:32] 缺少本地资源：/h32/820/resource/sheet/tongyong_new.json
+[18:42:32] 正在补下载官方静态资源：/h32/820/resource/sheet/tongyong_new.json
+[18:42:32] 资源补下载完成：/h32/799/resource/sheet/BOSSxuetiao.png，42,868 字节。
+[18:42:32] 缺少本地资源：/h32/0/resource/sheet/friend.json
+[18:42:32] 正在补下载官方静态资源：/h32/0/resource/sheet/friend.json
+[18:42:32] 资源补下载完成：/h32/820/resource/sheet/tongyong_new.json，9,613 字节。
+[18:42:32] 资源补下载完成：/h32/799/resource/sheet/wuyuzhengba_pop.json，7,792 字节。
+[18:42:32] 缺少本地资源：/h32/799/resource/sheet/wuyuzhengba_pop.png
+[18:42:32] 正在补下载官方静态资源：/h32/799/resource/sheet/wuyuzhengba_pop.png
+[18:42:32] 资源补下载完成：/h32/0/resource/sheet/friend.json，3,907 字节。
+[18:42:32] 缺少本地资源：/h32/0/resource/sheet/friend.png
+[18:42:32] 正在补下载官方静态资源：/h32/0/resource/sheet/friend.png
+[18:42:32] 资源补下载完成：/h32/0/resource/sheet/friend.png，340,131 字节。
+[18:42:32] 缺少本地资源：/h32/1372/resource/sheet/main_webversion.json
+[18:42:32] 正在补下载官方静态资源：/h32/1372/resource/sheet/main_webversion.json
+[18:42:32] 资源补下载完成：/h32/1372/resource/sheet/main_webversion.json，8,395 字节。
+[18:42:32] 缺少本地资源：/h32/1372/resource/sheet/main_webversion.png
+[18:42:32] 正在补下载官方静态资源：/h32/1372/resource/sheet/main_webversion.png
+[18:42:32] 资源补下载完成：/h32/1372/resource/sheet/main_webversion.png，290,713 字节。
+[18:42:32] 缺少本地资源：/h32/1353/resource/sheet/iconSeet0.json
+[18:42:32] 资源补下载完成：/h32/799/resource/sheet/wuyuzhengba_pop.png，1,302,629 字节。
+[18:42:32] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet0.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet0.json，6,668 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/image/public/csmj_num_3.fnt
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/image/public/csmj_num_3.fnt
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet0.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet0.png
+[18:42:33] 资源补下载完成：/h32/0/resource/image/public/csmj_num_3.fnt，830 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/image/public/csmj_num_3.png
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/image/public/csmj_num_3.png
+[18:42:33] 资源补下载完成：/h32/0/resource/image/public/csmj_num_3.png，5,989 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/chat.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/chat.json
+[18:42:33] 资源补下载完成：/h32/891/resource/sheet/wuyuzhengba_main.png，1,040,569 字节。
+[18:42:33] 缺少本地资源：/h32/820/resource/sheet/tongyong_new.png
+[18:42:33] 正在补下载官方静态资源：/h32/820/resource/sheet/tongyong_new.png
+[18:42:33] 缺少本地资源：/h32/831/resource/sheet/svfight.json
+[18:42:33] 正在补下载官方静态资源：/h32/831/resource/sheet/svfight.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet0.png，628,541 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/sheet/sjtjdt.json
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/sheet/sjtjdt.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/chat.json，13,094 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/chat.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/chat.png
+[18:42:33] 资源补下载完成：/h32/831/resource/sheet/svfight.json，8,676 字节。
+[18:42:33] 缺少本地资源：/h32/831/resource/sheet/svfight.png
+[18:42:33] 正在补下载官方静态资源：/h32/831/resource/sheet/svfight.png
+[18:42:33] 资源补下载完成：/h32/0/resource/sheet/sjtjdt.json，479 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/sheet/sjtjdt.png
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/sheet/sjtjdt.png
+[18:42:33] 资源补下载完成：/h32/0/resource/sheet/sjtjdt.png，11,229 字节。
+[18:42:33] 缺少本地资源：/h32/754/resource/sheet/wushenzhidian.json
+[18:42:33] 正在补下载官方静态资源：/h32/754/resource/sheet/wushenzhidian.json
+[18:42:33] 资源补下载完成：/h32/831/resource/sheet/svfight.png，138,649 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/sheet/tlzc_xljd.json
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/sheet/tlzc_xljd.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/chat.png，343,360 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet9.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet9.json
+[18:42:33] 资源补下载完成：/h32/754/resource/sheet/wushenzhidian.json，7,525 字节。
+[18:42:33] 缺少本地资源：/h32/754/resource/sheet/wushenzhidian.png
+[18:42:33] 正在补下载官方静态资源：/h32/754/resource/sheet/wushenzhidian.png
+[18:42:33] 资源补下载完成：/h32/0/resource/sheet/tlzc_xljd.json，404 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/sheet/tlzc_xljd.png
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/sheet/tlzc_xljd.png
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet9.json，1,994 字节。
+[18:42:33] 资源补下载完成：/h32/0/resource/sheet/tlzc_xljd.png，27,333 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet9.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet9.png
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet24.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet24.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet24.json，408 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet24.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet24.png
+[18:42:33] 资源补下载完成：/h32/820/resource/sheet/tongyong_new.png，857,543 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet3.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet3.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet24.png，5,787 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet14.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet14.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet3.json，403 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet3.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet3.png
+[18:42:33] 资源补下载完成：/h32/754/resource/sheet/wushenzhidian.png，1,079,584 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet2.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet2.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet14.json，314 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet14.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet14.png
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet3.png，8,603 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet26.json
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet26.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet9.png，7,536 字节。
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet2.json，695 字节。
+[18:42:33] 缺少本地资源：/h32/0/resource/sheet/actType82.json
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/sheet/actType82.json
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet2.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet2.png
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet14.png，5,377 字节。
+[18:42:33] 缺少本地资源：/h32/1376/resource/sheet/wushenchuzhan.json
+[18:42:33] 正在补下载官方静态资源：/h32/1376/resource/sheet/wushenchuzhan.json
+[18:42:33] 资源补下载完成：/h32/1353/resource/sheet/iconSeet26.json，318 字节。
+[18:42:33] 资源补下载完成：/h32/0/resource/sheet/actType82.json，2,295 字节。
+[18:42:33] 缺少本地资源：/h32/1353/resource/sheet/iconSeet26.png
+[18:42:33] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet26.png
+[18:42:33] 缺少本地资源：/h32/0/resource/sheet/actType82.png
+[18:42:33] 正在补下载官方静态资源：/h32/0/resource/sheet/actType82.png
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/iconSeet2.png，14,916 字节。
+[18:42:34] 缺少本地资源：/h32/0/resource/sheet/fairyland_map.json
+[18:42:34] 正在补下载官方静态资源：/h32/0/resource/sheet/fairyland_map.json
+[18:42:34] 资源补下载完成：/h32/1376/resource/sheet/wushenchuzhan.json，7,078 字节。
+[18:42:34] 缺少本地资源：/h32/1376/resource/sheet/wushenchuzhan.png
+[18:42:34] 正在补下载官方静态资源：/h32/1376/resource/sheet/wushenchuzhan.png
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/iconSeet26.png，3,473 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/celestialdharmakayamain.json
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/celestialdharmakayamain.json
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/celestialdharmakayamain.json，2,152 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/celestialdharmakayamain.png
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/celestialdharmakayamain.png
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/celestialdharmakayamain.png，80,221 字节。
+[18:42:34] 缺少本地资源：/h32/0/resource/sheet/main_up.json
+[18:42:34] 正在补下载官方静态资源：/h32/0/resource/sheet/main_up.json
+[18:42:34] 资源补下载完成：/h32/0/resource/sheet/main_up.json，1,599 字节。
+[18:42:34] 缺少本地资源：/h32/0/resource/sheet/main_up.png
+[18:42:34] 正在补下载官方静态资源：/h32/0/resource/sheet/main_up.png
+[18:42:34] 资源补下载完成：/h32/1376/resource/sheet/wushenchuzhan.png，898,661 字节。
+[18:42:34] 缺少本地资源：/h32/481/resource/sheet/zhuanzhishilian.json
+[18:42:34] 正在补下载官方静态资源：/h32/481/resource/sheet/zhuanzhishilian.json
+[18:42:34] 资源补下载完成：/h32/0/resource/sheet/main_up.png，34,276 字节。
+[18:42:34] 资源补下载完成：/h32/0/resource/sheet/fairyland_map.json，1,028 字节。
+[18:42:34] 缺少本地资源：/h32/513/resource/sheet/zhiyejinjietab.json
+[18:42:34] 正在补下载官方静态资源：/h32/513/resource/sheet/zhiyejinjietab.json
+[18:42:34] 资源补下载完成：/h32/0/resource/sheet/actType82.png，1,178,458 字节。
+[18:42:34] 资源补下载完成：/h32/481/resource/sheet/zhuanzhishilian.json，3,364 字节。
+[18:42:34] 缺少本地资源：/h32/0/resource/sheet/fairyland_map.png
+[18:42:34] 正在补下载官方静态资源：/h32/0/resource/sheet/fairyland_map.png
+[18:42:34] 缺少本地资源：/h32/4/ai/MainRole_Taoist.json
+[18:42:34] 正在补下载官方静态资源：/h32/4/ai/MainRole_Taoist.json
+[18:42:34] 缺少本地资源：/h32/513/resource/sheet/zhuanzhishilian.png
+[18:42:34] 正在补下载官方静态资源：/h32/513/resource/sheet/zhuanzhishilian.png
+[18:42:34] 资源补下载完成：/h32/513/resource/sheet/zhiyejinjietab.json，13,006 字节。
+[18:42:34] 缺少本地资源：/h32/513/resource/sheet/zhiyejinjietab.png
+[18:42:34] 正在补下载官方静态资源：/h32/513/resource/sheet/zhiyejinjietab.png
+[18:42:34] 资源补下载完成：/h32/0/resource/sheet/fairyland_map.png，13,706 字节。
+[18:42:34] 资源补下载完成：/h32/4/ai/MainRole_Taoist.json，1,138 字节。
+[18:42:34] 缺少本地资源：/h32/268/resource/sheet/roleskill2.json
+[18:42:34] 正在补下载官方静态资源：/h32/268/resource/sheet/roleskill2.json
+[18:42:34] 缺少本地资源：/h32/711/resource/sheet/tlzc_xlbx.json
+[18:42:34] 正在补下载官方静态资源：/h32/711/resource/sheet/tlzc_xlbx.json
+[18:42:34] 资源补下载完成：/h32/268/resource/sheet/roleskill2.json，518 字节。
+[18:42:34] 资源补下载完成：/h32/711/resource/sheet/tlzc_xlbx.json，1,609 字节。
+[18:42:34] 缺少本地资源：/h32/711/resource/sheet/tlzc_xlbx.png
+[18:42:34] 正在补下载官方静态资源：/h32/711/resource/sheet/tlzc_xlbx.png
+[18:42:34] 资源补下载完成：/h32/513/resource/sheet/zhuanzhishilian.png，647,446 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/iconSeet12.json
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet12.json
+[18:42:34] 资源补下载完成：/h32/513/resource/sheet/zhiyejinjietab.png，181,863 字节。
+[18:42:34] 缺少本地资源：/h32/268/resource/sheet/roleskill2.png
+[18:42:34] 正在补下载官方静态资源：/h32/268/resource/sheet/roleskill2.png
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/iconSeet12.json，317 字节。
+[18:42:34] 缺少本地资源：/h32/711/resource/sheet/main_bottom.json
+[18:42:34] 正在补下载官方静态资源：/h32/711/resource/sheet/main_bottom.json
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/iconSeet12.png
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet12.png
+[18:42:34] 资源补下载完成：/h32/711/resource/sheet/tlzc_xlbx.png，197,591 字节。
+[18:42:34] 缺少本地资源：/h32/654/resource/image/public/anqi_btn_num_fnt.fnt
+[18:42:34] 正在补下载官方静态资源：/h32/654/resource/image/public/anqi_btn_num_fnt.fnt
+[18:42:34] 资源补下载完成：/h32/268/resource/sheet/roleskill2.png，19,379 字节。
+[18:42:34] 缺少本地资源：/h32/1294/resource/sheet/main_btn3.json
+[18:42:34] 正在补下载官方静态资源：/h32/1294/resource/sheet/main_btn3.json
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/iconSeet12.png，7,372 字节。
+[18:42:34] 资源补下载完成：/h32/711/resource/sheet/main_bottom.json，983 字节。
+[18:42:34] 缺少本地资源：/h32/1311/resource/sheet/anqi.json
+[18:42:34] 正在补下载官方静态资源：/h32/1311/resource/sheet/anqi.json
+[18:42:34] 资源补下载完成：/h32/654/resource/image/public/anqi_btn_num_fnt.fnt，1,079 字节。
+[18:42:34] 缺少本地资源：/h32/711/resource/sheet/main_bottom.png
+[18:42:34] 正在补下载官方静态资源：/h32/711/resource/sheet/main_bottom.png
+[18:42:34] 缺少本地资源：/h32/654/resource/image/public/anqi_btn_num_fnt.png
+[18:42:34] 正在补下载官方静态资源：/h32/654/resource/image/public/anqi_btn_num_fnt.png
+[18:42:34] 资源补下载完成：/h32/1294/resource/sheet/main_btn3.json，8,643 字节。
+[18:42:34] 缺少本地资源：/h32/1294/resource/sheet/main_btn3.png
+[18:42:34] 正在补下载官方静态资源：/h32/1294/resource/sheet/main_btn3.png
+[18:42:34] 资源补下载完成：/h32/711/resource/sheet/main_bottom.png，5,975 字节。
+[18:42:34] 缺少本地资源：/h32/0/resource/image/public/anqi_main_btn_num.fnt
+[18:42:34] 正在补下载官方静态资源：/h32/0/resource/image/public/anqi_main_btn_num.fnt
+[18:42:34] 资源补下载完成：/h32/654/resource/image/public/anqi_btn_num_fnt.png，3,985 字节。
+[18:42:34] 资源补下载完成：/h32/1311/resource/sheet/anqi.json，8,981 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/iconSeet7.json
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet7.json
+[18:42:34] 缺少本地资源：/h32/1311/resource/sheet/anqi.png
+[18:42:34] 正在补下载官方静态资源：/h32/1311/resource/sheet/anqi.png
+[18:42:34] 资源补下载完成：/h32/0/resource/image/public/anqi_main_btn_num.fnt，1,080 字节。
+[18:42:34] 缺少本地资源：/h32/0/resource/image/public/anqi_main_btn_num.png
+[18:42:34] 正在补下载官方静态资源：/h32/0/resource/image/public/anqi_main_btn_num.png
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/iconSeet7.json，3,236 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/iconSeet7.png
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet7.png
+[18:42:34] 资源补下载完成：/h32/0/resource/image/public/anqi_main_btn_num.png，2,019 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/iconSeet15.json
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet15.json
+[18:42:34] 资源补下载完成：/h32/1353/resource/sheet/iconSeet7.png，110,062 字节。
+[18:42:34] 缺少本地资源：/h32/1353/resource/sheet/iconSeet5.json
+[18:42:34] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet5.json
+[18:42:35] 资源补下载完成：/h32/1353/resource/sheet/iconSeet15.json，1,296 字节。
+[18:42:35] 缺少本地资源：/h32/1353/resource/sheet/iconSeet15.png
+[18:42:35] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet15.png
+[18:42:35] 资源补下载完成：/h32/1353/resource/sheet/iconSeet5.json，9,504 字节。
+[18:42:35] 资源补下载完成：/h32/1294/resource/sheet/main_btn3.png，887,155 字节。
+[18:42:35] 缺少本地资源：/h32/1353/resource/sheet/iconSeet5.png
+[18:42:35] 正在补下载官方静态资源：/h32/1353/resource/sheet/iconSeet5.png
+[18:42:35] 缺少本地资源：/h32/1361/resource/sheet/iconSeet4.json
+[18:42:35] 正在补下载官方静态资源：/h32/1361/resource/sheet/iconSeet4.json
+[18:42:35] 资源补下载完成：/h32/1353/resource/sheet/iconSeet15.png，128,173 字节。
+[18:42:35] 缺少本地资源：/h32/750/resource/sheet/mainTask.json
+[18:42:35] 正在补下载官方静态资源：/h32/750/resource/sheet/mainTask.json
+[18:42:35] 资源补下载完成：/h32/1361/resource/sheet/iconSeet4.json，2,826 字节。
+[18:42:35] 缺少本地资源：/h32/1361/resource/sheet/iconSeet4.png
+[18:42:35] 正在补下载官方静态资源：/h32/1361/resource/sheet/iconSeet4.png
+[18:42:35] 资源补下载完成：/h32/750/resource/sheet/mainTask.json，1,239 字节。
+[18:42:35] 缺少本地资源：/h32/750/resource/sheet/mainTask.png
+[18:42:35] 正在补下载官方静态资源：/h32/750/resource/sheet/mainTask.png
+[18:42:35] 资源补下载完成：/h32/750/resource/sheet/mainTask.png，6,030 字节。
+[18:42:35] 缺少本地资源：/h32/0/resource/sheet/dimensionlode2.json
+[18:42:35] 正在补下载官方静态资源：/h32/0/resource/sheet/dimensionlode2.json
+[18:42:35] 资源补下载完成：/h32/0/resource/sheet/dimensionlode2.json，433 字节。
+[18:42:35] 缺少本地资源：/h32/0/resource/sheet/dimensionlode2.png
+[18:42:35] 正在补下载官方静态资源：/h32/0/resource/sheet/dimensionlode2.png
+[18:42:35] 资源补下载完成：/h32/1361/resource/sheet/iconSeet4.png，88,933 字节。
+[18:42:35] 缺少本地资源：/h32/22/resource/sheet/npcbubble.json
+[18:42:35] 正在补下载官方静态资源：/h32/22/resource/sheet/npcbubble.json
+[18:42:35] 资源补下载完成：/h32/0/resource/sheet/dimensionlode2.png，14,026 字节。
+[18:42:35] 缺少本地资源：/h32/1353/resource/sheet/itemjiaobiao2.json
+[18:42:35] 正在补下载官方静态资源：/h32/1353/resource/sheet/itemjiaobiao2.json
+[18:42:35] 资源补下载完成：/h32/1311/resource/sheet/anqi.png，1,749,167 字节。
+[18:42:35] 资源补下载完成：/h32/1353/resource/sheet/iconSeet5.png，819,765 字节。
+[18:42:35] 缺少本地资源：/h32/0/ai/PickItem.json
+[18:42:35] 正在补下载官方静态资源：/h32/0/ai/PickItem.json
+[18:42:35] 缺少本地资源：/h32/0/ai/Escort.json
+[18:42:35] 正在补下载官方静态资源：/h32/0/ai/Escort.json
+[18:42:35] 资源补下载完成：/h32/22/resource/sheet/npcbubble.json，124 字节。
+[18:42:35] 资源补下载完成：/h32/1353/resource/sheet/itemjiaobiao2.json，72,886 字节。
+[18:42:35] 缺少本地资源：/h32/22/resource/sheet/npcbubble.png
+[18:42:35] 正在补下载官方静态资源：/h32/22/resource/sheet/npcbubble.png
+[18:42:35] 缺少本地资源：/h32/1353/resource/sheet/itemjiaobiao2.png
+[18:42:35] 正在补下载官方静态资源：/h32/1353/resource/sheet/itemjiaobiao2.png
+[18:42:35] 资源补下载完成：/h32/0/ai/PickItem.json，354 字节。
+[18:42:35] 资源补下载完成：/h32/0/ai/Escort.json，603 字节。
+[18:42:35] 缺少本地资源：/h32/1372/ai/Taoist.json
+[18:42:35] 正在补下载官方静态资源：/h32/1372/ai/Taoist.json
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/39_28.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/39_28.jpg
+[18:42:35] 资源补下载完成：/h32/22/resource/sheet/npcbubble.png，2,394 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/40_28.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/40_28.jpg
+[18:42:35] 资源补下载完成：/h32/1372/ai/Taoist.json，24,365 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/41_28.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/41_28.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/39_28.jpg，61,352 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/42_28.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/42_28.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/40_28.jpg，81,791 字节。
+[18:42:35] 资源补下载完成：/h32/1353/resource/sheet/itemjiaobiao2.png，318,274 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/43_28.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/43_28.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/41_28.jpg，80,662 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/39_29.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/39_29.jpg
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/40_29.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/40_29.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/43_28.jpg，56,063 字节。
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/39_29.jpg，68,505 字节。
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/42_28.jpg，76,580 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/42_29.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/42_29.jpg
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/41_29.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/41_29.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/40_29.jpg，77,529 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/43_29.jpg
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/39_30.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/43_29.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/39_30.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/41_29.jpg，74,125 字节。
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/42_29.jpg，61,657 字节。
+[18:42:35] 缺少本地资源：/h32/1272/map/map20018/image/40_30.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1272/map/map20018/image/40_30.jpg
+[18:42:35] 缺少本地资源：/h32/1272/map/map20018/image/41_30.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1272/map/map20018/image/41_30.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/43_29.jpg，54,164 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/42_30.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/42_30.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/39_30.jpg，70,520 字节。
+[18:42:35] 资源补下载完成：/h32/1272/map/map20018/image/40_30.jpg，63,343 字节。
+[18:42:35] 资源补下载完成：/h32/1272/map/map20018/image/41_30.jpg，63,372 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/43_30.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/43_30.jpg
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/39_31.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/39_31.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/42_30.jpg，62,238 字节。
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/40_31.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/40_31.jpg
+[18:42:35] 缺少本地资源：/h32/1294/map/map20018/image/41_31.jpg
+[18:42:35] 正在补下载官方静态资源：/h32/1294/map/map20018/image/41_31.jpg
+[18:42:35] 资源补下载完成：/h32/1294/map/map20018/image/43_30.jpg，73,026 字节。
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/42_31.jpg
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/39_31.jpg，68,288 字节。
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/42_31.jpg
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/41_31.jpg，74,290 字节。
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/39_32.jpg
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/39_32.jpg
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/42_31.jpg，64,280 字节。
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/43_31.jpg
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/43_31.jpg
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/39_32.jpg，77,063 字节。
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/40_32.jpg
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/40_32.jpg
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/41_32.jpg
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/41_32.jpg
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/43_31.jpg，62,389 字节。
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/41_32.jpg，69,109 字节。
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/42_32.jpg
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/42_32.jpg
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/42_32.jpg，73,189 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/item/270008.png
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/item/270008.png
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/40_32.jpg，72,212 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/item/270009.png
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/item/270009.png
+[18:42:36] 资源补下载完成：/h32/0/res/item/270008.png，2,183 字节。
+[18:42:36] 缺少本地资源：/h32/335/res/eff/icon_eff1.json
+[18:42:36] 正在补下载官方静态资源：/h32/335/res/eff/icon_eff1.json
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/40_31.jpg，73,866 字节。
+[18:42:36] 缺少本地资源：/h32/1294/map/map20018/image/43_32.jpg
+[18:42:36] 正在补下载官方静态资源：/h32/1294/map/map20018/image/43_32.jpg
+[18:42:36] 资源补下载完成：/h32/0/res/item/270009.png，2,166 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/eff/zidongzhandou.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/zidongzhandou.json
+[18:42:36] 资源补下载完成：/h32/335/res/eff/icon_eff1.json，1,241 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/eff/safeareaeff.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/safeareaeff.json
+[18:42:36] 缺少本地资源：/h32/0/res/eff/circula_saog.png
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/circula_saog.png
+[18:42:36] 资源补下载完成：/h32/1294/map/map20018/image/43_32.jpg，75,210 字节。
+[18:42:36] 资源补下载完成：/h32/0/res/eff/zidongzhandou.json，1,098 字节。
+[18:42:36] 缺少本地资源：/h32/335/res/eff/icon_eff1.png
+[18:42:36] 正在补下载官方静态资源：/h32/335/res/eff/icon_eff1.png
+[18:42:36] 资源补下载完成：/h32/0/res/eff/safeareaeff.json，867 字节。
+[18:42:36] 缺少本地资源：/h32/482/res/eff/zhuanzhidan_eff.json
+[18:42:36] 正在补下载官方静态资源：/h32/482/res/eff/zhuanzhidan_eff.json
+[18:42:36] 缺少本地资源：/h32/0/res/eff/zidongzhandou.png
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/zidongzhandou.png
+[18:42:36] 资源补下载完成：/h32/482/res/eff/zhuanzhidan_eff.json，837 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/eff/safeareaeff.png
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/safeareaeff.png
+[18:42:36] 资源补下载完成：/h32/335/res/eff/icon_eff1.png，148,642 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/eff/zhuanzhidan_eff1.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/zhuanzhidan_eff1.json
+[18:42:36] 资源补下载完成：/h32/0/res/eff/safeareaeff.png，31,080 字节。
+[18:42:36] 资源补下载完成：/h32/0/res/eff/zhuanzhidan_eff1.json，839 字节。
+[18:42:36] 缺少本地资源：/h32/0/resource/sound/longlin_a_zyz.mp3
+[18:42:36] 正在补下载官方静态资源：/h32/0/resource/sound/longlin_a_zyz.mp3
+[18:42:36] 缺少本地资源：/h32/0/res/weapon/weapon10302_0_0s.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/weapon/weapon10302_0_0s.json
+[18:42:36] 资源补下载完成：/h32/0/resource/sound/longlin_a_zyz.mp3，11,894 字节。
+[18:42:36] 资源补下载完成：/h32/0/res/weapon/weapon10302_0_0s.json，349 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/body/body10302_0_0s.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/body/body10302_0_0s.json
+[18:42:36] 缺少本地资源：/h32/0/res/eff/anqi_exp1_1.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/anqi_exp1_1.json
+[18:42:36] 资源补下载完成：/h32/0/res/body/body10302_0_0s.json，357 字节。
+[18:42:36] 资源补下载完成：/h32/0/res/eff/anqi_exp1_1.json，1,099 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/eff/anqi_exp1_2.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/eff/anqi_exp1_2.json
+[18:42:36] 缺少本地资源：/h32/335/res/eff/icon_eff6.json
+[18:42:36] 正在补下载官方静态资源：/h32/335/res/eff/icon_eff6.json
+[18:42:36] 资源补下载完成：/h32/0/res/eff/anqi_exp1_2.json，1,147 字节。
+[18:42:36] 资源补下载完成：/h32/335/res/eff/icon_eff6.json，1,578 字节。
+[18:42:36] 缺少本地资源：/h32/178/res/eff/btn_gifteff.json
+[18:42:36] 正在补下载官方静态资源：/h32/178/res/eff/btn_gifteff.json
+[18:42:36] 缺少本地资源：/h32/0/res/monster/monster131159_4s.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/monster/monster131159_4s.json
+[18:42:36] 资源补下载完成：/h32/0/res/eff/zidongzhandou.png，59,652 字节。
+[18:42:36] 资源补下载完成：/h32/0/res/eff/circula_saog.png，52,226 字节。
+[18:42:36] 缺少本地资源：/h32/0/res/monster/monster130136_4s.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/monster/monster130136_4s.json
+[18:42:36] 缺少本地资源：/h32/0/res/monster/monster130135_4s.json
+[18:42:36] 正在补下载官方静态资源：/h32/0/res/monster/monster130135_4s.json
+[18:42:37] 资源补下载完成：/h32/178/res/eff/btn_gifteff.json，1,002 字节。
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131159_4s.json，598 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131187_4s.json
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131187_4s.json
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster130136_4s.json，599 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131002_4s.json
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131002_4s.json
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster130134_4s.json
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster130134_4s.json
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster130135_4s.json，599 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131043_4s.json
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131043_4s.json
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131002_4s.json，465 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131001_4s.json
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131001_4s.json
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131187_4s.json，1,903 字节。
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster130134_4s.json，599 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131083_4s.json
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131083_4s.json
+[18:42:37] 缺少本地资源：/h32/482/res/eff/zhuanzhidan_eff.png
+[18:42:37] 正在补下载官方静态资源：/h32/482/res/eff/zhuanzhidan_eff.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131043_4s.json，488 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/eff/zhuanzhidan_eff1.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/eff/zhuanzhidan_eff1.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131001_4s.json，633 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/weapon/weapon10302_0_0s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/weapon/weapon10302_0_0s.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131083_4s.json，449 字节。
+[18:42:37] 资源补下载完成：/h32/482/res/eff/zhuanzhidan_eff.png，51,706 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/body/body10302_0_0s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/body/body10302_0_0s.png
+[18:42:37] 缺少本地资源：/h32/0/res/eff/anqi_exp1_1.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/eff/anqi_exp1_1.png
+[18:42:37] 资源补下载完成：/h32/0/res/eff/zhuanzhidan_eff1.png，13,936 字节。
+[18:42:37] 资源补下载完成：/h32/0/res/weapon/weapon10302_0_0s.png，4,608 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/eff/anqi_exp1_2.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/eff/anqi_exp1_2.png
+[18:42:37] 缺少本地资源：/h32/335/res/eff/icon_eff6.png
+[18:42:37] 正在补下载官方静态资源：/h32/335/res/eff/icon_eff6.png
+[18:42:37] 资源补下载完成：/h32/0/res/body/body10302_0_0s.png，19,787 字节。
+[18:42:37] 缺少本地资源：/h32/178/res/eff/btn_gifteff.png
+[18:42:37] 正在补下载官方静态资源：/h32/178/res/eff/btn_gifteff.png
+[18:42:37] 资源补下载完成：/h32/0/res/eff/anqi_exp1_1.png，75,981 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131159_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131159_4s.png
+[18:42:37] 资源补下载完成：/h32/0/res/eff/anqi_exp1_2.png，66,951 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster130136_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster130136_4s.png
+[18:42:37] 资源补下载完成：/h32/178/res/eff/btn_gifteff.png，66,166 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster130135_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster130135_4s.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131159_4s.png，31,013 字节。
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster130135_4s.png，113,239 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131187_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131187_4s.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster130136_4s.png，117,899 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131002_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131002_4s.png
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131187_4s_1.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131187_4s_1.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131002_4s.png，23,224 字节。
+[18:42:37] 资源补下载完成：/h32/335/res/eff/icon_eff6.png，31,251 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster130134_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster130134_4s.png
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131043_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131043_4s.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131043_4s.png，21,213 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131001_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131001_4s.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131001_4s.png，362,263 字节。
+[18:42:37] 缺少本地资源：/h32/0/res/monster/monster131083_4s.png
+[18:42:37] 正在补下载官方静态资源：/h32/0/res/monster/monster131083_4s.png
+[18:42:37] 资源补下载完成：/h32/0/res/monster/monster131187_4s.png，1,122,015 字节。
+[18:42:38] 资源补下载完成：/h32/0/res/monster/monster131187_4s_1.png，979,956 字节。
+[18:42:38] 资源补下载完成：/h32/0/res/monster/monster131083_4s.png，263,397 字节。
+[18:42:38] 资源补下载完成：/h32/0/res/monster/monster130134_4s.png，125,434 字节。
+[18:43:07] 游戏连接结束：WebSocketException，The remote party closed the WebSocket connection without completing the close handshake.

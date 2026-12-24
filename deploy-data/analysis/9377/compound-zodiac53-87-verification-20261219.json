@@ -1,0 +1,548 @@
+{
+  "round": 71,
+  "date": "2026-12-19",
+  "topic": "合成与锻造系统·生肖化神族53(4阶)/87(5阶)各12条+cond门槛+失败成本保主/扣主+补材失败支付+OpenSystem713/941开放评估",
+  "configEvidence": {
+    "tab13": "ComposeTabConfig[13] 生肖化神 compTypes:[53,87]",
+    "sect53": "ComposeConfig[53] type2/sysId713/unlockCond等级1个人日1/secTab[化神·4阶]",
+    "sect87": "ComposeConfig[87] type2/sysId941/unlockCond等级1个人日1/secTab[化神·5阶]",
+    "rows53": "ItemComposeCostConfig[53][1][1..12]: costItem 主材料400301..400312×1重复两次+13451×1+灵符×500000; failCost 主材料×1+13451×1+灵符×500000; baseRate1000/failRate500; isWear1; cond[[{type18,id135..146,value3}]]; supplement 400301..400312->[280403,320803]; supplementAutoCb suitId9/lv3; giveItem 400401..400412×1",
+    "rows87": "ItemComposeCostConfig[87][1][1..12]: costItem 400401..400412×1+13451×3+灵符×1500000; failCost 13451×3+灵符×1500000(不含主材料); baseRate500/failRate100; isWear1; cond[[{type18,id135..146,value4}]]; giveItem 400501..400512×1",
+    "openSys": "OpenSystemConfig[713] 生肖化神 openlevel1/openday1/propLimitInfo物品165>=15; [941] 物品165>=17; 物品165=Appearance(165)=max(1,Counters[mainland:land])",
+    "client": "ZodiacAwakeBasePanel.updateView 使用 cond 与 getPassCondIndex/getEnterCondList 显示条件；CompoundCC.getCompoundMatArr1 按 costItem 与 supplement 映射生成补材清单；ClientDataKey.compoundSupplement=336；getCanCompoundNum 统计穿戴同ID+补材数量；getHaveCount isWear 对BaseEquip穿戴同ID加1"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Compound/CompoundHelper.cs：Types 新增53/87；RequireRecipe 增加 cond 条件执行（GameplayConditionHelper.Require）；新增 FailCostKeepsMain 判断 failCost 是否含主材料决定失败保主（87保主、53不保主）；新增 FailureCosts/FailurePayment 处理客户端补材清单基于原成本而失败成本为子集时的验证与实际支付（原材优先+映射补材补缺）",
+    "src/WebGame.Server/Game/Role/GameplaySystemHelper.cs：required 新增713/941，按 OpenSystemConfig propLimitInfo 物品165>=15/17 真实评估开放",
+    "src/WebGame.Server/Game/Compound/COMPOUND.md：新增族53/87说明与剩余族数更新",
+    "未修改任何游戏配置/decoded-config/WebRoot/客户端/协议生成文件"
+  ],
+  "build": {
+    "log": "analysis/9377/compound-zodiac53-87-20261219/build.log",
+    "result": "0 个错误，10 个既有警告，耗时 00:01:48.09"
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys713Closed": true,
+        "sys941Closed": true,
+        "config": true,
+        "initialState": true,
+        "R53": true,
+        "R87": true,
+        "finalExact": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "sysOpen713": false,
+        "sysOpen941": false
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "db": {
+        "compoundCounters": [],
+        "equipped135": [
+          {
+            "Uid": 4194351,
+            "ItemId": 400301,
+            "Count": 1,
+            "Index": -1,
+            "BagType": 1,
+            "EquipSlot": 135,
+            "Bind": true,
+            "CountryWarSeason": 0,
+            "WhiteStar": 0,
+            "GoldStar": 0,
+            "Attributes": {}
+          }
+        ],
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 20000000
+          }
+        ],
+        "mainlandLand": 1,
+        "open713": false,
+        "open941": false
+      }
+    },
+    "B": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys713Open": true,
+        "sys941Open": true,
+        "initialState": true,
+        "R53cond": true,
+        "R87cond0": true,
+        "equipWorn": true,
+        "R87cond3": true,
+        "supplementList": true,
+        "supplementAccepted": true,
+        "branch": "failure"
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 3,
+        "sysOpen713": true,
+        "sysOpen941": true
+      },
+      "branch": "failure",
+      "supplement": [
+        {
+          "isRedPoint": 0,
+          "isUnLock": true,
+          "id": 400301,
+          "type": 1,
+          "count": 1
+        },
+        {
+          "isRedPoint": 0,
+          "isUnLock": true,
+          "id": 280403,
+          "type": 1,
+          "count": 1
+        },
+        {
+          "isRedPoint": 0,
+          "isUnLock": true,
+          "id": 13451,
+          "type": 1,
+          "count": 1
+        },
+        {
+          "isRedPoint": 0,
+          "isUnLock": true,
+          "id": 33,
+          "type": 0,
+          "count": 500000
+        }
+      ],
+      "merge53": {
+        "waitOk": true,
+        "elapsedMs": 1492,
+        "success": false,
+        "before": {
+          "money": {
+            "c1": 60000,
+            "c33": 300000000
+          },
+          "bag": {
+            "13451": 30,
+            "280403": 5,
+            "320803": 5,
+            "400301": 1,
+            "400401": 0,
+            "400501": 0
+          },
+          "slot135": {
+            "itemId": 400301,
+            "rank": 3,
+            "uid": 0
+          },
+          "process": {
+            "53-1-1": 0,
+            "87-1-1": 0
+          },
+          "fail": {
+            "53-1-1": 0,
+            "87-1-1": 0
+          }
+        },
+        "after": {
+          "money": {
+            "c1": 60000,
+            "c33": 299500000
+          },
+          "bag": {
+            "13451": 29,
+            "280403": 5,
+            "320803": 5,
+            "400301": 0,
+            "400401": 0,
+            "400501": 0
+          },
+          "slot135": {
+            "itemId": 0,
+            "rank": 0,
+            "uid": 0
+          },
+          "process": {
+            "53-1-1": 0,
+            "87-1-1": 0
+          },
+          "fail": {
+            "53-1-1": 1,
+            "87-1-1": 0
+          }
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "db": {
+        "compoundCounters": [
+          [
+            "compound:53:1:1:fail",
+            1
+          ],
+          [
+            "compound:53:1:1:attempts",
+            1
+          ]
+        ],
+        "equipped135": [],
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 299500000
+          }
+        ],
+        "mainlandLand": 17,
+        "open713": true,
+        "open941": true
+      }
+    },
+    "C": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys713Open": true,
+        "sys941Open": true,
+        "initialState": true,
+        "loop53": true,
+        "loop87": true,
+        "reject87Exhausted": true
+      },
+      "counts": {
+        "fail53Count": 1,
+        "total53": 2,
+        "fail87Count": 9,
+        "total87": 10
+      },
+      "loop53": [
+        {
+          "i": 0,
+          "waitOk": true,
+          "ms": 1073,
+          "success": false,
+          "fail": 1,
+          "slot": 0,
+          "bag400301": 31,
+          "c33": 299500000
+        },
+        {
+          "i": 1,
+          "waitOk": true,
+          "ms": 991,
+          "success": true,
+          "fail": 0,
+          "slot": 400401,
+          "bag400301": 29,
+          "c33": 299000000
+        }
+      ],
+      "loop87": [
+        {
+          "i": 0,
+          "waitOk": true,
+          "ms": 1306,
+          "success": false,
+          "fail": 1,
+          "slot": 400401,
+          "bag13451": 395,
+          "c33": 297500000
+        },
+        {
+          "i": 1,
+          "waitOk": true,
+          "ms": 1645,
+          "success": false,
+          "fail": 2,
+          "slot": 400401,
+          "bag13451": 392,
+          "c33": 296000000
+        },
+        {
+          "i": 2,
+          "waitOk": true,
+          "ms": 1128,
+          "success": false,
+          "fail": 3,
+          "slot": 400401,
+          "bag13451": 389,
+          "c33": 294500000
+        },
+        {
+          "i": 3,
+          "waitOk": true,
+          "ms": 998,
+          "success": false,
+          "fail": 4,
+          "slot": 400401,
+          "bag13451": 386,
+          "c33": 293000000
+        },
+        {
+          "i": 4,
+          "waitOk": true,
+          "ms": 1274,
+          "success": false,
+          "fail": 5,
+          "slot": 400401,
+          "bag13451": 383,
+          "c33": 291500000
+        },
+        {
+          "i": 5,
+          "waitOk": true,
+          "ms": 1087,
+          "success": false,
+          "fail": 6,
+          "slot": 400401,
+          "bag13451": 380,
+          "c33": 290000000
+        },
+        {
+          "i": 6,
+          "waitOk": true,
+          "ms": 1095,
+          "success": false,
+          "fail": 7,
+          "slot": 400401,
+          "bag13451": 377,
+          "c33": 288500000
+        },
+        {
+          "i": 7,
+          "waitOk": true,
+          "ms": 1122,
+          "success": false,
+          "fail": 8,
+          "slot": 400401,
+          "bag13451": 374,
+          "c33": 287000000
+        },
+        {
+          "i": 8,
+          "waitOk": true,
+          "ms": 1240,
+          "success": false,
+          "fail": 9,
+          "slot": 400401,
+          "bag13451": 371,
+          "c33": 285500000
+        },
+        {
+          "i": 9,
+          "waitOk": true,
+          "ms": 1110,
+          "success": true,
+          "fail": 0,
+          "slot": 400501,
+          "bag13451": 368,
+          "c33": 284000000
+        }
+      ],
+      "final": {
+        "money": {
+          "c1": 60000,
+          "c33": 284000000
+        },
+        "bag": {
+          "13451": 368,
+          "280403": 10,
+          "320803": 10,
+          "400301": 29,
+          "400401": 0,
+          "400501": 1
+        },
+        "slot135": {
+          "itemId": 400501,
+          "rank": 5,
+          "uid": 0
+        },
+        "process": {
+          "53-1-1": 1,
+          "87-1-1": 1
+        },
+        "fail": {
+          "53-1-1": 0,
+          "87-1-1": 0
+        }
+      },
+      "reject87Exhausted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "db": {
+        "compoundCounters": [
+          [
+            "compound:53:1:1:count",
+            1
+          ],
+          [
+            "compound:53:1:1:attempts",
+            2
+          ],
+          [
+            "compound:87:1:1:count",
+            1
+          ],
+          [
+            "compound:87:1:1:attempts",
+            10
+          ]
+        ],
+        "equipped135": [
+          {
+            "Uid": 4194352,
+            "ItemId": 400501,
+            "Count": 1,
+            "Index": -1,
+            "BagType": 1,
+            "EquipSlot": 135,
+            "Bind": false,
+            "CountryWarSeason": 0,
+            "WhiteStar": 0,
+            "GoldStar": 0,
+            "Attributes": {}
+          }
+        ],
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 284000000
+          }
+        ],
+        "items": {
+          "i13451": [
+            {
+              "count": 368,
+              "uid": 4194383,
+              "index": 50,
+              "bagType": 1,
+              "bind": false,
+              "slot": -1
+            }
+          ],
+          "i400301": 29,
+          "i400501": [
+            {
+              "count": 1,
+              "uid": 4194352,
+              "index": -1,
+              "bagType": 1,
+              "bind": false,
+              "slot": 135
+            }
+          ]
+        },
+        "itemCount": 65,
+        "nextItemUid": 4194386,
+        "land": 17
+      }
+    },
+    "D": {
+      "ok": true,
+      "stepsOk": true,
+      "checks": {
+        "muted": true,
+        "openDay": true,
+        "sys713Open": true,
+        "sys941Open": true,
+        "equipped400501": true,
+        "processPersisted": true,
+        "failCleared": true,
+        "bagShape": true,
+        "querySame": true,
+        "reject87Exhausted": true
+      },
+      "matchPhaseC": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "db": {
+        "compoundCounters": [
+          [
+            "compound:53:1:1:count",
+            1
+          ],
+          [
+            "compound:53:1:1:attempts",
+            2
+          ],
+          [
+            "compound:87:1:1:count",
+            1
+          ],
+          [
+            "compound:87:1:1:attempts",
+            10
+          ]
+        ],
+        "equipped135": [
+          {
+            "Uid": 4194352,
+            "ItemId": 400501,
+            "Count": 1,
+            "Index": -1,
+            "BagType": 1,
+            "EquipSlot": 135,
+            "Bind": false,
+            "CountryWarSeason": 0,
+            "WhiteStar": 0,
+            "GoldStar": 0,
+            "Attributes": {}
+          }
+        ],
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 60000
+          },
+          {
+            "Type": 33,
+            "Amount": 284000000
+          }
+        ]
+      }
+    }
+  },
+  "restore": {
+    "file": "restore-final-db.txt",
+    "rows": 5,
+    "sumStateLen": 276029,
+    "id1StateLen": 64041,
+    "id1CreatedAt": 1797504144,
+    "testMarkers": "all 0",
+    "postRestore": "dbcheck-post-restore-baseline.json rows=5/StateLen=64041/compoundCounters=[]/equipped135=[]/land=1/open713=false/open941=false"
+  },
+  "server": {
+    "pid": 18612,
+    "startedAt": "2026-12-19 17:34:46 +08:00",
+    "http200": true,
+    "statusApis": "privilege-gift/ai-assist/daily-recharge-task/imperium-battle-pass all 200",
+    "mysqlPid": 20796
+  },
+  "processNote": "首次 Phase B 两次（PID 18508/7072）因测试脚本用字符串键设置补材勾选，客户端未生成补材清单，服务端按原成本正确拒绝，DB 无 compound 键/无扣费，留档 phaseB-firstrun-noflag/phaseB-secondrun-noflag 不作验收；改用 ClientDataKey.compoundSupplement=336 后 Phase B（PID 17380）通过。首次 Phase D（PID 9936）仅探针要求客户端读取穿戴槽UID>0失败（装备状态包不下发UID），业务/DB全部一致，修正探针后重跑（PID 7916）通过。"
+}

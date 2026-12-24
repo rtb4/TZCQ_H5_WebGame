@@ -1,0 +1,100 @@
+{
+ "at": "2026-12-19T02:37:57.942Z",
+ "ok": false,
+ "http": 200,
+ "serverPid": "5632",
+ "statusApi": {
+  "httpStatus": 200,
+  "now": "2026-12-19 10:37:57 +08:00",
+  "overrideActive": false,
+  "activeSeasonId": 0,
+  "isOpen": false,
+  "mapProtocolKeys": [
+   "mapInfoRequest",
+   "mapInfoResponse",
+   "cityInfoRequest",
+   "cityInfoResponse",
+   "allianceView",
+   "firstOccupyList",
+   "firstOccupyReward",
+   "dailyRewardList",
+   "dailyRewardClaim",
+   "farmRewardList",
+   "allianceMemberList",
+   "troopsRank",
+   "battlePassRank",
+   "zoneLogList",
+   "takeReward",
+   "cityAttackValues",
+   "attackOrder",
+   "cityCampAttackStats",
+   "occupyHistory",
+   "arrivalSettlement",
+   "dispatchNotice",
+   "tabReward",
+   "campAssignment",
+   "assignDefender",
+   "dismissDefender",
+   "posSync"
+  ],
+  "dailyRewardList": "C147/12 -> S147/12 dailyRewardList=imperiumDailyRewardCityProto(nodeId,canClaim=0/1/2,defenderAid,defenderName)（当前赛季本阵营已占领且配置 dayOverlordRewards/dayVassalRewards 的城池；canClaim=今日未领1/已领2）",
+  "dailyRewardClaim": "C147/13 c2sImperiumGetDailyReward(nodeId) -> 无独立下行包，按 ImperiumMapConfig.dayOverlordRewards 真实发奖（本城玩家守将本人叠加 defenderDailyReward）并写 ImperiumDailyRewardDate/Nodes 后重发 S147/12",
+  "dailyReward": {
+   "implemented": true,
+   "protocol": {
+    "listRequest": "C147/12 c2sImperiumDailyRewardList(empty)",
+    "listResponse": "S147/12 s2cImperiumDailyRewardList{dailyRewardList: repeated imperiumDailyRewardCityProto{nodeId(1),canClaim(2:0/1/2),defenderAid(3 double),defenderName(4)}}",
+    "claimRequest": "C147/13 c2sImperiumGetDailyReward{required int32 nodeId=1}",
+    "claimFeedback": "主包无 s2cImperiumGetDailyReward 独立下行；领取成功/拒绝后服务端重发 S147/12 刷新 dailyRewardList 状态"
+   },
+   "errorCodes": {
+    "success": 0,
+    "notOpen": 1,
+    "invalidNode": 2,
+    "notOwned": 3,
+    "alreadyClaimed": 4,
+    "rejected": 5
+   },
+   "rewardRule": "本阵营（本地未结盟 campId==ownerCampId）当前赛季已占领且配置 dayOverlordRewards/dayVassalRewards 的城池，全阵营成员每日可领全额 dayOverlordRewards（宗主国全额，依据 ImperiumBaseConfig.allianceHelpStrArr 与 HelpInfoConfig 287 第6条）；该城当前玩家守将本人额外叠加 defenderDailyReward（相同道具合并数量）；dayVassalRewards 为藩国 50% 奖励，本地未实现联盟/藩国不发放",
+   "claimStateRule": "角色存档 ImperiumDailyRewardDate（UTC+8 业务日 YYYYMMDD，随测试时间覆盖）+ ImperiumDailyRewardNodes（该日已领取城池 nodeId 列表）；每城每日一次，跨业务日自然重置；canClaim=2 已领、1 可领、0 不可领",
+   "configStats": {
+    "dailyRewardNodes": 93,
+    "defenderRewardNodes": 29
+   },
+   "onlineBasis": "固定主包 proto s2cImperiumDailyRewardList(15434917)/imperiumDailyRewardCityProto(14962617,14963144)/c2sImperiumGetDailyReward(15436062)/c2sImperiumDailyRewardList(14807677 路由 12/13)；客户端 ImperialSys.sendDailyRewardList/postDailyRewardList/buildDefaultNodeRewardList/hasDailyNodeReward/sendGetDailyReward、ImperialRewardEntry.buildDailyList、ImperialFirstOccupyRewardBuilder.buildData、ImperialDailyRewardPanel/ImperialDailyRewardItem/ImperialRedPoint.postDailyOccupy；HelpInfoConfig 287；ImperiumBaseConfig.allianceHelpStrArr；ImperiumMapConfig dayOverlordRewards/dayVassalRewards/defenderDailyReward",
+   "notImplemented": "147/14/15 农田奖励、147/16 真实日志、147/24 攻击令、联盟 147/3..6/9 与藩王/副指挥、昨日镇守/今日 0 点归属锁存（当前按领奖时当前赛季归属校验）与藩国 50% 奖励仍未实现"
+  }
+ },
+ "finalLog": {
+  "lines": 1,
+  "errorLines": [],
+  "startupLine": "[10:37:53] 服务已启动：http://127.0.0.1:18080"
+ },
+ "finalDb": {
+  "rows": "5",
+  "sumLen": "276029",
+  "lengths": "1:64041,2:50312,3:51481,4:56822,5:53373",
+  "baselineMatch": true,
+  "residual": {
+   "150903": 0,
+   "150905": 0,
+   "ImperiumCamp": 0,
+   "ImperiumTroops": 0,
+   "ImperiumDailyReward": 0,
+   "ExtraLevel\":9000": 0,
+   "ExtraRebirthLevel\":100": 0
+  },
+  "publicTables": 8,
+  "tableCounts": {
+   "imperiumpublicinfo": 1,
+   "imperiumpublicinfo_attackers": 0,
+   "imperiumpublicinfo_cities": 0,
+   "imperiumpublicinfo_defenders": 0,
+   "imperiumpublicinfo_dispatches": 0,
+   "imperiumpublicinfo_history": 0,
+   "imperiumpublicinfo_pending": 0,
+   "imperiumpublicinfo_settled": 0
+  },
+  "commitSnapshotId": "1"
+ }
+}

@@ -58,6 +58,18 @@
 - 模块 796874、538443：旧成就 `S9/5`、`S9/7`、`C9/3`。
 - 模块 796874、935325：系统任务 `S9/31`、`S9/33`、`C9/31`、`C9/32`；
   进度字段为 double。仅向已请求该族列表的连接推送单项变化。
+
+## Round 131：遗留悬赏成就 210011（仅列表展示对齐线上）
+
+- `AchievementTaskConfig[11]` 210011（`[支线]悬赏[狼斥候]`，type203 `emFinishHuntTask`，param=1，
+  achievementId=2100，isFirst=1，autoReceive=1，awardList=[]）在 1460 config.cfg 1637 节与 1402 配置中
+  均无配套 HuntTaskConfig/HuntTaskClientConfig/HuntTaskClientGroupConfig；主包 CustomWinConf 无
+  BountyPanel，MonstersConfig 7560 条无“狼斥候”，OpenSystemConfig[517] openday=9666。
+- `LegacyBountyHelper` 精确匹配该条并登记 `legacy-bounty` 事件类型：仅进入 `RuntimeTasks` 下发
+  S9/5/S9/7（state=0/value=0，与线上 9377 抓包 ach 10 条一致），`TaskHelper.Refresh` 强制 Progress=0、
+  `OnEvent` 忽略全部业务事件，C9/3 领取按未完成拒绝；不伪造任何进度、完成或奖励。
+- `GET /api/legacy-bounty/status` 输出三表缺失、怪物/面板/系统 517 核对与 `notImplemented` 列表；
+  `TaskHelper.WriteCoverageReport` 对该类条目标注 `legacyDisplayOnly=true` 及专用状态文案，不计为真实玩法已接入。
 - 模块 174964：进行中=0、可领取=1、已领取=2、结束=3。
   新手礼包实录在领取任务时连续发送2再3，持久状态为3；未知任务不会统一回空成功包。
 - 模块 627537：世界 `S30/1` 包含完整发言者布局；

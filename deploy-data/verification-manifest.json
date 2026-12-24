@@ -1,0 +1,183 @@
+{
+  "generatedAt": "2026-12-24T04:08:02.152Z",
+  "repository": "rtb4/TZCQ_H5_WebGame",
+  "branch": "已修复的部分玩法",
+  "baseCommit": "42c2cca807690c31f9b827bd26bf2ecc6281d58d",
+  "sourceCommit": "3490a1f",
+  "workingTree": {
+    "files": 10913,
+    "bytes": 790773231,
+    "mb": 754.14
+  },
+  "categories": {
+    "src_all": {
+      "files": 1113,
+      "bytes": 208860432,
+      "mb": 199.18
+    },
+    "src_server_bin": {
+      "files": 123,
+      "bytes": 156542451,
+      "mb": 149.29
+    },
+    "src_server_obj": {
+      "files": 55,
+      "bytes": 13287076,
+      "mb": 12.67
+    },
+    "src_collector_bin": {
+      "files": 14,
+      "bytes": 2561829,
+      "mb": 2.44
+    },
+    "src_collector_obj": {
+      "files": 21,
+      "bytes": 504078,
+      "mb": 0.48
+    },
+    "database": {
+      "files": 1,
+      "bytes": 355076,
+      "mb": 0.34
+    },
+    "config_reference": {
+      "files": 1,
+      "bytes": 1318,
+      "mb": 0
+    },
+    "captures": {
+      "files": 129,
+      "bytes": 65036674,
+      "mb": 62.02
+    },
+    "analysis_decoded_9377": {
+      "files": 1640,
+      "bytes": 203151631,
+      "mb": 193.74
+    },
+    "analysis_9377_gh_merge": {
+      "files": 20,
+      "bytes": 8789627,
+      "mb": 8.38
+    },
+    "analysis_9377_other": {
+      "files": 6318,
+      "bytes": 115183232,
+      "mb": 109.85
+    },
+    "analysis_baidu": {
+      "files": 1613,
+      "bytes": 181151897,
+      "mb": 172.76
+    },
+    "analysis_account_purge": {
+      "files": 5,
+      "bytes": 710664,
+      "mb": 0.68
+    },
+    "project_status": {
+      "files": 22,
+      "bytes": 5032664,
+      "mb": 4.8
+    }
+  },
+  "excluded": [
+    {
+      "rule": "captures-9377/objects/**",
+      "reason": "游戏静态资源",
+      "approxMB": 580.56
+    },
+    {
+      "rule": "captures-9377-live/objects/**",
+      "reason": "游戏静态资源",
+      "approxMB": 145.39
+    },
+    {
+      "rule": "captures-9377-compare/objects/**",
+      "reason": "游戏静态资源",
+      "approxMB": 78.42
+    },
+    {
+      "rule": "captures/objects/**",
+      "reason": "游戏静态资源",
+      "approxMB": 101.83
+    },
+    {
+      "rule": "runtime/**",
+      "reason": "本机 MySQL 二进制/原始数据/binlog 与 Edge profile（不适用跨机拷贝；数据库改用 SQL dump）",
+      "approxMB": 7469.97
+    },
+    {
+      "rule": "browser-profile-9377/**",
+      "reason": "本机浏览器 profile/缓存",
+      "approxMB": 188.19
+    },
+    {
+      "rule": "backup-before-*/ backup-1402-*",
+      "reason": "历史备份",
+      "approxMB": 237.6
+    },
+    {
+      "rule": "analysis/9377 各轮子目录中的截图/临时 profile/测试中间文件",
+      "reason": "部署非必需大体积过程证据；保留了解码配置、根级报告/JSON/日志、各轮 log/txt 与合并报告"
+    }
+  ],
+  "includedHighlights": {
+    "decodedConfig9377": "deploy-data/analysis/9377/decoded-config",
+    "clientSnapshot9377": "deploy-data/analysis/9377/client-snapshot.json",
+    "legacyBaiduCapture": "deploy-data/analysis/baidu-121549018",
+    "databaseDump": "deploy-data/database/tzcq_local.sql",
+    "captureDirs": [
+      "deploy-data/captures/captures-9377",
+      "deploy-data/captures/captures-9377-live",
+      "deploy-data/captures/captures-9377-compare",
+      "deploy-data/captures/captures"
+    ],
+    "runtimeConfigs": [
+      "src/WebGame.Server/config.ini",
+      "src/WebGame.Server/bin/Release/net10.0-windows/config.ini"
+    ],
+    "binObj": [
+      "src/WebGame.Server/bin",
+      "src/WebGame.Server/obj",
+      "src/WebGame.Collector/bin",
+      "src/WebGame.Collector/obj"
+    ]
+  },
+  "validationOnDevMachine": {
+    "build": {
+      "cmd": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+      "errors": 0,
+      "warnings": 13
+    },
+    "server": {
+      "pid": 25516,
+      "port": 18080,
+      "rootHttp": 200,
+      "rootBytes": 978,
+      "apiTotal": 37,
+      "apiOk": 37,
+      "apiFailed": [],
+      "startupLog": "服务已启动：http://127.0.0.1:18080",
+      "logErrorsAfterStart": 0
+    },
+    "db": {
+      "database": "tzcq_local",
+      "roleinfoRows": 3,
+      "localaccountRows": 4,
+      "stateJsonTotalLength": 208010,
+      "dumpFile": "deploy-data/database/tzcq_local.sql"
+    },
+    "watchdog": "Disabled",
+    "listenersExcludedTestPorts": [
+      9420,
+      9510,
+      9237
+    ]
+  },
+  "checksum": {
+    "file": "deploy-data/SHA256SUMS.txt",
+    "algorithm": "SHA256",
+    "note": "覆盖工作树全部文件（除 .git 与该清单自身）；使用 deploy-data/verify-checksums.ps1 校验"
+  }
+}

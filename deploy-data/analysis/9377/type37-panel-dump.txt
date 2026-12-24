@@ -1,0 +1,141 @@
+
+
+########## OSATarget37Panel @2395516 ##########
+id=369233:(t,e,i)=>{ len=5761
+369233:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget37Panel=void 0;
+var n=i(735683),s=i(534796),a=i(829151),r=i(182006),l=i(691826),p=i(887750),c=i(931263),d=i(959149),h=i(640529),u=i(328993),f=i(658576),y=i(202729),g=i(773551),v=i(389357),m=i(771981),C=i(504079),T=i(240259),S=i(22136),I=i(690593),b=function(t){function e(){var e=null!==t&&t.apply(this,arguments)||this;
+return e.cc=(0,a.getSys)("ActivityType37CC"),e}return o(e,t),e.prototype.getSkinFun=function(){return"OSATurntableSkin"},e.prototype.skinChanged=function(){t.prototype.skinChanged.call(this),this.updateTimeFun(),this.LogList&&(this.LogList.itemRenderer=r.OSATarget37RecordItem),this.setItemAry()},e.prototype.setItemAry=function(){this.itemAry=[this.item0,this.item1,this.item2,this.item3,this.item4,this.item5,this.item6,this.item7,this.item8,this.item9]},e.prototype.open=function(){for(var e=[],i=0;
+i<arguments.length;
+i++)e[i]=arguments[i];
+t.prototype.open.call(this,e),this.cc.sendTurnTableLog(this.activityID),this.observe(this.actCC.postOneActChange,this.updateRotate),this.observe(this.cc.postTurnTableLog,this.listRefresh),this.observe(l.iBag.postItemCountChange,this.updateCost),this.updateCheckBox(),this.checkRotate()},e.prototype.updateCheckBox=function(){var t,e=null===(t=l.iSetting.getDataByKey(v.ClientDataKey.ActivityReturnAni))||void 0===t?void 0:t[this.activityID];
+this.eCheckBox&&(this.eCheckBox.selected=!!e)},e.prototype.updateRotate=function(t){this.isClick&&this.activityID==t&&this.checkRotate()},e.prototype.checkRotate=function(){var t=l.iActivity.getActData(this.activityID);
+1===(null==t?void 0:t.state)&&this.beginLottery(t.getIndex)},e.prototype.updateCost=function(){this.updateData(this.activityID)},e.prototype.beginLottery=function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.zhenImg),n=(0,s.getTw)(this.selectImg);
+this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((function(){e.actCC.sendReward(e.activityID,e.round)}),this).wait(500).call((function(){var i,o;
+e.rolling=!1,e.isClick=!1,e.updateData(e.activityID);
+var n=null===(i=a.iConf.ActivityType37Config[e.activityID][1])||void 0===i?void 0:i.info,s=null===(o=null==n?void 0:n[t-1])||void 0===o?void 0:o.item;
+if(s){var r=[y.RewardData.create(s.id,s.count,s.type)],p=l.iFb.getResultDataByParam(r,2);
+(0,g.openAwardResultWin)(p)}else console.error("获取不到奖励数据")}),this)},e.prototype.updateData=function(t){var e,i,o,n;
+if(this.activityID===t){var s=l.iActivity.getActData(t);
+if(s){var r=a.iConf.ActivityType37Config[this.activityID];
+this.round=s.getRound();
+var p=this.round,c=!1;
+this.round||(p=(0,a.iCfgLen)(r),c=!0);
+for(var y=r[p],g=0;
+g<this.itemAry.length;
+g++){var v=this.itemAry[g],T=y.info[g],b=new S.ActivityType37AwardData;
+b.actId=this.activityID,b.round=p,b.index=g+1,b.item=T.item,b.bg=T.bg,v.data=b}if(c)this.needLbl&&(this.needLbl.text="充值转盘全部抽取完毕"),this.cost&&(this.cost.visible=!1),this.setLeftCountLb(0),this.leftCount=0,(0,C.removeSelf)(this.mc);
+else{var w=s.getCurChargeCfg();
+if(w){var R=w.recharge-s.rechargeNum,P=void 0;
+if(this.amount=R,R>0){var k=(0,u.addColor)(Math.ceil((0,a.toRMB)(R)),(0,h.getRG_S)(s.rechargeNum,w.recharge));
+this.needLbl&&(this.needLbl.textFlow=(0,d.TF)((0,a.langF)(I.Lang.actType37desc1,k))),P=w.level}else this.needLbl&&(this.needLbl.textFlow=(0,d.TF)((0,a.langF)((0,u.addColorG)(I.Lang.actType37desc2)))),P=w.level+1;
+var _=l.iBag.getGoodsCount(f.GoodsType.current,null===(e=w.consume)||void 0===e?void 0:e.id),A=0;
+for(g=this.round;
+g<P;
+g++){var B=r[g];
+(null===(i=B.consume)||void 0===i?void 0:i.count)>0?(_-=B.consume.count)>0&&(A+=1):A+=Number.MAX_VALUE}this.setLeftCountLb(Math.min(A,P-this.round)),this.leftCount=Math.min(A,P-this.round)}if(y.consume&&0!=(null===(o=y.consume)||void 0===o?void 0:o.count)){this.cost&&(this.cost.visible=!0);
+var L=y.consume;
+this.cost&&this.cost.updateData(L),l.iBag.getGoodsCount(L.type,L.id)>=L.count?this.turnG.numChildren||(this.mc=(0,m.playEff)(this.turnG,"act37_eff1",-1)):(0,C.removeSelf)(this.mc)}else this.cost&&(this.cost.visible=!1),(0,C.removeSelf)(this.mc)}this.listRefresh(),this.finishLab&&(this.finishLab.visible=!(null===(n=this.cost)||void 0===n?void 0:n.visible))}}},e.prototype.setLeftCountLb=function(t){this.countLbl.textFlow=(0,d.TF)("可抽奖次数：".concat(t,"次"))},e.prototype.onCheck=function(){var t=l.iSetting.getDataByKey(v.ClientDataKey.ActivityReturnAni)||{};
+t[this.activityID]=+this.eCheckBox.selected,l.iSetting.setDataByKey(v.ClientDataKey.ActivityReturnAni,T.Common.copyDataHandler(t))},e.prototype.onTouchTap=function(t){if(t.target==this.turnBtn){if(!this.round)return(0,a.Tips)(I.Lang.actType37desc3),void(this.isClick=!1);
+var e=this.actData,i=a.iConf.ActivityType37Config[this.activityID][this.round];
+if(e&&!e.getCondition(this.round)){var o=Math.ceil((i.recharge-e.rechargeNum)/a.iConf.ChongZhiBaseConfig.rechargeRatio);
+return(0,a.Tips)((0,a.langF)(I.Lang.actType37desc4,o)),void(this.isClick=!1)}if(this.rolling)return void(0,a.Tips)("正在抽奖，请稍候");
+if(this.isClick)return void(0,a.Tips)("等待抽奖结果 请稍后");
+if(!l.iBag.checkBag(1))return;
+if(!l.iBag.isConsumeEnough(i.consume,!0))return void(this.isClick=!1);
+this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}else t.target==this.rechargeBtn?p.Recharge.checkOpen():t.target==this.eCheckBox&&this.onCheck()},e.prototype.close=function(){for(var e=[],i=0;
+i<arguments.length;
+i++)e[i]=arguments[i];
+t.prototype.close.call(this),this.rolling=!1,this.isClick=!1,(0,a.removeTweens)(this.zhenImg),(0,a.removeTweens)(this.selectImg)},e.prototype.listRefresh=function(){this.LogList&&(0,c.setList)(this.LogList,this.actData.records)},e}(n.ActTabBasePanel);
+e.OSATarget37Panel=b,window.OSATarget37Panel=b,__reflect(b.prototype,"OSATarget37Panel")}
+
+
+########## ActivityType37RecordData @2390485 ##########
+id=432130:(t,e,i)=>{ len=303
+432130:(t,e,i)=>{Object.defineProperty(e,"__esModule",{value:!0}),e.ActivityType37RecordData=void 0;
+var o=i(202729),n=function(t){this.player=t.readString(),this.reward=new o.RewardData(t)};
+e.ActivityType37RecordData=n,window.ActivityType37RecordData=n,__reflect(n.prototype,"ActivityType37RecordData")}
+
+
+########## ActivityType37AwardData @2386726 ##########
+id=124064:(t,e,i)=>{ len=604
+124064:(t,e,i)=>{var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{value:!0}),e.OsATarget36TimeItem=void 0;
+var n=function(t){function e(){return null!==t&&t.apply(this,arguments)||this}return o(e,t),e.prototype.dataChanged=function(){if(this.data){var t=function(t){return t<10?"0".concat(t):"".concat(t)},e=function(e){var i=t(e.hour),o=t(e.min);
+return"".concat(i,":").concat(o)};
+this.openTime.text=e(this.data.openTime),this.endTime.text=e(this.data.endTime)}},e}(i(978252).BaseItemRender);
+e.OsATarget36TimeItem=n,window.OsATarget36TimeItem=n,__reflect(n.prototype,"OsATarget36TimeItem")}
+
+
+########## 861286 post decorator @477744 ##########
+id=861286:(t,e,i)=>{ len=4317
+861286:(t,e,i)=>{var o=i(570655).__spreadArray;Object.defineProperty(e,"__esModule",{value:!0}),e.callAsync=e.postRedPoint=e.postDelay=e.post=e.pushPostKey=e.getMsgName=e.callDelay=e.callLater=e.callLaterFun=e.cancelDelayed=e.CALL_LATER_TKEY_PROP=void 0;var n=i(204747),s=i(224506);function a(t,e,i){var o=t.$$_delayTimers;o||(o=new Map,t.$$_delayTimers=o),o.set(e,i)}function r(t,e){var i=t.$$_delayTimers;i&&i.delete(e)}function l(t,e){var i=t.$$_laterFns;i||(i=new Set,t.$$_laterFns=i),i.add(e)}function p(t,e){var i=t.$$_laterFns;i&&i.delete(e)}function c(t,e){var i=t.__class__;return i||(i=t.prototype?t.prototype.__class__:t.constructor.name),i+"."+e}function d(t,e){egret.is(t,"ObserveClass")&&(t.$postList=t.$postList||[],t.$postList.indexOf(e)<0&&t.$postList.push(e))}e.CALL_LATER_TKEY_PROP="__callLaterTKey",e.cancelDelayed=function(t){if(t){var i=t.$$_delayTimers;i&&i.size&&(i.forEach((function(e,i){egret.clearTimeout(i),delete t[e]})),i.clear());var o=t.$$_laterFns;o&&o.size&&(o.forEach((function(i){return function(t,i){var o=egret.$callLaterFunctionList,n=egret.$callLaterThisList;if(o&&n)for(var s=0,a=o.length;s<a;s++)if(o[s]===t&&n[s]===i){var r=t[e.CALL_LATER_TKEY_PROP];r&&delete i[r],o[s]=null,n[s]=null}}(i,t)})),o.clear())}},e.callLaterFun=function(t,i){for(var n=[],s=2;s<arguments.length;s++)n[s-2]=arguments[s];var a="$".concat(t.funcallname,"CL2"),r=function(){delete i[a],p(i,r),t.call.apply(t,o([i],n,!1))};r[e.CALL_LATER_TKEY_PROP]=a;var c=function(){i[a]||(egret.callLater(r,i),l(i,r),i[a]=!0)};c()},e.callLater=function(t,i,n){var s=n.value,a="$".concat(i,"CL"),r=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];delete this[a],p(this,r),s.call.apply(s,o([this],t,!1))};return r[e.CALL_LATER_TKEY_PROP]=a,n.value=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];this[a]||(egret.callLater.apply(egret,o([r,this],t,!1)),l(this,r),this[a]=!0)},n},e.callDelay=function(t){return function(e,i,n){var s=n.value,l="$isDelay".concat(i),p="$delayId".concat(i),c=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];this[l]=!1,r(this,this[p]),this[p]=0,s.call.apply(s,o([this],t,!1))};return n.value=function(){for(var e=[],i=0;i<arguments.length;i++)e[i]=arguments[i];if(!this[l]){this[l]=!0;var n=egret.setTimeout.apply(egret,o([c,this,t],e,!1));this[p]=n,a(this,n,l)}},n}},e.getMsgName=c,e.pushPostKey=d,e.post=function(){return function(t,e,i){var s=i.value;d(t,e);var a=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];var i=s.call.apply(s,o([this],t,!1));return("boolean"!=typeof i||i)&&n.MessageCenter.dispatch(a.funcallname,i),i};return a.funcallname=c(t,e),i.value=a,i}},e.postDelay=function(t){return function(e,i,s){var l=s.value;d(e,i);var p="$isDelay".concat(i),h="$delayId".concat(i),u=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];this[p]=!1,r(this,this[h]),this[h]=0;var i=l.call.apply(l,o([this],t,!1));return("boolean"!=typeof i||i)&&n.MessageCenter.dispatch(f.funcallname,i),i},f=function(){for(var e=[],i=0;i<arguments.length;i++)e[i]=arguments[i];if(!this[p]){this[p]=!0;var n=egret.setTimeout.apply(egret,o([u,this,t],e,!1));this[h]=n,a(this,n,p)}};return f.funcallname=c(e,i),s.value=f,s}},e.postRedPoint=function(t){return function(e,i,l){var p=l.value;d(e,i);var h="$isDelay".concat(i),u="$delayId".concat(i),f=function(){for(var e,i=[],a=0;a<arguments.length;a++)i[a]=arguments[a];this[h]=!1,r(this,this[u]),this[u]=0,e=p.call.apply(p,o([this],i,!1))||!1;var l=this.sourceArr;return void 0!==l[t]&&(0,s.eq)(l[t],e)||(l[t]=e,n.MessageCenter.dispatch(y.funcallname,e),y.lastValue=e),e},y=function(){for(var t=[],e=0;e<arguments.length;e++)t[e]=arguments[e];if(!this[h]){this[h]=!0;var i=n.MessageCenter.initTime||0,s=Date.now(),r=s-i<1e4?5e3:100,l=egret.setTimeout.apply(egret,o([f,this,r],t,!1));this[u]=l,a(this,l,h)}};return y.funcallname=c(e,i),l.value=y,l}},e.callAsync=function(){return function(t,e,i){var o=i.value,n="$callAsync".concat(e);return i.value=function(){for(var t=this,i=[],s=0;s<arguments.length;s++)i[s]=arguments[s];return this[n]?new Promise((function(t){t(void 0)})):(this[n]=!0,new Promise((function(s,a){o.apply(t,i).then((function(e){t[n]=!1,s(e)})).catch((function(i){t[n]=!1,console.error("callAsync方法执行异常: ".concat(e),i),a(i)}))})))},i}}}
+
+
+########## Activity sendReward module @1794296 ##########
+id=709592:(t,e,i)=>{ len=6553
+if(m==h.PersonalModelType.recharge){if(i.isOpenByType(C)){var S=i.dataMap[C];
+l=S.startTime,g=S.endTime,v=!0}}else if(m==h.PersonalModelType.task)d.iTask.isOpenByType(C)&&(l=(g=d.iTask.taskEndTimeMap[C])-p.iConf.TaskTypeBaseConfig[C].continueTime,v=!0);
+else if(m==h.PersonalModelType.kaoShang){var I=(0,p.getSys)("KaoShangCC").getDataByType(C);
+(null==I?void 0:I.isOpen())&&(v=!0)}else m==h.PersonalModelType.mysteryShop?(g=(null===(t=(0,p.getSys)("MysteryActShopCC").mysteryTypeShopArr[C])||void 0===t?void 0:t.endTime)||0,(0,c.timeDiff)(g)>0&&(v=!0)):m==h.PersonalModelType.timeLimitGift&&y.GiftCC.ins().getActiveLimitGiftByType(C,T).length>0&&(v=!0);
+if(!v)return"continue";
+n.createData(s.type,s.id,1e3*l,1e3*g);
+var b=(0,c.timeDiff)(g);
+if(b>0){var w=b+5;
+m===h.PersonalModelType.recharge?f.iTimer.doTimer(1e3*w,1,(function(){var t=p.iConf.AddUpBaseConfig[C].nextType;
+t&&i.sendUpdate(t)}),n):m===h.PersonalModelType.task&&f.iTimer.doTimer(1e3*w,1,(function(){var t=p.iConf.TaskTypeBaseConfig[C].nextType;
+t&&d.iTask.sendTaskData(t)}),n)}},n=this;
+for(var s in e)o(s)},e.prototype.doAwardChange=function(t){this.isSuccess=t.readBoolean();
+var e=t.readInt(),i=this.getActData(e);
+i&&(i.update(t),this.postAwardChange(e))},e.prototype.doReceivedOneInfo=function(t){var e=t.readInts(4),i=e[0],o=e[1],n=e[2],s=e[3],a=t.readShort(),r=t.readInt();
+if(!this.typeCC[a])return console.error("此活动类型尚未注册：type ".concat(a,"  id ").concat(i,"，请检查是否开发了此活动类型")),void(t.position+=r);
+this.createData(a,i,o,n,s,t)},e.prototype.sendReward=function(t,e){for(var i=[],o=2;
+o<arguments.length;
+o++)i[o-2]=arguments[o];
+var s=this.getBytes(2),a=p.iConf.ActivityConfig[t];
+this.handleAwardLogic.apply(this,n([null==a?void 0:a.activityType,s,t,e],i,!1)),"获取活动奖励：type ".concat(null==a?void 0:a.activityType,", id ").concat(t,", index ").concat(e,"  ").concat(null==i?void 0:i.toString()),this.sendToServer(s)},e.prototype.handleAwardLogic=function(t,e,i,o){for(var n=[],s=4;
+s<arguments.length;
+s++)n[s-4]=arguments[s]},e.prototype.createData=function(t,e,i,o,n,s){var a;
+void 0===n&&(n=1);
+var r=this.typeCC[t];
+if(r){var l=!1,c=this.activityData[e];
+if(!c){if((0,p.Assert)(r.dataCls,"未创建活动类型：".concat(t,"的数据类！！！")))return;
+l=!0,c=this.activityData[e]=new r.dataCls}if(c){if(c.isSendCreate||(l=!0,c.isSendCreate=!0),c.id=e,c.startTime=i,c.endTime=o,c.comebackMarker=n,s&&c.init(s),l&&void 0!==(null===(a=c.conf)||void 0===a?void 0:a.classify)){var d=c.conf,h=d.classify,u=d.sort,f=d.type,y=d.storyId,g=this.changeClassify(c.id),v=g[0],m=g[1],C=v||h,T=this.realClassifyMap[C];
+T||(T=this.realClassifyMap[C]=[]),void 0!==m&&(u=m);
+var S={id:e,original:h,change:v,real:C,sort:u,type:f,storyId:y};
+this.realClassifyIdMap[e]=S,T.push(S),this.postCreateAct(e)}this.postOneActChange(l?void 0:e)}else console.error("活动错误!!!!!：type ".concat(t))}},e.prototype.changeClassify=function(t){var e=p.iConf.ActivityBtnConfig[t];
+if(!e||!e.changeLocation)return[];
+var i=e.changeLocation,o=i[0],n=i[1],s=i[2];
+return c.GameServer.openDayAddOne>=s?(console.warn("活动分类已经满足条件改变了：原-".concat(e.classify,"  改变后-").concat(o,"  id-").concat(t)),[o,n]):[]},e.prototype.getActData=function(t){return this.activityData[t]},e.prototype.postAwardChange=function(t){return void 0!==t&&this.postActRedChange({actId:t}),t},e.prototype.postCreateAct=function(t){return t},e.prototype.postOneActChange=function(t){return void 0!==t&&this.postActRedChange({actId:t}),t},e.prototype.postActRedChange=function(t){return t},e.prototype.sendActTagTime=function(t,e,i){this.sendInts(130,t,e,i)},e.prototype.postActTagTimeInfo=function(t){for(var e=t.readInt(),i=0;
+i<e;
+i++){var o=t.readInts(3),n=o[0],s=o[1],a=o[2];
+this.actTagTimeData[n]||(this.actTagTimeData[n]={}),this.actTagTimeData[n][s]=a}},e.prototype.postUpdateRecords=function(t){var e=t.readInt(),i=d.iActivity.getActData(e);
+i&&i.updateRecords(t)},e.prototype.sendReqRecords=function(t){this.sendInts(130,t)},s([r.callLater],e.prototype,"getFullData",null),s([(0,r.post)()],e.prototype,"postAwardChange",null),s([(0,r.post)()],e.prot
+
+
+===== postLottery calls =====
+@2426922 unt.textFlow=(0,a.TF)((0,r.addColor)(this.leftCount,(0,s.getRG_S)(this.leftCount))),this.addTouchEvent(this.btnBuy,this.onLottery)},e.prototype.onLottery=function(){if(this.leftCount>0)return this.cc.postLottery(),void this.CLOSE();if(this.round){var t=(0,l.langF)(p.Lang.actType37desc6,(0,l.toRMB)(this.amount)),e=l.iConf.ActivityType37Config[this.actData.id][1].gainId;(0,l.showComWarn)({desc:t,cal
+---
+
+
+===== .round= assignments in panel files / beginLottery callers =====
+--- beginLottery(
+@2397084 ck&&this.activityID==t&&this.checkRotate()},e.prototype.checkRotate=function(){var t=l.iActivity.getActData(this.activityID);1===(null==t?void 0:t.state)&&this.beginLottery(t.getIndex)},e.prototype.updateCost=function(){this.updateData(this.activityID)},e.prototype.beginLottery=function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.zhenImg),n=(0,s.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.
+@2568439 ck&&this.activityID==t&&this.checkRotate()},e.prototype.checkRotate=function(){var t=r.iActivity.getActData(this.activityID);1===(null==t?void 0:t.state)&&this.beginLottery(t.getIndex)},e.prototype.beginLottery=function(t){var e=this,i=1440+36*(t-1),o=(0,s.getTw)(this.pointerImg),n=(0,s.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},4e3,egret.Ease.circOut).call((fun
+@2795161 n2))},e.prototype.updateData=function(t){if(t===this.activityID&&(this.updateLabel(),this.updateRedBtn(),this.isClick)){var e=this.actData.hasGetIndexsArr;this.beginLottery(e.slice(-1)[0])}},e.prototype.setTurnRwdList=function(){if(this.actData=s.iActivity.getActData(this.activityID),this.actData){for(var t=r.iConf.ActivityType66Config[this.activityID],e=0;e<this.itemAry.length;e++){var i=this.itemAry[e],o=t[e+1],n=n
+@2835991 ate=function(t){this.activityID==t&&this.checkRotate()},e.prototype.checkRotate=function(){var t;1===(null===(t=this.actData)||void 0===t?void 0:t.state)&&this.beginLottery(this.actData.getIndex)},e.prototype.beginLottery=function(t){var e=this;if(!this.rolling){var i=1440+36*(t-1),o=(0,h.getTw)(this.pointerImg),n=(0,h.getTw)(this.selectImg);this.rolling=!0,n.to({rotation:i},4e3,egret.Ease.circOut),o.to({rotation:i},
+--- .round=
+@1856414 nfig[o][i][e]:null;return n&&n.preCond&&n.preCond.length>0?this.findRootTask(n.preCond[0]):t},e.prototype.onCountryWarPassInfo=function(t){var e=this.level;this.round=t.round,this.level=t.level,this.exp=t.exp,this.endTime=t.endTime,this.storyId=t.storyId,this.isBuyAdvanced=!1,this.isBuySupreme=!!(t.supremeMark&&t.supremeMark.length>0),this.getRewardStateData(v.BattlePassType.free).applyProtoRewardMark(t.freeMark),thi
+@2341357  c.ActivityType35RecordData(t);s.id=i,this.record[i].push(s)}g.Algorithm.sortOn(this.record[i],["time"],[v.Sorting.ascending]);for(n=0;n<o;n++)this.record[i][n].round=n+1;return this.addShowQueue(i),i},e.prototype.sendReceiveAward=function(t){this.sendInts(138,t)},e.prototype.postNewAddNum=function(t){for(var e=[],i="ActType35AwardWin",o=t.readInts(2),n=(o[0],o[1]),s=0;s<n;s++)e.push(t.readInt());e.length>0&&!(0,u.is
+@2343763 t(a.prototype,"ActivityType35Data")},473510:(t,e)=>{Object.defineProperty(e,"__esModule",{value:!0}),e.ActivityType35RecordData=void 0;var i=function(t){if(this.round=1,this.time=0,this.nums=[],this.playerMap={},t){this.time=t.readInt(),this.nums=[];for(var e=t.readInt(),i=0;i<e;i++)this.nums.push(t.readInt());for(this.playerMap={},e=t.readInt(),i=0;i<e;i++)this.playerMap[t.readString()]=t.readInt()}};e.ActivityType3
+@2386793 otype,"OsATarget36TimeItem")},22136:(t,e)=>{Object.defineProperty(e,"__esModule",{value:!0}),e.ActivityType37AwardData=void 0;var i=function(){this.actId=0,this.round=0,this.index=0};e.ActivityType37AwardData=i,window.ActivityType37AwardData=i,__reflect(i.prototype,"ActivityType37AwardData")},604007:(t,e,i)=>{var o=i(570655).__extends,n=i(570655).__decorate;Object.defineProperty(e,"__esModule",{value:!0}),e.ActivityT
+@2398026 totype.updateData=function(t){var e,i,o,n;if(this.activityID===t){var s=l.iActivity.getActData(t);if(s){var r=a.iConf.ActivityType37Config[this.activityID];this.round=s.getRound();var p=this.round,c=!1;this.round||(p=(0,a.iCfgLen)(r),c=!0);for(var y=r[p],g=0;g<this.itemAry.length;g++){var v=this.itemAry[g],T=y.info[g],b=new S.ActivityType37AwardData;b.actId=this.activityID,b.round=p,b.index=g+1,b.item=T.item,b.bg=T.b
+@2398243 (0,a.iCfgLen)(r),c=!0);for(var y=r[p],g=0;g<this.itemAry.length;g++){var v=this.itemAry[g],T=y.info[g],b=new S.ActivityType37AwardData;b.actId=this.activityID,b.round=p,b.index=g+1,b.item=T.item,b.bg=T.bg,v.data=b}if(c)this.needLbl&&(this.needLbl.text="充值转盘全部抽取完毕"),this.cost&&(this.cost.visible=!1),this.setLeftCountLb(0),this.leftCount=0,(0,C.removeSelf)(this.mc);else{var w=s.getCurChargeCfg();if(w){var R=w.recharge-
+@2422130  0===t?void 0:t.indexOf(e+1)))return e;return 0},e.prototype.beginLottery=function(t){var e,i=(0,r.getSys)("ActivityType37CC");if(i.leftCount=this.leftCount-1,i.round=this.round,i.amount=this.amount,this.isIdleRotating=!1,clearInterval(this.onInterval),this.rom=t-1,null===(e=this.eCheckBox)||void 0===e?void 0:e.selected)return this.reqLotteryReward(),this.showLotteryResult(),void this.setLotteryComSel(this.rom);this.
+@2426625 e37CC"),e.skinName="OSATarget37Panel5ResultSkin",e}return o(e,t),e.prototype.updateView=function(){var t=this.fromType-1e4;this.leftCount=this.cc.leftCount,this.round=this.cc.round,this.amount=this.cc.amount,this.actData=h.iActivity.getActData(t),this.labCount.textFlow=(0,a.TF)((0,r.addColor)(this.leftCount,(0,s.getRG_S)(this.leftCount))),this.addTouchEvent(this.btnBuy,this.onLottery)},e.prototype.onLottery=function(
+@2566550 rty(e,"__esModule",{value:!0}),e.ActivityType49RecordData=void 0;var i=function(t,e){this.activityId=t,this.player=e.readString(),this.multi=e.readDouble(),this.round=e.readInt()};e.ActivityType49RecordData=i,window.ActivityType49RecordData=i,__reflect(i.prototype,"ActivityType49RecordData")},135810:(t,e,i)=>{var o=i(570655).__extends;Object.defineProperty(e,"__esModule",{value:!0}),e.OSATarget49Item=void 0;var n=i(9
+@2569010 totype.updateData=function(t){if(this.activityID===t){var e=r.iActivity.getActData(t);if(e){var i=a.iConf.ActivityType49Config[this.activityID];if(i){var o=this.round=e.getRound(),n=!this.round;n&&(o=(0,a.iCfgLen)(i));for(var s=i[o],l=0;l<this.itemAry.length;l++){this.itemAry[l].data=s.info[l].multiple}var p=s.cost[0];if(this.payLbl.text=p.count+"",this.payImg.source=f.AssetMgr.getItemRes(p.id),n)this.needLbl.text=g.
+@2630632 null===(t=e.goodsRp[r])||void 0===t?void 0:t[l]))return!0}return!1},e.prototype.getRoundList=function(t){var e=[],i=this.config||{};for(var o in i){var n=i[o];n.round===t&&e.push(n)}return e},Object.defineProperty(e.prototype,"config",{get:function(){return s.iConf.ActivityType52_1Config[this.id]},enumerable:!1,configurable:!0}),e}(n.ActivityBaseData);e.ActivityType52Data=a,window.ActivityType52Data=a,__reflect(a.pro
+@2836681 pe.updateData=function(t){var e;if(this.activityID===t){var i=s.iConf.ActivityType70Config[this.activityID];i&&(this.lbReset.visible=this.actData.isReset(),this.round=this.actData.getRound(),this.roundCfg=i[this.round],this.imgCostBg.visible=!!this.roundCfg,this.helpBtn.visible=!!(null===(e=this.roundCfg)||void 0===e?void 0:e.helpId),this.setCost(),this.setLeftNum(),this.setNextRecharge(),this.setRedPointEff(),this.u
+--- checkRotate
+@2406297 ewardItem,this.gift.visible=!1},e.prototype.getSkinFun=function(){return"OSATarget37Panel3Skin"},e.prototype.setItemAry=function(){this.itemAry=[]},e.prototype.checkRotate=function(){},e.prototype.open=function(){for(var e=[],i=0;i<arguments.length;i++)e[i]=arguments[i];this.state=0,this.awardItem.visible=!1,this.turnBtn.enabled=!0,this.lottery.visible=!0,t.prototype.open.apply(this,e),this.showRewardEff()},e.prototy

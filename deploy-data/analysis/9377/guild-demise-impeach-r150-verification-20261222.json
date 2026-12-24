@@ -1,0 +1,2115 @@
+{
+  "schemaVersion": 1,
+  "round": 150,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 09:12 +08:00（round 150 恢复启动；本轮接续 07:08 启动、07:46 被暂停中断的 C37/10 未完成验证；最终通过轮 09:16:41 构建 / 09:17:03 A 服务 / 09:20:08 B 服务 / 09:22:44 C 服务 / 09:23:22 正式服务 WMI 启动）",
+  "endedAt": "2026-12-22 09:30 +08:00",
+  "target": "T11 行会扩展后续剩余 — C37/9 帮主禅让（office=6）+ C37/10 弹劾会长（灵符 10000、帮主离线要求）+ 成员 DownTime 在线/离线时间戳与 S37/12(3) 刷新 + 管理记录 type4/type5（三阶段静音无头实测）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 19/19、Phase B 10/10、Phase C 11/11 共 40/40 全绿；三阶段 muted=true、exceptions=[]、consoleErrors=[]，logErrors 仅既有 favicon.ico 404；完整构建（07:25，attempts/build-before-resume-0725.log）0 错误 10 既有警告 00:02:06.27，本轮增量构建（09:16:41，build.log）0 错误 0 警告 00:00:01.36；正式服务 PID 21984（wrapper 27048）18080 HTTP 200 root 978B、25/25 status API 200（guild 22516B 含 c2s/s2c 10、guildConfig.impeachCost/impeachCurrency/impeachTime、manageConfig.recordedEventTypes[1,2,3,4,5,7,8,11]）；restore baseline 一致；无残留。",
+  "selectionReason": "轮初读取看板与 repair-state.json：state currentWork.round=150 pending-next-trigger，nextPriority 首位为第 5 天线上活动复核（r137–143 已实现全部 day5 新增活动，仅复核项），第 8 项为 T11 行会剩余（禅让/弹劾 C37/10）。检查发现上一轮（07:08 启动、07:46 用户要求暂停中断）已在 round 150 目录落地 C37/10 禅让/弹劾服务端代码并完成构建（07:25）与 Phase A 19/19，但 Phase B 因测试时序/夹具问题 4 项失败且被暂停中止、未完成 C/正式服务/restore/文档收尾。按任务规则「若上一轮被中断/宽限终止，接着处理其未完成项并避免重复耗时步骤」以及项目规则「每轮必须落地具体可验证修复，阻塞时完成可独立验证的替代具体子项」，本轮接续完成 round 150 未完成验证与收尾：手工验证 fixture B 写入 DB 生效（Id1 灵符 33 从 174000 改 5000 已落入 DB），修正测试时序（测试进程 override 由 5 秒调为 20 秒；Phase B 立即弹劾时实测 elapsedBeforeSend≈14.34 秒仍 <20 秒应被拒、等待离线达 21 秒后再测灵符 5000<10000 拒绝；Phase C 弹劾前等待离线 >=21 秒），重跑完整 A/B/C/restore/正式服务/WMI 25 status API。本轮未改服务端 C# 源码（避免重复实现），仅修正测试脚本并完成真实三阶段实测；未重复 r149 C37/22、r148 C37/26、r147 C37/31、r146 C37/14、r145 C37/9、r144 族18、r136 63005000；未登录线上 9377、未写线上、未改线上驱动。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击、未写线上；复用本地 1460 decoded-config 与 1460/9377 同版本客户端主包证据）",
+    "evidence": [
+      "本地 1460 decoded-config/tables/GuildConfig.json：impeachCost=10000、impeachTime[0..5]=259200（3 天）、buildingNames、posCounts 等",
+      "本地 1460 decoded-config/tables/MoneyConfig.json：MoneyConfig[33]=灵符（MoneyConst.sponsor=33）",
+      "本地 1460 decoded-config/tables/LanguageConfig.json：guild3「确定是否将帮主之位禅让给$$？」、guild8「确定是否消耗$$弹劾会长？」、guild9「弹劾失败，需会长$$/$$天不上线才可弹劾成功」、guild44「[$$]弹劾成功，成为新的会长」、tip10「灵符不足」",
+      "本地 1460 主包 captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js 模块 72250 Guild：sendDemise()→sendBaseProto(10) 空包、sendChangeOffice(double roleID, byte office)、postMembers 读取 GuildMemberInfo（模块 155310：roleID/name/power/office/job/sex/vip/monthCard/3ints/downTime int/5ints，isOnline = 0===downTime）；RoleMiniMenu 模块（case15 禅让/弹劾入口）以 turnMs(downTime) 计算离线时长并判断 impeachTime[myOffice]、isConsumeEnough(灵符10000) 后 sendDemise；Guild 未注册 S37/10 下行，结果经 S37/9 doChangeOffice + S37/12(2) 刷新生效",
+      "上一轮已落地源码：src/WebGame.Server/Game/Guild/GuildHandler.cs、GuildHelper.cs、GuildPublicState.cs、GuildPublicInfo.cs、GuildManageHistory.cs、Game/Map/MapHandler.cs、Network/NetworkEngine.cs；本轮测试脚手架 analysis/9377/guild-demise-impeach-r150-20261222/scripts/"
+    ]
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildPublicInfo.cs：GuildMember 增加 DownTime（在线/离线最后 Unix 秒时间戳语义，0=在线；客户端 GuildMemberInfo.isOnline = 0===downTime）",
+    "src/WebGame.Server/Game/Guild/GuildPublicState.cs：新增 OfflineTimestampMin=1000000000、OfflineSeconds(nowUnix,downTime)、SetPresence(guildId,actorId,online,nowUnix)（在线写 0、离线写当前 Unix 秒，返回是否变化与同会通知账号）、NormalizePresence(guildId,onlineActorIds,nowUnix)（在线置 0，离线成员若为 0 或历史旧值 < OfflineTimestampMin 则写 nowUnix，已合法离线时间戳保持不变，仅变化时写库）；ChangeOffice 支持 office=6 禅让（仅帮主可向本会副帮主发起，不能禅让自己/不能变更帮主；支持后目标接任 Office=6、原帮主接任目标原职位 Office=5、更新 PresidentActorId，返回 IsDemise/SwappedActorId/SwappedOffice/SwappedName，不占职位名额）；新增 Impeach(guildId,operatorActorId,nowUnix,requiredSeconds,onlineActorIds)（仅非帮主发起、帮主须不在线且 DownTime>=OfflineTimestampMin、离线秒数 >= requiredSeconds；成功后发起者与帮主互换职位、更新 PresidentActorId、返回 GuildImpeachResult 与通知账号）",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs：ImpeachCurrency=33、DefaultImpeachCost=10000、DefaultImpeachSeconds=259200、ImpeachWaitOverrideVariable=WEBGAME_GUILD_IMPEACH_WAIT_OVERRIDE（仅测试进程环境变量，允许 0..259200；正式不设置）、ImpeachCost(config)、ImpeachWaitSeconds(config,office)（读取 GuildConfig.impeachTime[发起者职位]）；WriteMembers 的 downTime：在线 0、离线合法 Unix 时间戳、历史 0/3600 归一化为 nowUnix；Status 更新 protocols c2s 加 10、config.guildConfig 加 impeachCost/impeachCurrency/impeachTime、manageConfig.recordedEventTypes 加 4/5（[1,2,3,4,5,7,8,11]）与 unrecordedEventTypes 移除 4/5（[6,9,10,12,13,14,15,16]）、rules.impeach、rules.presence、storage.memberPresence、clientContract.impeach、notImplemented（移除禅让/弹劾 C37/10 与 downTime 固定 3600；剩余行会任务 C37/19/20/21 等）、verification 指向 analysis/9377/guild-demise-impeach-r150-verification-20261222.json",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 10, ImpeachGuildPresidentAsync)；ChangeGuildOfficeAsync 增加禅让（office=6）分支：写管理记录 type4「受禅让成为新的会长」并向在线同会成员广播两帧 S37/9（目标→6、原帮主→原职位/副帮主）+ S37/12(2) 刷新；新增 ImpeachGuildPresidentAsync（空包；无行会/帮主本人/帮主在线/离线不足/灵符不足拒绝；先扣 10000 灵符，Gate 内 store.Impeach 失败则退还；成功写管理记录 type5「弹劾成功，成为新的会长」+ 广播两帧 S37/9（弹劾者→6、原帮主→互换职位）+ S37/12(2)）；NormalizeGuildPresenceAsync（在 C37/2 成员列表与 C37/10 弹劾前按在线集合归一化 DownTime）；SyncGuildMemberPresenceAsync（上线/断线写入公共成员 DownTime，变化时向在线同会其它成员推 S37/12(3) 刷新成员列表）；IsGuildActorOnline 按在线就绪且未 Superseded 会话判断",
+    "src/WebGame.Server/Game/Guild/GuildManageHistory.cs：管理记录事件 type4 禅让/type5 弹劾成功纳入已记录集合（TypeDemise/TypeImpeach 常量与注释同步）",
+    "src/WebGame.Server/Game/Map/MapHandler.cs：角色进入地图上线后调用 SyncGuildMemberPresenceAsync(session, role.ActorId, true) 写 DownTime=0 并按需推 S37/12(3)",
+    "src/WebGame.Server/Network/NetworkEngine.cs：断线 CleanupAsync 调用 SyncGuildMemberPresenceAsync(session, session.ActorId, false) 写入离线 Unix 时间戳并推同会在线成员 S37/12(3)",
+    "本轮仅修改测试脚本（analysis/9377/guild-demise-impeach-r150-20261222/scripts/start-test.ps1 override 5→20 秒；run-cdp-pair-b.mjs 阈值/等待与注释；steps.js Phase C 弹劾前等待离线 >=21 秒），未改服务端源码、未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema"
+  ],
+  "config": {
+    "request": "C37/9（9 字节 double roleId + byte office，office=6 表示禅让给副帮主）；C37/10（Guild.sendDemise → sendBaseProto(10) 空包）；C37/2 成员列表读取 downTime",
+    "response": "S37/9 doChangeOffice（double roleID + byte office，禅让/弹劾各广播两帧：新帮主→6、原帮主→互换后职位）；S37/12 kind=2 完整刷新；S37/12 kind=3 成员列表刷新（在线/离线状态变化）；C37/10 无 S37/10 回包（客户端 Guild 未注册 10 号下行）",
+    "rules": {
+      "demise": "仅帮主可发起 office=6 禅让；不能禅让自己、不能变更帮主职位；目标必须是本会副帮主（office=5）；成功后目标接任帮主（6）、原帮主接任副帮主（5）、PresidentActorId 更新，不占职位名额；向在线同会成员广播两帧 S37/9 + S37/12(2)；管理记录 type4",
+      "impeach": "仅本会非帮主成员（Office 0..5）可发起；无行会拒绝「您尚未加入行会。」；帮主在线拒绝「会长当前在线，无法弹劾。」；帮主离线须达到 GuildConfig.impeachTime[发起者职位]（本地 0..5 均 259200 秒=3 天），否则拒绝「弹劾失败，需会长{离线天数}/{需求天数}天不上线才可弹劾成功。」；灵符 33 不足 10000 拒绝「灵符不足。」；成功扣 10000 灵符（扣除后公共执行失败则退还）、发起者任帮主（6）、原帮主任发起者原职位（5），广播两帧 S37/9 + S37/12(2)，管理记录 type5；管理记录 type4/5 已纳入管理面板事件",
+      "presence": "成员在线 downTime=0，离线写最后离线 Unix 秒时间戳（>=1000000000）；历史 0/3600 或非法旧值在成员列表/弹劾归一化时写当前时刻；进入地图上线写 0，断线 CleanupAsync 写离线时间戳；变化时向同会其它在线成员推 S37/12(3) 自动刷新成员列表"
+    },
+    "testOverride": "WEBGAME_GUILD_IMPEACH_WAIT_OVERRIDE=20（仅测试进程 start-test.ps1 设置，压缩 259200 秒等待窗口到 20 秒；正式服务不设置，默认 3 天）"
+  },
+  "build": {
+    "fullBuild": {
+      "at": "2026-12-22 07:25:52 +08:00（round 150 暂停前，源码最后一次修改 07:23:43 后的完整构建）",
+      "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:02:06.27",
+      "log": "attempts/build-before-resume-0725.log"
+    },
+    "resumeIncrementalBuild": {
+      "at": "2026-12-22 09:16:41 +08:00（本轮接续；服务端源码未改，增量检查）",
+      "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "elapsed": "00:00:01.36",
+      "log": "build.log"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 19,
+      "total": 19,
+      "failures": [],
+      "muted": {
+        "page1": true,
+        "page2": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico",
+        "page2: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A_ready_no_guild": true,
+        "A_no_guild_impeach_rejected": true,
+        "A_created_ok": true,
+        "A_created_record_join": true,
+        "A_join_approved_members_online": true,
+        "A_join_record_2": true,
+        "A_demise_target_must_be_vice": true,
+        "A_vice_forbidden_demote_and_demise": true,
+        "A_self_demise_rejected": true,
+        "A_appoint_vice": true,
+        "A_appoint_vice_record": true,
+        "A_demise_swapped_offices_both_pages": true,
+        "A_demise_president_updated": true,
+        "A_demise_record_type4": true,
+        "A_demise_resources_unchanged": true,
+        "A_impeach_online_boss_rejected": true,
+        "A_impeach_boss_self_rejected": true,
+        "A_status_api": true,
+        "A_final_state": true
+      },
+      "dataSummary": {
+        "initial": {
+          "page1": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 0,
+            "guildPresident": "",
+            "myOffice": 0,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [],
+            "members": [],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 0,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "page2": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 0,
+            "guildPresident": "",
+            "myOffice": 0,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [],
+            "members": [],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            },
+            "tipsCount": 0,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          }
+        },
+        "noGuildImpeach": {
+          "tipped": true,
+          "snap": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 0,
+            "guildPresident": "",
+            "myOffice": 0,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [],
+            "members": [],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 1,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "tips": [
+            "您尚未加入行会。"
+          ]
+        },
+        "created": {
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 2,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "name1": "?????185",
+          "records": [
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ],
+          "tips": [
+            "行会创建成功",
+            "该客户端设置尚未接通。"
+          ]
+        },
+        "demiseTargetNotVice": {
+          "tip": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 4,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "records": [
+            "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "viceForbidden": {
+          "tipViceDemoteBoss": true,
+          "tipViceDemise": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 4,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          }
+        },
+        "selfDemise": {
+          "tip": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 5,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "records": [
+            "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "appointVice": {
+          "page1": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 5,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 5,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "page2": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 5,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 5,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            },
+            "tipsCount": 74,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "records": [
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "demise": {
+          "before": {
+            "page1": {
+              "guildID": 1,
+              "guildName": "交接行会",
+              "guildLv": 1,
+              "guildPresident": "?????185",
+              "myOffice": 6,
+              "myCon": 0,
+              "money": 0,
+              "buildings": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "job": 3,
+                  "lv": 1000,
+                  "downTime": 0
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 5,
+                  "job": 1,
+                  "lv": 216,
+                  "downTime": 0
+                }
+              ],
+              "hasApply": false,
+              "records": [
+                "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+                "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+                "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+              ],
+              "res": {
+                "m1": 60000,
+                "m2": 0,
+                "m5": 0,
+                "m33": 174000
+              },
+              "tipsCount": 5,
+              "hasManagePanel": true,
+              "hasActTaskPanel": true
+            },
+            "page2": {
+              "guildID": 1,
+              "guildName": "交接行会",
+              "guildLv": 1,
+              "guildPresident": "?????185",
+              "myOffice": 5,
+              "myCon": 0,
+              "money": 0,
+              "buildings": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "members": [
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 6,
+                  "job": 3,
+                  "lv": 1000,
+                  "downTime": 0
+                },
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 5,
+                  "job": 1,
+                  "lv": 216,
+                  "downTime": 0
+                }
+              ],
+              "hasApply": false,
+              "records": [],
+              "res": {
+                "m1": 0,
+                "m2": 0,
+                "m5": 0,
+                "m33": 0
+              },
+              "tipsCount": 75,
+              "hasManagePanel": true,
+              "hasActTaskPanel": true
+            }
+          },
+          "after": {
+            "page1": {
+              "guildID": 1,
+              "guildName": "交接行会",
+              "guildLv": 1,
+              "guildPresident": "閸曞洤锛?787",
+              "myOffice": 5,
+              "myCon": 0,
+              "money": 0,
+              "buildings": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "members": [
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 6,
+                  "job": 1,
+                  "lv": 216,
+                  "downTime": 0
+                },
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 5,
+                  "job": 3,
+                  "lv": 1000,
+                  "downTime": 0
+                }
+              ],
+              "hasApply": false,
+              "records": [
+                "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+                "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+                "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+              ],
+              "res": {
+                "m1": 60000,
+                "m2": 0,
+                "m5": 0,
+                "m33": 174000
+              },
+              "tipsCount": 5,
+              "hasManagePanel": true,
+              "hasActTaskPanel": true
+            },
+            "page2": {
+              "guildID": 1,
+              "guildName": "交接行会",
+              "guildLv": 1,
+              "guildPresident": "閸曞洤锛?787",
+              "myOffice": 6,
+              "myCon": 0,
+              "money": 0,
+              "buildings": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "members": [
+                {
+                  "roleID": 3,
+                  "name": "閸曞洤锛?787",
+                  "office": 6,
+                  "job": 1,
+                  "lv": 216,
+                  "downTime": 0
+                },
+                {
+                  "roleID": 1,
+                  "name": "?????185",
+                  "office": 5,
+                  "job": 3,
+                  "lv": 1000,
+                  "downTime": 0
+                }
+              ],
+              "hasApply": false,
+              "records": [],
+              "res": {
+                "m1": 0,
+                "m2": 0,
+                "m5": 0,
+                "m33": 0
+              },
+              "tipsCount": 79,
+              "hasManagePanel": true,
+              "hasActTaskPanel": true
+            }
+          },
+          "name1": "?????185",
+          "name3": "閸曞洤锛?787",
+          "records": [
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]受禅让成为新的会长",
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "impeachOnline": {
+          "tip": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 5,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]受禅让成为新的会长",
+              "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 6,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "records": [
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]受禅让成为新的会长",
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ],
+          "tips": [
+            "会长当前在线，无法弹劾。"
+          ],
+          "beforeRec": [
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]受禅让成为新的会长",
+            "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+            "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "impeachBoss": {
+          "tip": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            },
+            "tipsCount": 88,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "tips": [
+            "<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "只有非帮主成员可以弹劾会长。",
+            "<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "<font color =\"#e2dfd4\">经验值增加100000</font>",
+            "<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 16214,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              22,
+              25,
+              26,
+              27,
+              31
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              22,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59
+            ]
+          },
+          "guildConfig": {
+            "maxMember": [
+              120,
+              240,
+              360,
+              480,
+              600,
+              720
+            ],
+            "applyLvArr": [
+              60,
+              70,
+              80,
+              90
+            ],
+            "commonSkillNames": [
+              "固本",
+              "刃意",
+              "铁壁"
+            ],
+            "commonSkillLevels": [
+              50,
+              100,
+              150,
+              200,
+              250,
+              300
+            ],
+            "commonSkillCount": 3,
+            "rLoginLv": 2000,
+            "chatLv": 40,
+            "noticeMaxLength": 200,
+            "nameMaxLength": 6,
+            "nameRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇",
+            "nameReviewRule": "行会命名规则：不超过6个字，不涉及辱骂、歧视、贬低、等意义的词汇，提交申请后将在1-3个工作日完成命名",
+            "nameCost": [
+              {
+                "type": 1,
+                "id": 270009,
+                "count": 1
+              }
+            ],
+            "posCounts": [
+              [
+                1,
+                2,
+                2,
+                2,
+                2,
+                4
+              ],
+              [
+                1,
+                2,
+                2,
+                2,
+                2,
+                4
+              ],
+              [
+                1,
+                2,
+                2,
+                2,
+                3,
+                6
+              ],
+              [
+                1,
+                2,
+                2,
+                2,
+                3,
+                6
+              ],
+              [
+                1,
+                2,
+                2,
+                2,
+                4,
+                8
+              ],
+              [
+                1,
+                2,
+                2,
+                2,
+                4,
+                8
+              ]
+            ],
+            "impeachCost": 10000,
+            "impeachCurrency": 33,
+            "impeachTime": {
+              "0": 259200,
+              "1": 259200,
+              "2": 259200,
+              "3": 259200,
+              "4": 259200,
+              "5": 259200
+            }
+          },
+          "manageConfig": {
+            "historyLimit": 50,
+            "historyStorage": "memory-only",
+            "recordedEventTypes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              7,
+              8,
+              11
+            ],
+            "unrecordedEventTypes": [
+              6,
+              9,
+              10,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          },
+          "verification": "analysis/9377/guild-demise-impeach-r150-verification-20261222.json"
+        },
+        "final": {
+          "page1": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 5,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]受禅让成为新的会长",
+              "2026-12-22 09:19  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">副会长</font>",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会",
+              "2026-12-22 09:18  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            },
+            "tipsCount": 6,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          },
+          "page2": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            },
+            "tipsCount": 89,
+            "hasManagePanel": true,
+            "hasActTaskPanel": true
+          }
+        }
+      },
+      "desc": "Phase A（testuser01+testuser02 同测试进程、两个独立静音无头 Edge 进程；PID 见 phaseA-server-pid.txt）：无行会弹劾拒「您尚未加入行会。」；建会「交接行会」；审批入会；禅让目标非副帮主拒绝；副帮主无权降职/禅让帮主；帮主禅让自己拒绝；任命副帮主并产生 type3 记录；帮主向副帮主禅让成功（两页面职位互换、guildPresident 更新、管理记录 type4「受禅让成为新的会长」、资源不变）；帮主在线时弹劾拒「会长当前在线，无法弹劾。」；帮主本人弹劾拒「只有非帮主成员可以弹劾会长。」；status API；最终状态一致"
+    },
+    "B": {
+      "ok": true,
+      "passed": 10,
+      "total": 10,
+      "failures": [],
+      "muted": {
+        "page1": true,
+        "page2": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico",
+        "page2: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B_ready_online_persisted": true,
+        "B_members_online_downTime0": true,
+        "B_currency_fixture_5000": true,
+        "B_records_cleared_after_restart": true,
+        "B_impeach_online_rejected": true,
+        "B_boss_offline_timestamp_written": true,
+        "B_boss_offline_auto_push_refresh": true,
+        "B_impeach_tooShort_rejected": true,
+        "B_impeach_lowBalance_rejected": true,
+        "B_final_state": true
+      },
+      "dataSummary": {
+        "initial": {
+          "page1": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 5,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 5000
+            },
+            "tipsCount": 0
+          },
+          "page2": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            },
+            "tipsCount": 48
+          },
+          "records": []
+        },
+        "onlineReject": {
+          "tip": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 5,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 0
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 5000
+            },
+            "tipsCount": 1
+          },
+          "records": [],
+          "tips": [
+            "会长当前在线，无法弹劾。"
+          ]
+        },
+        "bossOffline": {
+          "autoPushed": true,
+          "tClose": 1797902514278,
+          "t3": 1797902514,
+          "nowAfter": 1797902528,
+          "lag": 14,
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 5,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "lv": 216,
+                "downTime": 1797902514
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "lv": 1000,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 5000
+            },
+            "tipsCount": 1
+          }
+        },
+        "tooShort": {
+          "elapsedBeforeSend": 14.336999893188477,
+          "tip": true,
+          "tips": [
+            "弹劾失败，需会长0/1天不上线才可弹劾成功。"
+          ],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 5000
+          },
+          "records": []
+        },
+        "lowBalance": {
+          "tip": true,
+          "tips": [
+            "灵符不足。"
+          ],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 5000
+          },
+          "records": []
+        },
+        "final": {
+          "guildID": 1,
+          "guildName": "交接行会",
+          "guildLv": 1,
+          "guildPresident": "閸曞洤锛?787",
+          "myOffice": 5,
+          "myCon": 0,
+          "money": 0,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 6,
+              "job": 1,
+              "lv": 216,
+              "downTime": 1797902514
+            },
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 5,
+              "job": 3,
+              "lv": 1000,
+              "downTime": 0
+            }
+          ],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 5000
+          },
+          "tipsCount": 3
+        }
+      },
+      "desc": "Phase B（PID 见 phaseB-server-pid.txt，重启后保留 A 存档 + fixture 把 Id1 灵符 33 改为 5000）：在线成员 downTime=0；管理记录重启清空；初值 m33=5000；帮主在线弹劾拒「会长当前在线，无法弹劾。」无副作用；关闭 page2（帮主）后服务端断线 CleanupAsync 真实写入离线 Unix 秒并自动推送成员列表刷新（autoPushed=true）；离线不足 20 秒（elapsedBeforeSend≈14.34s）弹劾拒「弹劾失败，需会长0/1天不上线才可弹劾成功。」且资源/职位/记录不变；等待离线达到 21 秒后再次弹劾因灵符 5000<10000 拒「灵符不足。」且资源/职位/记录不变；最终状态一致"
+    },
+    "C": {
+      "ok": true,
+      "passed": 11,
+      "total": 11,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "C_initial_persisted": true,
+        "C_fixture_currency_174000": true,
+        "C_offline_timestamp_preserved": true,
+        "C_impeach_swapped_offices": true,
+        "C_impeach_president_updated": true,
+        "C_impeach_record_type5": true,
+        "C_impeach_fee_10000": true,
+        "C_impeach_boss_offline_timestamp_kept": true,
+        "C_new_boss_impeach_rejected": true,
+        "C_status_api": true,
+        "C_final_state": true
+      },
+      "dataSummary": {
+        "initial": {
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "閸曞洤锛?787",
+            "myOffice": 5,
+            "myCon": 0,
+            "notice": "",
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 6,
+                "job": 1,
+                "sex": 0,
+                "lv": 216,
+                "contribution": 0,
+                "downTime": 1797902514
+              },
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 5,
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "contribution": 0,
+                "downTime": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 174000
+            }
+          },
+          "t3": 1797902514,
+          "now0": 1797902587,
+          "offlineSec": 73
+        },
+        "names": {
+          "name1": "?????185",
+          "name3": "閸曞洤锛?787"
+        },
+        "impeachSuccess": {
+          "ret": "sent",
+          "swapped": true,
+          "promotedWithPresident": true,
+          "autoRefreshed": true,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"16657709\">灵符</font><font color =\"16657709\"> x 10000</font>"
+          ],
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "contribution": 0,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 5,
+                "job": 1,
+                "sex": 0,
+                "lv": 216,
+                "contribution": 0,
+                "downTime": 1797902514
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 164000
+            }
+          },
+          "records": [
+            "2026-12-22 09:23  [<font color =\"#5186fd\">?????185</font>]弹劾成功，成为新的会长"
+          ]
+        },
+        "bossSelfAfter": {
+          "ret": "sent",
+          "tip": true,
+          "tips": [
+            "只有非帮主成员可以弹劾会长。"
+          ],
+          "snap": {
+            "guildID": 1,
+            "guildName": "交接行会",
+            "guildLv": 1,
+            "guildPresident": "?????185",
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "contribution": 0,
+                "downTime": 0
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 5,
+                "job": 1,
+                "sex": 0,
+                "lv": 216,
+                "contribution": 0,
+                "downTime": 1797902514
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 09:23  [<font color =\"#5186fd\">?????185</font>]弹劾成功，成为新的会长"
+            ],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 164000
+            }
+          },
+          "records": [
+            "2026-12-22 09:23  [<font color =\"#5186fd\">?????185</font>]弹劾成功，成为新的会长"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 16214,
+          "c2s": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            13,
+            14,
+            15,
+            16,
+            17,
+            22,
+            25,
+            26,
+            27,
+            31
+          ],
+          "manageConfig": {
+            "recordedEventTypes": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              7,
+              8,
+              11
+            ],
+            "unrecordedEventTypes": [
+              6,
+              9,
+              10,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          },
+          "rulesImpeach": "C37/10(空包，Guild.sendDemise → sendBaseProto(10)，客户端 RoleMiniMenu case16 弹劾会长)：仅本会非帮主成员可发起（Office 0..5；帮主发起拒绝「只有非帮主成员可以弹劾会长。」）；帮主当前在线拒绝「会长当前在线，无法弹劾。」；帮主离线须达到 GuildConfig.impeachTime[发起者职位]（本地 0..5 均 259200 秒=3 天；离线不足拒绝「弹劾失败，需会长{离线天数}/{需求天数}天不上线才可弹劾成功。」）；消耗 GuildConfig.impeachCost=10000 灵符（MoneyConst.sponsor=33，不足拒绝「灵符不足。」）；先扣角色存档灵符，公共 Gate 内校验并执行，失败退还；成功后弹劾者成为帮主（Office=6），原帮主接任弹劾者原职位（两人职位互换，更新 PresidentActorId），向在线同会成员广播两帧 S37/9（弹劾者→6、原帮主→原职位）+ S37/12(2) 完整刷新，记录管理事件 type5；无 S37/10 回包（客户端 Guild 未注册 10 号下行，结果经 S37/9/S37/12(2) 生效）",
+          "rulesPresence": "S37/2 成员列表 downTime：在线 0；离线为最后离线 Unix 秒时间戳（GuildPublicInfo_Members.DownTime）；上线（MapHandler.EnterSceneAsync）写 0、真正断线（NetworkEngine.CleanupAsync 非停服且非离线机器人）写当前 Unix 秒并向同会在线成员推 S37/12(3)（客户端 doUpdateGuildInfo case3 → sendMembers）；C37/2/C37/10 对离线且 DownTime<OfflineTimestampMin（历史 0/3600）写当前时刻归一化；客户端 GuildMemberInfo.isOnline=0===downTime",
+          "storagePresence": "GuildPublicInfo.GuildPublicInfo_Members.DownTime 存成员最后离线 Unix 秒时间戳（0=在线，合法时间戳下限 OfflineTimestampMin=1000000000）；进入场景上线置 0、断线下线写当前 Unix 秒，C37/2 与 C37/10 对历史旧值（0/3600）惰性归一化为当前时刻并落库；客户端 GuildMemberInfo.isOnline=0===downTime，RoleMiniMenu 弹劾按 turnMs(downTime) 计算离线天数",
+          "clientImpeach": "C37/10：Guild.sendDemise() → sendBaseProto(10) 空包（客户端 Guild 未注册 S37/10 下行，结果经 S37/9/S37/12(2) 生效）；RoleMiniMenu case16：GuildConfig.impeachCost=10000、_ = RewardData.createSponsor(f)（MoneyConst.sponsor=33 灵符）、P = impeachTime[myOffice]（0..5 均 259200）、k = P/86400、A = max(0, (serverTimeMs - turnMs(member.downTime)))；k 非 0 时若 A < P || !downTime 提示 guild9“弹劾失败，需会长$$/$$天不上线才可弹劾成功”，否则 isConsumeEnough(灵符10000) 后 sendDemise；Lang.guild8“确定是否消耗$$弹劾会长？”、guild44“$$弹劾成功，成为新的会长”；弹劾成功后发起者成为新会长（S37/9）并通过 S37/12(2) 刷新",
+          "verification": "analysis/9377/guild-demise-impeach-r150-verification-20261222.json"
+        },
+        "final": {
+          "guildID": 1,
+          "guildName": "交接行会",
+          "guildLv": 1,
+          "guildPresident": "?????185",
+          "myOffice": 6,
+          "myCon": 0,
+          "notice": "",
+          "money": 0,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "contribution": 0,
+              "downTime": 0
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 5,
+              "job": 1,
+              "sex": 0,
+              "lv": 216,
+              "contribution": 0,
+              "downTime": 1797902514
+            }
+          ],
+          "hasApply": false,
+          "records": [
+            "2026-12-22 09:23  [<font color =\"#5186fd\">?????185</font>]弹劾成功，成为新的会长"
+          ],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 164000
+          }
+        }
+      },
+      "desc": "Phase C（testuser01 单页，PID 见 phaseC-server-pid.txt，fixture 把 Id1 灵符 33 恢复 174000）：重启后成员离线时间戳保留（约 60+ 秒）；sendDemise() 真实空包弹劾成功（autoRefreshed=true 自动收到两帧 S37/9+S37/12(2)）：testuser01 职位 5→6 成为帮主，testuser02 职位 6→5，guildPresident 更新，扣灵符 10000（174000→164000，m1/m2/m5 不变），离线成员 downTime 保留、新帮主 downTime=0；管理记录 type5「弹劾成功，成为新的会长」1 条；新帮主再次弹劾拒「只有非帮主成员可以弹劾会长。」且无额外扣费；status API 200（16214B，c2s 含 9/10，manageConfig.recordedEventTypes[1,2,3,4,5,7,8,11]、unrecorded[6,9,10,12,13,14,15,16]，rules.impeach/presence/clientContract/impeach/verification 匹配）；GuildManagePanel/GuildActTaskPanel 可用；最终状态一致"
+    }
+  },
+  "db": {
+    "A": {
+      "rows": 5,
+      "sumLen": 361559,
+      "id1StateLen": 103092,
+      "id3StateLen": 97960,
+      "id1Guild": "1|交接行会",
+      "id3Guild": "1|交接行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 174000
+        }
+      ],
+      "id1Counters": {
+        "r150-guild-demise-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|交接行会|1|1|1|1|0||60|1|2|3|3|0",
+      "memberRows": "1|1|1|5|3|0|0|0|0|1000|1797902387\r\n1|3|4|6|1|0|0|0|0|216|1797902373"
+    },
+    "B": {
+      "rows": 5,
+      "sumLen": 361561,
+      "id1StateLen": 103090,
+      "id3StateLen": 97964,
+      "id1Guild": "1|交接行会",
+      "id3Guild": "1|交接行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 5000
+        }
+      ],
+      "id1Counters": {
+        "r150-guild-demise-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|交接行会|1|1|1|1|0||60|1|2|3|3|0",
+      "memberRows": "1|1|1|5|3|0|0|0|0|1000|1797902542\r\n1|3|4|6|1|0|0|0|0|216|1797902514"
+    },
+    "C": {
+      "rows": 5,
+      "sumLen": 361563,
+      "id1StateLen": 103092,
+      "id3StateLen": 97964,
+      "id1Guild": "1|交接行会",
+      "id3Guild": "1|交接行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 164000
+        }
+      ],
+      "id1Counters": {
+        "r150-guild-demise-marker": 1
+      },
+      "publicRows": {
+        "guilds": "1",
+        "members": "2",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|交接行会|1|1|1|1|0||60|1|2|3|1|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|1797902592\r\n1|3|4|5|1|0|0|0|0|216|1797902514"
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": null,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {},
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "applyRows": "",
+      "guildCommit": 1
+    }
+  },
+  "restore": {
+    "rows": "5",
+    "sumLen": "276029",
+    "id1StateLen": "64041",
+    "createdAt": "1797504144",
+    "level": "1000",
+    "job": "3",
+    "id2to5": "50312/51481/56822/53373",
+    "id1Guild": "1|?????????",
+    "id3Guild": "undefined|",
+    "id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+    "id1Counters": "{}",
+    "id3Counters": "{}",
+    "rulesSame": "true",
+    "rulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+    "publicTables": "0",
+    "publicCommit": "0",
+    "configRestored": "bin config Port 恢复 18080（config-port.mjs restore）"
+  },
+  "statusApi": {
+    "pid": 21984,
+    "wrapper": 27048,
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "apiCount": 25,
+    "all200": true,
+    "apis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4031,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 22516,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "guildBytes": 22516,
+    "guildBodySummary": {
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          13,
+          14,
+          15,
+          16,
+          17,
+          22,
+          25,
+          26,
+          27,
+          31
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          22,
+          25,
+          26,
+          27,
+          31,
+          57,
+          59
+        ]
+      },
+      "guildConfigImpeach": {
+        "impeachCost": 10000,
+        "impeachCurrency": 33,
+        "impeachTime": {
+          "0": 259200,
+          "1": 259200,
+          "2": 259200,
+          "3": 259200,
+          "4": 259200,
+          "5": 259200
+        }
+      },
+      "manageConfig": {
+        "historyLimit": 50,
+        "historyStorage": "memory-only",
+        "recordedEventTypes": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          11
+        ],
+        "unrecordedEventTypes": [
+          6,
+          9,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16
+        ]
+      },
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9 已实现（任命/降职/名额/禅让帮主给副帮主并互换职位）；弹劾 C37/10 已实现（离线时长+10000 灵符+职位互换+广播 S37/9/S37/12(2)）；公告 C37/14、改名 C37/31、行会频道聊天 C37/26/S37/26/C37/27/S37/27、管理记录 C37/22/S37/22（事件 1/2/3/4/5/7/8/11）均已实现；剩余行会任务 C37/19/20/21（依赖行会领地 fbId=110001/sendIntoManor C37/58/插旗 C37/64 等未接入）",
+        "行会管理记录未接入事件（客户端 parserManage type 6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+        "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+        "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法（禅让/弹劾在行会战期间锁定文字 Lang.guild1 未接入行会战状态）",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0）；成员离线时间戳由上线/断线与 C37/2/C37/10 归一化维护（服务重启时在线会话已全部离线，重启后首位查看成员列表者触发归一化）"
+      ],
+      "verification": "analysis/9377/guild-demise-impeach-r150-verification-20261222.json"
+    }
+  },
+  "formalServer": {
+    "pid": 21984,
+    "wrapper": 27048,
+    "startedAt": "2026-12-22 09:23:33 +08:00 wrapper=27048 return=0",
+    "launch": "WMI Win32_Process.Create cmd /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无测试 override）",
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "at": "2026-12-22 07:25–07:30（round 150 原会话）",
+      "result": "A 17/19（A_vice_forbidden_demote_and_demise、A_appoint_vice_record 失败，后修正测试脚本为 run-cdp-pair 双会话完整版）；B/C 为早期单页版本，非最终协议验证"
+    },
+    {
+      "attempt": 2,
+      "at": "2026-12-22 07:37–07:40（round 150 原会话）",
+      "result": "A 19/19；B 10 项中 4 项失败（B_currency_fixture_5000、B_impeach_tooShort_rejected、B_impeach_lowBalance_rejected、B_final_state）：旧 fixture/时序下 B 初值 m33=174000 且关闭帮主页面后 elapsedBeforeSend≈10.47 秒 > 5 秒 override 导致弹劾直接成功并扣 10000，引发低余额/final 级联失败；C 未作为本轮最终证据"
+    },
+    {
+      "attempt": 3,
+      "at": "2026-12-22 07:43–07:46（round 150 原会话，被暂停中止）",
+      "result": "修正 fixture B 后 A 19/19；B 启动后约 07:46 因用户要求暂停被中断，未产出 B/C/收尾"
+    },
+    {
+      "attempt": "resume-final",
+      "at": "2026-12-22 09:16–09:23（本轮接续）",
+      "result": "手工验证 fixture B 写入 DB 生效（Id1 Currencies 33=5000）；将测试 override 调为 20 秒、B 立即弹劾断言 elapsed<18 秒、B 第二次弹劾等待离线 >=21 秒、C 弹劾前等待离线 >=21 秒；重跑完整 run-all.ps1：A 19/19、B 10/10、C 11/11 共 40/40 全绿，restore + config 恢复，WMI 启动正式服务 PID 21984（wrapper 27048），25/25 status API 200"
+    }
+  ],
+  "limitations": [
+    "未登录线上 9377 抓包：C37/10 弹劾/C37/9 禅让 office=6 与成员 DownTime 行为依据本地 1460 decoded-config（GuildConfig.impeachCost=10000/impeachTime[0..5]=259200、MoneyConfig[33]=灵符、LanguageConfig guild3/guild8/guild9/guild44/tip10）与 1460/9377 同版本客户端主包（Guild.sendDemise/sendChangeOffice、GuildMemberInfo.isOnline=0===downTime、RoleMiniMenu 判断逻辑）实现，未对原服回包时序/错误码/管理记录文案抓包核验",
+    "弹劾离线等待使用仅测试进程环境变量 WEBGAME_GUILD_IMPEACH_WAIT_OVERRIDE=20 将 259200 秒压缩为 20 秒验证拒绝/成功分支；未真实等待 3 天，也未在正式服务设置该变量（正式默认 259200 秒）",
+    "未测试 3+ 成员/多行会并发弹劾或禅让、弹劾过程中帮主重连/下线、扣除灵符后公共执行失败退还分支的真实故障注入、跨进程并发写成员 DownTime；已实测双账号双会话（A/B）与单页 C 以及真实断开 Edge 断开写入离线时间戳",
+    "未用真实鼠标点击原生行会成员面板/右键菜单；通过原生 iGuild.sendDemise()/sendChangeOffice()（C37/10、C37/9）协议与页面快照/管理记录/截图断言（phaseA/B/C-client.png）；管理记录仅进程内内存（重启清空已在 B 复测）",
+    "仅本地 testuser01(ActorId1)/testuser02(ActorId3)；未跑其它玩法全量回归；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；DB 测试仅修改 RoleInfo 测试存档与 GuildPublicInfo 公共表并已 restore baseline；无后台/无头 Edge 残留"
+  ],
+  "nextRoundTargets": [
+    "【T15 岁典夺宝剩余深入项（用户 2026-12-22 优先）】ReliveSysFbBase.reward 16 项池发放时机；第三组 273005-273008 配置无坐标沿用中央广场锚点；多人并发重置时序；客户端非开放时段可读提示/fbTime 倒计时/结算 UI 协议复核（参考 analysis/9377/anniv-30000-*.json；勿重复已完成的 BOSS 刷新/开放窗口/击杀发奖/离场清理重建/强制离场/登录归一化）",
+    "【第 5 天线上解锁活动与本地对齐复核（用户 2026-12-22 优先）】线上 openDayAddOne=5 开放 93 个活动，新增 81/83/84/85/86/3285/20001 已于 r137–143 实现；复核今日入口/关闭边界/16/5/17/6/19 onTime 活动显示、财神日签 899、3285/3284/182 切换（线上只读证据 captures-9377-compare/online-ascended-20261219/online-day5-20261222.json）",
+    "T15 其余项：147/* Imperium 已基本完成（按看板剩余确认）；80/223..230 原始抽奖/翻牌；9/86..87 战令；战魂；新职业/技能/属性/BUFF/道具/转生/盘古/飞升",
+    "T08b 剩余任务（260001/270000 已完成；210011 悬赏列表已对齐但 HuntTask 三表缺失保持阻塞，69 条 type203 与系统 517 阻塞；勿重复 r131）",
+    "T11 行会扩展后续剩余（r150 C37/10 禅让/弹劾/DownTime、r149 C37/22、r148 C37/26、r147 C37/31、r146 C37/14、r145 C37/9 已完成勿重复；剩余行会任务 C37/19/20/21、S37/32 累计捐献奖励领取（客户端无调用入口）、管理记录未接入事件 type6/9/10/12-16、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）",
+    "T16 全量点击抓包对照",
+    "T12/T13 剩余细节",
+    "霸主神装257 其余剩余（cond=12 治疗龙珠/subCond=7 麻痹&复活龙戒 原服语义未恢复保持关闭；56016xxx/56021xxx cond2 依赖坐骑系统 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界）",
+    "127/12 剩余细节（死亡爆装/至尊装不能入乾坤袋等配置边界）",
+    "特权其余（503 已过期阶段直购 2025.8.26~8.31；192 开服第27~34天活动）",
+    "怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续玩法依赖；12 必爆神宝 BOSS/2 沙城争霸）",
+    "皇图霸业 128/126 剩余类型/type",
+    "已完成勿重复：r150 T11行会C37/10禅让(C37/9 office=6)+弹劾+成员DownTime在线离线与三阶段实测（A 19/19、B 10/10、C 11/11 共 40/40）、r149 T11行会C37/22管理记录+S37/22事件列表（47/47）、r148 C37/26行会聊天（51/51）、r147 C37/31改名（57/57）、r146 C37/14公告（50/50）、r145 C37/9职位变更（55/55）、r144 霸主神装257族18、r143 day5入口差异+财神日签899、r142 81+82、r141 20001、r140 83、r139 84、r138 85、r137 86、r136 63005000 cond2、r135/r132 行会核心、r134 族89、r133 122图腾魂印、r131 210011、r130 战魂遗留、r129 828、r128 T15其余项Imperium与战令边角"
+  ],
+  "evidenceDir": "analysis/9377/guild-demise-impeach-r150-20261222/",
+  "evidenceFiles": [
+    "phaseA-pair.json",
+    "phaseA-client.png",
+    "phaseA-server-log.txt",
+    "phaseA-server-pid.txt",
+    "phaseA-server-started-at.txt",
+    "phaseB-pair.json",
+    "phaseB-client.png",
+    "phaseB-server-log.txt",
+    "phaseB-server-pid.txt",
+    "phaseB-server-started-at.txt",
+    "phaseC-client.json",
+    "phaseC-client.png",
+    "phaseC-server-log.txt",
+    "phaseC-server-pid.txt",
+    "phaseC-server-started-at.txt",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-C-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "status-api-guild-body.json",
+    "fixture-A.json",
+    "fixture-B.json",
+    "fixture-C.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "run-all-raw.log",
+    "scripts/",
+    "attempts/attempt1/",
+    "attempts/attempt2/",
+    "attempts/build-before-resume-0725.log"
+  ]
+}

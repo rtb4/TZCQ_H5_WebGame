@@ -1,0 +1,2082 @@
+{
+  "schemaVersion": 1,
+  "round": 148,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 05:57 +08:00（round 148 启动；最终通过轮：测试服务 A 06:37:43 / B 06:39:49 / C 06:41:30 启动；正式服务 06:43:28 启动；06:47 收尾）",
+  "endedAt": "2026-12-22 06:47 +08:00",
+  "target": "T11 行会扩展后续剩余 — C37/26 行会频道聊天 + S37/26 广播 + C37/27/S37/27 历史（同会在线广播+发送者回显+离线成员登录历史回放+跨会隔离+节流/长度/字符校验）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 23/23、Phase B 6/6、Phase C 双会话（testuser01+testuser02 同测试服务进程、两个独立静音无头 Edge 进程）22/22 共 51/51 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon 404；Release 构建 0 错误 10 既有警告，耗时 00:01:57.72；正式服务 PID 16904（wrapper 8172）18080 HTTP 200 root 978B、25/25 status API 200（guild 15301B）；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位核对“霸主神装257 其余剩余”：cond=12（治疗龙珠 63006000..05）与 subCond=7（麻痹/复活龙戒 63003000..05/63004000..05）原服语义未恢复（保持关闭、不臆造）；56016xxx 暴怒/56021xxx 狂暴余震 cond2 依赖 LevelTemplate80.json 坐骑模板（本地坐骑系统未接入）；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 为独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界当前配置不可达。顺延核对 127/12 剩余为死亡爆装/至尊装不能入乾坤袋等配置边界；特权 503 已过期（2025.8.26~8.31）、192 为开服第27~34天未到；怪物/BOSS/按天活动、皇图128/126、T16 全量抓包、T12/T13 为后续大项。按规则选择 nextRoundTargets 第 8 项 T11 行会扩展中客户端主包已有完整收发入口与消费逻辑（Guild.sendMsg C37/26、Guild.doMsg/insertMessage S37/26、Guild.initLogin → sendAllMsg C37/27、postAllMsg S37/27、ChatMessageInfo.Guild/setGuildInfo、ChatGuildPanel.openCheck chatLv、ChatConstConfig chatCd/chatListLimit、ChatChannelConfig[3] 行会频道）而服务端尚未接入（C37/27 仅返回空列表）的 **行会频道聊天 C37/26 + S37/26 + 历史 C37/27/S37/27**，完成接入与三阶段实测。未重复 r147 C37/31、r146 C37/14、r145 C37/9、r144 族18、r136 63005000；未登录线上 9377、未写线上、未改线上驱动。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击、未写线上；复用本地 1460 配置与 1460/9377 同版本客户端主包证据）",
+    "evidence": [
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js（1460 主包，模块 72250 Guild：sendMsg/doMsg/insertMessage/sendAllMsg/postAllMsg/initLogin；模块 627537 ChatMessageInfo.Guild/setGuildInfo/setSame；模块 75344 ChatChannel.guild=3/GuildChatType.chat=1/ChatPanelType.Guild=5；模块 490xxxx ChatSys.sendComMsg/sendChatInfo/insertChatMsg；模块 4927xxx ChatGuildPanel.openCheck）",
+      "analysis/9377/decoded-config/tables/ChatConstConfig.json（chatCd=3、chatListLimit=100、saveChatListSize=50、channels=[9,2,3,7,4,10,14]）",
+      "analysis/9377/decoded-config/tables/ChatChannelConfig.json [3]（channelName=行会、channel=3、cls=ChatGuildPanel、sysId=353）",
+      "analysis/9377/decoded-config/tables/GuildConfig.json（chatLv=40）",
+      "本地 WebRoot/local-sdk.js 静音钩子（muted=true）与 WebRoot 资源；本轮测试脚手架 analysis/9377/guild-next-r148-20261222/scripts/"
+    ]
+  },
+  "config": {
+    "chatCd": 3,
+    "chatListLimit": 100,
+    "saveChatListSize": 50,
+    "chatMaxLength": 120,
+    "chatLv": 40,
+    "channel": "ChatChannel.guild=3 / ChatPanelType.Guild=5",
+    "guildType": "1=chat（0 系统、3 enGuildChatDepotTips 行会仓库提示本轮未接入）",
+    "request": "C37/26 = GameByteArray string content + string audit（客户端 ReportData.msgSecCheck 返回 MsgCheckResult.Yes/No，本地忽略语义仅校验长度<=32）",
+    "broadcast": "S37/26 = ChatMessageInfo.Guild：guildType(byte=1)+time(int)+uid(int)+content(string)+office(byte)+setSame{id double,name string,guildId double,guildName string,job short,sex byte,vip byte,zsLevel byte,lv int,power double,headPos short,pre string,city string,sameGuildCanLike byte}+ascensionLv(int)+servName(string)+5×int{titleId,realmId,headFrameId,bgFrameId,pfVip}",
+    "history": "C37/27 空包（Guild.initLogin 自动发送一次/getMsgFlag）→ S37/27 int count + count×ChatMessageInfo.Guild；无行会返回 count=0 不弹提示",
+    "textPolicy": "Trim 后 1..120 字；拒绝控制字符、| < >、$C、&E:/&T: 指令标记",
+    "storage": "进程内存 GuildChatHistory（按行会编号隔离，每行会最多保留 ChatConstConfig.chatListLimit=100 条，不落库；创建行会时 Clear 同编号旧历史；服务重启历史清空）"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildChatHistory.cs（新增）：进程内行会聊天历史 GuildChatHistory（Add/Recent/Clear，lock 同步、全局递增正值 uid、按行会保留上限裁剪）与 GuildChatMessage 字段快照（GuildId/Uid/Time/ActorId/Name/GuildName/Office/Job/Sex/VipLevel/ZsLevel/Level/Power/AscensionLv/Content）",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 ChatMaxLength=120、ChatCooldownSeconds(config)（ChatConstConfig.chatCd 最低3）、ChatHistoryLimit(config)（ChatConstConfig.chatListLimit 1..200）、ChatLevel(config)（GuildConfig.chatLv 默认40）、WriteGuildChatMessage(writer, message, serverName)（严格按模块627537 setGuildInfo/setSame 编码 S37/26/S37/27）；Status 更新 protocols c2s 加 26、s2c 加 26/27、config.guildConfig.chatLv、config.chatConfig{chatCd,chatListLimit,chatMaxLength,historyStorage}、storage.chat、rules.chat、clientContract.chat、onlineBasis、notImplemented（移除旧“消息 C37/26”未实现；标注行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现；剩余禅让 C37/10、行会任务 C37/19/20/21、管理记录 C37/22；新增行会聊天敏感词/@提及/语音/仓库提示未接入项）、verification 指向本轮证据",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs：顶部注释与 using WebSockets/CompilerServices；新增 guildChatSendStates（ChatSendState 独立节流表）；RegisterBinary(GuildSystem, 26, SendGuildChatAsync)；CreateGuildAsync 成功后 GuildChatHistory.Clear(created.GuildId)；SendGuildChatAsync（严格读取两段 ushort LE UTF-8+0 字符串、总长/附加串<=32、正文 Trim 1..120 与字符策略、SyncRoleGuildAsync 后须有行会、等级>=chatLv、chatCd 独立节流、GuildChatHistory.Add、WriteGuildChatMessage 编码并广播 S37/26 给同会在线就绪会话含发送者回显、写中文日志）；QueryGuildChatAsync（由空列表改为 SyncRoleGuildAsync + 有行会返回 GuildChatHistory.Recent(chatListLimit) 编码 S37/27；无行会返回 0 条）；GuildChatRecipients（在线就绪准确所有者中同 GuildId 过滤）；TrySendGuildMessageAsync（独立投递捕获 WebSocketException/OperationCanceledException/IOException）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；聊天历史不落库；测试只修改 RoleInfo 测试存档与公共 GuildPublicInfo 数据并已 restore baseline"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:57.72",
+    "log": "build.log"
+  },
+  "testMethod": {
+    "headless": "Phase A/B：单页 Edge --headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720（Port=9420 临时 config，CDP 9510/9511）；Phase C：两个独立 Edge 进程（CDP 9512/9513，各独立 profile，避免同一浏览器后台 tab timer 节流），同一测试服务进程内同时登录 testuser01(actor 1) 与 testuser02(actor 3)；所有等待在 Node 端轮询；每阶段后 CloseMainWindow 优雅停测试服务；profile TEMP/opencode/r148-* 已清理",
+    "phases": {
+      "A": {
+        "account": "testuser01",
+        "actorId": 1,
+        "pid": 18768,
+        "desc": "无行会拒绝 + 建会「聊天行会」 + 5 类非法消息拒绝 + 真实入口 sendMsg 回显与字段校验 + status API + 节流拒绝 + 第二次发送 + C37/27 sendAllMsg 历史拉取 + 最终资源不变"
+      },
+      "B": {
+        "account": "testuser02",
+        "actorId": 3,
+        "pid": 23828,
+        "desc": "无行会 raw/真实入口拒绝 + 申请入会行会1 + 无行会 C37/27 空历史不报错 + 最终资源不变"
+      },
+      "C": {
+        "account": "testuser01 + testuser02（同进程双 Edge）",
+        "actorIds": [
+          1,
+          3
+        ],
+        "pid": 13388,
+        "desc": "行会1持久登录 + 批准Id3入会（主动刷新成员） + 页面1离线历史消息 + 页面2登录自动历史回放 + M1 页面1发页面2实时收 + M2 页面2发页面1实时收 + 双方 C37/27 历史 + 页面2退出建第二行会3 + M3/M4 跨会双向隔离 + 最终历史与资源不变 + status API"
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 23,
+      "total": 23,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A_initial_no_guild": true,
+        "A_no_guild_rejected": true,
+        "A_no_guild_state": true,
+        "A_created_ok": true,
+        "A_reject_empty": true,
+        "A_reject_overlong": true,
+        "A_reject_newline": true,
+        "A_reject_pipe": true,
+        "A_reject_cmd": true,
+        "A_first_sent_echo": true,
+        "A_first_fields": true,
+        "A_api_200": true,
+        "A_api_protocols": true,
+        "A_api_config_chat": true,
+        "A_api_rules_chat": true,
+        "A_api_contract_chat": true,
+        "A_api_notimpl": true,
+        "A_api_verification": true,
+        "A_throttle_rejected": true,
+        "A_second_sent_echo": true,
+        "A_history_pull": true,
+        "A_history_contains": true,
+        "A_final_state": true
+      },
+      "data": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "myOffice": 0,
+          "myCon": 0,
+          "notice": "",
+          "members": [],
+          "hasApply": false,
+          "chatCount": 0,
+          "chat": [],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        },
+        "created": {
+          "createRet": "sent",
+          "createdOk": true,
+          "snap": {
+            "actorId": -1,
+            "guildID": 1,
+            "guildName": "聊天行会",
+            "guildLv": 1,
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "lv": 1000
+              }
+            ],
+            "hasApply": false,
+            "chatCount": 0,
+            "chat": [],
+            "res": {
+              "m1": 60000,
+              "m2": 0,
+              "m5": 0,
+              "m33": 74000
+            }
+          }
+        },
+        "rejections": {
+          "empty": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "请输入 1 至 120 字的普通聊天内容",
+            "tips": [
+              "请输入 1 至 120 字的普通聊天内容。"
+            ],
+            "beforeCount": 0,
+            "afterCount": 0,
+            "unchanged": true
+          },
+          "overlong": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "请输入 1 至 120 字的普通聊天内容",
+            "tips": [
+              "请输入 1 至 120 字的普通聊天内容。"
+            ],
+            "beforeCount": 0,
+            "afterCount": 0,
+            "unchanged": true
+          },
+          "newline": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "请输入 1 至 120 字的普通聊天内容",
+            "tips": [
+              "请输入 1 至 120 字的普通聊天内容。"
+            ],
+            "beforeCount": 0,
+            "afterCount": 0,
+            "unchanged": true
+          },
+          "pipe": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "请输入 1 至 120 字的普通聊天内容",
+            "tips": [
+              "请输入 1 至 120 字的普通聊天内容。"
+            ],
+            "beforeCount": 0,
+            "afterCount": 0,
+            "unchanged": true
+          },
+          "cmd": {
+            "ok": true,
+            "sendRet": "sent",
+            "expectTip": "请输入 1 至 120 字的普通聊天内容",
+            "tips": [
+              "请输入 1 至 120 字的普通聊天内容。"
+            ],
+            "beforeCount": 0,
+            "afterCount": 0,
+            "unchanged": true
+          }
+        },
+        "firstMessage": {
+          "text": "大家好，行会聊天测试A",
+          "sendRet": "sent",
+          "seen": true,
+          "tips": [],
+          "matched": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "vip": 0,
+              "zsLevel": 0,
+              "lv": 1000,
+              "power": 0,
+              "headPos": 0,
+              "pre": "",
+              "city": "",
+              "sameGuildCanLike": 0,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 1,
+              "time": 1797892770000,
+              "office": 6,
+              "servName": "Local 1460",
+              "str": "大家好，行会聊天测试A",
+              "titleId": 0,
+              "realmId": 0,
+              "headFrameId": 0,
+              "bgFrameId": 0,
+              "pfVip": 0
+            }
+          ]
+        },
+        "throttle": {
+          "text": "节流测试消息",
+          "expectTip": "发言过快",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "发言过快，请稍后再试。"
+          ],
+          "beforeCount": 1,
+          "afterCount": 1,
+          "unchanged": true
+        },
+        "secondMessage": {
+          "text": "第二条消息：PhaseA",
+          "sendRet": "sent",
+          "seen": true,
+          "tips": [],
+          "matched": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "vip": 0,
+              "zsLevel": 0,
+              "lv": 1000,
+              "power": 0,
+              "headPos": 0,
+              "pre": "",
+              "city": "",
+              "sameGuildCanLike": 0,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 2,
+              "time": 1797892774000,
+              "office": 6,
+              "servName": "Local 1460",
+              "str": "第二条消息：PhaseA",
+              "titleId": 0,
+              "realmId": 0,
+              "headFrameId": 0,
+              "bgFrameId": 0,
+              "pfVip": 0
+            }
+          ]
+        },
+        "history": {
+          "ret": "sent",
+          "before": 2,
+          "after": 4,
+          "contents": [
+            "大家好，行会聊天测试A",
+            "第二条消息：PhaseA",
+            "大家好，行会聊天测试A",
+            "第二条消息：PhaseA"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 11518,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              26,
+              27,
+              31
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59
+            ]
+          },
+          "chatConfig": {
+            "chatCd": 3,
+            "chatListLimit": 100,
+            "chatMaxLength": 120,
+            "historyStorage": "memory-only"
+          },
+          "chatLv": 40,
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；剩余禅让 C37/10、行会任务 C37/19/20/21、管理记录 C37/22",
+            "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+            "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ],
+          "verification": "analysis/9377/guild-chat-r148-verification-20261222.json"
+        },
+        "final": {
+          "actorId": -1,
+          "guildID": 1,
+          "guildName": "聊天行会",
+          "guildLv": 1,
+          "myOffice": 6,
+          "myCon": 0,
+          "notice": "",
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000
+            }
+          ],
+          "hasApply": false,
+          "chatCount": 4,
+          "chat": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "vip": 0,
+              "zsLevel": 0,
+              "lv": 1000,
+              "power": 0,
+              "headPos": 0,
+              "pre": "",
+              "city": "",
+              "sameGuildCanLike": 0,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 1,
+              "time": 1797892770000,
+              "office": 6,
+              "servName": "Local 1460",
+              "str": "大家好，行会聊天测试A",
+              "titleId": 0,
+              "realmId": 0,
+              "headFrameId": 0,
+              "bgFrameId": 0,
+              "pfVip": 0
+            },
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "vip": 0,
+              "zsLevel": 0,
+              "lv": 1000,
+              "power": 0,
+              "headPos": 0,
+              "pre": "",
+              "city": "",
+              "sameGuildCanLike": 0,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 2,
+              "time": 1797892774000,
+              "office": 6,
+              "servName": "Local 1460",
+              "str": "第二条消息：PhaseA",
+              "titleId": 0,
+              "realmId": 0,
+              "headFrameId": 0,
+              "bgFrameId": 0,
+              "pfVip": 0
+            },
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "vip": 0,
+              "zsLevel": 0,
+              "lv": 1000,
+              "power": 0,
+              "headPos": 0,
+              "pre": "",
+              "city": "",
+              "sameGuildCanLike": 0,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 1,
+              "time": 1797892770000,
+              "office": 6,
+              "servName": "Local 1460",
+              "str": "大家好，行会聊天测试A",
+              "titleId": 0,
+              "realmId": 0,
+              "headFrameId": 0,
+              "bgFrameId": 0,
+              "pfVip": 0
+            },
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "vip": 0,
+              "zsLevel": 0,
+              "lv": 1000,
+              "power": 0,
+              "headPos": 0,
+              "pre": "",
+              "city": "",
+              "sameGuildCanLike": 0,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 2,
+              "time": 1797892774000,
+              "office": 6,
+              "servName": "Local 1460",
+              "str": "第二条消息：PhaseA",
+              "titleId": 0,
+              "realmId": 0,
+              "headFrameId": 0,
+              "bgFrameId": 0,
+              "pfVip": 0
+            }
+          ],
+          "res": {
+            "m1": 60000,
+            "m2": 0,
+            "m5": 0,
+            "m33": 74000
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 6,
+      "total": 6,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B_initial_no_guild": true,
+        "B_no_guild_rejected": true,
+        "B_real_no_guild_rejected": true,
+        "B_apply_sent": true,
+        "B_history_empty_no_error": true,
+        "B_final_state": true
+      },
+      "data": {
+        "initial": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "myOffice": 0,
+          "myCon": 0,
+          "notice": "",
+          "members": [],
+          "hasApply": false,
+          "chatCount": 0,
+          "chat": [],
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "noGuild": {
+          "text": "无行会成员发言",
+          "expectTip": "您尚未加入行会",
+          "ok": true,
+          "sendRet": "sent",
+          "tips": [
+            "您尚未加入行会。"
+          ],
+          "beforeCount": 0,
+          "afterCount": 0,
+          "unchanged": true
+        },
+        "realNoGuild": {
+          "realRet": "sent",
+          "realRejected": true,
+          "tips": [
+            "您尚未加入行会。"
+          ],
+          "after": 0,
+          "chatCount": 0
+        },
+        "join": {
+          "joinRet": "sent",
+          "applied": true,
+          "hasApply": true,
+          "guildID": 0
+        },
+        "emptyHistory": {
+          "histRet": "sent",
+          "beforeMsgs": 0,
+          "afterMsgs": 0,
+          "tips": [
+            "<font color =\"#e2dfd4\">经验值增加100000</font>"
+          ],
+          "errTips": []
+        },
+        "final": {
+          "actorId": -1,
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "myOffice": 0,
+          "myCon": 0,
+          "notice": "",
+          "members": [],
+          "hasApply": true,
+          "chatCount": 0,
+          "chat": [],
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "passed": 22,
+      "total": 22,
+      "failures": [],
+      "muted": {
+        "page1": true,
+        "page2": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico",
+        "page2: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "C_page1_ready": true,
+        "C_approve_join": true,
+        "C_offline_sent_echo": true,
+        "C_offline_fields": true,
+        "C_page2_ready": true,
+        "C_page2_history_replay": true,
+        "C_m1_sent_echo": true,
+        "C_m1_broadcast_page2": true,
+        "C_m2_sent_echo": true,
+        "C_m2_broadcast_page1": true,
+        "C_history_pull_page1": true,
+        "C_history_pull_page2": true,
+        "C_page2_quit": true,
+        "C_page2_create_guild3": true,
+        "C_m3_sent_page1": true,
+        "C_m3_isolated_from_guild3": true,
+        "C_m4_sent_page2": true,
+        "C_m4_isolated_from_guild1": true,
+        "C_history_page1_final": true,
+        "C_history_page2_final": true,
+        "C_status_api": true,
+        "C_resources_unchanged": true
+      },
+      "data": {
+        "p1Initial": {
+          "guildID": 1,
+          "guildName": "聊天行会",
+          "guildLv": 1,
+          "myOffice": 6,
+          "myCon": 0,
+          "notice": "",
+          "members": [
+            {
+              "roleID": 1,
+              "office": 6,
+              "name": "?????185",
+              "job": 3,
+              "sex": 0,
+              "lv": 1000
+            }
+          ],
+          "hasApply": true,
+          "chatCount": 0,
+          "chat": [],
+          "res": {
+            "m1": 60000,
+            "m33": 74000
+          }
+        },
+        "approve": {
+          "snap": {
+            "guildID": 1,
+            "guildName": "聊天行会",
+            "guildLv": 1,
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "members": [
+              {
+                "roleID": 1,
+                "office": 6,
+                "name": "?????185",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "office": 0,
+                "name": "閸曞洤锛?787",
+                "job": 1,
+                "sex": 0,
+                "lv": 257
+              }
+            ],
+            "hasApply": false,
+            "chatCount": 0,
+            "chat": [],
+            "res": {
+              "m1": 60000,
+              "m33": 74000
+            }
+          }
+        },
+        "offline": {
+          "text": "C阶段离线历史消息",
+          "seen": true,
+          "before": 0,
+          "after": 1,
+          "matched": [
+            {
+              "id": 1,
+              "name": "?????185",
+              "guildId": 1,
+              "guildName": "聊天行会",
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "office": 6,
+              "guildType": 1,
+              "channel": 3,
+              "uid": 1,
+              "time": 1797892921000,
+              "str": "C阶段离线历史消息"
+            }
+          ],
+          "all": [
+            "C阶段离线历史消息"
+          ]
+        },
+        "p2Ready": {
+          "base": {
+            "guildID": 1,
+            "myOffice": 0,
+            "chatCount": 1
+          },
+          "replay": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "聊天行会",
+            "guildLv": 1,
+            "myOffice": 0,
+            "myCon": 0,
+            "notice": "",
+            "members": [
+              {
+                "roleID": 1,
+                "office": 6,
+                "name": "?????185",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "office": 0,
+                "name": "閸曞洤锛?787",
+                "job": 1,
+                "sex": 0,
+                "lv": 257
+              }
+            ],
+            "hasApply": false,
+            "chatCount": 1,
+            "chat": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              }
+            ],
+            "res": {
+              "m1": 0,
+              "m33": 0
+            }
+          },
+          "muted": true
+        },
+        "m1": {
+          "sent": {
+            "text": "D阶段：同会广播M1",
+            "seen": true,
+            "before": 1,
+            "after": 2,
+            "matched": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              }
+            ],
+            "all": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1"
+            ]
+          },
+          "p2GotM1": true,
+          "m1OnP2": {
+            "id": 1,
+            "name": "?????185",
+            "guildId": 1,
+            "guildName": "聊天行会",
+            "job": 3,
+            "sex": 0,
+            "lv": 1000,
+            "office": 6,
+            "guildType": 1,
+            "channel": 3,
+            "uid": 2,
+            "time": 1797892958000,
+            "str": "D阶段：同会广播M1"
+          }
+        },
+        "m2": {
+          "sent": {
+            "text": "D阶段：成员回复M2",
+            "seen": true,
+            "before": 2,
+            "after": 3,
+            "matched": [
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              }
+            ],
+            "all": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2"
+            ]
+          },
+          "p1GotM2": true,
+          "m2OnP1": {
+            "id": 3,
+            "name": "閸曞洤锛?787",
+            "guildId": 1,
+            "guildName": "聊天行会",
+            "job": 1,
+            "sex": 0,
+            "lv": 257,
+            "office": 0,
+            "guildType": 1,
+            "channel": 3,
+            "uid": 3,
+            "time": 1797892960000,
+            "str": "D阶段：成员回复M2"
+          },
+          "m1SentUid": 2
+        },
+        "history": {
+          "page1": {
+            "before": 3,
+            "after": 6,
+            "contents": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2"
+            ]
+          },
+          "page2": {
+            "before": 3,
+            "after": 6,
+            "contents": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2"
+            ]
+          }
+        },
+        "quit": {
+          "quitOk": true,
+          "snap": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 1,
+            "myOffice": 0,
+            "myCon": 0,
+            "notice": "",
+            "members": [],
+            "hasApply": false,
+            "chatCount": 6,
+            "chat": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              }
+            ],
+            "res": {
+              "m1": 0,
+              "m33": 0
+            }
+          }
+        },
+        "guild3": {
+          "snap": {
+            "guildID": 3,
+            "guildName": "第二行会",
+            "guildLv": 1,
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "members": [
+              {
+                "roleID": 3,
+                "office": 6,
+                "name": "閸曞洤锛?787",
+                "job": 1,
+                "sex": 0,
+                "lv": 312
+              }
+            ],
+            "hasApply": false,
+            "chatCount": 6,
+            "chat": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              }
+            ],
+            "res": {
+              "m1": 0,
+              "m33": 0
+            }
+          }
+        },
+        "m3": {
+          "sent": {
+            "text": "跨会隔离：行会1消息M3",
+            "seen": true,
+            "before": 6,
+            "after": 7,
+            "matched": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 4,
+                "time": 1797892971000,
+                "str": "跨会隔离：行会1消息M3"
+              }
+            ],
+            "all": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "跨会隔离：行会1消息M3"
+            ]
+          },
+          "p2HasM3": false
+        },
+        "m4": {
+          "sent": {
+            "text": "跨会隔离：行会3消息M4",
+            "seen": true,
+            "before": 6,
+            "after": 7,
+            "matched": [
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 3,
+                "guildName": "第二行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 312,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 5,
+                "time": 1797892974000,
+                "str": "跨会隔离：行会3消息M4"
+              }
+            ],
+            "all": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "跨会隔离：行会3消息M4"
+            ]
+          },
+          "p1HasM4": false
+        },
+        "histFinal": {
+          "page1": {
+            "before": 7,
+            "after": 11,
+            "contents": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "跨会隔离：行会1消息M3",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "跨会隔离：行会1消息M3"
+            ]
+          },
+          "page2": {
+            "before": 7,
+            "after": 8,
+            "contents": [
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "C阶段离线历史消息",
+              "D阶段：同会广播M1",
+              "D阶段：成员回复M2",
+              "跨会隔离：行会3消息M4",
+              "跨会隔离：行会3消息M4"
+            ]
+          }
+        },
+        "api": {
+          "status": 200,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              26,
+              27,
+              31
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59
+            ]
+          },
+          "chatConfig": {
+            "chatCd": 3,
+            "chatListLimit": 100,
+            "chatMaxLength": 120,
+            "historyStorage": "memory-only"
+          },
+          "chatLv": 40,
+          "verification": "analysis/9377/guild-chat-r148-verification-20261222.json",
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；剩余禅让 C37/10、行会任务 C37/19/20/21、管理记录 C37/22",
+            "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+            "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ]
+        },
+        "final": {
+          "page1": {
+            "guildID": 1,
+            "guildName": "聊天行会",
+            "guildLv": 1,
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "members": [
+              {
+                "roleID": 1,
+                "office": 6,
+                "name": "?????185",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000
+              }
+            ],
+            "hasApply": false,
+            "chatCount": 11,
+            "chat": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 4,
+                "time": 1797892971000,
+                "str": "跨会隔离：行会1消息M3"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 4,
+                "time": 1797892971000,
+                "str": "跨会隔离：行会1消息M3"
+              }
+            ],
+            "res": {
+              "m1": 60000,
+              "m33": 74000
+            }
+          },
+          "page2": {
+            "guildID": 3,
+            "guildName": "第二行会",
+            "guildLv": 1,
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "members": [
+              {
+                "roleID": 3,
+                "office": 6,
+                "name": "閸曞洤锛?787",
+                "job": 1,
+                "sex": 0,
+                "lv": 312
+              }
+            ],
+            "hasApply": false,
+            "chatCount": 8,
+            "chat": [
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 1,
+                "time": 1797892921000,
+                "str": "C阶段离线历史消息"
+              },
+              {
+                "id": 1,
+                "name": "?????185",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 2,
+                "time": 1797892958000,
+                "str": "D阶段：同会广播M1"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 1,
+                "guildName": "聊天行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 257,
+                "office": 0,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 3,
+                "time": 1797892960000,
+                "str": "D阶段：成员回复M2"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 3,
+                "guildName": "第二行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 312,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 5,
+                "time": 1797892974000,
+                "str": "跨会隔离：行会3消息M4"
+              },
+              {
+                "id": 3,
+                "name": "閸曞洤锛?787",
+                "guildId": 3,
+                "guildName": "第二行会",
+                "job": 1,
+                "sex": 0,
+                "lv": 312,
+                "office": 6,
+                "guildType": 1,
+                "channel": 3,
+                "uid": 5,
+                "time": 1797892974000,
+                "str": "跨会隔离：行会3消息M4"
+              }
+            ],
+            "res": {
+              "m1": 0,
+              "m33": 0
+            }
+          }
+        }
+      },
+      "ready": {
+        "page1": {
+          "login": {
+            "ok": true,
+            "account": "testuser01",
+            "serverId": 1
+          },
+          "enterTry": "sent:1",
+          "muted": true,
+          "openDayAddOne": 1
+        },
+        "page2": {
+          "login": {
+            "ok": true,
+            "account": "testuser02",
+            "serverId": 1
+          },
+          "enterTry": "sent:3",
+          "muted": true,
+          "openDayAddOne": 1
+        }
+      },
+      "screenshot": "phaseC-client.png"
+    }
+  },
+  "dbAudit": {
+    "A-final": {
+      "rows": 5,
+      "sumLen": 315045,
+      "id1StateLen": 103086,
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildCommit": 1,
+      "guildRow": "1|聊天行会|1|1|1|1|0||60|1|2|3|1|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0",
+      "applyRows": "",
+      "id1GuildId": 1,
+      "id1GuildName": "聊天行会",
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "B-final": {
+      "rows": 5,
+      "sumLen": 361549,
+      "id1StateLen": 103086,
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "1",
+        "skills": "3"
+      },
+      "guildCommit": 1,
+      "guildRow": "1|聊天行会|1|1|1|1|0||60|1|2|3|1|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0",
+      "applyRows": "1|3|4|閸曞洤锛?787|1|0|257",
+      "id1GuildId": 1,
+      "id3GuildId": 0,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "C-final": {
+      "rows": 5,
+      "sumLen": 361560,
+      "id1StateLen": 103089,
+      "publicRows": {
+        "guilds": "2",
+        "members": "2",
+        "applies": "0",
+        "skills": "6"
+      },
+      "guildCommit": 1,
+      "guildRow": "1|聊天行会|1|1|1|1|0||60|1|2|3|1|0\r\n3|第二行会|1|1|1|1|0||60|1|2|3|3|0",
+      "memberRows": "1|1|1|6|3|0|0|0|0|1000|0\r\n3|3|4|6|1|0|0|0|0|312|0",
+      "applyRows": "",
+      "id1GuildId": 1,
+      "id1GuildName": "聊天行会",
+      "id3GuildId": 3,
+      "id3GuildName": "第二行会",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "post-formal-start": {
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildCommit": 1,
+      "id1GuildId": 1,
+      "id3GuildId": null,
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    }
+  },
+  "restore": {
+    "output": [
+      "RowsCnt=5",
+      "SUM=276029",
+      "Id1=64041",
+      "CreatedAt=1797504144",
+      "Level=1000",
+      "Job=3",
+      "Id2-5=50312/51481/56822/53373",
+      "Id1Guild=1|?????????",
+      "Id3Guild=undefined|",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Counters={}",
+      "Id3Counters={}",
+      "RulesSame=true",
+      "RulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables=0",
+      "PublicCommit=0"
+    ],
+    "map": {
+      "RowsCnt": "5",
+      "SUM": "276029",
+      "Id1": "64041",
+      "CreatedAt": "1797504144",
+      "Level": "1000",
+      "Job": "3",
+      "Id2-5": "50312/51481/56822/53373",
+      "Id1Guild": "1|?????????",
+      "Id3Guild": "undefined|",
+      "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id1Counters": "{}",
+      "Id3Counters": "{}",
+      "RulesSame": "true",
+      "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+      "PublicTables": "0",
+      "PublicCommit": "0"
+    },
+    "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "configPort": "Port=18080（config.ini.bak 与现 config.ini 一致）",
+    "rulesSame": true,
+    "baselineNote": "restore → restore-final-db.txt：RowsCnt=5/SUM=276029/Id1=64041/CreatedAt=1797504144/Level=1000/Job=3/Id2-5=50312/51481/56822/53373/Id1Guild=1|?????????（baseline 历史）/Id3Guild=undefined|/Id1Currencies=[1:60000,33:74000]/Id1Counters={}/Id3Counters={}/RulesSame=true/RulesSha256=A4928653.../PublicTables=0/PublicCommit=0；config 由 config.ini.bak 恢复 Port=18080；post-formal-start：rows=5/sumLen=276029/id1StateLen=64041/publicRows guilds=0/members=0/applies=0/skills=0/guildCommit=1/货币 60000+74000。聊天历史仅内存，不写数据库。"
+  },
+  "server": {
+    "formalPid": 16904,
+    "wrapperPid": 8172,
+    "startedAt": "2026-12-22 06:43:28 +08:00 wrapper=8172 return=0",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": "25/25 status API 200",
+    "statusApis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4031,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 15301,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "guildStatus": {
+      "bytes": 15301,
+      "implemented": true,
+      "systemId": 37,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          11,
+          13,
+          14,
+          15,
+          16,
+          17,
+          25,
+          26,
+          27,
+          31
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          25,
+          26,
+          27,
+          31,
+          57,
+          59
+        ]
+      },
+      "chatConfig": {
+        "chatCd": 3,
+        "chatListLimit": 100,
+        "chatMaxLength": 120,
+        "historyStorage": "memory-only"
+      },
+      "chatLv": 40,
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；剩余禅让 C37/10、行会任务 C37/19/20/21、管理记录 C37/22",
+        "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+        "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+      ],
+      "verification": "analysis/9377/guild-chat-r148-verification-20261222.json"
+    },
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r148 已删除；9420/9510/9511/9512/9513 无监听；本轮无头 Edge 残留 0（msedge 仅用户可见 Edge 11 进程与线上采集驱动 headless CDP 9237/profile online-9377-profile-3820568，均未触碰）；config.ini 已恢复 Port=18080；TianzunAutoRepairWatchdog 保持每 1 分钟 Trigger（IgnoreNew+lock），下一轮 round 149"
+  },
+  "attempts": {
+    "attempt1": "A 23/23、B 5/6：B_history_empty_no_error 断言过严（把自动产生的“经验值增加100000”TIPS 当成错误提示）；C 阶段因 run-all.ps1 顶层 Start-Test 'C' 静默未生效（9420 未启动、无 phaseC-server-pid/log-offset 文件）导致 pair 连接登录页超时。留档 attempts/attempt1/",
+    "attempt2": "A 23/23、B 6/6；C 阶段同因（Run-Pair 函数调用仍静默未启动 9420）未运行新测试；改为 run-all 内联显式调用 start-test.ps1 并打印退出码后成功启动。留档 attempts/attempt2/",
+    "attempt3": "A 23/23、B 6/6；C 测试服务已启动但同一 Edge 进程两个 tab 的后台 tab timer 被节流，导致页面内 sleep 轮询超时/误判（p1Initial 早于 S37/1 到达、M1 回显轮询超时后仍取到 matched、M2 sendMsg evaluate 60s 超时）。改为两个独立 Edge 进程 + Node 端轮询。留档 attempts/attempt3/",
+    "attempt4": "A 23/23、B 6/6；新双进程 pair 在 openPage 中误加 iActor.actorID===actorId 等待条件（本地客户端 iActor 不可用，r147 亦显示 actorId=-1）导致 enter game 超时；移除该条件。留档 attempts/attempt4/",
+    "attempt5": "A 23/23、B 6/6；C 20/22：C_approve_join 因客户端不会自动重拉成员列表（服务端已加入成功，页面2 随后登录可见 2 人），按 r147 做法在批准后主动 sendMembers 刷新；C_m2_broadcast_page1 断言误用 m1.uid（应为 m1.matched[0].uid）导致恒 false，数据本身正确。留档 attempts/attempt5/",
+    "final": "第 6 次完整运行（run-all.ps1 最终版）全绿：Phase A 23/23、Phase B 6/6、Phase C 22/22 共 51/51；restore baseline 一致；正式服务 PID 16904 启动 200、25/25 status API 200（guild 15301B）"
+  },
+  "limitations": [
+    "行会聊天历史仅保存在服务进程内存 GuildChatHistory（按行会编号隔离、最多 ChatConstConfig.chatListLimit=100 条），不写入 GuildPublicInfo/数据库；服务重启后清空（Phase A/B/C 各启动新测试进程，历史不跨进程；Phase C 同一进程内页面1发消息后页面2登录自动 C37/27 回放已验证离线成员历史、以及主动 sendAllMsg 拉取历史）。",
+    "未登录线上 9377 抓包：本轮依据本地 1460 配置（ChatConstConfig/ChatChannelConfig/GuildConfig.chatLv）与 1460/9377 同版本主包模块 72250/627537/75344 消费逻辑实现，未对线上原服 C37/26/S37/26 回包、历史保留策略或错误码做抓包核验。",
+    "服务端不接入敏感词审核队列：客户端 msgSecCheck 在外层，本地仅校验第二段 audit 长度<=32 并忽略其 Yes/No 语义；未测试客户端 msgSecCheck=No 不发送的拦截路径；未实现 @ 提及专用提示、表情码语义校验、语音消息与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)。",
+    "消息长度上限 120 字沿用本地 ChatHandler 世界聊天普通文本策略（ChatConstConfig 无消息长度字段）；实测 121 字拒绝与普通短消息成功，未单独实测恰好 120 字整串成功；控制字符/| < >/$C/&E:/&T: 指令标记拒绝已实测（空、121字、换行、竖线、&E: 指令五类）。",
+    "角色等级 <40 的拒绝分支（GuildConfig.chatLv=40）未实测（testuser01 Level=1000、testuser02 Level=257 均>=40）；未构造低等级角色验证服务端与 ChatGuildPanel.openCheck 提示。",
+    "历史保留上限 100 条（ChatConstConfig.chatListLimit）仅按配置实现，未发送 101 条验证裁剪/顺序；本轮实测历史最多 4 条（Phase C 行会1 M_OFFLINE/M1/M2/M3）与 1 条（行会3 M4），拉取为旧→新顺序。",
+    "未做 ChatsWin/ChatGuildPanel 真实鼠标点击/输入/截图：使用原生入口 Guild.sendMsg(text) 与 getMsgFlag=true+sendAllMsg()，并通过 iGuild.chatCC.getChannelData(5) 解析客户端 ChatMessageInfo.Guild 字段（id/name/guildId/guildName/job/sex/lv/office/guildType=1/channel=3/uid/time/str），另以 openWin 冒烟未执行；截图为主界面环境证据 phaseA/B/C-client.png。",
+    "并发/容量边界：Phase C 实测双账号在线的发送者回显、同会实时广播、跨会双向隔离、退出/新建行会历史隔离；未测试 3+ 在线成员广播、发言瞬间断线重连/退出/被踢并发、公共发布故障时广播行为；广播接收者仅在线就绪准确所有者。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；聊天不落库，公共表仍为 5 张（GuildPublicInfo_Guilds/Members/Applies/Skills + commit）；未跑其它玩法全量回归。",
+    "T11 行会剩余未实现：S37/32 累计捐献奖励领取（客户端主包无调用入口）、禅让 C37/10（无参空包，服务端目标选择语义未恢复）、行会任务 C37/19/20/21、管理记录 C37/22、行会消息之外的仓库提示/行会战/联盟/商店/图腾/红包/宝藏/跨服/PK。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 其余剩余（cond=12/subCond=7 保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界；原生UI；勿重复 r144 族18 与 r136 63005000）",
+    "2) 127/12 剩余细节（死亡爆装/至尊装不能入乾坤袋等配置边界）",
+    "3) 特权其余（503 已过期阶段直购 2025.8.26~8.31；192 开服第27~34天活动）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续依赖；12 必爆神宝 BOSS/2 沙城争霸）",
+    "5) 皇图霸业128/126剩余类型/type",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（C37/9 职位变更 r145、C37/14 公告 r146、C37/31 改名 r147、C37/26 行会聊天 r148 已完成勿重复；S37/32 累计捐献奖励领取（客户端无调用入口）、禅让 C37/10、行会任务 C37/19-21、管理记录 C37/22、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）"
+  ],
+  "evidenceDir": "analysis/9377/guild-next-r148-20261222/",
+  "evidenceFiles": [
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseA-server-log.txt",
+    "phaseA-server-pid.txt",
+    "phaseA-server-started-at.txt",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "phaseB-server-log.txt",
+    "phaseB-server-pid.txt",
+    "phaseB-server-started-at.txt",
+    "phaseC-pair.json",
+    "phaseC-client.png",
+    "phaseC-server-log.txt",
+    "phaseC-server-pid.txt",
+    "phaseC-server-started-at.txt",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-C-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "status-api-guild-body.json",
+    "fixture-A.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "run-all-raw.log",
+    "scripts/",
+    "attempts/attempt1/",
+    "attempts/attempt2/",
+    "attempts/attempt3/",
+    "attempts/attempt4/",
+    "attempts/attempt5/"
+  ]
+}

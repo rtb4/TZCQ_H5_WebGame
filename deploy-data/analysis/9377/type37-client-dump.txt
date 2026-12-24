@@ -1,0 +1,310 @@
+
+
+########## ActivityType37Data @2388005 ##########
+MODULE 682876:(t,e,i)=>{ len 2505
+682876:(t,e,i)=>{
+var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{
+value:!0}
+),e.ActivityType37Data=void 0;
+var n=i(931895),s=i(829151),a=i(691826),r=i(22136),l=i(240259),p=function(t){
+function e(){
+var e=null!==t&&t.apply(this,arguments)||this;
+return e.hasGetIndexs=[],e}
+return o(e,t),e.prototype.init=function(t){
+var e;
+e=t.readInts(5),this.turnCounts=e[0],this.rechargeNum=e[1],this.getIndex=e[2],this.state=e[3],this.freeCnt=e[4];
+var i=t.readInt();
+this.hasGetIndexs=[];
+for(var o=0;
+o<i;
+o++)this.hasGetIndexs.push(t.readInt())}
+,e.prototype.canReward=function(){
+var t=s.iConf.ActivityType37Config[this.id][this.getRound()];
+if(!t)return!1;
+if(this.getLeftFreeCnt()>0)return!0;
+var e=this.rechargeNum>=t.recharge&&a.iBag.isConsumeEnough(t.consume);
+if(!e&&t.bindAct){
+var i=a.iActivity.getActData(t.bindAct);
+return i&&i.canReward()}
+return e}
+,e.prototype.getCondition=function(t){
+var e=s.iConf.ActivityType37Config[this.id][t];
+return!!e&&this.rechargeNum>=e.recharge}
+,e.prototype.getRound=function(){
+var t=s.iConf.ActivityType37Config[this.id],e=(0,s.iCfgLen)(t),i=this.turnCounts+1;
+return this.turnCounts>=e&&(i=0),i}
+,e.prototype.isMaxRound=function(){
+var t=s.iConf.ActivityType37Config[this.id],e=(0,l.map2Array)(t).length;
+return this.getRound()==e}
+,e.prototype.getCurChargeCfg=function(){
+var t,e=s.iConf.ActivityType37Config[this.id];
+for(var i in e){
+var o=e[i];
+if(t=o,this.rechargeNum<o.recharge)return o}
+return t}
+,e.prototype.getShowReward=function(){
+var t,e=null===(t=s.iConf.ActivityType37Config[this.id][1])||void 0===t?void 0:t.info;
+if(!e)return[];
+for(var i=[],o=0;
+o<e.length;
+o++){
+var n=e[o],a=new r.ActivityType37AwardData;
+a.actId=this.id,a.index=o+1,a.item=n.item,a.value=n.value,a.bg=n.bg,i.push(a)}
+return i}
+,e.prototype.getRemainingAward=function(){
+for(var t,e=[],i=0,o=this.getShowReward();
+i<o.length;
+i++){
+var n=o[i];
+(null===(t=this.hasGetIndexs)||void 0===t?void 0:t.indexOf(n.index))>-1||e.push(n)}
+return e}
+,e.prototype.getLotteryCount=function(){
+var t=s.iConf.ActivityType37Config[this.id],e=0;
+for(var i in t){
+var o=t[i];
+this.rechargeNum>=(o.recharge||0)&&+i>this.turnCounts&&a.iBag.isConsumeEnough(o.consume)&&e++}
+return e}
+,e.prototype.getLeftFreeCnt=function(){
+var t;
+return(null===(t=this.getShowCfg())||void 0===t?void 0:t.free)-this.freeCnt}
+,e.prototype.getShowCfg=function(){
+var t;
+return null===(t=s.iConf.ActivityType37Config[this.id])||void 0===t?void 0:t[1]}
+,e}
+(n.ActivityBaseData);
+e.ActivityType37Data=p,window.ActivityType37Data=p,__reflect(p.prototype,"ActivityType37Data")}
+
+
+
+########## OSATarget37Panel5 @2418294 ##########
+MODULE 886842:(t,e,i)=>{ len 7933
+886842:(t,e,i)=>{
+var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{
+value:!0}
+),e.OSATarget37Panel5=void 0;
+var n=i(369233),s=i(202729),a=i(691826),r=i(829151),l=i(931263),p=i(236765),c=i(240259),d=i(771981),h=i(504079),u=i(690593),f=i(474152),y=i(959149),g=i(328993),v=i(640529),m=function(t){
+function e(){
+var e=null!==t&&t.apply(this,arguments)||this;
+return e.isIdleRotating=!1,e.idleSpeed=300,e.boostSpeed=50,e.idx=0,e.time=100,e.count=0,e.rom=0,e}
+return o(e,t),e.prototype.getSkinFun=function(){
+return"OSATarget37Panel5Skin"}
+,e.prototype.skinChanged=function(){
+t.prototype.skinChanged.call(this),this.taskList&&(this.taskList.itemRenderer=p.OSATarget37TaskItem)}
+,e.prototype.open=function(){
+for(var e=[],i=0;
+i<arguments.length;
+i++)e[i]=arguments[i];
+t.prototype.open.apply(this,e);
+var o=r.iConf.ActivityType37_1Config[this.activityID];
+o&&(this.idleSpeed=o.idleSpeed,this.boostSpeed=o.boostSpeed),this.clearAllSelections(),this.idx=0,this.startIdleRotation(),this.taskList&&this.taskList.once(egret.Event.RENDER,this.updateThumb,this),this.addItemTap(this.taskList,this.onItemTap),this.observe(this.cc.postLottery,this.handleStartLottery),this.selectList(),this.updateMc(),(0,h.setRPVisible)(this.turnBtn,this.actData.canReward())}
+,e.prototype.handleStartLottery=function(){
+this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}
+,e.prototype.updateMc=function(){
+var t,e,i=null===(t=r.iConf.ActivityType37Config[this.activityID])||void 0===t?void 0:t[1];
+i&&(null===(e=this.rewardMc)||void 0===e||e.destroy(),this.rewardMc=null,i.topMc&&(this.rewardMc=(0,d.playEff)(this.rewardMcG,i.topMc,-1)))}
+,e.prototype.updateData=function(e){
+var i;
+if(t.prototype.updateData.call(this,e),this.activityID===e||(null===(i=this.taskData)||void 0===i?void 0:i.id)===e){
+if(this.taskData||(this.taskData=this.getTask()),this.taskData){
+var o=r.iConf.ActivityType7Config[this.taskData.id]||{
+}
+;
+(0,l.setList)(this.taskList,(0,c.map2Array)(o))}
+this.taskGrp&&(this.taskGrp.visible=!!this.taskData),(0,h.setRPVisible)(this.turnBtn,this.actData.canReward()),this.setLottery(e)}
+}
+,e.prototype.setLottery=function(t){
+var e=a.iActivity.getActData(t);
+if(e){
+var i=e.getCurChargeCfg().recharge-e.rechargeNum,o=!this.round,n=i<=0;
+this.maxCountImg.visible=o,this.needGrp.visible=!o&&!n,this.allRechCountImg.visible=!o&&n;
+var s=Math.ceil((0,r.toRMB)(i));
+this.nextNeedLbl.text=s+""}
+}
+,e.prototype.getTask=function(){
+var t=r.iConf.ActivityType37Config[this.activityID]||{
+}
+;
+for(var e in t){
+var i=t[e];
+if(i.bindAct)return a.iActivity.getActData(i.bindAct)}
+}
+,e.prototype.selectList=function(){
+if(this.taskData){
+var t=0,e=r.iConf.ActivityType7Config[this.taskData.id]||{
+}
+;
+for(var i in e){
+this.taskData.getListData(+i).canReward()&&(t=+i-2>0?+i-2:0)}
+l.EuiUtils.scrollToIndex(this.scr,this.taskList,t,!1,l.ScrollBarType.HScrollBar)}
+}
+,e.prototype.setItemAry=function(){
+this.itemAry=[this.item0,this.item1,this.item2,this.item3,this.item4,this.item5,this.item6,this.item7,this.item8,this.item9]}
+,e.prototype.startIdleRotation=function(){
+this.isIdleRotating||this.rolling||(this.isIdleRotating=!0,this.idx=this.findFirstUnclaimedIndex(),this.itemAry[this.idx].isSelect(!0),this.onInterval=setInterval(this.idleRotate.bind(this),this.idleSpeed))}
+,e.prototype.idleRotate=function(){
+var t;
+if(this.isIdleRotating&&!this.rolling){
+this.itemAry[this.idx].isSelect(!1);
+for(var e=!1,i=1;
+i<=this.itemAry.length;
+i++){
+var o=(this.idx+i)%this.itemAry.length;
+if(-1===(null===(t=this.actData.hasGetIndexs)||void 0===t?void 0:t.indexOf(o+1))){
+this.idx=o,e=!0;
+break}
+}
+e?this.itemAry[this.idx].isSelect(!0):clearInterval(this.onInterval)}
+else clearInterval(this.onInterval)}
+,e.prototype.findFirstUnclaimedIndex=function(){
+for(var t,e=0;
+e<this.itemAry.length;
+e++)if(-1===(null===(t=this.actData.hasGetIndexs)||void 0===t?void 0:t.indexOf(e+1)))return e;
+return 0}
+,e.prototype.beginLottery=function(t){
+var e,i=(0,r.getSys)("ActivityType37CC");
+if(i.leftCount=this.leftCount-1,i.round=this.round,i.amount=this.amount,this.isIdleRotating=!1,clearInterval(this.onInterval),this.rom=t-1,null===(e=this.eCheckBox)||void 0===e?void 0:e.selected)return this.reqLotteryReward(),this.showLotteryResult(),void this.setLotteryComSel(this.rom);
+this.rolling=!0,this.setItemSelect(),this.onInterval=setInterval(this.startRotate.bind(this),this.boostSpeed)}
+,e.prototype.setLotteryComSel=function(t){
+void 0===t&&(t=0);
+for(var e=0;
+e<this.itemAry.length;
+e++){
+var i=this.itemAry[e];
+null==i||i.isSelect(!1)}
+this.itemAry[t].isSelect(!0)}
+,e.prototype.setItemSelect=function(){
+this.itemAry[this.idx].isSelect(!0)}
+,e.prototype.startRotate=function(){
+var t;
+this.itemAry[this.idx].isSelect(!1);
+for(var e=this.idx,i=this.actData.hasGetIndexs||[],o=this.itemAry.length,n=-1,s=1;
+s<=o;
+s++){
+var a=(e+s)%o;
+if(-1===i.indexOf(a+1)){
+n=a;
+break}
+}
+if(-1!==n){
+this.idx=n,n<=e&&this.count++,this.itemAry[this.idx].isSelect(!0);
+var r=this.itemAry.length-((null===(t=this.actData.hasGetIndexs)||void 0===t?void 0:t.length)||0),l=Math.max(.3,r/this.itemAry.length);
+this.time=this.count<=2?Math.max(40,this.time-15):Math.min(300,this.time+60*l),this.count>2&&this.idx===this.rom?(clearInterval(this.onInterval),this.reqLotteryReward(),this.endLotterySKey=egret.setTimeout(this.onLotteryFinish,this,500)):(clearInterval(this.onInterval),this.onInterval=setInterval(this.startRotate.bind(this),this.time))}
+else clearInterval(this.onInterval)}
+,e.prototype.reqLotteryReward=function(){
+this.actCC.sendReward(this.activityID,this.round)}
+,e.prototype.showLotteryResult=function(){
+var t;
+this.isClick=!1,this.updateData(this.activityID);
+var e=null===(t=this.itemAry[this.rom].data)||void 0===t?void 0:t.item;
+s.RewardData.create(e.id,e.count,e.type);
+this.cc.sendTurnTableLog(this.activityID)}
+,e.prototype.checkRotate=function(){
+t.prototype.checkRotate.call(this);
+var e=this.actData;
+this.labCount&&(this.labCount.text=((null==e?void 0:e.turnCounts)||0)+"",this.updateThumb())}
+,e.prototype.updateThumb=function(){
+for(var t=this.actData,e=this.taskList.$children||[],i=(null==t?void 0:t.turnCounts)||0,o=0,n=0;
+n<e.length;
+n++){
+var s=e[n],a=null==s?void 0:s.data;
+if(a){
+if(i<a.target)break;
+o=s.x+s.width/2}
+}
+this.thumb.width=o}
+,e.prototype.onTouchTap=function(t){
+if(t.target==this.turnBtn){
+if(!this.round)return void(0,r.Tips)(u.Lang.actType37desc5);
+var e=this.actData,i=r.iConf.ActivityType37_1Config[this.activityID];
+if(e&&!e.getCondition(this.round))return a.iWarn.buyGoods(i.costItem.id,i.costItem.count),void(this.isClick=!1);
+if(this.rolling)return void(0,r.Tips)((0,r.langF)(u.Lang.actType37desc7));
+if(this.isClick)return void(0,r.Tips)((0,r.langF)(u.Lang.actType37desc8));
+if(!a.iBag.checkBag(1))return;
+this.isClick=!0,this.actCC.sendReward(this.activityID,this.round)}
+else if(t.target==this.rechargeBtn){
+var o=r.iConf.ActivityType37Config[this.actData.id][1].gainId;
+f.GlobalFun.gainItemTap(o)}
+}
+,e.prototype.onItemTap=function(){
+var t,e=this.taskList.selectedItem,i=this.taskData.getListData(e.index),o=null==i?void 0:i.cfg;
+if(o&&i&&i.canReward()){
+if(!a.iBag.checkBag(null===(t=o.reward)||void 0===t?void 0:t.length))return;
+a.iActivity.sendReward(o.id,o.index)}
+}
+,e.prototype.setLeftCountLb=function(t){
+this.countLbl.textFlow=(0,y.TF)((0,r.langF)(u.Lang.actType37desc9,g.Strings.addColor(t,(0,v.getRG_S)(t))))}
+,e.prototype.clearAllSelections=function(){
+for(var t,e=0;
+e<(null===(t=this.itemAry)||void 0===t?void 0:t.length);
+e++)this.itemAry[e].isSelect(!1)}
+,e.prototype.onLotteryFinish=function(){
+this.endLotterySKey=0,this.clearAllSelections(),this.rolling=!1,this.showLotteryResult(),this.startIdleRotation(),this.count=0}
+,e.prototype.close=function(){
+for(var e=[],i=0;
+i<arguments.length;
+i++)e[i]=arguments[i];
+t.prototype.close.call(this),this.isIdleRotating=!1,clearInterval(this.onInterval),this.onInterval=0,this.endLotterySKey&&(egret.clearTimeout(this.endLotterySKey),this.endLotterySKey=0),this.clearAllSelections()}
+,e}
+(n.OSATarget37Panel);
+e.OSATarget37Panel5=m,window.OSATarget37Panel5=m,__reflect(m.prototype,"OSATarget37Panel5")}
+
+
+
+########## OSATarget37Panel4 @96245 ##########
+MODULE 43598:(t,e,i)=>{ len 381280
+43598:(t,e,i)=>{
+Object.defineProperty(e,"__esModule",{
+value:!0}
+),e.otherClasses=e.sceneClasses=e.sysClasses=e.viewClasses=void 0;
+var o=i(767568),n=i(631608),s=i(692351),a=i(256031),r=i(552518),l=i(938001),p=i(609601),c=i(115581),d=i(929139),h=i(203034),u=i(803158),f=i(714216),y=i(204747),g=i(808786),v=i(321877),m=i(279311),C=i(419666),T=i(753015),S=i(821294),I=i(397992),b=i(680475),w=i(552867),R=i(591275),P=i(563330),k=i(283973),_=i(649333),A=i(558840),B=i(875929),L=i(789853),D=i(128759),E=i(727849),M=i(648443),x=i(519225),F=i(771981),G=i(553696),O=i(339287),W=i(758476),N=i(250344),V=i(707691),U=i(745828),q=i(452432),j=i(733012),H=i(695423),K=i(318105),J=i(913267),Y=i(693717),X=i(387708),z=i(926729),Z=i(574228),Q=i(364430),$=i(470696),tt=i(421524),et=i(290006),it=i(640631),ot=i(562041),nt=i(539600),st=i(960755),at=i(81318),rt=i(77612),lt=i(852430),pt=i(678963),ct=i(141741),dt=i(342866),ht=i(190845),ut=i(345168),ft=i(233510),yt=i(771989),gt=i(627375),vt=i(989288),mt=i(778338),Ct=i(902202),Tt=i(534796),St=i(85038),It=i(893070),bt=i(278017),wt=i(644898),Rt=i(19845),Pt=i(978252),kt=i(648854),_t=i(772976),At=i(28869),Bt=i(542031),Lt=i(559819),Dt=i(262862),Et=i(869741),Mt=i(803557),xt=i(576763),Ft=i(640529),Gt=i(240259),Ot=i(434924),Wt=i(831380),Nt=i(452242),Vt=i(748570),Ut=i(504079),qt=i(931263),jt=i(373201),Ht=i(349568),Kt=i(474152),Jt=i(960024),Yt=i(584747),Xt=i(689389),zt=i(253401),Zt=i(297699),Qt=i(494503),$t=i(493487),te=i(240724),ee=i(510251),ie=i(965797),oe=i(328993),ne=i(959149),se=i(265064),ae=i(151798),re=i(101338),le=i(644050),pe=i(92540),ce=i(372960),de=i(742113),he=i(137617),ue=i(106897),fe=i(163876),ye=i(940189),ge=i(35762),ve=i(649190),me=i(247059),Ce=i(549549),Te=i(782124),Se=i(869118),Ie=i(954338),be=i(94498),we=i(502037),Re=i(233721),Pe=i(466504),ke=i(540431),_e=i(220055),Ae=i(865282),Be=i(537933),Le=i(205011),De=i(392874),Ee=i(410413),Me=i(906789),xe=i(65665),Fe=i(719701),Ge=i(937936),Oe=i(863274),We=i(326414),Ne=i(448447),Ve=i(64393),Ue=i(13740),qe=i(183927),je=i(32712),He=i(152256),Ke=i(799025),Je=i(456571),Ye=i(41555),Xe=i(340500),ze=i(144122),Ze=i(296250),Qe=i(753870),$e=i(123621),ti=i(297397),ei=i(997739),ii=i(595236),oi=i(944720),ni=i(327984),si=i(24820),ai=i(572030),ri=i(258594),li=i(577311),pi=i(536183),ci=i(409377),di=i(241133),hi=i(668637),ui=i(428566),fi=i(946092),yi=i(512974),gi=i(855938),vi=i(956536),mi=i(208443),Ci=i(530234),Ti=i(684245),Si=i(814807),Ii=i(838649),bi=i(864655),wi=i(726057),Ri=i(457479),Pi=i(723717),ki=i(552562),_i=i(842402),Ai=i(951289),Bi=i(66631),Li=i(81690),Di=i(333927),Ei=i(466813),Mi=i(289737),xi=i(849982),Fi=i(190209),Gi=i(475988),Oi=i(692981),Wi=i(245893),Ni=i(487453),Vi=i(178061),Ui=i(63048),qi=i(477410),ji=i(189287),Hi=i(446582),Ki=i(681829),Ji=i(958171),Yi=i(886956),Xi=i(607268),zi=i(57668),Zi=i(845667),Qi=i(472776),$i=i(563238),to=i(55583),eo=i(672890),io=i(473280),oo=i(202729),no=i(672281),so=i(679631),ao=i(553427),ro=i(696568),lo=i(435801),po=i(205176),co=i(598519),ho=i(18e4),uo=i(451616),fo=i(353909),yo=i(690593),go=i(102334),vo=i(126361),mo=i(952135),Co=i(228811),To=i(568519),So=i(40828),Io=i(496904),bo=i(500497),wo=i(240238),Ro=i(503600),Po=i(56061),ko=i(966958),_o=i(408412),Ao=i(555460),Bo=i(472812),Lo=i(899197),Do=i(403085),Eo=i(286905),Mo=i(256198),xo=i(682353),Fo=i(245887),Go=i(597096),Oo=i(975987),Wo=i(306016),No=i(84608),Vo=i(116288),Uo=i(264008),qo=i(373169),jo=i(410924),Ho=i(429271),Ko=i(627025),Jo=i(254142),Yo=i(259159),Xo=i(750417),zo=i(106226),Zo=i(884014),Qo=i(22500),$o=i(18),tn=i(495919),en=i(496663),on=i(9162),nn=i(61448),sn=i(236884),an=i(759073),rn=i(460882),ln=i(912739),pn=i(884077),cn=i(313389),dn=i(673149),hn=i(756455),un=i(85963),fn=i(344192),yn=i(323986),gn=i(85072),vn=i(437656),mn=i(642604),Cn=i(367437),Tn=i(597873),Sn=i(383088),In=i(486759),bn=i(508147),wn=i(545912),Rn=i(295929),Pn=i(407032),kn=i(355689),_n=i(262638),An=i(49598),Bn=i(486534),Ln=i(193306),Dn=i(902502),En=i(965831),Mn=i(398802),xn=i(374482),Fn=i(508788),Gn=i(288483),On=i(674875),Wn=i(879996),Nn=i(445346),Vn=i(133368),Un=i(138248),qn=i(338335),jn=i(843276),Hn=i(559906),Kn=i(40042),Jn=i(446988),Yn=i(646757),Xn=i(118524),zn=i(887142),Zn=i(782189),Qn=i(348809),$n=i(19613),ts=i(24627),es=i(803299),is=i(457534),os=i(399841),ns=i(691285),ss=i(313585),as=i(122568),rs=i(855724),ls=i(531222),ps=i(667034),cs=i(106968),ds=i(10045),hs=i(108809),us=i(947577),fs=i(137003),ys=i(384510),gs=i(109871),vs=i(931895),ms=i(709592),Cs=i(877846),Ts=i(158783),Ss=i(119219),Is=i(438133),bs=i(194326),ws=i(236397),Rs=i(784594),Ps=i(115276),ks=i(173659),_s=i(925163),As=i(546060),Bs=i(496965),Ls=i(129037),Ds=i(689529),Es=i(289782),Ms=i(389011),xs=i(10078),Fs=i(303244),Gs=i(422557),Os=i(945165),Ws=i(886542),Ns=i(191890),Vs=i(634099),Us=i(998791),qs=i(30483),js=i(475564),Hs=i(307358),Ks=i(938856),Js=i(659879),Ys=i(728914),Xs=i(936730),zs=i(487322),Zs=i(415687),Qs=i(161605),$s=i(58169),ta=i(873480),ea=i(302138),ia=i(327594),oa=i(834044),na=i(793440),sa=i(27496),aa=i(85603),ra=i(540927),la=i(772682),pa=i(996162),ca=i(309452),da=i(234393),ha=i(876529),ua=i(338400),fa=i(987149),ya=i(689577),ga=i(526385),va=i(349172),ma=i(930978),Ca=i(67209),Ta=i(408035),Sa=i(951895),Ia=i(498055),ba=i(29813),wa=i(807867),Ra=i(661698),Pa=i(389722),ka=i(611709),_a=i(540575),Aa=i(736032),Ba=i(331361),La=i(967209),Da=i(442543),Ea=i(109541),Ma=i(848380),xa=i(951128),Fa=i(201373),Ga=i(920350),Oa=i(253530),Wa=i(249179),Na=i(219573),Va=i(471575),Ua=i(645194),qa=i(630581),ja=i(77506),Ha=i(525035),Ka=i(642364),Ja=i(310155),Ya=i(568513),Xa=i(539594),za=i(913932),Za=i(731467),Qa=i(190705),$a=i(601226),tr=i(346006),er=i(931402),ir=i(738141),or=i(873816),nr=i(383931),sr=i(181791),ar=i(806238),rr=i(745824),lr=i(21224),pr=i(295065),cr=i(526577),dr=i(31218),hr=i(310932),ur=i(440635),fr=i(482314),yr=i(564048),gr=i(305134),vr=i(359751),mr=i(267426),Cr=i(370981),Tr=i(301781),Sr=i(363751),Ir=i(669394),br=i(685831),wr=i(645045),Rr=i(487918),Pr=i(40760),kr=i(747230),_r=i(543138),Ar=i(925979),Br=i(476354),Lr=i(693827),Dr=i(455672),Er=i(976793),Mr=i(532743),xr=i(646676),Fr=i(447934),Gr=i(271191),Or=i(198490),Wr=i(505378),Nr=i(378627),Vr=i(777211),Ur=i(904874),qr=i(452654),jr=i(547154),Hr=i(395687),Kr=i(971681),Jr=i(820153),Yr=i(882700),Xr=i(129036),zr=i(433800),Zr=i(872451),Qr=i(168221),$r=i(137772),tl=i(324399),el=i(689567),il=i(131038),ol=i(712534),nl=i(239354),sl=i(841235),al=i(894985),rl=i(543988),ll=i(96668),pl=i(650101),cl=i(707552),dl=i(499979),hl=i(681279),ul=i(790555),fl=i(775997),yl=i(929215),gl=i(316129),vl=i(754128),ml=i(769956),Cl=i(602610),Tl=i(323901),Sl=i(408323),Il=i(994772),bl=i(946443),wl=i(816129),Rl=i(247269),Pl=i(172123),kl=i(968456),_l=i(174846),Al=i(241606),Bl=i(672297),Ll=i(980048),Dl=i(855470),El=i(662216),Ml=i(307098),xl=i(263610),Fl=i(291398),Gl=i(835233),Ol=i(19e3),Wl=i(751636),Nl=i(340082),Vl=i(386326),Ul=i(986815),ql=i(842780),jl=i(278432),Hl=i(647904),Kl=i(898533),Jl=i(878414),Yl=i(127173),Xl=i(617393),zl=i(994568),Zl=i(379803),Ql=i(216713),$l=i(46232),tp=i(568901),ep=i(134562),ip=i(707512),op=i(539931),np=i(186409),sp=i(251787),ap=i(423298),rp=i(262681),lp=i(529601),pp=i(939),cp=i(845405),dp=i(288818),hp=i(769698),up=i(643049),fp=i(215261),yp=i(166109),gp=i(578238),vp=i(44237),mp=i(517936),Cp=i(592021),Tp=i(821162),Sp=i(744198),Ip=i(162195),bp=i(227514),wp=i(271136),Rp=i(817946),Pp=i(262214),kp=i(498080),_p=i(121682),Ap=i(499),Bp=i(822130),Lp=i(742214),Dp=i(986721),Ep=i(720039),Mp=i(318436),xp=i(317350),Fp=i(708962),Gp=i(516767),Op=i(577714),Wp=i(891589),Np=i(169721),Vp=i(114057),Up=i(512761),qp=i(943517),jp=i(192017),Hp=i(431763),Kp=i(187202),Jp=i(606318),Yp=i(116291),Xp=i(531548),zp=i(497993),Zp=i(716561),Qp=i(519432),$p=i(783123),tc=i(798145),ec=i(54830),ic=i(220132),oc=i(531579),nc=i(243336),sc=i(300800),ac=i(45187),rc=i(448579),lc=i(249131),pc=i(204374),cc=i(447852),dc=i(996534),hc=i(237084),uc=i(890750),fc=i(103276),yc=i(886569),gc=i(520875),vc=i(733721),mc=i(96904),Cc=i(699614),Tc=i(589367),Sc=i(658316),Ic=i(401755),bc=i(225473),wc=i(917966),Rc=i(943744),Pc=i(409241),kc=i(796642),_c=i(265696),Ac=i(592410),Bc=i(412604),Lc=i(155430),Dc=i(210910),Ec=i(355179),Mc=i(889565),xc=i(506831),Fc=i(864701),Gc=i(207711),Oc=i(725470),Wc=i(461129),Nc=i(460544),Vc=i(360388),Uc=i(592419),qc=i(237481),jc=i(47361),Hc=i(482441),Kc=i(416769),Jc=i(670574),Yc=i(302266),Xc=i(634307),zc=i(137486),Zc=i(340778),Qc=i(563585),$c=i(327375),td=i(685789),ed=i(326138),id=i(390096),od=i(845219),nd=i(572128),sd=i(915589),ad=i(218917),rd=i(223362),ld=i(391764),pd=i(473510),cd=i(868055),dd=i(56553),hd=i(178446),ud=i(532191),fd=i(366061),yd=i(222076),gd=i(873340),vd=i(482226),md=i(933089),Cd=i(296090),Td=i(852832),Sd=i(762573),Id=i(930692),bd=i(89835),wd=i(815973),Rd=i(673050),Pd=i(72524),kd=i(140655),_d=i(82699),Ad=i(405181),Bd=i(390093),Ld=i(323414),Dd=i(504897),Ed=i(754283),Md=i(548891),xd=i(853031),Fd=i(14985),Gd=i(111854),Od=i(309957),Wd=i(124064),Nd=i(22136),Vd=i(604007),Ud=i(682876),qd=i(432130),jd=i(631700),Hd=i(321597),Kd=i(819890),Jd=i(983854),Yd=i(922687),Xd=i(182364),zd=i(369233),Zd=i(792665),Qd=i(958887),$d=i(681521),th=i(214421),eh=i(445816),ih=i(801369),oh=i(886842),nh=i(552138),sh=i(242545),ah=i(414822),rh=i(529251),lh=i(182006),ph=i(20131),ch=i(236765),dh=i(299343),hh=i(726248),uh=i(26284),fh=i(766711),yh=i(553449),gh=i(902589),vh=i(356587),mh=i(26187),Ch=i(781942),Th=i(550925),Sh=i(995743),Ih=i(689909),bh=i(238283),wh=i(854163),Rh=i(456546),Ph=i(240748),kh=i(197671),_h=i(844530),Ah=i(391316),Bh=i(279266),Lh=i(461145),Dh=i(521258),Eh=i(93164),Mh=i(577570),xh=i(58127),Fh=i(418610),Gh=i(603416),Oh=i(479371),Wh=i(823541),Nh=i(752378),Vh=i(237404),Uh=i(542872),qh=i(810811),jh=i(127993),Hh=i(849448),Kh=i(416125),Jh=i(245480),Yh=i(17737),Xh=i(978835),zh=i(376725),Zh=i(940206),Qh=i(502642),$h=i(473063),tu=i(639832),eu=i(540483),iu=i(671022),ou=i(777416),nu=i(433058),su=i(188007),au=i(773993),ru=i(872498),lu=i(273771),pu=i(164408),cu=i(500252),du=i(995233),hu=i(218179),uu=i(837853),fu=i(250269),yu=i(536062),gu=i(762577),vu=i(128649),mu=i(776722),Cu=i(796767),Tu=i(621744),Su=i(674562),Iu=i(287676),bu=i(2647),wu=i(214919),Ru=i(926553),Pu=i(924298),ku=i(358596),_u=i(905060),Au=i(362783),Bu=i(685377),Lu=i(865598),Du=i(23086),Eu=i(748168),Mu=i(934642),xu=i(453885),Fu=i(41945),Gu=i(533600),Ou=i(283386),Wu=i(931588),Nu=i(785819),Vu=i(887117),Uu=i(518523),qu=i(514817),ju=i(782247),Hu=i(688442),Ku=i(306335),Ju=i(996055),Yu=i(134772),Xu=i(721615),zu=i(402700),Zu=i(262788),Qu=i(54140),$u=i(967007),tf=i(575716),ef=i(786898),of=i(646417),nf=i(390551),sf=i(69060),af=i(249177),rf=i(438150),lf=i(752873),pf=i(135810),cf=i(183466),df=i(865096),hf=i(706635),uf=i(906510),ff=i(934766),yf=i(184600),gf=i(776058),vf=i(521694),mf=i(61552),Cf=i(785940),Tf=i(151728),Sf=i(725754),If=i(791755),bf=i(288366),wf=i(358898),Rf=i(15708),Pf=i(48842),kf=i(956010),_f=i(377496),Af=i(266898),Bf=i(570189),Lf=i(140121),Df=i(717301),Ef=i(39684),Mf=i(48818),xf=i(684422),Ff=i(428947),Gf=i(689418),Of=i(298555),Wf=i(811931),Nf=i(234123),Vf=i(348323),Uf=i(334693),qf=i(944096),jf=i(902473),Hf=i(224712),Kf=i(622610),Jf=i(678269),Yf=i(47302),Xf=i(957230),zf=i(83247),Zf=i(801292),Qf=i(911300),$f=i(558970),ty=i(487787),ey=i(421716),iy=i(996160),oy=i(550163),ny=i(936906),sy=i(88221),ay=i(649385),ry=i(309169),ly=i(441655),py=i(666026),cy=i(426528),dy=i(404883),hy=i(674552),uy=i(586536),fy=i(892739),yy=i(162830),gy=i(415548),vy=i(760182),my=i(727888),Cy=i(591870),Ty=i(875026),Sy=i(679230),Iy=i(150705),by=i(840551),wy=i(106053),Ry=i(434375),Py=i(556543),ky=i(934390),_y=i(370424),Ay=i(721169),By=i(289151),Ly=i(240614),Dy=i(986214),Ey=i(680448),My=i(340399),xy=i(268332),Fy=i(635169),Gy=i(414001),Oy=i(730753),Wy=i(582645),Ny=i(693817),Vy=i(582633),Uy=i(326165),qy=i(793305),jy=i(429370),Hy=i(260135),Ky=i(584895),Jy=i(423713),Yy=i(198068),Xy=i(523184),zy=i(99659),Zy=i(110723),Qy=i(677659),$y=i(891313),tg=i(667809),eg=i(931677),ig=i(949006),og=i(854013),ng=i(393319),sg=i(83354),ag=i(508400),rg=i(826254),lg=i(252079),pg=i(7076),cg=i(451541),dg=i(977304),hg=i(193065),ug=i(376541),fg=i(684994),yg=i(733821),gg=i(216888),vg=i(218988),mg=i(48277),Cg=i(904557),Tg=i(938136),Sg=i(431325),Ig=i(211513),bg=i(944951),wg=i(379772),Rg=i(490950),Pg=i(845351),kg=i(141437),_g=i(282133),Ag=i(966753),Bg=i(422050),Lg=i(11006),Dg=i(563437),Eg=i(685350),Mg=i(150410),xg=i(797850),Fg=i(652094),Gg=i(663651),Og=i(69973),Wg=i(39037),Ng=i(295581),Vg=i(627478),Ug=i(231654),qg=i(404405),jg=i(296162),Hg=i(444310),Kg=i(484516),Jg=i(319692),Yg=i(358106),Xg=i(285855),zg=i(364403),Zg=i(862612),Qg=i(55024),$g=i(410086),tv=i(435749),ev=i(232960),iv=i(679876),ov=i(696944),nv=i(295452),sv=i(52874),av=i(808622),rv=i(885145),lv=i(461643),pv=i(678313),cv=i(296100),dv=i(444941),hv=i(629909),uv=i(125518),fv=i(405081),yv=i(248377),gv=i(537599),vv=i(455262),mv=i(193031),Cv=i(929881),Tv=i(71852),Sv=i(551308),Iv=i(78884),bv=i(647122),wv=i(679963),Rv=i(732228),Pv=i(337620),kv=i(488643),_v=i(219196),Av=i(420211),Bv=i(44857),Lv=i(532539),Dv=i(779625),Ev=i(885651),Mv=i(300872),xv=i(744667),Fv=i(959522),Gv=i(937789),Ov=i(485601),Wv=i(903478),Nv=i(111767),Vv=i(889832),Uv=i(641087),qv=i(286327),jv=i(463687),Hv=i(965124),Kv=i(807398),Jv=i(584965),Yv=i(627922),Xv=i(662275),zv=i(91325),Zv=i(608017),Qv=i(603675),$v=i(767867),tm=i(479852),em=i(448858),im=i(73513),om=i(853872),nm=i(861366),sm=i(824605),am=i(277918),rm=i(879890),lm=i(273482),pm=i(225478),cm=i(402242),dm=i(69354),hm=i(977214),um=i(692256),fm=i(120685),ym=i(382571),gm=i(131900),vm=i(28834),mm=i(748326),Cm=i(731657),Tm=i(698234),Sm=i(176431),Im=i(855263),bm=i(923385),wm=i(113894),Rm=i(49901),Pm=i(759665),km=i(993051),_m=i(296037),Am=i(374158),Bm=i(963749),Lm=i(781475),Dm=i(247214),Em=i(467501),Mm=i(136652),xm=i(759568),Fm=i(187180),Gm=i(650533),Om=i(159186),Wm=i(576128),Nm=i(324927),Vm=i(313628),Um=i(353325),qm=i(575033),jm=i(198016),Hm=i(597019),Km=i(497292),Jm=i(104364),Ym=i(887634),Xm=i(847125),zm=i(375905),Zm=i(680283),Qm=i(989240),$m=i(221031),tC=i(711989),eC=i(330599),iC=i(597153),oC=i(430052),nC=i(750224),
+
+
+########## OSATarget37Panel5ResultWin @2426228 ##########
+MODULE 552138:(t,e,i)=>{ len 1300
+552138:(t,e,i)=>{
+var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{
+value:!0}
+),e.OSATarget37Panel5ResultWin=void 0;
+var n=i(534742),s=i(640529),a=i(959149),r=i(328993),l=i(829151),p=i(690593),c=i(474152),d=i(514543),h=i(691826),u=function(t){
+function e(){
+var e=t.call(this)||this;
+return e.cc=(0,l.getSys)("ActivityType37CC"),e.skinName="OSATarget37Panel5ResultSkin",e}
+return o(e,t),e.prototype.updateView=function(){
+var t=this.fromType-1e4;
+this.leftCount=this.cc.leftCount,this.round=this.cc.round,this.amount=this.cc.amount,this.actData=h.iActivity.getActData(t),this.labCount.textFlow=(0,a.TF)((0,r.addColor)(this.leftCount,(0,s.getRG_S)(this.leftCount))),this.addTouchEvent(this.btnBuy,this.onLottery)}
+,e.prototype.onLottery=function(){
+if(this.leftCount>0)return this.cc.postLottery(),void this.CLOSE();
+if(this.round){
+var t=(0,l.langF)(p.Lang.actType37desc6,(0,l.toRMB)(this.amount)),e=l.iConf.ActivityType37Config[this.actData.id][1].gainId;
+(0,l.showComWarn)({
+desc:t,callObj:this,okFunc:function(){
+return c.GlobalFun.gainItemTap(e)}
+,btnNames:[p.Lang.c6,p.Lang.act5]}
+),this.CLOSE()}
+else(0,l.Tips)(p.Lang.actType37desc5)}
+,e}
+(d.BaseRewardGetWin);
+e.OSATarget37Panel5ResultWin=u,window.OSATarget37Panel5ResultWin=u,__reflect(u.prototype,"OSATarget37Panel5ResultWin"),(0,n.regPopupView)(u)}
+
+
+
+########## OSATarget37Panel4ResultWin @2417704 ##########
+MODULE 801369:(t,e,i)=>{ len 589
+801369:(t,e,i)=>{
+var o=i(570655).__extends;
+Object.defineProperty(e,"__esModule",{
+value:!0}
+),e.OSATarget37Panel4ResultWin=void 0;
+var n=i(534742),s=i(19845),a=i(931263),r=i(580285),l=function(t){
+function e(){
+var e=t.call(this)||this;
+return e.skinName="OSATarget37Panel4ResultSkin",e}
+return o(e,t),e.prototype.open=function(t){
+this.list.itemRenderer=r.ItemIcon,(0,a.setList)(this.list,t),this.addTouchEvent(this.sureBtn,this.CLOSE)}
+,e}
+(s.BaseEuiView);
+e.OSATarget37Panel4ResultWin=l,window.OSATarget37Panel4ResultWin=l,__reflect(l.prototype,"OSATarget37Panel4ResultWin"),(0,n.regPopupView)(l)}
+

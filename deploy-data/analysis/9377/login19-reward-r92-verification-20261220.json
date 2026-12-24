@@ -1,0 +1,1452 @@
+{
+ "schemaVersion": 1,
+ "round": 92,
+ "date": "2026-12-20",
+ "target": "开服第3天活动剩余 — 19 登录奖励（本地 1460 classify22 沉默庆典；按线上 9377 同配置活动 2580 day3 实测对齐）接入 + 五阶段静音无头验收",
+ "selectionReason": "按看板/state currentWork.nextPriority 首位“开服第3天活动剩余”与用户 2026-12-20 开服第3天活动优先规则，选其中剩余项“19 登录奖励线上 day3 核对/接入”。核对本地 decoded-config 与线上 9377 当日 day3 实际开放活动：线上开放 2580（沉默庆典·登录奖励，ActivityConfig type7/timeType3/2-0:0~4-4/openLevel602，ActivityType7Config 四档 type237 target=1..4）而不含 19；本地 1460 配置的同类登录奖励为 19（同 activityType/timeType/start/end/四档结构，ActivityBtnConfig[19] classify22 tableName 登录奖励）。服务端原 SupportedIds/Times 无 19 且不支持 timeType3，客户端 1460 配置中 19 无法被下发/领取，属真实缺口。",
+ "onlineEvidence": {
+  "source": "analysis/9377/day3-login19-r92-20261220/online-readonly.json（只读 CDP 9237 游戏 iframe：logpay.tzcq.longget.com/serverlist 第1个同源子 iframe；未点击、未发协议、未写线上驱动日志）",
+  "server": {
+   "serverTime": 1797744776096,
+   "openDayAddOne": 3,
+   "serverOpenDay": 2,
+   "serverOpenTime": 1797550754,
+   "serverZeroTime": 1797523200
+  },
+  "act2580": {
+   "id": 2580,
+   "startTime": 1797696000,
+   "startISO": "2026-12-19T16:00:00.000Z",
+   "endTime": 1798041600,
+   "endISO": "2026-12-23T16:00:00.000Z",
+   "spanSeconds": 345600,
+   "isOpen": true,
+   "canReward": false,
+   "list": [
+    {
+     "index": 1,
+     "num": 1,
+     "rewardState": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 1,
+     "sortN": 2
+    },
+    {
+     "index": 2,
+     "num": 1,
+     "rewardState": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 0,
+     "sortN": 1
+    },
+    {
+     "index": 3,
+     "num": 1,
+     "rewardState": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 0,
+     "sortN": 1
+    },
+    {
+     "index": 4,
+     "num": 1,
+     "rewardState": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 0,
+     "sortN": 1
+    }
+   ]
+  },
+  "act26": {
+   "id": 26,
+   "startTime": 1797696000,
+   "endTime": 1797782400,
+   "spanSeconds": 86400,
+   "isOpen": true,
+   "listSample": [
+    {
+     "index": 1,
+     "num": 100000,
+     "rewardState": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 1,
+     "sortN": 2
+    },
+    {
+     "index": 2,
+     "num": 500000,
+     "rewardState": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 1,
+     "sortN": 2
+    },
+    {
+     "index": 3,
+     "num": 1000000,
+     "rewardState": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 1,
+     "sortN": 2
+    },
+    {
+     "index": 4,
+     "num": 1500000,
+     "rewardState": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 1,
+     "sortN": 2
+    },
+    {
+     "index": 5,
+     "num": 2000000,
+     "rewardState": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 1,
+     "sortN": 0
+    }
+   ]
+  },
+  "act1312": {
+   "id": 1312,
+   "startTime": 1797696000,
+   "endTime": 1797782400,
+   "spanSeconds": 86400,
+   "isOpen": true,
+   "listSample": [
+    {
+     "index": 1,
+     "num": 1,
+     "rewardState": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 0,
+     "sortN": 1
+    },
+    {
+     "index": 2,
+     "num": 1,
+     "rewardState": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "isTaskFinsh": 0,
+     "sortN": 1
+    }
+   ]
+  },
+  "act19Online": null,
+  "openCount": 121,
+  "has2580Online": true,
+  "has19Online": false,
+  "conclusion": "线上 9377 day3（openDayAddOne=3）：2580（与本地 19 同配置 2-0:0~4-4 四档 type237 target1..4 登录奖励）实际下发 startTime=1797696000(2026-12-20 00:00 +08 开服第3天零点)、endTime=1798041600(2026-12-23 00:00 +08，恰好 +4天=345600s)；listData 四档 num=1、isTaskFinsh=[1,0,0,0]、rewardState 档1[1,0]（已领）/档2..4[0,0]。26（2-0:0~1-1）与 1312（0-0:0~1-1）均下发当日 UTC+8 零点~次日零点（86400s）的每日窗口。据此本地 19 的时间窗采用个人开服第3天00:00 ~ 第7天00:00（origin+2天 ~ origin+6天，4×86400s）与 num=活动窗口内已登录天数。"
+ },
+ "clientConfigEvidence": {
+  "activityConfig19": {
+   "activityType": 7,
+   "timeType": 3,
+   "startTime": "2-0:0",
+   "endTime": "4-4",
+   "openLevel": 602,
+   "tabName": "登录奖励"
+  },
+  "btnConfig19": {
+   "type": 7,
+   "classify": 22,
+   "tableName": "登录奖励",
+   "showType": 2,
+   "openLevel": 602
+  },
+  "type7Config19": {
+   "rows": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "type": 237,
+   "targets": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "names": [
+    "登录1天",
+    "登录2天",
+    "登录3天",
+    "登录4天"
+   ],
+   "rewards": {
+    "1": "21101×1+10081×45+202000×50+201000×50",
+    "2": "270326×1+10081×45+202000×50+201000×50",
+    "3": "370701×1+10081×45+202000×50+201000×50",
+    "4": "10735×1+10081×45+202000×50+201000×50"
+   }
+  },
+  "clientConsumption": "ActivityType7Data.init/updateData 读取 S25/7 type7：int isUnlockCostReward + int 档数 + 每档 index + ActivityType7ListData(num, rewardState位图(bit0普通/bit1cost), totNum, isTaskFinsh) + int score + int scoreState；ActivityType7ListData.canReward 需 this.num>=cfg.target 且 rewardState[0]==0；服务器 S25/7 自带 startTime/endTime，客户端仅以 timeDiff(start)<0 && timeDiff(end)>0 判 isOpen；Activity.handleAwardLogic 对 t7 写 C25/2 正文 int id + short index + short a(默认0) + int r(默认1)=12字节；ActivityBCC.doAwardChange 读 bool success + int id 后调用数据对象 update(short index)。",
+  "type237Semantics": "AIAssistHelper 既有注释与客户端“累计登录$$/$$天”确认 type237 为累计登录天数目标（47/1312 为 type355、19/2580 为 type237 target1..4 即登录1..4天）。"
+ },
+ "codeChanges": [
+  "src/WebGame.Server/Game/Activity/LoginRewardHelper.cs（新增：ActivityId=19、TargetType=237、ValidateConfig 严格校验 ActivityConfig[19] type7/timeType3/2-0:0/4-4 与四档 index1..4/type237/target>=1；Times=个人开服日零点 origin+2天 ~ origin+6天（4×86400s，对齐线上同配置 2580）；OnRealLogin 按 PersonalOpenDay 3..6 将 bit(day-3) 写入 Activities.Progress[\"login-reward:19:days\"]，同日重登幂等；LoginDays=窗口位图 PopCount；ClaimTarget 校验档位/type237/未领/LoginDays>=target 后 RewardHelper.Apply 发 reward 并写 Claimed[\"19:index\"]；WriteState 编码 S25/7 type7 正文：isUnlockCostReward=0 + 4档 + 每档(index, min(target,days), claimed?1:0, totNum=-1, progress>=target?1:0) + score/scoreState=0）",
+  "src/WebGame.Server/Game/Activity/ActivityHelper.cs（SupportedIds 追加 19；Times 在通用 timeType0 分支前调用 LoginRewardHelper.Times；ClaimTarget 在通用 62..65/1221/8891/172 校验前分发 LoginRewardHelper.ClaimTarget）",
+  "src/WebGame.Server/Game/Activity/ActivityHandler.cs（SendActivityAsync 在 type7 既有集合前新增 LoginRewardHelper.IsSupported(id) 分支，activityType=LoginRewardHelper.WriteState(...)）",
+  "src/WebGame.Server/Game/Login/LoginHandler.cs（真人成功入游 CommitGameplayAsync 回调内 RedPacketActivityHelper.OnRealLogin 后追加 LoginRewardHelper.OnRealLogin(candidate, config)）",
+  "未改游戏配置/decoded-config/WebRoot/协议生成类型；未触碰线上 9377 驱动日志与本地正式服务运行中的用户可见 Edge 9226。"
+ ],
+ "build": {
+  "errors": 0,
+  "warnings": 10,
+  "exitCode": 0,
+  "elapsedSec": 84.46,
+  "dotnetElapsed": "00:01:23.91",
+  "log": "analysis/9377/day3-login19-r92-20261220/build.log",
+  "note": "一次 Release 构建通过：0 个错误、10 个既有警告。"
+ },
+ "phases": {
+  "A": {
+   "ok": true,
+   "desc": "baseline 个人第4天真登录（第4天 bit1 写入 mask=2 → LoginDays=1）：19 开放且 ActivityType7Data 实例，四档 num=[1,1,1,1]/isTaskFinsh=[1,0,0,0]/rewardState 全 [0,0]；窗口 start=1797609600(2026-12-19 00:00 +08) end=1797955200(2026-12-23 00:00 +08) 差 345600s=4天且均为 UTC+8 零点；未达标2/非法档0/非法档9 均拒且无副作用；领档1成功，背包 delta {10081:45,21101:1,201000:50,202000:50}、货币不变、正常获得提示、rewardState 档1→[1,0]、canReward=false；重复领档1/未达标档3 拒“累计登录天数不足或奖励已经领取。”。",
+   "checks": {
+    "passed": 17,
+    "total": 17,
+    "failed": []
+   },
+   "client": "phaseA-client.json",
+   "screenshot": "phaseA-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "env": {
+    "muted": true,
+    "openDayAddOne": 4,
+    "sys602": true,
+    "roleJob": 3,
+    "bagsStart": {
+     "10081": 0,
+     "10735": 0,
+     "21101": 0,
+     "201000": 5,
+     "202000": 5,
+     "270326": 0,
+     "370701": 0
+    },
+    "moneyStart": {
+     "m1": 60000,
+     "m33": 74000
+    },
+    "tipsAtStart": [
+     "showCenterTips:该客户端设置尚未接通。"
+    ]
+   },
+   "window": {
+    "startCn": "2026-12-19 00:00:00.000 +08",
+    "endCn": "2026-12-23 00:00:00.000 +08",
+    "spanSec": 345600,
+    "startAlignedCstZero": true,
+    "endAlignedCstZero": true
+   },
+   "initialList": [
+    {
+     "index": 1,
+     "num": 1,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 0
+    },
+    {
+     "index": 2,
+     "num": 1,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 0,
+     "sortN": 1
+    },
+    {
+     "index": 3,
+     "num": 1,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 0,
+     "sortN": 1
+    },
+    {
+     "index": 4,
+     "num": 1,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 0,
+     "sortN": 1
+    }
+   ],
+   "claim1": {
+    "bagDelta": {
+     "10081": 45,
+     "21101": 1,
+     "201000": 50,
+     "202000": 50
+    },
+    "moneyDelta": {},
+    "tips": [
+     "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">斗笠碎片</font><font color =\"14868436\"> x 50</font>",
+     "showTips:<font color =\"#35e62d\">获得</font> <font color =\"14868436\">盾牌碎片</font><font color =\"14868436\"> x 50</font>",
+     "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">切割屠龙</font> ",
+     "showTips:<font color =\"#35e62d\">获得</font> <font color =\"16657709\">龙心残片</font> <font color =\"16657709\"> x 45</font>"
+    ],
+    "stateList": [
+     {
+      "index": 1,
+      "num": 1,
+      "rs": [
+       1,
+       0
+      ],
+      "totNum": -1,
+      "fin": 1,
+      "sortN": 2
+     },
+     {
+      "index": 2,
+      "num": 1,
+      "rs": [
+       0,
+       0
+      ],
+      "totNum": -1,
+      "fin": 0,
+      "sortN": 1
+     },
+     {
+      "index": 3,
+      "num": 1,
+      "rs": [
+       0,
+       0
+      ],
+      "totNum": -1,
+      "fin": 0,
+      "sortN": 1
+     },
+     {
+      "index": 4,
+      "num": 1,
+      "rs": [
+       0,
+       0
+      ],
+      "totNum": -1,
+      "fin": 0,
+      "sortN": 1
+     }
+    ],
+    "canRewardAfter": false
+   },
+   "rejects": {
+    "unreached2": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    },
+    "badIndex0": {
+     "tips": [
+      "showCenterTips:该活动奖励分支或领取次数无效。"
+     ],
+     "unchanged": true,
+     "expect": "该活动奖励分支或领取次数无效",
+     "ok": true
+    },
+    "badIndex9": {
+     "tips": [
+      "showCenterTips:登录奖励档位不存在。"
+     ],
+     "unchanged": true,
+     "expect": "登录奖励档位不存在",
+     "ok": true
+    },
+    "dupClaim1": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    },
+    "unreached3": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    }
+   },
+   "final": {
+    "s19": {
+     "has": true,
+     "cls": "e",
+     "isInst7": true,
+     "isOpen": true,
+     "openAct": true,
+     "isOpenByGroup1": true,
+     "canReward": false,
+     "startTime": 1797609600,
+     "endTime": 1797955200,
+     "list": [
+      {
+       "index": 1,
+       "num": 1,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 2,
+       "num": 1,
+       "rs": [
+        0,
+        0
+       ],
+       "totNum": -1,
+       "fin": 0,
+       "sortN": 1
+      },
+      {
+       "index": 3,
+       "num": 1,
+       "rs": [
+        0,
+        0
+       ],
+       "totNum": -1,
+       "fin": 0,
+       "sortN": 1
+      },
+      {
+       "index": 4,
+       "num": 1,
+       "rs": [
+        0,
+        0
+       ],
+       "totNum": -1,
+       "fin": 0,
+       "sortN": 1
+      }
+     ],
+     "tab1Len": 4
+    },
+    "bags": {
+     "10081": 45,
+     "10735": 0,
+     "21101": 1,
+     "201000": 55,
+     "202000": 55,
+     "270326": 0,
+     "370701": 0
+    },
+    "money": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   }
+  },
+  "B": {
+   "ok": true,
+   "desc": "fixture 注入 Activities.Progress[\"login-reward:19:days\"]=15（第3~6天4天均已登录）：初始四档 num=[1,2,3,4]/isTaskFinsh 全1/rewardState 全 [0,0]/canReward=true；非法档9/0 拒；逐档领 1..4 全部成功且背包增量精确（档1 {10081:45,21101:1,201000:50,202000:50}、档2 {10081:45,201000:50,202000:50,270326:1}、档3 {10081:45,201000:50,202000:50,370701:1}、档4 {10081:45,10735:1,201000:50,202000:50}），货币不变、正常获得提示、rewardState 逐档置 [1,0]、每档后 canReward 状态正确；全部领完后 4 档全 [1,0]/canReward=false；重复领档1/档4 均拒“累计登录天数不足或奖励已经领取。”；最终背包 10081=180/201000=205/202000=205/21101=1/270326=1/370701=1/10735=1、货币 60000+74000。",
+   "checks": {
+    "passed": 19,
+    "total": 19,
+    "failed": []
+   },
+   "client": "phaseB-client.json",
+   "screenshot": "phaseB-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "env": {
+    "muted": true,
+    "openDayAddOne": 4,
+    "bagsStart": {
+     "10081": 0,
+     "10735": 0,
+     "21101": 0,
+     "201000": 5,
+     "202000": 5,
+     "270326": 0,
+     "370701": 0
+    },
+    "moneyStart": {
+     "m1": 60000,
+     "m33": 74000
+    },
+    "tipsAtStart": [
+     "showCenterTips:该客户端设置尚未接通。"
+    ]
+   },
+   "initialList": [
+    {
+     "index": 1,
+     "num": 1,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 0
+    },
+    {
+     "index": 2,
+     "num": 2,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 0
+    },
+    {
+     "index": 3,
+     "num": 3,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 0
+    },
+    {
+     "index": 4,
+     "num": 4,
+     "rs": [
+      0,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 0
+    }
+   ],
+   "claims": {
+    "claim1": {
+     "bagDelta": {
+      "10081": 45,
+      "21101": 1,
+      "201000": 50,
+      "202000": 50
+     },
+     "moneyDelta": {}
+    },
+    "claim2": {
+     "bagDelta": {
+      "10081": 45,
+      "201000": 50,
+      "202000": 50,
+      "270326": 1
+     },
+     "moneyDelta": {}
+    },
+    "claim3": {
+     "bagDelta": {
+      "10081": 45,
+      "201000": 50,
+      "202000": 50,
+      "370701": 1
+     },
+     "moneyDelta": {}
+    },
+    "claim4": {
+     "bagDelta": {
+      "10081": 45,
+      "10735": 1,
+      "201000": 50,
+      "202000": 50
+     },
+     "moneyDelta": {}
+    }
+   },
+   "rejects": {
+    "badIndex9": {
+     "tips": [
+      "showCenterTips:登录奖励档位不存在。"
+     ],
+     "unchanged": true,
+     "expect": "登录奖励档位不存在",
+     "ok": true
+    },
+    "badIndex0": {
+     "tips": [
+      "showCenterTips:该活动奖励分支或领取次数无效。"
+     ],
+     "unchanged": true,
+     "expect": "该活动奖励分支或领取次数无效",
+     "ok": true
+    },
+    "dupClaim1": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    },
+    "dupClaim4": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    }
+   },
+   "final": {
+    "s19": {
+     "has": true,
+     "cls": "e",
+     "isInst7": true,
+     "isOpen": true,
+     "openAct": true,
+     "canReward": false,
+     "startTime": 1797609600,
+     "endTime": 1797955200,
+     "list": [
+      {
+       "index": 1,
+       "num": 1,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 2,
+       "num": 2,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 3,
+       "num": 3,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 4,
+       "num": 4,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      }
+     ],
+     "tab1Len": 4
+    },
+    "bags": {
+     "10081": 180,
+     "10735": 1,
+     "21101": 1,
+     "201000": 205,
+     "202000": 205,
+     "270326": 1,
+     "370701": 1
+    },
+    "money": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   }
+  },
+  "C": {
+   "ok": true,
+   "desc": "保留 Phase B 数据库重启新测试服务重登：19 恢复 ActivityType7Data 开放、四档 num=[1,2,3,4]/rewardState 全 [1,0]/isTaskFinsh 全1/canReward=false；背包（10081=180、201000=205、202000=205、21101/270326/370701/10735 各1）与货币（元宝60000/灵符74000）持久；重复领档1/档4 拒“累计登录天数不足或奖励已经领取。”、非法档9 拒“登录奖励档位不存在。”且状态/背包/货币不变；仅既有登录提示“该客户端设置尚未接通。”。",
+   "checks": {
+    "passed": 9,
+    "total": 9,
+    "failed": []
+   },
+   "client": "phaseC-client.json",
+   "screenshot": "phaseC-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "env": {
+    "muted": true,
+    "openDayAddOne": 4,
+    "bagsStart": {
+     "10081": 180,
+     "10735": 1,
+     "21101": 1,
+     "201000": 205,
+     "202000": 205,
+     "270326": 1,
+     "370701": 1
+    },
+    "moneyStart": {
+     "m1": 60000,
+     "m33": 74000
+    },
+    "tipsAtStart": [
+     "showCenterTips:该客户端设置尚未接通。"
+    ]
+   },
+   "initialList": [
+    {
+     "index": 1,
+     "num": 1,
+     "rs": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 2
+    },
+    {
+     "index": 2,
+     "num": 2,
+     "rs": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 2
+    },
+    {
+     "index": 3,
+     "num": 3,
+     "rs": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 2
+    },
+    {
+     "index": 4,
+     "num": 4,
+     "rs": [
+      1,
+      0
+     ],
+     "totNum": -1,
+     "fin": 1,
+     "sortN": 2
+    }
+   ],
+   "rejects": {
+    "dupClaim1": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    },
+    "dupClaim4": {
+     "tips": [
+      "showCenterTips:累计登录天数不足或奖励已经领取。"
+     ],
+     "unchanged": true,
+     "expect": "累计登录天数不足或奖励已经领取",
+     "ok": true
+    },
+    "badIndex9": {
+     "tips": [
+      "showCenterTips:登录奖励档位不存在。"
+     ],
+     "unchanged": true,
+     "expect": "登录奖励档位不存在",
+     "ok": true
+    }
+   },
+   "final": {
+    "s19": {
+     "has": true,
+     "cls": "e",
+     "isInst7": true,
+     "isOpen": true,
+     "openAct": true,
+     "canReward": false,
+     "startTime": 1797609600,
+     "endTime": 1797955200,
+     "list": [
+      {
+       "index": 1,
+       "num": 1,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 2,
+       "num": 2,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 3,
+       "num": 3,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      },
+      {
+       "index": 4,
+       "num": 4,
+       "rs": [
+        1,
+        0
+       ],
+       "totNum": -1,
+       "fin": 1,
+       "sortN": 2
+      }
+     ],
+     "tab1Len": 4
+    },
+    "bags": {
+     "10081": 180,
+     "10735": 1,
+     "21101": 1,
+     "201000": 205,
+     "202000": 205,
+     "270326": 1,
+     "370701": 1
+    },
+    "money": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   }
+  },
+  "D": {
+   "ok": true,
+   "desc": "fixture 个人第7天（CreatedAt=UTC today0-6d+1h → PersonalOpenDay=7，窗口 out：start=2026-12-16 00:00 +08/end=2026-12-20 00:00 +08 已过，openDayAddOne=7）：配置 ActivityConfig/ActivityType7Config/ActivityBtnConfig[19] 仍在；19 未下发（getActData 不存在、openAct=false、不在 actIdList、listLen=-1）；C25/2 领档1/档4 均拒“该活动尚未开放或已经结束。”且状态/背包/货币不变。",
+   "checks": {
+    "passed": 8,
+    "total": 8,
+    "failed": []
+   },
+   "client": "phaseD-client.json",
+   "screenshot": "phaseD-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "env": {
+    "muted": true,
+    "openDayAddOne": 7,
+    "serverTimeSec": 1797745967,
+    "cfg19Exists": true,
+    "cfg19Rows": true,
+    "cfg19Btn": true,
+    "bagsStart": {
+     "10081": 0,
+     "10735": 0,
+     "21101": 0,
+     "201000": 5,
+     "202000": 5,
+     "270326": 0,
+     "370701": 0
+    },
+    "moneyStart": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   },
+   "initial": {
+    "has": false,
+    "openAct": false,
+    "inActIdList": false,
+    "listLen": -1
+   },
+   "rejects": {
+    "claim1Closed": {
+     "tips": [
+      "showCenterTips:该活动尚未开放或已经结束。"
+     ],
+     "unchanged": true,
+     "expect": "该活动尚未开放或已经结束",
+     "ok": true
+    },
+    "claim4Closed": {
+     "tips": [
+      "showCenterTips:该活动尚未开放或已经结束。"
+     ],
+     "unchanged": true,
+     "expect": "该活动尚未开放或已经结束",
+     "ok": true
+    }
+   },
+   "final": {
+    "s19": {
+     "has": false,
+     "openAct": false,
+     "inActIdList": false,
+     "listLen": -1
+    },
+    "bags": {
+     "10081": 0,
+     "10735": 0,
+     "21101": 0,
+     "201000": 5,
+     "202000": 5,
+     "270326": 0,
+     "370701": 0
+    },
+    "money": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   }
+  },
+  "E": {
+   "ok": true,
+   "desc": "fixture 个人第2天（CreatedAt=UTC today0-1d+1h → PersonalOpenDay=2，窗口前：start=2026-12-21 00:00 +08/end=2026-12-25 00:00 +08 未到，openDayAddOne=2）：配置 [19] 仍在；19 未下发（getActData 不存在、openAct=false、不在 actIdList、listLen=-1）；C25/2 领档1/档4 均拒“该活动尚未开放或已经结束。”且状态/背包/货币不变。",
+   "checks": {
+    "passed": 8,
+    "total": 8,
+    "failed": []
+   },
+   "client": "phaseE-client.json",
+   "screenshot": "phaseE-client.png",
+   "exceptions": [],
+   "consoleErrors": [],
+   "logErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+   ],
+   "env": {
+    "muted": true,
+    "openDayAddOne": 2,
+    "serverTimeSec": 1797746094,
+    "cfg19Exists": true,
+    "cfg19Rows": true,
+    "cfg19Btn": true,
+    "bagsStart": {
+     "10081": 0,
+     "10735": 0,
+     "21101": 0,
+     "201000": 5,
+     "202000": 5,
+     "270326": 0,
+     "370701": 0
+    },
+    "moneyStart": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   },
+   "initial": {
+    "has": false,
+    "openAct": false,
+    "inActIdList": false,
+    "listLen": -1
+   },
+   "rejects": {
+    "claim1Closed": {
+     "tips": [
+      "showCenterTips:该活动尚未开放或已经结束。"
+     ],
+     "unchanged": true,
+     "expect": "该活动尚未开放或已经结束",
+     "ok": true
+    },
+    "claim4Closed": {
+     "tips": [
+      "showCenterTips:该活动尚未开放或已经结束。"
+     ],
+     "unchanged": true,
+     "expect": "该活动尚未开放或已经结束",
+     "ok": true
+    }
+   },
+   "final": {
+    "s19": {
+     "has": false,
+     "openAct": false,
+     "inActIdList": false,
+     "listLen": -1
+    },
+    "bags": {
+     "10081": 0,
+     "10735": 0,
+     "21101": 0,
+     "201000": 5,
+     "202000": 5,
+     "270326": 0,
+     "370701": 0
+    },
+    "money": {
+     "m1": 60000,
+     "m33": 74000
+    }
+   }
+  }
+ },
+ "phaseTotals": {
+  "passed": 61,
+  "total": 61,
+  "firstRunFailures": 0
+ },
+ "database": {
+  "phaseA": {
+   "stateLen": 98060,
+   "createdAt": 1797504144,
+   "openSystems": 54,
+   "loginKeys": [
+    "login-reward:19:days=2"
+   ],
+   "claimed19": [
+    "19:1"
+   ],
+   "totals": {
+    "10081": 45,
+    "10735": 0,
+    "21101": 1,
+    "201000": 55,
+    "202000": 55,
+    "270326": 0,
+    "370701": 0
+   },
+   "itemCount": 34,
+   "nextItemUid": 4194353,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ]
+  },
+  "phaseB": {
+   "stateLen": 98582,
+   "createdAt": 1797504144,
+   "openSystems": 54,
+   "loginKeys": [
+    "login-reward:19:days=15"
+   ],
+   "claimed19": [
+    "19:1",
+    "19:2",
+    "19:3",
+    "19:4"
+   ],
+   "totals": {
+    "10081": 180,
+    "10735": 1,
+    "21101": 1,
+    "201000": 205,
+    "202000": 205,
+    "270326": 1,
+    "370701": 1
+   },
+   "itemCount": 37,
+   "nextItemUid": 4194356,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ],
+   "watch": {
+    "10081": [
+     {
+      "uid": 4194352,
+      "count": 180,
+      "bag": 1,
+      "index": 20,
+      "slot": -1
+     }
+    ],
+    "10735": [
+     {
+      "uid": 4194355,
+      "count": 1,
+      "bag": 1,
+      "index": 23,
+      "slot": -1
+     }
+    ],
+    "21101": [
+     {
+      "uid": 4194351,
+      "count": 1,
+      "bag": 1,
+      "index": 19,
+      "slot": -1
+     }
+    ],
+    "201000": [
+     {
+      "uid": 4194349,
+      "count": 205,
+      "bag": 1,
+      "index": 17,
+      "slot": -1
+     }
+    ],
+    "202000": [
+     {
+      "uid": 4194348,
+      "count": 205,
+      "bag": 1,
+      "index": 16,
+      "slot": -1
+     }
+    ],
+    "270326": [
+     {
+      "uid": 4194353,
+      "count": 1,
+      "bag": 1,
+      "index": 21,
+      "slot": -1
+     }
+    ],
+    "370701": [
+     {
+      "uid": 4194354,
+      "count": 1,
+      "bag": 1,
+      "index": 22,
+      "slot": -1
+     }
+    ]
+   }
+  },
+  "phaseC": {
+   "stateLen": 98584,
+   "createdAt": 1797504144,
+   "openSystems": 54,
+   "loginKeys": [
+    "login-reward:19:days=15"
+   ],
+   "claimed19": [
+    "19:1",
+    "19:2",
+    "19:3",
+    "19:4"
+   ],
+   "totals": {
+    "10081": 180,
+    "10735": 1,
+    "21101": 1,
+    "201000": 205,
+    "202000": 205,
+    "270326": 1,
+    "370701": 1
+   },
+   "itemCount": 37,
+   "nextItemUid": 4194356,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ],
+   "sameCoreAsPhaseB": true
+  },
+  "phaseD": {
+   "stateLen": 97707,
+   "createdAt": 1797210000,
+   "openSystems": 56,
+   "loginKeys": [],
+   "claimed19": [],
+   "totals": {
+    "10081": 0,
+    "10735": 0,
+    "21101": 0,
+    "201000": 5,
+    "202000": 5,
+    "270326": 0,
+    "370701": 0
+   },
+   "itemCount": 32,
+   "nextItemUid": 4194351,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ]
+  },
+  "phaseE": {
+   "stateLen": 97689,
+   "createdAt": 1797642000,
+   "openSystems": 53,
+   "loginKeys": [],
+   "claimed19": [],
+   "totals": {
+    "10081": 0,
+    "10735": 0,
+    "21101": 0,
+    "201000": 5,
+    "202000": 5,
+    "270326": 0,
+    "370701": 0
+   },
+   "itemCount": 32,
+   "nextItemUid": 4194351,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ]
+  },
+  "restore": {
+   "rows": 5,
+   "sumStateLen": 276029,
+   "id1StateLen": 64041,
+   "createdAt": 1797504144,
+   "level": 1000,
+   "job": 3,
+   "testMarkers": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "raw": "RowsCnt\t5\t276029\r\n1\t64041\t1797504144\t1000\t3\t1\t1\r\n2\t50312\t1797553433\t1\t1\t2\t2\r\n3\t51481\t1797557197\t141\t1\t3\t4\r\n4\t56822\t1797557662\t1000\t1\t4\t5\r\n5\t53373\t1797558847\t1\t1\t5\t6\r\nTestMarkers\t0\t0\t0\t0\t0\t0\t0"
+  },
+  "postRestoreBaseline": {
+   "stateLen": 64041,
+   "createdAt": 1797504144,
+   "openSystemsCount": 54,
+   "has602": true,
+   "loginKeys": [],
+   "claimed19": [],
+   "totals": {
+    "10081": 0,
+    "10735": 0,
+    "21101": 0,
+    "201000": 5,
+    "202000": 5,
+    "270326": 0,
+    "370701": 0
+   },
+   "itemCount": 32,
+   "nextItemUid": 4194351,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ]
+  },
+  "postRestartBaseline": {
+   "stateLen": 64041,
+   "createdAt": 1797504144,
+   "openSystemsCount": 54,
+   "has602": true,
+   "loginKeys": [],
+   "claimed19": [],
+   "totals": {
+    "10081": 0,
+    "10735": 0,
+    "21101": 0,
+    "201000": 5,
+    "202000": 5,
+    "270326": 0,
+    "370701": 0
+   },
+   "itemCount": 32,
+   "nextItemUid": 4194351,
+   "currencies": [
+    {
+     "Type": 1,
+     "Amount": 60000
+    },
+    {
+     "Type": 33,
+     "Amount": 74000
+    }
+   ]
+  }
+ },
+ "fixtures": {
+  "A": {
+   "createdAt": 1797504144,
+   "note": "baseline；personalDayApprox 字段为旧版近似脚本生成写为 3，实际服务端个人第4天（GameServer.openDayAddOne=4、mask=2 bit1、同 createdAt 的 fixture-B.json 已修正为 4）"
+  },
+  "B": {
+   "createdAt": 1797504144,
+   "personalDayApprox": 4,
+   "injectedLoginMask": 15
+  },
+  "D": {
+   "createdAt": 1797210000,
+   "personalDayApprox": 7,
+   "windowApprox": {
+    "startSec": 1797350400,
+    "endSec": 1797696000,
+    "startCst": "2026-12-16",
+    "endCst": "2026-12-20"
+   }
+  },
+  "E": {
+   "createdAt": 1797642000,
+   "personalDayApprox": 2,
+   "windowApprox": {
+    "startSec": 1797782400,
+    "endSec": 1798128000,
+    "startCst": "2026-12-21",
+    "endCst": "2026-12-25"
+   }
+  }
+ },
+ "server": {
+  "pid": 26152,
+  "startedAt": "2026-12-20 13:55:51 +08:00",
+  "http200": true,
+  "statusApi": {
+   "privilegeGift": "200(1317B)",
+   "aiAssist": "200(2248B)",
+   "dailyRechargeTask": "200(946B)",
+   "imperiumBattlePass": "200(47745B)"
+  },
+  "mysql3306Pid": 15804,
+  "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew）",
+  "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config Port=18080 sameAsBak=True）"
+ },
+ "cleanup": {
+  "testServerPids": [
+   7004,
+   26116,
+   24600,
+   26920,
+   24968
+  ],
+  "configRestored": "Port=18080 sameAsBak=True",
+  "tempDirRemoved": "TEMP/opencode/r92 与 r92-profile-9510 已清理",
+  "listeners9420_9510": "无监听",
+  "headlessEdgeResidual": 0,
+  "visibleEdge9226": "保留（PID 7536）",
+  "onlineHeadless9237": "保留未触碰（PID 15224，驱动 node 17116）"
+ },
+ "limitations": [
+  "线上 9377 当日 openDayAddOne=3 的开放活动列表（121 项）包含 2580（沉默庆典·登录奖励，2-0:0~4-4 四档 type237）而不含 19；本轮以同配置线上 2580 只读实测的 start/end/num/state 作为对齐依据接入本地 1460 配置的 19（ActivityBtnConfig[19] classify22），未修改线上 9377 的 2580 或其它入口。",
+  "19 窗口采用个人开服日历（origin+2天 ~ origin+6天=4×86400s，均落 UTC+8 00:00），与线上 2580 当日 start=1797696000(2026-12-20 00:00 +08)/end=1798041600(+4天) 数值规律一致；线上角色处于活动第1天 num=1，本地以个人第4天真登录(num=1)、mask=15 fixture 与个人第2/7天窗口外覆盖，未做线上真实跨日连续4天等待。",
+  "fixture-A.json 的 personalDayApprox 字段由旧版近似脚本写为 3，实际个人第4天（GameServer.openDayAddOne=4、DB login-reward:19:days=2 即第4天 bit1、同 createdAt 的 fixture-B.json 修正后为 4）；脚本近似公式已修正并用于 B/D/E。",
+  "登录天数按个人开服日去重记录（每自然/个人日首次真人成功入游记 1 天，同日重登幂等）；在线跨日不即时增加，需重登入游登记当天（与“登录奖励”语义一致）；功能接入前历史天（baseline 第3天）不补记，故 baseline 在第4天登录后 num=1 而非 2。",
+  "未做真实鼠标坐标点击 OSATarget7Panel/档位按钮与截图（使用客户端原生 Activity.ins().sendReward(19, index) 驱动 C25/2 并全量断言状态/背包/提示；未单独调用 openWin）。",
+  "仅实测 testuser01（Id1）；未测其它角色/服务器；C25/70(ActivityType7CC.sendRecScoreReward 积分奖励) 与 C25/38(cost 解锁) 对 19 无配置，未构造用例；登录既有“该客户端设置尚未接通。”提示未处理。",
+  "其余看板保留：开服第3天活动剩余（373 线上 day4 红点/dayBuy 核对与第11天关闭/混合购买、type8 跨日 nowDay=3/4、day3 日历 12 必爆神宝/2 沙城争霸在线实测）、122 图腾魂印完整 Primordial 剩余（商店 PrimordialShopPanel、effAttr/showEffAttr 187/188、245..255 其余成长类型全量、38件魂印逐件穿戴、241 强化满级拒绝、祖灵问卜后续、回收 sort=1/>50 分片、130..132 其余档位/5图腾全槽位）、族89 可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新/BOSS刷新位置时间/按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13。"
+ ],
+ "ok": true
+}

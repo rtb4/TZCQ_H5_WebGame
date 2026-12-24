@@ -1,0 +1,670 @@
+{
+  "schemaVersion": 1,
+  "round": 128,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 神威战令 9/86..87 剩余边角：在线赛季边界自动刷新（12:00 开季 / 00:00 闭季自动 Ensure + 开放 147 + S9/86 + S147/1 + S8/5 补发邮件即时差分）+ C9/87 已领 Lv1 高级奖励重复请求幂等修复",
+  "status": "completed",
+  "onlineBasis": "本地 1460 ImperiumSeasonConfig 赛季1 2026-11-11 12:00~11-23 00:00（EndUnix 1795363200）、赛季2 2026-12-05 12:00~12-17 00:00（StartUnix 1796443200 / EndUnix 1797436800）；ImperiumBattlePassConfig round2 Lv1..31（每级 exp=1000；Lv1 freeAward=[] / advancedAward=150916×1+150917×1；Lv2/Lv3 freeAward=150905×3 / advancedAward=150910×2+150905×10）；ImperiumBattlePassBaseConfig={mail:889,advancedPayId:395,taskType:126}；客户端 bundle ImperiumBattlePassCC（模块 325628：postInfo 解析 S9/86 round/level/exp/advanced/freeMark/advancedMark，sendGetAward 发 C9/87，位图 key=ceil(level/32)/bit=(level-1)%32）；ExperienceCardCC（模块 324251：S3/35 全量、S3/36 更新，dataMap[id].endTime）；UserMail（模块 796726：S8/1/S8/5/C8/4）；ImperialSys（模块 834574：S147/1）。147 无 OpenSystemConfig 条目，客户端全局 isSysOpen(147) 此版本恒 true，不作为开放判据（以 S147/1/S9/86/S0-40/S0-83 与 DB OpenSystems 为准）。未登录线上 9377 互动抓包。",
+  "gap": "原战令 Ensure/系统开放刷新仅挂个人开服日跨日 RefreshActivityCalendarAsync（UTC+8 0 点）：赛季2 于 12:00 开启时在线角色不触发，147 不开放、无 S9/86、无 S147/1；跨日/跨季 Ensure 经 mail=889 生成旧赛季未领奖励补发邮件时 RefreshActivityCalendarAsync 未调用 SendMailChangesAsync，在线邮箱不即时更新；Claim 对已购高级且 Lv1 高级奖励已领后的重复 C9/87(round,[1]) 因 freeAward 为空抛 GameplayException「该战令等级没有可领取的奖励。」不幂等。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：新增只读 SeasonRefreshNeeded(role, config)（(activeSeason>0) != OpenSystems.Contains(147)，或赛季内 ImperiumBattlePass 缺失/SeasonId 不符/Round=0，或 ImperiumCamp、ImperiumTroops 存档赛季不等于当前赛季）；Claim 已领取分支改为仅 free.Length==0 && advanced.Length>0 && state.Advanced!=1 抛「需要购买高级战令后领取」、free.Length==0 && advanced.Length==0 抛「没有可领取的奖励」，其余已领取组合（含已购高级且 Lv1 高级已领的重复请求）幂等 continue；Status 新增 onlineSeasonRefresh（implemented/checkIntervalSeconds=1/trigger/rule/clientContract）与 claimRepeatRule。",
+    "src/WebGame.Server/Game/Role/RoleTimerHandler.cs：AdvanceRoleTimerAsync 的每秒（%10==0）分支在 RefreshActivityCalendarAsync 后调用新增 RefreshImperiumSeasonAsync：只读判断 SeasonRefreshNeeded 后 roles.Update(role => GameplayEventHelper.Refresh(role, config))，推送 S0/68 移除差量、S0/40+S0/83 系统开放、S3/36 特权清理、S9/86 战令状态、S147/1（经 SendImperiumTroopsChangesAsync 赛季变化路径）与 S8/5 邮件差分，并写日志「皇图霸业赛季边界在线刷新：角色X 赛季=Y 开放=Z 战令=A/B 等级=C 邮件差分已同步。」；RefreshActivityCalendarAsync 末尾补 await SendMailChangesAsync(session, before, after) 覆盖跨日/跨季同秒补发通知。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema。",
+    "证据与文档：analysis/9377/imperium-bp-edge-r128-verification-20261221.json；analysis/9377/imperium-bp-edge-r128-20261221/（scripts/*、baseline-roleinfo.sql、config.ini.bak、build.log、build-attempt2.log、phaseA-C-client.json/.png、phaseA-C-server-log*.txt、fixture-A-C-setup.json/fixture-A-C.json、fixture-post-formal-start.json、restore-final-db.txt、formal-server-*.txt、status-api-final.json、run-all-summary.txt、TARGETS-insert-r128.md、DEPLOY-insert-r128.md、COMPARE-insert-r128.md）；REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "attempt1": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:01:53.24",
+      "log": "analysis/9377/imperium-bp-edge-r128-20261221/build.log"
+    },
+    "attempt2": {
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 10,
+      "elapsed": "00:01:40.25",
+      "log": "analysis/9377/imperium-bp-edge-r128-20261221/build-attempt2.log",
+      "note": "仅 Status clientContract 文案修正（明确客户端 isSysOpen(147) 不为开放判据）；A/B/C 行为测试在 attempt1 二进制上完成，最终正式服务二进制为 attempt2。"
+    }
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu（run-cdp.mjs）",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r128/r128-profile-9510（每阶段重建，最终已清理）",
+    "fixtures": "setup-fixture.cjs 恢复 baseline-roleinfo.sql 并仅 patch Id1 的 ImperiumBattlePass/ImperiumCamp/ImperiumTroops/OpenSystems(147)/Privileges(543/544)/Counters/邮件与投递键/marker r128-bp-edge-marker=1；未改 local-game-rules.json（RulesSame=true）。",
+    "accounts": "testuser01(Id1/ActorId1)",
+    "overrides": {
+      "A": "2026-12-05T11:58:00+08:00+",
+      "B": "2026-12-16T23:58:00+08:00+",
+      "C": "2026-12-16T12:00:00+08:00"
+    }
+  },
+  "phases": {
+    "A": {
+      "checks": "19/19",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-05T11:58:00+08:00+",
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "clientKey": {
+        "beforeBoundary": {
+          "serverTime": 1796443093,
+          "sys": {
+            "seasonId": 0,
+            "lastState": 0,
+            "campId": 0,
+            "zoneId": 0,
+            "troops": 0,
+            "lastRecoverTime": 0,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "serverReady": false,
+            "hasBaseInfo": true
+          },
+          "bp": {
+            "round": 1,
+            "level": 0,
+            "isBuyAdvanced": false,
+            "advHad1": false,
+            "advHad2": false,
+            "freeHad1": false,
+            "freeHad2": false
+          },
+          "mailCount": 0,
+          "isSys147Observed": true
+        },
+        "afterBoundary": {
+          "serverTime": 1796443202,
+          "sys": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 0,
+            "lastRecoverTime": 1796443200,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "serverReady": true,
+            "hasBaseInfo": true
+          },
+          "bp": {
+            "round": 2,
+            "level": 1,
+            "isBuyAdvanced": false,
+            "advHad1": false,
+            "advHad2": false,
+            "freeHad1": false,
+            "freeHad2": false
+          },
+          "mailCount": 0,
+          "isSys147Observed": true,
+          "elapsedMs": 105648,
+          "baseEvents": 1,
+          "bpInfoEvents": 1,
+          "expCard543": false,
+          "expCard544": false
+        },
+        "mailsAfter": []
+      },
+      "db": {
+        "stateLen": 102891,
+        "marker": 1,
+        "openSystemsHas147": true,
+        "imperiumBattlePass": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 1,
+          "Experience": 0,
+          "Advanced": 0,
+          "FreeClaimed": [],
+          "AdvancedClaimed": [],
+          "ExpRewardFlag": 0
+        },
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "troopsSeasonId": 2,
+        "troops": 0,
+        "lastRecoverTime": 1796443200,
+        "privilege543": null,
+        "privilege544": null,
+        "counter543": 0,
+        "counter544": 0,
+        "mailCount": 0,
+        "mails": [],
+        "deliveryKeys": [],
+        "items": {},
+        "publicTables": "18",
+        "publicCommit": "2"
+      }
+    },
+    "B": {
+      "checks": "18/18",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-16T23:58:00+08:00+",
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "clientKey": {
+        "beforeBoundary": {
+          "serverTime": 1797436689,
+          "sys": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 5007,
+            "lastRecoverTime": 1797436680,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "serverReady": true,
+            "hasBaseInfo": true
+          },
+          "bp": {
+            "round": 2,
+            "level": 3,
+            "isBuyAdvanced": true,
+            "advHad1": true,
+            "advHad2": false,
+            "freeHad1": false,
+            "freeHad2": true
+          },
+          "mailCount": 0,
+          "expCard543": true,
+          "expCard544": true,
+          "isSys147Observed": true
+        },
+        "afterBoundary": {
+          "serverTime": 1797436802,
+          "sys": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 5014,
+            "lastRecoverTime": 1797436740,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "serverReady": true,
+            "hasBaseInfo": true
+          },
+          "bp": {
+            "round": 2,
+            "level": 3,
+            "isBuyAdvanced": true,
+            "advHad1": true,
+            "advHad2": false,
+            "freeHad1": false,
+            "freeHad2": true
+          },
+          "mailCount": 1,
+          "bpMailCount": 1,
+          "expCard543": false,
+          "expCard544": false,
+          "isSys147Observed": true,
+          "mailElapsedMs": 110037,
+          "privsCleared": true,
+          "m0": {
+            "uid": 1,
+            "head": "皇图霸业神威战令未领奖励补发",
+            "sendTime": 1797436800,
+            "awardStatus": 0,
+            "context": "皇图霸业第2赛季神威战令已结束或切换，以下已解锁但未领取的奖励已通过系统邮件补发（邮件配置 ImperiumBattlePassBaseConfig.mail=889）。\n战令轮次：2；战令等级：3/31；高级战令：已购买；补发等级：2,3。\n赛季内已领取的奖励不会重复补发；请领取附件，物品将直接进入背包。",
+            "items": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 150905,
+                "count": 23
+              }
+            ],
+            "itemMap": {
+              "150905": 23,
+              "150910": 4
+            }
+          }
+        },
+        "allMails": [
+          {
+            "uid": 1,
+            "head": "皇图霸业神威战令未领奖励补发",
+            "sendTime": 1797436800,
+            "awardStatus": 0,
+            "context": "皇图霸业第2赛季神威战令已结束或切换，以下已解锁但未领取的奖励已通过系统邮件补发（邮件配置 ImperiumBattlePassBaseConfig.mail=889）。\n战令轮次：2；战令等级：3/31；高级战令：已购买；补发等级：2,3。\n赛季内已领取的奖励不会重复补发；请领取附件，物品将直接进入背包。",
+            "items": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 150905,
+                "count": 23
+              }
+            ],
+            "itemMap": {
+              "150905": 23,
+              "150910": 4
+            }
+          }
+        ]
+      },
+      "db": {
+        "stateLen": 103579,
+        "marker": 1,
+        "openSystemsHas147": false,
+        "imperiumBattlePass": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 3,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [
+            2
+          ],
+          "AdvancedClaimed": [
+            1
+          ],
+          "ExpRewardFlag": 0
+        },
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "troopsSeasonId": 2,
+        "troops": 5014,
+        "lastRecoverTime": 1797436740,
+        "privilege543": null,
+        "privilege544": null,
+        "counter543": 0,
+        "counter544": 0,
+        "mailCount": 1,
+        "mails": [
+          {
+            "uid": 1,
+            "deliveryKey": "imperium-battle-pass-mail:2:1",
+            "head": "皇图霸业神威战令未领奖励补发",
+            "sendTime": 1797436800,
+            "claimed": false,
+            "context": "皇图霸业第2赛季神威战令已结束或切换，以下已解锁但未领取的奖励已通过系统邮件补发（邮件配置 ImperiumBattlePassBaseConfig.mail=889）。\n战令轮次：2；战令等级：3/31；高级战令：已购买；补发等级：2,3。\n赛季内已领取的奖励不会重复补发；请领取附件，物品将直接进入背包。",
+            "items": [
+              {
+                "type": 1,
+                "id": 150910,
+                "count": 4
+              },
+              {
+                "type": 1,
+                "id": 150905,
+                "count": 23
+              }
+            ]
+          }
+        ],
+        "deliveryKeys": [
+          "imperium-battle-pass-mail:2:1"
+        ],
+        "items": {},
+        "publicTables": "18",
+        "publicCommit": "2"
+      }
+    },
+    "C": {
+      "checks": "15/15",
+      "ok": true,
+      "failures": [],
+      "override": "2026-12-16T12:00:00+08:00",
+      "muted": true,
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "clientKey": {
+        "initial": {
+          "serverTime": 1797393609,
+          "sys": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "troops": 5007,
+            "lastRecoverTime": 1797393600,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "serverReady": true,
+            "hasBaseInfo": true
+          },
+          "bp": {
+            "round": 2,
+            "level": 3,
+            "isBuyAdvanced": true,
+            "advHad1": true,
+            "advHad2": false,
+            "freeHad1": false,
+            "freeHad2": true
+          },
+          "isSys147": true,
+          "readyBp": true,
+          "items": {
+            "i150901": 0,
+            "i150903": 0,
+            "i150904": 0,
+            "i150905": 0,
+            "i150906": 0,
+            "i150908": 0,
+            "i150910": 0,
+            "i150911": 0,
+            "i150916": 0,
+            "i150917": 0
+          }
+        },
+        "afterRepeatLv1": {
+          "bp": {
+            "round": 2,
+            "level": 3,
+            "isBuyAdvanced": true,
+            "advHad1": true,
+            "advHad2": false,
+            "freeHad1": false,
+            "freeHad2": true
+          },
+          "items": {
+            "i150901": 0,
+            "i150903": 0,
+            "i150904": 0,
+            "i150905": 0,
+            "i150906": 0,
+            "i150908": 0,
+            "i150910": 0,
+            "i150911": 0,
+            "i150916": 0,
+            "i150917": 0
+          },
+          "bpInfoEvents": 2,
+          "calls": [
+            {
+              "call": "sendGetAward(2,[1])#1",
+              "ok": true
+            },
+            {
+              "call": "sendGetAward(2,[1])#2",
+              "ok": true
+            }
+          ]
+        },
+        "afterLv2": {
+          "send2ok": true,
+          "adv2got": true,
+          "bp": {
+            "round": 2,
+            "level": 3,
+            "isBuyAdvanced": true,
+            "advHad1": true,
+            "advHad2": true,
+            "freeHad1": false,
+            "freeHad2": true
+          },
+          "itemsBefore": {
+            "i150901": 0,
+            "i150903": 0,
+            "i150904": 0,
+            "i150905": 0,
+            "i150906": 0,
+            "i150908": 0,
+            "i150910": 0,
+            "i150911": 0,
+            "i150916": 0,
+            "i150917": 0
+          },
+          "itemsAfter": {
+            "i150901": 0,
+            "i150903": 0,
+            "i150904": 0,
+            "i150905": 10,
+            "i150906": 0,
+            "i150908": 0,
+            "i150910": 2,
+            "i150911": 0,
+            "i150916": 0,
+            "i150917": 0
+          },
+          "delta": {
+            "i150901": 0,
+            "i150903": 0,
+            "i150904": 0,
+            "i150905": 10,
+            "i150906": 0,
+            "i150908": 0,
+            "i150910": 2,
+            "i150911": 0,
+            "i150916": 0,
+            "i150917": 0
+          },
+          "bpInfoEvents": 2
+        }
+      },
+      "db": {
+        "stateLen": 103336,
+        "marker": 1,
+        "openSystemsHas147": true,
+        "imperiumBattlePass": {
+          "SeasonId": 2,
+          "Round": 2,
+          "Level": 3,
+          "Experience": 0,
+          "Advanced": 1,
+          "FreeClaimed": [
+            2
+          ],
+          "AdvancedClaimed": [
+            1,
+            2
+          ],
+          "ExpRewardFlag": 0
+        },
+        "imperiumCamp": {
+          "SeasonId": 2,
+          "ZoneId": 1,
+          "CampId": 1
+        },
+        "troopsSeasonId": 2,
+        "troops": 5007,
+        "lastRecoverTime": 1797393600,
+        "privilege543": null,
+        "privilege544": null,
+        "counter543": 0,
+        "counter544": 0,
+        "mailCount": 0,
+        "mails": [],
+        "deliveryKeys": [],
+        "items": {
+          "150905": 10,
+          "150910": 2
+        },
+        "publicTables": "18",
+        "publicCommit": "2"
+      }
+    }
+  },
+  "clientTotals": {
+    "passed": 52,
+    "total": 52,
+    "allGreen": true,
+    "phases": {
+      "A": "19/19",
+      "B": "18/18",
+      "C": "15/15"
+    },
+    "muted": true,
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrorsNote": "仅既有 favicon.ico 404（http://127.0.0.1:9420/favicon.ico）"
+  },
+  "dbEvidence": {
+    "restoreFinal": "RowsCnt=5\nSUM=276029\nId1=64041\nCreatedAt=1797504144\nLevel=1000\nJob=3\nId1Hp=413628/413630\nId3Hp=246029/246029\nRulesSame=true\nRulesSha256=A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8\nId2-5=50312/51481/56822/53373\nId1Markers=[]\nId3Markers=[]\nId1BP={\"SeasonId\":2,\"Round\":2,\"Level\":1,\"Experience\":0,\"Advanced\":0,\"FreeClaimed\":[],\"AdvancedClaimed\":[]}\nId1Camp=null\nId1Troops=null\nId1MailCount=0\nId1BPKeys=[]\nId1Priv543=null\nId1Priv544=null\nPublicTables=0\nPublicCommit=0",
+    "postFormalStart": {
+      "label": "imperium-bp-edge-r128-phasepost-formal-start",
+      "phase": "post-formal-start",
+      "tag": "post-formal-start",
+      "override": null,
+      "baseUnix": null,
+      "account": null,
+      "createdAt": 1797504144,
+      "rows": 5,
+      "sumLen": 276029,
+      "roles": {
+        "1": {
+          "stateLen": 63983,
+          "actorId": 1,
+          "openSystemsHas147": true,
+          "openSystemsCount": 54,
+          "imperiumBattlePass": {
+            "SeasonId": 2,
+            "Round": 2,
+            "Level": 1,
+            "Experience": 0,
+            "Advanced": 0,
+            "FreeClaimed": [],
+            "AdvancedClaimed": []
+          },
+          "imperiumCamp": null,
+          "imperiumTroops": null,
+          "privilege543": null,
+          "privilege544": null,
+          "counter543": 0,
+          "counter544": 0,
+          "marker": 0,
+          "mailCount": 0,
+          "mails": [],
+          "deliveryKeys": [],
+          "items": {
+            "12058": 1,
+            "201000": 5,
+            "202000": 5,
+            "204001": 1,
+            "205001": 1,
+            "207001": 1,
+            "270368": 1,
+            "270369": 2,
+            "271310": 1,
+            "274501": 1,
+            "300001": 51,
+            "300002": 51,
+            "380471": 1,
+            "500009": 1104,
+            "1000001": 1,
+            "1000002": 1,
+            "1000003": 1,
+            "1000004": 1,
+            "1000005": 1,
+            "1000006": 1,
+            "1000007": 1,
+            "1000008": 1,
+            "1000041": 2,
+            "1000042": 3,
+            "1000053": 2,
+            "1000056": 3
+          },
+          "nextItemUid": 4194351
+        },
+        "3": {
+          "stateLen": 51425,
+          "actorId": 3,
+          "openSystemsHas147": false,
+          "openSystemsCount": 32,
+          "imperiumBattlePass": null,
+          "imperiumCamp": null,
+          "imperiumTroops": null,
+          "privilege543": null,
+          "privilege544": null,
+          "counter543": 0,
+          "counter544": 0,
+          "marker": 0,
+          "mailCount": 0,
+          "mails": [],
+          "deliveryKeys": [],
+          "items": {
+            "204001": 1,
+            "205001": 1,
+            "207001": 1,
+            "300001": 51,
+            "300002": 51,
+            "500009": 1104,
+            "1000001": 1,
+            "1000002": 1,
+            "1000003": 1,
+            "1000004": 1,
+            "1000005": 1,
+            "1000006": 1,
+            "1000007": 1,
+            "1000008": 1
+          },
+          "nextItemUid": 12582934
+        }
+      },
+      "public": {
+        "tableCount": "18",
+        "commit": "1"
+      }
+    }
+  },
+  "service": {
+    "pid": 14052,
+    "wrapper": 19024,
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "startedAt": "2026-12-21 18:56:28 +08:00 wrapper=19024 return=0",
+    "statusApis": {
+      "imperial-chat": "200 / 8733B",
+      "imperium-battle-pass": "200 / 108385B",
+      "imperium-final-reward": "200 / 19069B",
+      "imperium-morale": "200 / 2100B",
+      "imperium-belong": "200 / 3251B",
+      "imperium-break": "200 / 4384B",
+      "imperium-troops": "200 / 12325B",
+      "privilege-gift": "200 / 1317B",
+      "ai-assist": "200 / 2248B",
+      "daily-recharge-task": "200 / 946B"
+    },
+    "battlePassApiSummary": {
+      "status": 200,
+      "bytes": 108385,
+      "onlineSeasonRefreshImplemented": true,
+      "onlineSeasonRefreshIntervalSeconds": 1,
+      "claimRepeatRulePresent": true,
+      "isOpen": false,
+      "activeSeasonId": 0,
+      "round": 0,
+      "overrideActive": false
+    }
+  },
+  "attempts": {
+    "note": "分阶段：仅 C 首跑 15/15（PID 17348）；仅 A 首跑 19/20（PID 10688），唯一失败 A-before-147-closed 因客户端全局 isSysOpen(147) 对无 OpenSystemConfig 条目的 147 恒 true，并非开放判据（服务端在 12:00 经新逻辑正确输出 S147/1+S9/86 并写边界刷新日志）→ 测试改为 S147/1/S9/86 + DB OpenSystems 判定并同步修正 Status clientContract 文案；仅 B 首跑 16/18（PID 20932），两项失败为沿用 r122 不同夹具的附件/等级预期（本夹具 FreeClaimed=[2]/AdvancedClaimed=[1] 应补发等级 2,3、150905×23/150910×4，客户端/DB 实际正确）→ 修正测试断言；修正后完整重跑 A/B/C：A 19/19、B 18/18、C 15/15 共 52/52 全绿。"
+  },
+  "limitations": "仅本地 testuser01(ActorId1)；阶段 A 以 SeasonId=0 的新角色状态在线跨入赛季2 开始（12:00），未单独实测「旧赛季1 存在未领奖励 + 11:58 赛季外登录 + 12:00 新赛季」组合（赛季外登录 Ensure 补发由 r122 覆盖，跨入重置由 A 覆盖）；阶段 B 在线跨 00:00 未新发 C147/1/C9/87，由角色秒回调/跨日刷新触发补发并验证 S8/5 邮件即时出现在客户端 mailList；未点击邮件领取附件（附件/投递由客户端 mailList 与 DB 审计验证）；未测真实多自然日/多赛季连续跨季或非 12:00/00:00 赛季窗口配置；未登录线上 9377 抓包核对；客户端全局 isSysOpen(147) 在此版本恒 true，不作判据；二次构建仅改 Status 文案字符串，A/B/C 行为测试使用首次构建二进制；未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；未跑其它玩法全量回归；无后台/无头 Edge 残留。",
+  "nextRoundNote": "下一轮 round 129 首项：第4天活动剩余（373 特权专场本地已支持 3-0:0~10-0:0，线上当日 activityData 缺失待跨日核对；828 合服预告 type71 本地未实现且线上未下发待补采）→ 战魂遗留小项（soul5 1106205/1106405/1106505 60% 冰冻命中实测；1106204 嘲讽强制怪物切换双角色/召唤物行为实测）→ T08b 210011 悬赏狼斥候（缺 HuntTask 三表需先补采）→ T11 行会 S37/1（行会信息完整包与重登同步、加入行会/成员/审批/退出/技能）→ 122 图腾魂印/祖灵剩余实测 → 开服第3天活动剩余 → 族89 → 霸主神装257 → 127/12 → 特权其余 → 怪物刷新/BOSS刷新位置时间/按天活动（含评估残器 311201..311204 归属 2464）→ 皇图霸业128/126 剩余类型/type → T16 全量点击抓包对照 → T12/T13 剩余细节。注：T15 其余项 147/* Imperium 已全部完成勿重复；9/86..87 战令剩余边角（在线跨赛季边界、领取幂等）r128 已完成。"
+}

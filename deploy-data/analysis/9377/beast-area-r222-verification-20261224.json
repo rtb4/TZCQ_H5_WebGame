@@ -1,0 +1,226 @@
+{
+  "round": 222,
+  "checkedAt": "2026-12-24 06:35 +08:00",
+  "ok": true,
+  "title": "948 魂兽领域第二批：C55/5 上阵（S55/4+S55/2）+ C55/2 战位升级（S55/2、BeastAreaLvConfig 属性）+ C55/3 战位突破（selectCost 兽魂装备材料 + BeastAreaBreakthroughConfig 属性）+ C55/6 幻化领域/技能选择（EnProp 190/191）",
+  "evidenceDir": "D:/Tianzun/analysis/9377/beast-area-r222-20261224",
+  "setup": {
+    "purpose": "按看板 1) T15 其余项（BeastArea 后续）实现上一轮列出的剩余协议：C55/2 战位升级、C55/3 战位突破、C55/5 上阵、C55/6 幻化领域/技能选择，以及战位等级/突破属性进入常驻面板与 EnProp.beastArea(190)/areaSkill(191) 下发。本地配置与同版本主包依据：910801 BeastAreaCC（sendUpgrade→C55/2{warPos} / sendBreakThrough→C55/3{warPos,uid[]} / sendDeploy→C55/5{warPos,id} / sendSelectArea→C55/6{skillId,beastArea}、regPb(1/2/4)）、612880 BeastAreaWarPosData{pos,lv,bLv,id}、392804 BeastAreaData isActive/isAllExclusiveEquip、mod-425935.js PB 字段、本地 1460 decoded-config（BeastAreaLvConfig 26×1001 档 cost 710019 数量 1000..1001998、BeastAreaBreakthroughConfig 战位4..26 0..50 档 selectCost{cnt,cmp,quality,pos}、BeastAreaAttrConfig[1..26][0/50].skill/attr、BeastAreaWarConfig/BeastAreaConfig/BeastAreaBaseConfig）。",
+    "baseline": {
+      "rows": 3,
+      "sumLen": 208010,
+      "idLens": "1:103156/3:51481/5:53373",
+      "accounts": "1:testuser01/3:3820568/4:testuser02/6:testuser03",
+      "id1StateSha256": "01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "id3StateSha256": "984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "id5StateSha256": "F5999255ED90F7BBCE74492D7ACEDFA909C2813EEC8E4DCB26EF7405C4E7FF38",
+      "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE"
+    },
+    "fixtureNote": "OpenSystemConfig[948].openday=10，Id1/Id3 建角仅 6~7 天；fixture A/B 临时把 CreatedAt 调至 15 天前（restore 用 baseline SQL 还原）。A（Id1）注入 Bag15 700000..700006 全套 7 件与主背包 710019×2004（魂兽之息）、灵符 33=300000、货币1=60000；B（Id3）预置 BeastArea.WarPos[4] 已解锁（绕过法象 cond/前置，仅测试夹具）、注入 700300（赤鹰翔域核心）、703000×3（太阳金乌域兽魂，BeastAreaEquipAttrConfig.quality=4、equipType=20）、700000（品质1负向材料），灵符 33=250000；C 保留 B 已提交 Id3 状态验证重启持久化。"
+  },
+  "sourceChanges": {
+    "Game/BeastArea/beast-area.proto": "新增 c2sWarPosUpLv{required int32 warPos=1}、c2sWarPosBreakthrough{required int32 warPos=1; repeated double uid=2}、c2sBeastAreaWar{required int32 warPos=1; required int32 id=2}、s2cBeastAreaInfo{required beastAreaInfoProto info=1}、c2sSetProperty{required int32 skillId=1; required int32 beastArea=2}；字段号逐项对应 mod-425935.js。",
+    "Game/BeastArea/BeastAreaStateInfo.cs": "BeastAreaStateInfo 新增 DisplayArea（190）、DisplaySkill（191）并 Clone 复制；BeastAreaWarPosInfo 注释更新（Lv/BLv/AreaId 已由 C55/2/3/5 写入）。",
+    "Game/BeastArea/BeastAreaHelper.cs": "新增 Deploy（已解锁/领域激活 IsActive=coreEquipId 在 equipPosArr[corePos-1] 槽/重复上阵/替换旧领域/全套时 belongJob 校验）、Upgrade（已解锁+已上阵+BeastAreaLvConfig 当前与 lv+1 档存在+扣目标档 cost）、Breakthrough（已解锁+已上阵+BeastAreaBreakthroughConfig bLv+1 档+cost 灵符+selectCost{cnt,pos,cmp,quality} 校验 BagType=15 材料 uid 并用 BagHelper.Remove 扣除+LimitBoolean）、SelectArea（beastArea=0 仅清空；1..26 需领域激活且 skillId==SkillFor；保存 DisplayArea/DisplaySkill）、DisplayState（优先手动选择；否则客户端 onMyBeastAreaChange 同规则：已上阵且全套领域中取 quality 最高，技能取对应 bLv/职业；无则 0/0）、SkillFor（BeastAreaAttrConfig[area][<=bLv最大档].skill：belongJob 非0 按 100*job+subJob→100*job+1→100*belongJob+1，否则 0 档首项）、GetAttributes（已解锁战位 BeastAreaLvConfig[warPos][lv].attr + BLv>0 时 BeastAreaBreakthroughConfig[warPos][bLv].attr）、IsActive/IsAllExclusive/ReadAttributes/LimitBoolean。Snapshot 既有 S55/1 已输出 lv/bLv/id/isWar。",
+    "Game/BeastArea/BeastAreaHandler.cs": "RegisterBeastAreaHandlers 注册 C55/2（c2sWarPosUpLv）、C55/3（c2sWarPosBreakthrough）、C55/5（c2sBeastAreaWar）、C55/6（c2sSetProperty）；Upgrade/Breakthrough 提交后回推 S55/2；Deploy 提交后先回旧领域 S55/4(isWar=false)（若有替换）再回新领域 S55/4(isWar=true)，并补发 S55/2 使 posMap[pos].beastAreaId 更新（修复上阵后客户端 sendUpgrade/isShowAreaSkillBtn 依赖）；SelectArea 提交后由 Appearance 统一差分下发 190/191；成功日志带 r222 标签（C55/2、C55/3、C55/5、C55/6）。",
+    "Game/Role/RoleAttrHelper.cs": "BuildPermanentLayers 在 PermanentItemRuleHelper 后新增 foreach BeastAreaHelper.GetAttributes → AddSource(layers.Base.Fixed, layers.Base.Percent, type, value, layers.Base.FinalPercent)，使战位等级/突破 attr 经统一展开与百分比阶段进入面板。",
+    "Game/Role/GameplayHandler.cs": "Appearance 新增 (190, BeastAreaHelper.DisplayState.area)、(191, skill) 表现属性下发（客户端 BeastAreaCC.getCurAreaSkill/updateHuanhuaBtn 消费）。",
+    "Game/BeastArea/Generated/BeastArea.cs": "dotnet build（Grpc.Tools）随 proto 自动重新生成 5 个新消息类型。",
+    "unchanged": "未改 WebRoot/WebServiceEngine/游戏配置/DB schema（GET /api 仍 37 路由）；config.ini 测试临时 Port=9420 已恢复 Port=18080。"
+  },
+  "changesSummary": "948 魂兽领域第二批闭环：C55/5 上阵（S55/4 + S55/2）与替换旧领域、C55/2 战位升级（扣 710019 魂兽之息、Lv 0..1000 档、BeastAreaLvConfig attr 进入面板）、C55/3 战位突破（扣灵符与 BagType=15 指定品质/部位兽魂装备材料、BLv 0..50 档、BeastAreaBreakthroughConfig attr 进入面板）、C55/6 幻化领域/技能（BeastAreaAttrConfig.skill 按职业/突破档位投影，EnProp 190/191 下发与登录持久化）。",
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exit": 0,
+    "errors": 0,
+    "warnings": 10,
+    "finalLog": "build4.log",
+    "elapsed": "00:00:55.37",
+    "intermediateFailures": {
+      "build.log": "1 error CS0023（List<long>.Add 返回 void）→ 改为 Contains 检查；",
+      "build2.log": "0 error 10 警告 00:00:57.20（首个可运行版本）；",
+      "build3.log": "1 error CS0103（Deploy handler 补 S55/2 时缺 RoleInfo role 变量）→ 补 catch；",
+      "build4.log": "最终源码（含 Deploy 补 S55/2）0 错误 10 既有警告 00:00:55.37。"
+    }
+  },
+  "phaseAssertions": {
+    "A": "40/40",
+    "B": "27/27",
+    "C": "19/19",
+    "total": "86/86"
+  },
+  "aggregate": {
+    "ok": true,
+    "passed": 56,
+    "total": 56,
+    "failures": []
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01/Id1",
+      "passed": 40,
+      "total": 40,
+      "muted": true,
+      "steps": [
+        "init：城镇7003、isSysOpen(948)=true、S55/1 空快照、EnProp190/191=0/0、Bag15 700000..700006 各1、主背包 710019=2004、货币 33=300000/1=60000、槽 1090..1096/1111 空。",
+        "全套穿戴：真实 EquipTypeAttrSystem.sendChangeEquip(0,1090..1096,uid,15) 7件 → 槽 1090..1096=700000..700006、Bag15 全0、isActive=true、isAllExclusive=true、exclusive=7；客户端 onMyBeastAreaChange 自动发送 C55/6 选择领域1 → 190=1/191=15000000（未上阵 isDeployed=false）。",
+        "解锁：C55/1 真实 sendUnlock(1)/(2) 免费成功，warPosKeys=[1,2]，货币/710019 不变。",
+        "上阵 C55/5：curSelectDeployId=1 → checkDeploy(1) → wp1.areaId=1/lv0/bLv0、S55/4 isDeployed=true、S55/2 beastAreaId=1；190/191=1/15000000；cc.getCurAreaSkill(iEmgr.getMainRole(0))=15000000。",
+        "升级 C55/2 Lv1：cc.sendUpgrade(1) → wp1.lv=1、710019 2004→1004；att 2: 15443635→15474505(+30870>=9000)、4/6/8: 753056→754016(+960>=300)、5/7/9: 757958→758918(+960>=300)、货币不变。",
+        "升级 C55/2 Lv2：cc.sendUpgrade(1) → wp1.lv=2、710019 1004→1；att 2: 15474505→15505375(+30870>=18000)、4/6/8: 754016→754976(+960>=600)、5/7/9: 758918→759878(+960>=600)。",
+        "负向 C55/2：直接 C55/2 材料不足(Lv2→3 需1008 仅剩1)/未上阵战位2/未解锁战位3 均拒绝且状态/货币不变（服务端提示 道具数量不足、上阵魂兽后才可升级领域、该战位未解锁）。",
+        "负向 C55/5：未激活领域2上阵战位2、领域1已在战位1而再上阵战位2、当前战位重复领域1、未解锁战位3、无效领域99 均拒绝且无状态变化（提示 魂兽领域尚未激活…、该魂兽领域已在其他战位上阵、该魂兽领域已在当前战位上阵、该战位未解锁、魂兽领域配置不存在）。",
+        "C55/6：显式选择(15000000,1) 成功；错误技能(999,1)/未激活领域6(15011000,6)/非魂兽领域(15000000,0) 均拒绝；清空(0,0) 成功且默认回退 190=1/191=15000000；再次选择(15000000,1) 成功且最终 190/191=1/15000000。"
+      ],
+      "db": {
+        "rows": 3,
+        "sumLen": 210108,
+        "idLens": "1:105254/3:51481/5:53373",
+        "id1": {
+          "position": "7003/50003/330/327",
+          "level": 1000,
+          "itemCount": 40,
+          "warPosKeys": [1, 2],
+          "warPos": {"1": {"pos": 1, "lv": 2, "bLv": 0, "areaId": 1}, "2": {"pos": 2, "lv": 0, "bLv": 0, "areaId": 0}},
+          "display": {"area": 1, "skill": 15000000},
+          "currencies": {"1": 60000, "33": 300000},
+          "equipped": "700000..700006 各1：bag15/slot1090..1096/index-1/count1",
+          "material": "710019：uid4194359 bag1/index201/slot-1/count1",
+          "stateSha256Prefix": "28F2F7FD",
+          "open948": true
+        },
+        "id3": "baseline 未动：keys=[] itemCount=14 stateSha256=984A204C…",
+        "id5": "未动 itemCount=28"
+      }
+    },
+    "B": {
+      "account": "testuser02/Id3",
+      "passed": 27,
+      "total": 27,
+      "muted": true,
+      "steps": [
+        "init：城镇7003、948 开放；S55/1 快照 warPos[4]（unlock=true,lv0,bLv0,areaId0）；190/191=0/0；Bag15：700300=1、703000=3、700000=1；灵符 33=250000；槽1111空。",
+        "穿 core 700300→槽1111（真实 sendChangeEquip(0,1111,uid,15)）：slot1111=700300、Bag15 700300=0、area4.isActive=true、isAllExclusive=false、exclusive=1。",
+        "负向 C55/3：未上阵前突破（uid materials[0]）拒绝：bLv=0/areaId=0/灵符 250000/703000=3。",
+        "上阵 C55/5 领域4→战位4（checkDeploy(4)）：wp4={lv0,bLv0,areaId4,unlock true}、S55/4 isDeployed=true；非全套 190/191=0/0（未触发默认全套投影）。",
+        "负向 C55/3 材料：品质不符 700000(q1 != q4) 拒绝；数量不符 cnt=1 传2个 uid 拒绝；已穿戴 uid700300 不在 Bag15 拒绝；不存在 uid999999999 拒绝；均不扣灵符/材料、bLv保持0。",
+        "正向突破1（真实 cc.sendBreakThrough(4) + materialItems=[703000实例1]，返回0发送）：S55/2 bLv=1；灵符 250000→150000；703000 3→2；属性 att2 5563380→20945700(+15382320>=3800000)、att4/6/8 268146→781150(+513004>=100000)、att10/12 134636→391321(+256685>=50000)。",
+        "正向突破2（materialItems=[703000实例2]）：bLv=2；灵符 150000→50000；703000 2→1；属性 att2 20945700→34080091(+13134391>=7600000)、att4/6/8 781150→1220372(+439222>=200000)、att10/12 391321→610944(+219623>=100000)。",
+        "负向突破3（需灵符150000，仅50000，材料 703000 剩余1）：直接 C55/3 拒绝；bLv=2/灵符 50000/703000=1/700000=1；未解锁战位1突破亦拒绝。"
+      ],
+      "db": {
+        "rows": 3,
+        "sumLen": 255400,
+        "idLens": "1:103156/3:98871/5:53373",
+        "id3": {
+          "position": "7003/50003/330/327",
+          "level": 176,
+          "levelNote": "测试中客户端自动主线/打怪获得经验升级 141→176（测试 DB 副作用；restore 恢复 141）",
+          "itemCount": 17,
+          "warPosKeys": [4],
+          "warPos": {"4": {"pos": 4, "lv": 0, "bLv": 2, "areaId": 4}},
+          "display": {"area": 0, "skill": 0},
+          "currencies": {"33": 50000},
+          "equipped": "700300：bag15/slot1111/index-1/count1",
+          "bag15Left": "703000×1、700000×1（各 bag15/slot-1）",
+          "stateSha256Prefix": "7494851D",
+          "open948": true
+        },
+        "id1": "baseline 未动：itemCount=32、33=74000/1=60000、keys=[]、stateSha256=01EAD057…",
+        "id5": "未动 itemCount=28"
+      }
+    },
+    "C": {
+      "account": "testuser02/Id3",
+      "passed": 19,
+      "total": 19,
+      "muted": true,
+      "steps": [
+        "重启登录（不还原 B 状态）：S55/1 恢复 warPos[4]={lv0,bLv2,areaId4,unlock true}、area4 active=true/deployed=true/all=false、190/191=0/0；槽1111=700300；Bag15 703000=1/700000=1；灵符 50000。",
+        "负向：升级 C55/2（无 710019）拒绝 lv保持0/bLv2；突破 C55/3 品质不符(700000) 拒绝；突破 C55/3 灵符不足(uid703000) 拒绝；均无状态变化。",
+        "C55/6 选择领域4：cc.getSkill(4, job, subJob, 2)=15005000；sendSelectArea(15005000,4) → 190=4/191=15005000（EnProp 下发并保存）。",
+        "负向 C55/6：错误技能(999,4) 拒绝保持 4/15005000；未激活领域1(15000000,1) 拒绝；负向 C55/5：当前战位重复上阵领域4 拒绝。"
+      ],
+      "db": {
+        "rows": 3,
+        "sumLen": 255407,
+        "idLens": "1:103156/3:98878/5:53373",
+        "id3": {
+          "position": "7003/50003/330/327",
+          "level": 202,
+          "levelNote": "测试中继续自动主线/打怪升级 176→202（测试 DB 副作用；restore 恢复 141）",
+          "itemCount": 17,
+          "warPosKeys": [4],
+          "warPos": {"4": {"pos": 4, "lv": 0, "bLv": 2, "areaId": 4}},
+          "display": {"area": 4, "skill": 15005000},
+          "currencies": {"33": 50000},
+          "bag15Left": "703000×1、700000×1",
+          "equippedCore": "700300 in slot 1111",
+          "stateSha256Prefix": "F8BE55D9",
+          "open948": true
+        },
+        "id1": "baseline 未动：itemCount=32、33=74000/1=60000、keys=[]、stateSha256=01EAD057…",
+        "id5": "未动 itemCount=28"
+      }
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "lines": 11,
+    "freshLines": 81,
+    "entries": [
+      "06:24:51 角色1 选择幻化领域1 技能15000000 生效技能15000000（r222 C55/6）— 穿戴全套后客户端自动选择",
+      "06:24:54 角色1 战位1 上阵领域1 替换旧领域0（r222 C55/5）",
+      "06:24:55 角色1 战位1 升级至1级 领域1 突破0阶（r222 C55/2）",
+      "06:24:56 角色1 战位1 升级至2级 领域1 突破0阶（r222 C55/2）",
+      "06:25:06 角色1 选择幻化领域1 技能15000000 生效技能15000000（r222 C55/6）",
+      "06:25:10 角色1 选择幻化领域0 技能0 生效技能0（r222 C55/6）— 清空后默认回退 1/15000000",
+      "06:25:12 角色1 选择幻化领域1 技能15000000 生效技能15000000（r222 C55/6）",
+      "06:25:49 角色3 战位4 上阵领域4 替换旧领域0（r222 C55/5）",
+      "06:25:54 角色3 战位4 突破至1阶 消耗兽魂装备1件 领域4（r222 C55/3）",
+      "06:25:56 角色3 战位4 突破至2阶 消耗兽魂装备1件 领域4（r222 C55/3）",
+      "06:26:35 角色3 选择幻化领域4 技能15005000 生效技能15005000（r222 C55/6）"
+    ],
+    "checks": {
+      "r222_total_11": true,
+      "r222_upgrade2_actor1": true,
+      "r222_deploy2": true,
+      "r222_breakthrough2_actor3": true,
+      "r222_select5": true,
+      "r222_actor1_7_actor3_4": true,
+      "r222_all_tagged": true
+    },
+    "logErrors": "freshLines 中仅有 3 条 WebSocketException（无头客户端退出/切换阶段的正常连接关闭），无服务端保存/未处理异常。"
+  },
+  "restoreAndFormal": {
+    "restore": "restore.cjs 一致：RowsCnt=3/Ids=1,3,5/SUM=208010/IdLens=1:103156/3:51481/5:53373/AccountsSameAsPrepare=true/Id1&Id3 StateSha256 与 CreatedAt 同 prepare/OpenSystems 同 prepare/Privileges [5,7,391]/silent-fb+silent-first+level155/180 counters 空/无 r222 marker/Id1&Id3 BeastAreaWarPos=[]/Id1&Id3 BeastEquipItems=[]/Id1 itemCount=32 Id3=14/ConfigPort=Port=18080/ConfigSha256=22985C22…/ConfigSameAsPrepare=true/RulesSame=true/ServerCalendarRulesSame=true/PublicTablesGuild=0/PublicTablesSilentFirst=0/PublicCommit=0/DroppedTables=10。",
+    "postFormalFinal": "DB rows=3/sumLen=208010/idLens 同 baseline；Id1 7003/50003/330/327 level1000 itemCount32 33=74000/1=60000 keys=[] 无 marker sha=01EAD057；Id3 7003/50003/328/335 level141 itemCount14 keys=[] 无 marker sha=984A204C；Id5 7003/50003/330/332 level1 itemCount28。",
+    "server": {
+      "pid": 27016,
+      "wrapperPid": 16104,
+      "startedAt": "2026-12-24 06:26:54 +08:00",
+      "launch": "run-all Finish-All → start-formal.ps1 -Port 18080（WMI Win32_Process.Create cmd /c set WEBGAME_AUTOSTART=1 && start，脱离 shell）",
+      "http": "http://127.0.0.1:18080/ 200 rootBytes=978",
+      "api": "GET /api 37/37 200（status-api-final.json）"
+    },
+    "listeners": "仅 18080(27016)/3306(11156)；9420/9510/9237 无监听",
+    "residuals": "无残留无头 Edge；TEMP/opencode/r222 与 r222-profile-9510 已清理；计划任务 TianzunAutoRepairWatchdog 保持启用（NextRunTime 正常推进）。"
+  },
+  "attempts": {
+    "attempt1": "A 30/40 失败：Deploy 仅回 S55/4 未回 S55/2，客户端 wp1.beastAreaId=0 导致 checkDeploy 后 sendUpgrade 本地拦截（up1/up2=false、后续状态错位）；且全套穿戴后客户端自动 C55/6 幻化选择与初版期望 190/191=0/0 不符。修复：Deploy 提交后补发 S55/2；测试改为断言自动幻化 1/15000000。",
+    "attempt2": "A 39/40：仅 A_deploy_client_curAreaSkill 传参 role()（数据对象无 getProp）报 ERR:t.getProp is not a function。修复：改传 iEmgr.getMainRole(0) 实体。",
+    "attempt3": "A 40/40 + B 27/27 + C 19/19 = 86/86 全绿；聚合 56/56；logcheck 11/11。",
+    "artifacts": "attempts/attempt1 与 attempts/attempt2 留档；build.log/build3.log 失败构建日志留档。"
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未做 CDP 探针；未触碰线上只读 Edge 9237（本轮 9237 无监听）与线上驱动日志。",
+    "未实现 C55/7 求助、S55/5 他人魂兽装备查看、C55/4（主包未见调用）；S55/4 仅回推本会话，未广播附近/其他在线玩家，也未做双腿色/多人可见实测。",
+    "领域主动技能 140001000 的实际释放/技能列表授予/冷却/伤害与战斗结算未接入；本次仅 C55/6 记录并下发 EnProp 190/191，客户端主动技能按钮展示条件 isShowAreaSkillBtn 依赖全套已上阵领域（A 阶段实测 getCurAreaSkill=15000000，C 阶段非全套时仅 getProp(191)=15005000）。",
+    "BeastAreaAttrConfig 的领域自身属性（如领域1 680000 生命、领域3/4/5 type751..753、领域6 type21 等）与“领域展开期间属性加成效果翻倍”未计入角色面板；本轮仅 BeastAreaLvConfig 战位等级 attr 与 BeastAreaBreakthroughConfig 突破 attr 进入面板（经 RoleAttrHelper.AddSource 展开 179/180/14/15 与百分比 54/60/181 等）。属性断言为阈值（升级：>=9000/>=300、>=18000/>=600，实测 +30870/+960；突破：>=4M/>=10万/>=5万、>=7.6M/>=20万/>=10万，实测见 phases），未精确推导全部百分比公式。",
+    "C55/3 仅实测 warPos4（赤鹰翔域 core 700300、selectCost cnt1/quality4/pos1、材料 703000×2、灵符 100000×2）；战位5..26 的 selectCost 档位（cnt/pos/quality/cmp）仅按配置代码路径实现未逐一实测；seed quality 5/6 与高段 cnt(5/10/15/20/25) 未实测；满级 lv1000/满突破 bLv50 未构造样本；全套 belongJob 不符负向未构造（仅代码路径；B 阶段非全套跳过职业校验已实测），领域1 全套未定义 belongJob。",
+    "C55/5 替换旧领域时旧领域 S55/4 isWar=false 的发送分支未双领域实测（两阶段旧领域均为 0）；未测 26 领域遍历/最高 quality 默认投影（仅领域1 quality1 全套由客户端自动 sendSelectArea；服务端 DisplayState 默认取 quality 最高全套已上阵领域，C 阶段手动选择领域4）。",
+    "测试夹具副作用：A 设 CreatedAt 15 天前、注入 700000..700006/710019×2004、灵符 300000；B 预置 BeastArea.WarPos[4] 解锁（绕过战位4法象 cond/前置）、注入 700300/703000×3/700000、灵符 250000；B/C 中 Id3 客户端自动任务升级 141→176→202（不改代码；restore 后 Id3 恢复 141 级/51481 字符/984A204C）。",
+    "未做真实鼠标点击/截图；使用静音无头 Edge（--headless=new --mute-audio）真实协议与客户端状态/DB/服务端日志校验；tips 记录仅作佐证，不作为断言依据。"
+  ],
+  "nextRound": "按看板优先：0) 今日开服第6天剩余实际玩法内容（SilentFb 剩余/740 真实1v1/718 沉默深渊/871 面板真实点击）→ 1) T15 其余项（BeastArea 剩余：C55/7 求助、S55/5 他人查看、领域主动技能 140001000/BeastAreaAttrConfig 属性与展开倍率、兽魂回收/自动回收、战位3/4/5法象境界成长、useType 54 墓碑BOSS召唤/92 不灭战魂/73 国战武将/24 神祇部件/20 技能觉醒）→ 2) T08b（210011 阻塞）→ 3) T11 行会剩余 → 4) T16 全量点击抓包对照 → 5) T12/T13 → 6) 霸主神装257 → 7) 127/12 → 8) 特权其余 → 9) 怪物/BOSS按天活动 → 10) 皇图128/126。"
+}

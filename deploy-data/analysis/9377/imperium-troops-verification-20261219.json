@@ -1,0 +1,935 @@
+{
+  "round": 47,
+  "date": "2026-12-19",
+  "feature": "T15 皇图霸业 150913 兵力道具 useType=96 使用分支 + ImperiumTroops 存档 + S147/1 真实兵力与 S147/29 增量推送",
+  "onlineBasis": {
+    "itemConfig": "ItemConfig[150913] 兵力：useType=96,useArg=1,autoUse=2，说明为获得后自动使用立即获得兵力；用途为皇图霸业派遣消耗",
+    "baseConfig": "ImperiumBaseConfig.limitTroops=10000；SpecialAttrType.ImperialTroopMax=581；TeQuanConfig[543] specAttr 580=2000/581=10000（150916 使上限翻倍至 20000）",
+    "protocols": "S147/1 s2cImperiumBaseInfo field8 troops；S147/29 s2cImperiumTroopsChange(delta,troops)；客户端 ImperialSys.troopsMax=limitTroops+getSpecialAttrByType(581)",
+    "rule": "147 开放且当前赛季进行中才可用；按 useArg×count 增加；超过上限整批拒绝并保留物品；赛季切换重置，赛季外只读返回 0 且保留旧记录"
+  },
+  "codeChanges": [
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumTroopsStateInfo.cs（SeasonId/Troops/Clone/Validate）",
+    "新增 src/WebGame.Server/Game/Imperium/ImperiumTroopsHelper.cs（MaxTroops/Ensure/Read/AddTroops/Validate/Status；上限=limitTroops+581，超限拒绝不扣物品）",
+    "Models/RoleGameState.cs 增加 ImperiumTroops 存档字段与 Clone；Mysql/GameRepository.cs 增加非空/Validate/保存前 ImperiumTroopsHelper.Validate",
+    "Game/Item/ItemUseHelper.cs ResolveEffect 增加 type=96 专属分支（仅 150913/useArg=1），新增 UseImperiumTroops 调用 AddTroops",
+    "Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs C147/1 按角色返回真实 troops；新增 SendImperiumBaseInfoAsync 与 SendImperiumTroopsChangesAsync（S147/29 field1 delta/field2 troops；赛季切换重发 S147/1）",
+    "Game/Role/GameplayHandler.cs 提交通知链追加 SendImperiumTroopsChangesAsync；Game/Role/RoleTimerHandler.cs 每日刷新调用 ImperiumTroopsHelper.Ensure 并追加 SendImperiumTroopsChangesAsync",
+    "Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs Status 增加 troops 诊断字段"
+  ],
+  "testEnvironment": "无头 Edge --headless=new --mute-audio --disable-gpu --remote-debugging-port=9270/9271/9272，每阶段独立 profile，testuser01/test123456，window.__localAudioMuted=true；测试服务 WEBGAME_AUTOSTART=1 + WEBGAME_IMPERIUM_TIME_OVERRIDE=2026-12-10T12:00:00+08:00（赛季2第6天）；每阶段前恢复 5 行 UTF-8 RoleInfo 基线，仅注入 CreatedAt=2026-09-10T12:00+08（100天前）、ExtraLevel=9000、ExtraRebirthLevel=100、Counters[mainland:land]=15 以及该阶段 Items/ImperiumTroops",
+  "phases": {
+    "A": {
+      "inject": {
+        "phase": "A",
+        "createdAt": 1789012800,
+        "injectedItems": [
+          {
+            "uid": 4194351,
+            "index": 19
+          }
+        ],
+        "stateLen": 64147
+      },
+      "muted": true,
+      "consoleErrors": [],
+      "exceptionCount": 3,
+      "exceptionNotes": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "timeline": [
+        {
+          "step": "after-enter",
+          "t": 1797620838624,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 0,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620837181,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837188,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837294,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837294,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837459,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            }
+          ]
+        },
+        {
+          "step": "after-auto-use",
+          "t": 1797620858706,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 0,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620837181,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837188,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837294,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837294,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837459,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620839005,
+              "msg": 29,
+              "bodyLen": 6,
+              "hex": "08f40310f403"
+            }
+          ]
+        },
+        {
+          "step": "after-fresh-147-1",
+          "t": 1797620859732,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 500,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620837188,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837294,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837294,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620837459,
+              "msg": 1,
+              "bodyLen": 47,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040004800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620839005,
+              "msg": 29,
+              "bodyLen": 6,
+              "hex": "08f40310f403"
+            },
+            {
+              "t": 1797620858754,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040f4034800500058006000680070007800800100880100900100"
+            }
+          ]
+        }
+      ],
+      "dbAfter": {
+        "ImperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 500
+        },
+        "item150913": null
+      },
+      "summary": "无特权：注入 150913×500，登录自动使用成功；S147/29 delta=500 troops=500；主动 C147/1 后 S147/1 field8=500，客户端 ImperialSys.troops=500/troopsMax=10000，物品 150913=0"
+    },
+    "B": {
+      "inject": {
+        "phase": "B",
+        "createdAt": 1789012800,
+        "injectedItems": [
+          {
+            "uid": 4194351,
+            "index": 19
+          }
+        ],
+        "stateLen": 64193
+      },
+      "muted": true,
+      "consoleErrors": [],
+      "exceptionCount": 3,
+      "exceptionNotes": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "timeline": [
+        {
+          "step": "after-enter",
+          "t": 1797620907286,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 9950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620906048,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620906057,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            }
+          ]
+        },
+        {
+          "step": "after-auto-use-rejected",
+          "t": 1797620910332,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 9950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620906048,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620906057,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907291,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            }
+          ]
+        },
+        {
+          "step": "after-manual-1",
+          "t": 1797620912192,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 9950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620906048,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620906057,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907291,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620910555,
+              "msg": 29,
+              "bodyLen": 5,
+              "hex": "080110df4d"
+            }
+          ]
+        },
+        {
+          "step": "after-manual-100-rejected",
+          "t": 1797620914035,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 9950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620906048,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620906057,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907291,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620910555,
+              "msg": 29,
+              "bodyLen": 5,
+              "hex": "080110df4d"
+            }
+          ]
+        },
+        {
+          "step": "after-manual-49-exact-limit",
+          "t": 1797620915871,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 9950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620906057,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907291,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620910555,
+              "msg": 29,
+              "bodyLen": 5,
+              "hex": "080110df4d"
+            },
+            {
+              "t": 1797620914210,
+              "msg": 29,
+              "bodyLen": 5,
+              "hex": "083110904e"
+            }
+          ]
+        },
+        {
+          "step": "after-manual-1-over-limit",
+          "t": 1797620917428,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 9950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620906057,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907291,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620907293,
+              "msg": 1,
+              "bodyLen": 48,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040de4d4800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620910555,
+              "msg": 29,
+              "bodyLen": 5,
+              "hex": "080110df4d"
+            },
+            {
+              "t": 1797620914210,
+              "msg": 29,
+              "bodyLen": 5,
+              "hex": "083110904e"
+            }
+          ]
+        }
+      ],
+      "dbAfter": {
+        "ImperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 10000
+        },
+        "item150913Count": 50
+      },
+      "summary": "基础上限 10000：初始 9950+150913×100；自动 100 被拒保留物品；手动 1 成功 S147/29 delta=1 troops=9951；手动 100 被拒；手动 49 成功 S147/29 delta=49 troops=10000；再手动 1 被拒；DB 最终 Troops=10000、150913 剩 50"
+    },
+    "C": {
+      "inject": {
+        "phase": "C",
+        "createdAt": 1789012800,
+        "injectedItems": [
+          {
+            "uid": 4194351,
+            "index": 19
+          },
+          {
+            "uid": 4194352,
+            "index": 20
+          }
+        ],
+        "stateLen": 64350
+      },
+      "muted": true,
+      "consoleErrors": [],
+      "exceptionCount": 3,
+      "exceptionNotes": [
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first.",
+        "NotAllowedError: play() failed because the user didn't interact with the document first."
+      ],
+      "timeline": [
+        {
+          "step": "after-enter",
+          "t": 1797620974150,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 0,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 19950,
+            "troopsMax": 10000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620972853,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620972861,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973180,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            }
+          ]
+        },
+        {
+          "step": "after-auto-use-rejected-privilege-max20000",
+          "t": 1797620978179,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 10000,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 19950,
+            "troopsMax": 20000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620972853,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620972861,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973180,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            }
+          ]
+        },
+        {
+          "step": "after-manual-50-exact-limit",
+          "t": 1797620980054,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 10000,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 19950,
+            "troopsMax": 20000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620972853,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620972861,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973180,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620978415,
+              "msg": 29,
+              "bodyLen": 6,
+              "hex": "083210a09c01"
+            }
+          ]
+        },
+        {
+          "step": "after-manual-1-over-limit",
+          "t": 1797620981615,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 10000,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 19950,
+            "troopsMax": 20000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620972853,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620972861,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973180,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620978415,
+              "msg": 29,
+              "bodyLen": 6,
+              "hex": "083210a09c01"
+            }
+          ]
+        },
+        {
+          "step": "after-fresh-147-1",
+          "t": 1797620982662,
+          "muted": true,
+          "item913": 0,
+          "item916": 0,
+          "sp581": 10000,
+          "imp": {
+            "hasBaseInfo": true,
+            "seasonId": 2,
+            "seasonStartTime": 1796443200,
+            "seasonEndTime": 1797436800,
+            "seasonDay": 6,
+            "isOpen": true,
+            "troops": 20000,
+            "troopsMax": 20000,
+            "dailyTroops": 0,
+            "seasonTroops": 0,
+            "campId": 0,
+            "zoneId": 0
+          },
+          "frames147": [
+            {
+              "t": 1797620972861,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973179,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620973180,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040ee9b014800500058006000680070007800800100880100900100"
+            },
+            {
+              "t": 1797620978415,
+              "msg": 29,
+              "bodyLen": 6,
+              "hex": "083210a09c01"
+            },
+            {
+              "t": 1797620981663,
+              "msg": 1,
+              "bodyLen": 49,
+              "hex": "0802100018c098ced8062080eb8ad90628003000380040a09c014800500058006000680070007800800100880100900100"
+            }
+          ]
+        }
+      ],
+      "dbAfter": {
+        "ImperiumTroops": {
+          "SeasonId": 2,
+          "Troops": 20000
+        },
+        "item150913Count": 50,
+        "privilege543": {
+          "EndTime": 253402300799,
+          "Count": 1
+        }
+      },
+      "summary": "特权上限 20000：150916 自动使用激活 543（specAttr 581=10000），客户端 troopsMax 10000→20000；初始 19950+150913×100，自动 100 被拒；手动 50 成功 S147/29 delta=50 troops=20000；手动 1 被拒；主动 C147/1 后 S147/1 field8=20000，客户端 troops=20000；DB 最终 Troops=20000、150913 剩 50、Privileges.543={EndTime:253402300799,Count:1}"
+    }
+  },
+  "restore": {
+    "baselineRows": 5,
+    "stateLenSum": 276029,
+    "id1StateLen": 64041,
+    "noImperiumTroops": true,
+    "no150913": true,
+    "no150916": true,
+    "noPrivilegeCounter": true,
+    "id1ExtraLevel": 0,
+    "id1ExtraRebirthLevel": 0,
+    "id1Mainland": 1,
+    "id1Items": 32,
+    "id1NextItemUid": 4194351
+  },
+  "notes": [
+    "exceptions 均为静音无头既有 NotAllowedError play() 自动播放限制，未发声；muted=true，consoleErrors=0",
+    "客户端 S147/29 postTroopsChange 仅发布信号不直接写 ImperialSys.troops，客户端展示由 S147/1 刷新（after-fresh-147-1 已证）",
+    "dailyTroops/seasonTroops/experience/派兵/占领/排行尚未实现保持 0，不虚构；126 type=462 派兵攻城待后续派兵系统"
+  ]
+}

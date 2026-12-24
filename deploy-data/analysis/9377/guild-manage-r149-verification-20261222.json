@@ -1,0 +1,2749 @@
+{
+  "schemaVersion": 1,
+  "round": 149,
+  "date": "2026-12-22",
+  "startedAt": "2026-12-22 06:47 +08:00（round 149 启动；最终通过轮：测试服务 A 2026-12-22 06:59:39 +08:00 / B 2026-12-22 07:00:26 +08:00 / C 2026-12-22 07:01:15 +08:00 启动；正式服务 2026-12-22 07:03:25 +08:00 wrapper=19556 return=0）",
+  "endedAt": "2026-12-22 07:06 +08:00",
+  "target": "T11 行会扩展后续剩余 — C37/22 行会管理记录 + S37/22 事件列表 + 事件挂钩（加入行会/离开行会/被任命/被降职/捐献了/建筑升级）",
+  "status": "completed",
+  "ok": true,
+  "okNote": "Phase A 19/19、Phase B 7/7、Phase C 双会话（testuser01+testuser02 同测试服务进程、两个独立静音无头 Edge 进程）21/21 共 47/47 全绿；muted=true、exceptions=[]、consoleErrors=[]、logErrors 仅既有 favicon 404；Release 构建 0 错误 10 既有警告，耗时 00:01:54.55；正式服务 PID 26512（wrapper 19556）18080 HTTP 200 root 978B、25/25 status API 200（guild 17919B 含 c2s/s2c 22 与 manageConfig）；baseline 恢复一致；无残留。",
+  "selectionReason": "轮初按看板/state nextPriority 首位核对“霸主神装257 其余剩余”：cond=12（治疗龙珠 63006000..05）与 subCond=7（麻痹/复活龙戒 63003000..05/63004000..05）原服语义未恢复保持关闭；56016xxx 暴怒/56021xxx 狂暴余震 cond2 依赖 LevelTemplate80.json 坐骑模板（本地坐骑系统未接入）；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界当前配置不可达。顺延核对 127/12 剩余为死亡爆装/至尊装不能入乾坤袋等配置边界；特权 503 已过期（2025.8.26~8.31）、192 为开服第27~34天未到；怪物/BOSS/按天活动、皇图128/126、T16 全量抓包、T12/T13 为后续大项。按规则写明阻塞并选择 nextRoundTargets 第 8 项 T11 行会扩展剩余中客户端主包已有完整入口与消费逻辑（Guild.sendManageList C37/22、Guild.postManageList/parserManage S37/22、GuildManagePanel.open→sendManageList→setList(messageList,records)、LanguageConfig guild40..56）而服务端未注册的 **C37/22 行会管理记录 + S37/22**，并挂钩已接入操作事件（type1 加入行会、type2 离开行会、type3 被任命、type7 捐献了、type8 建筑升级、type11 被降职）完成三阶段实测。未重复 r148 C37/26、r147 C37/31、r146 C37/14、r145 C37/9、r144 族18、r136 63005000；未登录线上 9377、未写线上、未改线上驱动。",
+  "onlineBasis": {
+    "at": "2026-12-22（本轮未登录线上 9377、未点击、未写线上；复用本地 1460 配置与 1460/9377 同版本客户端主包证据）",
+    "evidence": [
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js（1460 主包，模块 72250 Guild：sendManageList→sendBaseProto(22)、postManageList→records=[] + count×parserManage、parserManage 读 int time/int type/readInts(3)/string l/string d 并按 type 1..16 用 LanguageConfig guild40..56 生成记录文本后 records.unshift；同一模块 sendDemise C37/10、行会任务 C37/19/20/21、GuildTaskInfo=readInts(4)）",
+      "captures/objects/95/9589ea2b96a06fcff0190e214b810ad210505ecf9a4909e9cb911628e846cf03.js 模块 333969 GuildManagePanel（skin GuildManageBuildSkin，open 时 observe postManageList→update() setList(messageList, this.cc.records) 并调用 cc.sendManageList()）、模块 214396 GuildManagerItemRender、模块 155428 GuildEventItenRender、模块 175922 GuildTaskInfo",
+      "analysis/9377/decoded-config/tables/LanguageConfig.json guild40..56（加入行会/离开行会/被任命/受禅让成为新的会长/弹劾成功/行会副本进度首通/捐献了/行会强盗已经全部击杀/把$$升级到$$级/行会商店获得/被降职了/联盟与宣战）",
+      "analysis/9377/decoded-config/tables/GuildConfig.json（buildingNames=[管理大厅,练功房,行会商店,议事厅]、impeachCost=10000、impeachTime=259200、posCounts、maxMember）、GuildDonateConfig.json（1档 id1×88888 日1次 贡献10000/资金150；2档 id2×5000 日5次 贡献5000/资金500）、GuildCreateConfig.json（档2 level2 award5000）、GuildLevelConfig.json（练功房 upFund 10000）、GuildTaskConfig.json（9 条 mission 1/2 行会任务）",
+      "本地 WebRoot/local-sdk.js 静音钩子（muted=true）与 WebRoot 资源；本轮测试脚手架 analysis/9377/guild-manage-r149-20261222/scripts/"
+    ]
+  },
+  "config": {
+    "request": "C37/22 = 空包（Guild.sendManageList → sendBaseProto(22)）",
+    "response": "S37/22 = int count + count×记录：int time(Unix 秒) + int type + int s + int a + int r + string name + string extra；按旧→新编码，客户端 parserManage unshift 后最新置顶",
+    "eventTypes": {
+      "1": "加入行会（建会帮主 / 审批同意入会成员）",
+      "2": "离开行会（主动退出 / 被踢出）",
+      "3": "被任命（升职；r=新职位 GuildOffice 0..6，客户端显示 GuildLang.office[r]）",
+      "7": "捐献了（s=捐献货币编号 1 元宝/2 流通灵符，a=数量，取自 GuildDonateConfig.donateItem[0]）",
+      "8": "把[buildingNames[s-1]]升级到[a]级（s=建筑索引 1..4，a=新等级）",
+      "11": "被降职了（新职位低于原职位含降为成员）"
+    },
+    "unrecordedEventTypes": [
+      4,
+      5,
+      6,
+      9,
+      10,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "historyLimit": 50,
+    "storage": "进程内存 GuildManageHistory（按行会编号隔离，每行会最多保留 50 条，不落库；创建行会时 Clear 同编号旧记录；解散单成员行会时 Clear；服务重启清空）",
+    "idempotent": "C37/9 同职位重复任命：服务端幂等返回 S37/9 但不新增管理记录",
+    "noGuild": "C37/22 无行会返回 count=0（records=[]），不弹错误提示"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Guild/GuildManageHistory.cs（新增）：进程内行会管理记录缓存 GuildManageHistory（Add/Recent/Clear，lock 同步、按 GuildId 隔离、按 limit 裁剪最旧记录）与事件常量 TypeJoin=1/TypeLeave=2/TypeAppoint=3/TypeDemise=4/TypeImpeach=5/TypeFbFirst=6/TypeDonate=7/TypeBuilding=8/TypeShop=9/TypeBandit=10/TypeDemote=11 及 GuildManageRecord（GuildId/Time/Type/S/A/R/Name/Extra）",
+    "src/WebGame.Server/Game/Guild/GuildHelper.cs：新增 ManageHistoryLimit=50、WriteManageRecords(writer, records)（按主包 postManageList/parserManage 编码 S37/22）；Status 更新 protocols c2s/s2c 加 22、config.manageConfig{historyLimit,historyStorage,recordedEventTypes,unrecordedEventTypes}、storage.manage、rules.manage、clientContract.manage、onlineBasis、notImplemented（管理记录 C37/22/S37/22 已实现，剩余禅让/弹劾 C37/10、行会任务 C37/19/20/21，并列出未接入事件 type 4/5/6/9/10/12-16）、verification 指向本轮证据",
+    "src/WebGame.Server/Game/Guild/GuildHandler.cs：RegisterBinary(GuildSystem, 22, QueryGuildManageAsync)；新增 QueryGuildManageAsync（空包校验、SyncRoleGuildAsync、无行会返回 0 条、有行会返回 GuildManageHistory.Recent(ManageHistoryLimit) 编码 S37/22）；事件挂钩：CreateGuildAsync（Clear 后写入 type1 帮主加入行会）、ProcessGuildApplyAsync（同意入会写 type1 成员名）、QuitGuildAsync（退出写 type2，单成员解散改为 Clear）、ChangeGuildOfficeAsync（调用前记录旧职位，成功后降职写 type11、升职写 type3 r=新职位、同职位幂等不写）、KickGuildMemberAsync（被踢成员写 type2）、DonateGuildAsync（写 type7 s=货币编号 a=数量）、UpgradeGuildBuildingAsync（写 type8 s=建筑 a=新等级）；顶部注释补充管理记录与内存历史说明",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；管理记录不落库（公共表仍 4 明细表 + commit）；测试只修改 RoleInfo 测试存档与公共 GuildPublicInfo 数据并已 restore baseline"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:54.55",
+    "log": "build.log"
+  },
+  "testMethod": {
+    "headless": "Phase A/B：单页 Edge --headless=new --mute-audio --disable-gpu --disable-extensions --window-size=1280,720（Port=9420 临时 config，CDP 9510/9511）；Phase C：两个独立 Edge 进程（CDP 9512/9513，各独立 profile，避免同一浏览器后台 tab timer 节流），同一测试服务进程内同时登录 testuser01(actor 1) 与 testuser02(actor 3)；所有等待在 Node 端轮询；每阶段后 CloseMainWindow 优雅停测试服务；profile TEMP/opencode/r149-* 已清理",
+    "fixture": {
+      "A": {
+        "marker": "r149-guild-manage-marker=1",
+        "note": "恢复 baseline RoleInfo + 清 GuildPublicInfo 表/commit + Id1/Id3 GuildId=0/GuildName=\"\" + 清 guild-*/r149-* Counters + Id1 注入货币 1 元宝=500000、2 流通灵符=100000",
+        "currencies": [
+          {
+            "Type": 1,
+            "Amount": 500000
+          },
+          {
+            "Type": 2,
+            "Amount": 100000
+          },
+          {
+            "Type": 33,
+            "Amount": 74000
+          }
+        ]
+      },
+      "B": {
+        "note": "保留 A DB，仅把 Id1 Counters guild-donate:day 改为旧日 20261221、清 guild-donate:used:* 模拟跨日（保留已得行会/成员/资源）",
+        "detail": {
+          "mode": "B",
+          "id1GuildId": 1,
+          "id1GuildName": "记录行会",
+          "id1Currencies": [
+            {
+              "Type": 1,
+              "Amount": 411112
+            },
+            {
+              "Type": 2,
+              "Amount": 75000
+            },
+            {
+              "Type": 33,
+              "Amount": 74000
+            },
+            {
+              "Type": 5,
+              "Amount": 35000
+            }
+          ],
+          "id1DonateDay": 20261221,
+          "id1DonateNum": 6
+        }
+      },
+      "C": {
+        "note": "保留 B DB，仅把 Id3 行会归零并清 guild-* Counters（fixture C 已执行：page2 初始 guildID=0 且 dbcheck-C-final Id3Guild=0；本轮 fixture-C.json 摘要未落盘，按 DB 审计复核）",
+        "detail": {
+          "mode": "C",
+          "id3GuildId": 0,
+          "id3GuildName": ""
+        }
+      }
+    },
+    "phases": {
+      "A": {
+        "account": "testuser01",
+        "actorId": 1,
+        "pid": 19032,
+        "desc": "无行会 C37/22 空列表无错误 + 建会档位2(type1 加入行会) + 2档捐献5次与1档捐献1次(type7×6) + 耗尽次数拒绝不新增 + records 顺序/文案/角色名断言 + status API + panel class + 最终状态"
+      },
+      "B": {
+        "account": "testuser01",
+        "actorId": 1,
+        "pid": 22996,
+        "desc": "重启后内存记录清空 + 跨日再次捐献6次 + 升级练功房1→2(type8 把练功房升级到2级) + 资金不足/大厅等级限制拒绝不新增记录 + 最终状态"
+      },
+      "C": {
+        "account": "testuser01 + testuser02（同进程双 Edge）",
+        "actorIds": [
+          1,
+          3
+        ],
+        "pid": 25264,
+        "desc": "行会1承诺 persistent + 重启清空 + testuser02 无行会 C37/22 空列表 + 申请/审批加入(type1) + 任命精英/长老(type3 r=1/4) + 降职(type11) + 任命堂主(type3 r=2) + 同职位幂等不重复 + 踢出(type2 离开行会) + 跨会隔离(行会3仅自己1条) + 行会3解散清理 + 行会1帮主退出解散清理 + status API + 资源一致"
+      }
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 19,
+      "total": 19,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "A_initial_no_guild": true,
+        "A_no_guild_query_ok": true,
+        "A_created_ok": true,
+        "A_record_join": true,
+        "A_donate2_five_times": true,
+        "A_donate1_once": true,
+        "A_donate_limit_rejected": true,
+        "A_records_7_after_donate": true,
+        "A_records_donate_latest_first": true,
+        "A_api_200": true,
+        "A_api_protocols_22": true,
+        "A_api_manage_config": true,
+        "A_api_rules_manage": true,
+        "A_api_storage_manage": true,
+        "A_api_contract_manage": true,
+        "A_api_notimpl": true,
+        "A_api_verification": true,
+        "A_panel_class": true,
+        "A_final_state": true
+      },
+      "data": {
+        "env": {
+          "buildingNames": [
+            "管理大厅",
+            "练功房",
+            "行会商店",
+            "议事堂"
+          ],
+          "impeachCost": 10000,
+          "impeachTime": {
+            "0": 259200,
+            "1": 259200,
+            "2": 259200,
+            "3": 259200,
+            "4": 259200,
+            "5": 259200
+          },
+          "hasGuildManagePanel": true,
+          "guildTaskConfigCount": 9,
+          "role": {
+            "name": "",
+            "job": 3,
+            "lv": 1000
+          }
+        },
+        "initial": {
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "myOffice": 0,
+          "myCon": 0,
+          "notice": "",
+          "money": 0,
+          "buildings": [],
+          "members": [],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 500000,
+            "m2": 100000,
+            "m5": 0,
+            "m33": 174000
+          }
+        },
+        "noGuild": {
+          "ret": "sent",
+          "arrived": true,
+          "records": [],
+          "tips": [],
+          "errTips": []
+        },
+        "created": {
+          "createRet": "sent",
+          "createdOk": true,
+          "snap": {
+            "guildID": 1,
+            "guildName": "记录行会",
+            "guildLv": 2,
+            "myOffice": 6,
+            "myCon": 0,
+            "notice": "",
+            "money": 5000,
+            "buildings": [
+              2,
+              1,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "contribution": 0
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+            ],
+            "res": {
+              "m1": 500000,
+              "m2": 100000,
+              "m5": 0,
+              "m33": 174000
+            }
+          }
+        },
+        "createdRecords": {
+          "ret": "sent",
+          "arrived": true,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "donate2": [
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 5500,
+              "curId": 2,
+              "curAmount": 95000
+            },
+            "money": 5500,
+            "m1": 500000,
+            "m2": 95000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 6000,
+              "curId": 2,
+              "curAmount": 90000
+            },
+            "money": 6000,
+            "m1": 500000,
+            "m2": 90000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 6500,
+              "curId": 2,
+              "curAmount": 85000
+            },
+            "money": 6500,
+            "m1": 500000,
+            "m2": 85000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 7000,
+              "curId": 2,
+              "curAmount": 80000
+            },
+            "money": 7000,
+            "m1": 500000,
+            "m2": 80000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 7500,
+              "curId": 2,
+              "curAmount": 75000
+            },
+            "money": 7500,
+            "m1": 500000,
+            "m2": 75000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          }
+        ],
+        "donate1": {
+          "index": 1,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 7650,
+            "curId": 1,
+            "curAmount": 411112
+          },
+          "money": 7650,
+          "m1": 411112,
+          "m2": 75000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 88888</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 10000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 150</font>"
+          ]
+        },
+        "donateReject": {
+          "d2Full": {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "tip": "今日捐献次数已用完"
+            },
+            "money": 7650,
+            "m1": 411112,
+            "m2": 75000,
+            "tips": [
+              "今日捐献次数已用完。"
+            ]
+          },
+          "d1Full": {
+            "index": 1,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "tip": "今日捐献次数已用完"
+            },
+            "money": 7650,
+            "m1": 411112,
+            "m2": 75000,
+            "tips": [
+              "今日捐献次数已用完。"
+            ]
+          }
+        },
+        "afterDonate": {
+          "ret": "sent",
+          "arrived": true,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ]
+        },
+        "api": {
+          "status": 200,
+          "bytes": 13286,
+          "implemented": true,
+          "systemId": 37,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              22,
+              25,
+              26,
+              27,
+              31
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              22,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59
+            ]
+          },
+          "manageConfig": {
+            "historyLimit": 50,
+            "historyStorage": "memory-only",
+            "recordedEventTypes": [
+              1,
+              2,
+              3,
+              7,
+              8,
+              11
+            ],
+            "unrecordedEventTypes": [
+              4,
+              5,
+              6,
+              9,
+              10,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          },
+          "rulesManage": "C37/22（空包，Guild.sendManageList → sendBaseProto(22)）→ S37/22 int count + count×记录(time int,type int,ints(3) s/a/r,string name,string extra)，旧→新编码（客户端 parserManage unshift 最新置顶）；无行会返回 0 条不提示；已接入事件：type1 加入行会（创建行会/审批同意入会）、type2 离开行会（退出行会/被踢出）、type3 被任命（升职，r=新职位）、type7 捐献了（s=捐献货币/道具编号，a=数量）、type8 把建筑升级到 a 级（s=建筑 1..4）、type11 被降职了（降职/降为成员），同职位重复请求幂等不记录；每行会内存最多 50 条，不落库，服务重启清空，行会创建/解散时清理",
+          "storageManage": "行会管理记录（C37/22/S37/22）仅保存在本进程内存 GuildManageHistory（按行会编号隔离，每行会最多保留 ManageHistoryLimit=50 条，旧→新编码供客户端 parserManage unshift 置顶），不写入 GuildPublicInfo/数据库；服务重启后清空，创建行会时清理同编号旧记录，解散单成员行会时清理",
+          "clientManage": "C37/22：Guild.sendManageList() → sendBaseProto(22) 空包；S37/22 postManageList 读 int count + count×parserManage（int time → Dates.fmtBySec(turnMs(time)) + int type + readInts(3){s,a,r} + string l + string d；switch type 1..16 用 LanguageConfig guild40..56 生成记录文本并 this.records.unshift 置顶）；GuildManagePanel（模块 333969，skin GuildManageBuildSkin）open 时关联 postManageList → update() setList(messageList, records) 并调用 sendManageList()；模块 175922 GuildTaskInfo 为行会任务 C37/19/20/21 结构（readInts(4) taskId/param/npcId/state，本轮未接入）",
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；管理记录 C37/22/S37/22 已实现（事件 1/2/3/7/8/11 进程内历史，不落库）；剩余禅让/弹劾 C37/10、行会任务 C37/19/20/21",
+            "行会管理记录未接入事件（客户端 parserManage type 4 禅让/5 弹劾成功/6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+            "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+            "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ],
+          "verification": "analysis/9377/guild-manage-r149-verification-20261222.json"
+        },
+        "final": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 35000,
+          "notice": "",
+          "money": 7650,
+          "buildings": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "contribution": 35000
+            }
+          ],
+          "hasApply": false,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ],
+          "res": {
+            "m1": 411112,
+            "m2": 75000,
+            "m5": 35000,
+            "m33": 149000
+          }
+        }
+      }
+    },
+    "B": {
+      "ok": true,
+      "passed": 7,
+      "total": 7,
+      "failures": [],
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "B_initial_persisted": true,
+        "B_records_cleared_after_restart": true,
+        "B_cross_day_donate6": true,
+        "B_upgrade_study_ok": true,
+        "B_record_building_upgrade": true,
+        "B_upgrade_rejections_no_record": true,
+        "B_final_state": true
+      },
+      "data": {
+        "initial": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 35000,
+          "notice": "",
+          "money": 7650,
+          "buildings": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "contribution": 35000
+            }
+          ],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 411112,
+            "m2": 75000,
+            "m5": 35000,
+            "m33": 149000
+          }
+        },
+        "clearPull": {
+          "ret": "sent",
+          "arrived": true,
+          "records": []
+        },
+        "crossDayDonate": {
+          "d2": [
+            {
+              "index": 2,
+              "ret": "sent",
+              "ok": true,
+              "expect": {
+                "money": 8150,
+                "curId": 2,
+                "curAmount": 70000
+              },
+              "money": 8150,
+              "m1": 411112,
+              "m2": 70000,
+              "tips": [
+                "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>"
+              ]
+            },
+            {
+              "index": 2,
+              "ret": "sent",
+              "ok": true,
+              "expect": {
+                "money": 8650,
+                "curId": 2,
+                "curAmount": 65000
+              },
+              "money": 8650,
+              "m1": 411112,
+              "m2": 65000,
+              "tips": [
+                "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+              ]
+            },
+            {
+              "index": 2,
+              "ret": "sent",
+              "ok": true,
+              "expect": {
+                "money": 9150,
+                "curId": 2,
+                "curAmount": 60000
+              },
+              "money": 9150,
+              "m1": 411112,
+              "m2": 60000,
+              "tips": [
+                "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+              ]
+            },
+            {
+              "index": 2,
+              "ret": "sent",
+              "ok": true,
+              "expect": {
+                "money": 9650,
+                "curId": 2,
+                "curAmount": 55000
+              },
+              "money": 9650,
+              "m1": 411112,
+              "m2": 55000,
+              "tips": [
+                "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+              ]
+            },
+            {
+              "index": 2,
+              "ret": "sent",
+              "ok": true,
+              "expect": {
+                "money": 10150,
+                "curId": 2,
+                "curAmount": 50000
+              },
+              "money": 10150,
+              "m1": 411112,
+              "m2": 50000,
+              "tips": [
+                "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+                "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+              ]
+            }
+          ],
+          "d1": {
+            "index": 1,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 10300,
+              "curId": 1,
+              "curAmount": 322224
+            },
+            "money": 10300,
+            "m1": 322224,
+            "m2": 50000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 88888</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 10000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 150</font>"
+            ]
+          }
+        },
+        "upgrade": {
+          "beforeCount": 6,
+          "upRet": "sent",
+          "upOk": true,
+          "tips": [],
+          "snap": {
+            "guildID": 1,
+            "guildName": "记录行会",
+            "guildLv": 2,
+            "myOffice": 6,
+            "myCon": 70000,
+            "notice": "",
+            "money": 300,
+            "buildings": [
+              2,
+              2,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "sex": 0,
+                "lv": 1000,
+                "contribution": 70000
+              }
+            ],
+            "hasApply": false,
+            "records": [
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+              "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+            ],
+            "res": {
+              "m1": 322224,
+              "m2": 50000,
+              "m5": 70000,
+              "m33": 124000
+            }
+          }
+        },
+        "afterUpRecords": {
+          "ret": "sent",
+          "arrived": true,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]把练功房升级到2级",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+          ]
+        },
+        "upgradeReject": {
+          "rawUp3": {
+            "ret": "sent",
+            "rejFund": true,
+            "tips": [
+              "行会资金不足。",
+              "其他建筑等级不能超过管理大厅。"
+            ]
+          },
+          "rawUp2": {
+            "ret": "sent",
+            "rejCap": true,
+            "tips": [
+              "其他建筑等级不能超过管理大厅。"
+            ]
+          },
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]把练功房升级到2级",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+          ]
+        },
+        "final": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 70000,
+          "notice": "",
+          "money": 300,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "contribution": 70000
+            }
+          ],
+          "hasApply": false,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]把练功房升级到2级",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+          ],
+          "res": {
+            "m1": 322224,
+            "m2": 50000,
+            "m5": 70000,
+            "m33": 124000
+          }
+        }
+      }
+    },
+    "C": {
+      "ok": true,
+      "passed": 21,
+      "total": 21,
+      "failures": [],
+      "muted": {
+        "page1": true,
+        "page2": true
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "page1: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico",
+        "page2: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "checks": {
+        "C_page1_ready": true,
+        "C_records_cleared_after_restart": true,
+        "C_page2_ready_no_guild": true,
+        "C_page2_records_empty_no_guild": true,
+        "C_apply_sent": true,
+        "C_approve_join": true,
+        "C_page2_joined": true,
+        "C_record_join_approved": true,
+        "C_record_appoint_elite": true,
+        "C_record_appoint_elder": true,
+        "C_record_demote": true,
+        "C_record_appoint_tangzhu": true,
+        "C_record_idempotent_no_duplicate": true,
+        "C_kick_leave_record": true,
+        "C_kicked_page2_records_empty": true,
+        "C_page2_create_guild3": true,
+        "C_records_isolated_by_guild": true,
+        "C_guild3_dissolve_clears_records": true,
+        "C_guild1_dissolve_clears_records": true,
+        "C_status_api": true,
+        "C_resources_unchanged": true
+      },
+      "data": {
+        "p1Initial": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 70000,
+          "money": 300,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            }
+          ],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 322224,
+            "m2": 50000,
+            "m5": 70000,
+            "m33": 124000
+          }
+        },
+        "p1Records0": [],
+        "p2Initial": {
+          "snap": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 0,
+            "myOffice": 0,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [],
+            "members": [],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          },
+          "records": []
+        },
+        "approve": {
+          "p1": {
+            "guildID": 1,
+            "guildName": "记录行会",
+            "guildLv": 2,
+            "myOffice": 6,
+            "myCon": 70000,
+            "money": 300,
+            "buildings": [
+              2,
+              2,
+              1,
+              1
+            ],
+            "members": [
+              {
+                "roleID": 1,
+                "name": "?????185",
+                "office": 6,
+                "job": 3,
+                "lv": 1000
+              },
+              {
+                "roleID": 3,
+                "name": "閸曞洤锛?787",
+                "office": 0,
+                "job": 1,
+                "lv": 182
+              }
+            ],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 322224,
+              "m2": 50000,
+              "m5": 70000,
+              "m33": 124000
+            }
+          },
+          "p2": {
+            "guildID": 1,
+            "guildName": "记录行会",
+            "guildLv": 2,
+            "myOffice": 0,
+            "myCon": 0,
+            "money": 300,
+            "buildings": [
+              2,
+              2,
+              1,
+              1
+            ],
+            "members": [],
+            "hasApply": true,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          },
+          "name3": "閸曞洤锛?787"
+        },
+        "records1": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "records2": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "records3": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "records4": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "records5": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">堂主</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "records5b": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">堂主</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "kick": {
+          "kicked": true,
+          "p2Kicked": true,
+          "records": [
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]离开行会",
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">堂主</font>",
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+          ],
+          "p2Records": []
+        },
+        "guild3": {
+          "snap": {
+            "guildID": 3,
+            "guildName": "第二行会",
+            "guildLv": 1,
+            "myOffice": 6,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [],
+            "hasApply": true,
+            "records": [
+              "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+            ],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          },
+          "records": [
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+          ]
+        },
+        "dissolveGuild3": {
+          "quit": true,
+          "records": []
+        },
+        "dissolveGuild1": {
+          "quit": true,
+          "records": []
+        },
+        "api": {
+          "status": 200,
+          "implemented": true,
+          "systemId": 37,
+          "protocols": {
+            "c2s": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              11,
+              13,
+              14,
+              15,
+              16,
+              17,
+              22,
+              25,
+              26,
+              27,
+              31
+            ],
+            "s2c": [
+              1,
+              2,
+              3,
+              4,
+              6,
+              7,
+              8,
+              9,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              22,
+              25,
+              26,
+              27,
+              31,
+              57,
+              59
+            ]
+          },
+          "manageConfig": {
+            "historyLimit": 50,
+            "historyStorage": "memory-only",
+            "recordedEventTypes": [
+              1,
+              2,
+              3,
+              7,
+              8,
+              11
+            ],
+            "unrecordedEventTypes": [
+              4,
+              5,
+              6,
+              9,
+              10,
+              12,
+              13,
+              14,
+              15,
+              16
+            ]
+          },
+          "rulesManage": "C37/22（空包，Guild.sendManageList → sendBaseProto(22)）→ S37/22 int count + count×记录(time int,type int,ints(3) s/a/r,string name,string extra)，旧→新编码（客户端 parserManage unshift 最新置顶）；无行会返回 0 条不提示；已接入事件：type1 加入行会（创建行会/审批同意入会）、type2 离开行会（退出行会/被踢出）、type3 被任命（升职，r=新职位）、type7 捐献了（s=捐献货币/道具编号，a=数量）、type8 把建筑升级到 a 级（s=建筑 1..4）、type11 被降职了（降职/降为成员），同职位重复请求幂等不记录；每行会内存最多 50 条，不落库，服务重启清空，行会创建/解散时清理",
+          "storageManage": "行会管理记录（C37/22/S37/22）仅保存在本进程内存 GuildManageHistory（按行会编号隔离，每行会最多保留 ManageHistoryLimit=50 条，旧→新编码供客户端 parserManage unshift 置顶），不写入 GuildPublicInfo/数据库；服务重启后清空，创建行会时清理同编号旧记录，解散单成员行会时清理",
+          "clientManage": "C37/22：Guild.sendManageList() → sendBaseProto(22) 空包；S37/22 postManageList 读 int count + count×parserManage（int time → Dates.fmtBySec(turnMs(time)) + int type + readInts(3){s,a,r} + string l + string d；switch type 1..16 用 LanguageConfig guild40..56 生成记录文本并 this.records.unshift 置顶）；GuildManagePanel（模块 333969，skin GuildManageBuildSkin）open 时关联 postManageList → update() setList(messageList, records) 并调用 sendManageList()；模块 175922 GuildTaskInfo 为行会任务 C37/19/20/21 结构（readInts(4) taskId/param/npcId/state，本轮未接入）",
+          "notImplemented": [
+            "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+            "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；管理记录 C37/22/S37/22 已实现（事件 1/2/3/7/8/11 进程内历史，不落库）；剩余禅让/弹劾 C37/10、行会任务 C37/19/20/21",
+            "行会管理记录未接入事件（客户端 parserManage type 4 禅让/5 弹劾成功/6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+            "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+            "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+            "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+            "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+          ],
+          "verification": "analysis/9377/guild-manage-r149-verification-20261222.json"
+        },
+        "final": {
+          "page1": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 2,
+            "myOffice": 0,
+            "myCon": 70000,
+            "money": 300,
+            "buildings": [
+              2,
+              2,
+              1,
+              1
+            ],
+            "members": [],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 322224,
+              "m2": 50000,
+              "m5": 70000,
+              "m33": 124000
+            }
+          },
+          "page2": {
+            "guildID": 0,
+            "guildName": "",
+            "guildLv": 1,
+            "myOffice": 0,
+            "myCon": 0,
+            "money": 0,
+            "buildings": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "members": [],
+            "hasApply": false,
+            "records": [],
+            "res": {
+              "m1": 0,
+              "m2": 0,
+              "m5": 0,
+              "m33": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "data": {
+    "A": {
+      "env": {
+        "buildingNames": [
+          "管理大厅",
+          "练功房",
+          "行会商店",
+          "议事堂"
+        ],
+        "impeachCost": 10000,
+        "impeachTime": {
+          "0": 259200,
+          "1": 259200,
+          "2": 259200,
+          "3": 259200,
+          "4": 259200,
+          "5": 259200
+        },
+        "hasGuildManagePanel": true,
+        "guildTaskConfigCount": 9,
+        "role": {
+          "name": "",
+          "job": 3,
+          "lv": 1000
+        }
+      },
+      "initial": {
+        "guildID": 0,
+        "guildName": "",
+        "guildLv": 0,
+        "myOffice": 0,
+        "myCon": 0,
+        "notice": "",
+        "money": 0,
+        "buildings": [],
+        "members": [],
+        "hasApply": false,
+        "records": [],
+        "res": {
+          "m1": 500000,
+          "m2": 100000,
+          "m5": 0,
+          "m33": 174000
+        }
+      },
+      "noGuild": {
+        "ret": "sent",
+        "arrived": true,
+        "records": [],
+        "tips": [],
+        "errTips": []
+      },
+      "created": {
+        "createRet": "sent",
+        "createdOk": true,
+        "snap": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 0,
+          "notice": "",
+          "money": 5000,
+          "buildings": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "contribution": 0
+            }
+          ],
+          "hasApply": false,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+          ],
+          "res": {
+            "m1": 500000,
+            "m2": 100000,
+            "m5": 0,
+            "m33": 174000
+          }
+        }
+      },
+      "createdRecords": {
+        "ret": "sent",
+        "arrived": true,
+        "records": [
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+        ]
+      },
+      "donate2": [
+        {
+          "index": 2,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 5500,
+            "curId": 2,
+            "curAmount": 95000
+          },
+          "money": 5500,
+          "m1": 500000,
+          "m2": 95000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>"
+          ]
+        },
+        {
+          "index": 2,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 6000,
+            "curId": 2,
+            "curAmount": 90000
+          },
+          "money": 6000,
+          "m1": 500000,
+          "m2": 90000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+          ]
+        },
+        {
+          "index": 2,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 6500,
+            "curId": 2,
+            "curAmount": 85000
+          },
+          "money": 6500,
+          "m1": 500000,
+          "m2": 85000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+          ]
+        },
+        {
+          "index": 2,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 7000,
+            "curId": 2,
+            "curAmount": 80000
+          },
+          "money": 7000,
+          "m1": 500000,
+          "m2": 80000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+          ]
+        },
+        {
+          "index": 2,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 7500,
+            "curId": 2,
+            "curAmount": 75000
+          },
+          "money": 7500,
+          "m1": 500000,
+          "m2": 75000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+          ]
+        }
+      ],
+      "donate1": {
+        "index": 1,
+        "ret": "sent",
+        "ok": true,
+        "expect": {
+          "money": 7650,
+          "curId": 1,
+          "curAmount": 411112
+        },
+        "money": 7650,
+        "m1": 411112,
+        "m2": 75000,
+        "tips": [
+          "<font color =\"16657709\">消耗</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 88888</font>",
+          "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 10000</font>",
+          "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 150</font>"
+        ]
+      },
+      "donateReject": {
+        "d2Full": {
+          "index": 2,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "tip": "今日捐献次数已用完"
+          },
+          "money": 7650,
+          "m1": 411112,
+          "m2": 75000,
+          "tips": [
+            "今日捐献次数已用完。"
+          ]
+        },
+        "d1Full": {
+          "index": 1,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "tip": "今日捐献次数已用完"
+          },
+          "money": 7650,
+          "m1": 411112,
+          "m2": 75000,
+          "tips": [
+            "今日捐献次数已用完。"
+          ]
+        }
+      },
+      "afterDonate": {
+        "ret": "sent",
+        "arrived": true,
+        "records": [
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+        ]
+      },
+      "api": {
+        "status": 200,
+        "bytes": 13286,
+        "implemented": true,
+        "systemId": 37,
+        "protocols": {
+          "c2s": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11,
+            13,
+            14,
+            15,
+            16,
+            17,
+            22,
+            25,
+            26,
+            27,
+            31
+          ],
+          "s2c": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            22,
+            25,
+            26,
+            27,
+            31,
+            57,
+            59
+          ]
+        },
+        "manageConfig": {
+          "historyLimit": 50,
+          "historyStorage": "memory-only",
+          "recordedEventTypes": [
+            1,
+            2,
+            3,
+            7,
+            8,
+            11
+          ],
+          "unrecordedEventTypes": [
+            4,
+            5,
+            6,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        "rulesManage": "C37/22（空包，Guild.sendManageList → sendBaseProto(22)）→ S37/22 int count + count×记录(time int,type int,ints(3) s/a/r,string name,string extra)，旧→新编码（客户端 parserManage unshift 最新置顶）；无行会返回 0 条不提示；已接入事件：type1 加入行会（创建行会/审批同意入会）、type2 离开行会（退出行会/被踢出）、type3 被任命（升职，r=新职位）、type7 捐献了（s=捐献货币/道具编号，a=数量）、type8 把建筑升级到 a 级（s=建筑 1..4）、type11 被降职了（降职/降为成员），同职位重复请求幂等不记录；每行会内存最多 50 条，不落库，服务重启清空，行会创建/解散时清理",
+        "storageManage": "行会管理记录（C37/22/S37/22）仅保存在本进程内存 GuildManageHistory（按行会编号隔离，每行会最多保留 ManageHistoryLimit=50 条，旧→新编码供客户端 parserManage unshift 置顶），不写入 GuildPublicInfo/数据库；服务重启后清空，创建行会时清理同编号旧记录，解散单成员行会时清理",
+        "clientManage": "C37/22：Guild.sendManageList() → sendBaseProto(22) 空包；S37/22 postManageList 读 int count + count×parserManage（int time → Dates.fmtBySec(turnMs(time)) + int type + readInts(3){s,a,r} + string l + string d；switch type 1..16 用 LanguageConfig guild40..56 生成记录文本并 this.records.unshift 置顶）；GuildManagePanel（模块 333969，skin GuildManageBuildSkin）open 时关联 postManageList → update() setList(messageList, records) 并调用 sendManageList()；模块 175922 GuildTaskInfo 为行会任务 C37/19/20/21 结构（readInts(4) taskId/param/npcId/state，本轮未接入）",
+        "notImplemented": [
+          "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+          "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；管理记录 C37/22/S37/22 已实现（事件 1/2/3/7/8/11 进程内历史，不落库）；剩余禅让/弹劾 C37/10、行会任务 C37/19/20/21",
+          "行会管理记录未接入事件（客户端 parserManage type 4 禅让/5 弹劾成功/6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+          "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+          "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+          "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+          "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+        ],
+        "verification": "analysis/9377/guild-manage-r149-verification-20261222.json"
+      },
+      "final": {
+        "guildID": 1,
+        "guildName": "记录行会",
+        "guildLv": 2,
+        "myOffice": 6,
+        "myCon": 35000,
+        "notice": "",
+        "money": 7650,
+        "buildings": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "lv": 1000,
+            "contribution": 35000
+          }
+        ],
+        "hasApply": false,
+        "records": [
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]加入行会"
+        ],
+        "res": {
+          "m1": 411112,
+          "m2": 75000,
+          "m5": 35000,
+          "m33": 149000
+        }
+      }
+    },
+    "B": {
+      "initial": {
+        "guildID": 1,
+        "guildName": "记录行会",
+        "guildLv": 2,
+        "myOffice": 6,
+        "myCon": 35000,
+        "notice": "",
+        "money": 7650,
+        "buildings": [
+          2,
+          1,
+          1,
+          1
+        ],
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "lv": 1000,
+            "contribution": 35000
+          }
+        ],
+        "hasApply": false,
+        "records": [],
+        "res": {
+          "m1": 411112,
+          "m2": 75000,
+          "m5": 35000,
+          "m33": 149000
+        }
+      },
+      "clearPull": {
+        "ret": "sent",
+        "arrived": true,
+        "records": []
+      },
+      "crossDayDonate": {
+        "d2": [
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 8150,
+              "curId": 2,
+              "curAmount": 70000
+            },
+            "money": 8150,
+            "m1": 411112,
+            "m2": 70000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 8650,
+              "curId": 2,
+              "curAmount": 65000
+            },
+            "money": 8650,
+            "m1": 411112,
+            "m2": 65000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 9150,
+              "curId": 2,
+              "curAmount": 60000
+            },
+            "money": 9150,
+            "m1": 411112,
+            "m2": 60000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 9650,
+              "curId": 2,
+              "curAmount": 55000
+            },
+            "money": 9650,
+            "m1": 411112,
+            "m2": 55000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          },
+          {
+            "index": 2,
+            "ret": "sent",
+            "ok": true,
+            "expect": {
+              "money": 10150,
+              "curId": 2,
+              "curAmount": 50000
+            },
+            "money": 10150,
+            "m1": 411112,
+            "m2": 50000,
+            "tips": [
+              "<font color =\"16657709\">消耗</font> <font color =\"16767295\">流通灵符</font><font color =\"16767295\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 5000</font>",
+              "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 500</font>"
+            ]
+          }
+        ],
+        "d1": {
+          "index": 1,
+          "ret": "sent",
+          "ok": true,
+          "expect": {
+            "money": 10300,
+            "curId": 1,
+            "curAmount": 322224
+          },
+          "money": 10300,
+          "m1": 322224,
+          "m2": 50000,
+          "tips": [
+            "<font color =\"16657709\">消耗</font> <font color =\"14868436\">元宝</font><font color =\"14868436\"> x 88888</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"13779707\">行会贡献</font><font color =\"13779707\"> x 10000</font>",
+            "<font color =\"3532333\">获得</font> <font color =\"3532333\">行会资金</font><font color =\"3532333\"> x 150</font>"
+          ]
+        }
+      },
+      "upgrade": {
+        "beforeCount": 6,
+        "upRet": "sent",
+        "upOk": true,
+        "tips": [],
+        "snap": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 70000,
+          "notice": "",
+          "money": 300,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "sex": 0,
+              "lv": 1000,
+              "contribution": 70000
+            }
+          ],
+          "hasApply": false,
+          "records": [
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+            "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+          ],
+          "res": {
+            "m1": 322224,
+            "m2": 50000,
+            "m5": 70000,
+            "m33": 124000
+          }
+        }
+      },
+      "afterUpRecords": {
+        "ret": "sent",
+        "arrived": true,
+        "records": [
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]把练功房升级到2级",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+        ]
+      },
+      "upgradeReject": {
+        "rawUp3": {
+          "ret": "sent",
+          "rejFund": true,
+          "tips": [
+            "行会资金不足。",
+            "其他建筑等级不能超过管理大厅。"
+          ]
+        },
+        "rawUp2": {
+          "ret": "sent",
+          "rejCap": true,
+          "tips": [
+            "其他建筑等级不能超过管理大厅。"
+          ]
+        },
+        "records": [
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]把练功房升级到2级",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+        ]
+      },
+      "final": {
+        "guildID": 1,
+        "guildName": "记录行会",
+        "guildLv": 2,
+        "myOffice": 6,
+        "myCon": 70000,
+        "notice": "",
+        "money": 300,
+        "buildings": [
+          2,
+          2,
+          1,
+          1
+        ],
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "sex": 0,
+            "lv": 1000,
+            "contribution": 70000
+          }
+        ],
+        "hasApply": false,
+        "records": [
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]把练功房升级到2级",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了88888元宝",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符",
+          "2026-12-22 07:00  [<font color =\"#5186fd\">?????185</font>]捐献了5000流通灵符"
+        ],
+        "res": {
+          "m1": 322224,
+          "m2": 50000,
+          "m5": 70000,
+          "m33": 124000
+        }
+      }
+    },
+    "C": {
+      "p1Initial": {
+        "guildID": 1,
+        "guildName": "记录行会",
+        "guildLv": 2,
+        "myOffice": 6,
+        "myCon": 70000,
+        "money": 300,
+        "buildings": [
+          2,
+          2,
+          1,
+          1
+        ],
+        "members": [
+          {
+            "roleID": 1,
+            "name": "?????185",
+            "office": 6,
+            "job": 3,
+            "lv": 1000
+          }
+        ],
+        "hasApply": false,
+        "records": [],
+        "res": {
+          "m1": 322224,
+          "m2": 50000,
+          "m5": 70000,
+          "m33": 124000
+        }
+      },
+      "p1Records0": [],
+      "p2Initial": {
+        "snap": {
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 0,
+          "myOffice": 0,
+          "myCon": 0,
+          "money": 0,
+          "buildings": [],
+          "members": [],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "records": []
+      },
+      "approve": {
+        "p1": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 6,
+          "myCon": 70000,
+          "money": 300,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "members": [
+            {
+              "roleID": 1,
+              "name": "?????185",
+              "office": 6,
+              "job": 3,
+              "lv": 1000
+            },
+            {
+              "roleID": 3,
+              "name": "閸曞洤锛?787",
+              "office": 0,
+              "job": 1,
+              "lv": 182
+            }
+          ],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 322224,
+            "m2": 50000,
+            "m5": 70000,
+            "m33": 124000
+          }
+        },
+        "p2": {
+          "guildID": 1,
+          "guildName": "记录行会",
+          "guildLv": 2,
+          "myOffice": 0,
+          "myCon": 0,
+          "money": 300,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "members": [],
+          "hasApply": true,
+          "records": [],
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "name3": "閸曞洤锛?787"
+      },
+      "records1": [
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+      ],
+      "records2": [
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+      ],
+      "records3": [
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+      ],
+      "records4": [
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+      ],
+      "records5": [
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">堂主</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+      ],
+      "records5b": [
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">堂主</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+        "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+      ],
+      "kick": {
+        "kicked": true,
+        "p2Kicked": true,
+        "records": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]离开行会",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">堂主</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被降职了",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">长老</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]被任命<font color =\"#35e62d\">精英</font>",
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ],
+        "p2Records": []
+      },
+      "guild3": {
+        "snap": {
+          "guildID": 3,
+          "guildName": "第二行会",
+          "guildLv": 1,
+          "myOffice": 6,
+          "myCon": 0,
+          "money": 0,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "members": [],
+          "hasApply": true,
+          "records": [
+            "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+          ],
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        },
+        "records": [
+          "2026-12-22 07:02  [<font color =\"#5186fd\">閸曞洤锛?787</font>]加入行会"
+        ]
+      },
+      "dissolveGuild3": {
+        "quit": true,
+        "records": []
+      },
+      "dissolveGuild1": {
+        "quit": true,
+        "records": []
+      },
+      "api": {
+        "status": 200,
+        "implemented": true,
+        "systemId": 37,
+        "protocols": {
+          "c2s": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            11,
+            13,
+            14,
+            15,
+            16,
+            17,
+            22,
+            25,
+            26,
+            27,
+            31
+          ],
+          "s2c": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            22,
+            25,
+            26,
+            27,
+            31,
+            57,
+            59
+          ]
+        },
+        "manageConfig": {
+          "historyLimit": 50,
+          "historyStorage": "memory-only",
+          "recordedEventTypes": [
+            1,
+            2,
+            3,
+            7,
+            8,
+            11
+          ],
+          "unrecordedEventTypes": [
+            4,
+            5,
+            6,
+            9,
+            10,
+            12,
+            13,
+            14,
+            15,
+            16
+          ]
+        },
+        "rulesManage": "C37/22（空包，Guild.sendManageList → sendBaseProto(22)）→ S37/22 int count + count×记录(time int,type int,ints(3) s/a/r,string name,string extra)，旧→新编码（客户端 parserManage unshift 最新置顶）；无行会返回 0 条不提示；已接入事件：type1 加入行会（创建行会/审批同意入会）、type2 离开行会（退出行会/被踢出）、type3 被任命（升职，r=新职位）、type7 捐献了（s=捐献货币/道具编号，a=数量）、type8 把建筑升级到 a 级（s=建筑 1..4）、type11 被降职了（降职/降为成员），同职位重复请求幂等不记录；每行会内存最多 50 条，不落库，服务重启清空，行会创建/解散时清理",
+        "storageManage": "行会管理记录（C37/22/S37/22）仅保存在本进程内存 GuildManageHistory（按行会编号隔离，每行会最多保留 ManageHistoryLimit=50 条，旧→新编码供客户端 parserManage unshift 置顶），不写入 GuildPublicInfo/数据库；服务重启后清空，创建行会时清理同编号旧记录，解散单成员行会时清理",
+        "clientManage": "C37/22：Guild.sendManageList() → sendBaseProto(22) 空包；S37/22 postManageList 读 int count + count×parserManage（int time → Dates.fmtBySec(turnMs(time)) + int type + readInts(3){s,a,r} + string l + string d；switch type 1..16 用 LanguageConfig guild40..56 生成记录文本并 this.records.unshift 置顶）；GuildManagePanel（模块 333969，skin GuildManageBuildSkin）open 时关联 postManageList → update() setList(messageList, records) 并调用 sendManageList()；模块 175922 GuildTaskInfo 为行会任务 C37/19/20/21 结构（readInts(4) taskId/param/npcId/state，本轮未接入）",
+        "notImplemented": [
+          "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+          "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；管理记录 C37/22/S37/22 已实现（事件 1/2/3/7/8/11 进程内历史，不落库）；剩余禅让/弹劾 C37/10、行会任务 C37/19/20/21",
+          "行会管理记录未接入事件（客户端 parserManage type 4 禅让/5 弹劾成功/6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+          "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+          "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+          "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+          "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+        ],
+        "verification": "analysis/9377/guild-manage-r149-verification-20261222.json"
+      },
+      "final": {
+        "page1": {
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 2,
+          "myOffice": 0,
+          "myCon": 70000,
+          "money": 300,
+          "buildings": [
+            2,
+            2,
+            1,
+            1
+          ],
+          "members": [],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 322224,
+            "m2": 50000,
+            "m5": 70000,
+            "m33": 124000
+          }
+        },
+        "page2": {
+          "guildID": 0,
+          "guildName": "",
+          "guildLv": 1,
+          "myOffice": 0,
+          "myCon": 0,
+          "money": 0,
+          "buildings": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "members": [],
+          "hasApply": false,
+          "records": [],
+          "res": {
+            "m1": 0,
+            "m2": 0,
+            "m5": 0,
+            "m33": 0
+          }
+        }
+      }
+    }
+  },
+  "statusApi": {
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "pid": 26512,
+    "wrapper": 19556,
+    "apis": {
+      "fire-dragon-task": {
+        "bytes": 9234,
+        "status": 200
+      },
+      "chuangguan-gift": {
+        "bytes": 8555,
+        "status": 200
+      },
+      "fire-dragon-direct": {
+        "bytes": 6469,
+        "status": 200
+      },
+      "fire-dragon-gift": {
+        "bytes": 5314,
+        "status": 200
+      },
+      "fire-dragon-treasury": {
+        "bytes": 6213,
+        "status": 200
+      },
+      "lucky-wheel": {
+        "bytes": 7328,
+        "status": 200
+      },
+      "beast-trial": {
+        "bytes": 22818,
+        "status": 200
+      },
+      "superior-equip": {
+        "bytes": 19996,
+        "status": 200
+      },
+      "relive-sys-fb": {
+        "bytes": 4031,
+        "status": 200
+      },
+      "imperial-chat": {
+        "bytes": 8733,
+        "status": 200
+      },
+      "imperium-battle-pass": {
+        "bytes": 108385,
+        "status": 200
+      },
+      "imperium-final-reward": {
+        "bytes": 19069,
+        "status": 200
+      },
+      "imperium-morale": {
+        "bytes": 2100,
+        "status": 200
+      },
+      "imperium-belong": {
+        "bytes": 3251,
+        "status": 200
+      },
+      "imperium-break": {
+        "bytes": 4384,
+        "status": 200
+      },
+      "imperium-troops": {
+        "bytes": 12325,
+        "status": 200
+      },
+      "zhaocaibao": {
+        "bytes": 5196,
+        "status": 200
+      },
+      "merge-notice": {
+        "bytes": 2942,
+        "status": 200
+      },
+      "warsoul": {
+        "bytes": 2611,
+        "status": 200
+      },
+      "legacy-bounty": {
+        "bytes": 4742,
+        "status": 200
+      },
+      "guild": {
+        "bytes": 17919,
+        "status": 200
+      },
+      "primordial": {
+        "bytes": 23502,
+        "status": 200
+      },
+      "privilege-gift": {
+        "bytes": 1317,
+        "status": 200
+      },
+      "ai-assist": {
+        "bytes": 2248,
+        "status": 200
+      },
+      "daily-recharge-task": {
+        "bytes": 946,
+        "status": 200
+      }
+    },
+    "guildStatus": {
+      "bytes": 17919,
+      "protocols": {
+        "c2s": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          11,
+          13,
+          14,
+          15,
+          16,
+          17,
+          22,
+          25,
+          26,
+          27,
+          31
+        ],
+        "s2c": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          22,
+          25,
+          26,
+          27,
+          31,
+          57,
+          59
+        ]
+      },
+      "manageConfig": {
+        "historyLimit": 50,
+        "historyStorage": "memory-only",
+        "recordedEventTypes": [
+          1,
+          2,
+          3,
+          7,
+          8,
+          11
+        ],
+        "unrecordedEventTypes": [
+          4,
+          5,
+          6,
+          9,
+          10,
+          12,
+          13,
+          14,
+          15,
+          16
+        ]
+      },
+      "rulesManage": "C37/22（空包，Guild.sendManageList → sendBaseProto(22)）→ S37/22 int count + count×记录(time int,type int,ints(3) s/a/r,string name,string extra)，旧→新编码（客户端 parserManage unshift 最新置顶）；无行会返回 0 条不提示；已接入事件：type1 加入行会（创建行会/审批同意入会）、type2 离开行会（退出行会/被踢出）、type3 被任命（升职，r=新职位）、type7 捐献了（s=捐献货币/道具编号，a=数量）、type8 把建筑升级到 a 级（s=建筑 1..4）、type11 被降职了（降职/降为成员），同职位重复请求幂等不记录；每行会内存最多 50 条，不落库，服务重启清空，行会创建/解散时清理",
+      "storageManage": "行会管理记录（C37/22/S37/22）仅保存在本进程内存 GuildManageHistory（按行会编号隔离，每行会最多保留 ManageHistoryLimit=50 条，旧→新编码供客户端 parserManage unshift 置顶），不写入 GuildPublicInfo/数据库；服务重启后清空，创建行会时清理同编号旧记录，解散单成员行会时清理",
+      "clientManage": "C37/22：Guild.sendManageList() → sendBaseProto(22) 空包；S37/22 postManageList 读 int count + count×parserManage（int time → Dates.fmtBySec(turnMs(time)) + int type + readInts(3){s,a,r} + string l + string d；switch type 1..16 用 LanguageConfig guild40..56 生成记录文本并 this.records.unshift 置顶）；GuildManagePanel（模块 333969，skin GuildManageBuildSkin）open 时关联 postManageList → update() setList(messageList, records) 并调用 sendManageList()；模块 175922 GuildTaskInfo 为行会任务 C37/19/20/21 结构（readInts(4) taskId/param/npcId/state，本轮未接入）",
+      "notImplemented": [
+        "行会捐献累计奖励领取（GuildDonRewardConfig 500/1250/2500/4000 阶奖励，S37/32 位图仅编码未接入领取协议）",
+        "职位变更 C37/9 已实现（任命/降职/广播/名额）；公告 C37/14 已实现（修改/校验/广播刷新）；改名 C37/31 已实现（帮主/6字与字符校验/改名卡/重名/广播 S37/57+S37/12(2)）；行会频道聊天 C37/26/S37/26/C37/27/S37/27 已实现（同会在线广播+发送者回显+进程内历史，不落库）；管理记录 C37/22/S37/22 已实现（事件 1/2/3/7/8/11 进程内历史，不落库）；剩余禅让/弹劾 C37/10、行会任务 C37/19/20/21",
+        "行会管理记录未接入事件（客户端 parserManage type 4 禅让/5 弹劾成功/6 行会副本首通/9 行会商店获得/10 行会强盗击杀/12-13 结盟/14-16 联盟与宣战未产生记录）",
+        "行会改名 SDK 敏感词审核（phpChangeName/changeNameReviewing 审核队列与 S37/76 postPhpGuildName、S37/75 phpNotice 均未推送；服务端仅本地字符规则校验，GuildConfig 审核文案保留配置）",
+        "行会聊天敏感词服务端审核、@ 提及专用提示、语音/表情码校验与行会仓库提示 GuildChatType.enGuildChatDepotTips(3)（客户端 msgSecCheck 在外层，本地只做普通文本规则）",
+        "行会战/联盟/商店/图腾/红包/宝藏/行会副本等扩展玩法",
+        "成员战力 power 与 VIP/月卡真实值（当前保存 0），离线成员 downTime 固定 3600（仅区分在线 0）"
+      ],
+      "verification": "analysis/9377/guild-manage-r149-verification-20261222.json"
+    }
+  },
+  "db": {
+    "A": {
+      "label": "A-final",
+      "rows": 5,
+      "sumLen": 315196,
+      "id1StateLen": 103237,
+      "id3StateLen": 51452,
+      "id1CreatedAt": 1797504144,
+      "id1GuildId": 1,
+      "id1GuildName": "记录行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 411112
+        },
+        {
+          "Type": 2,
+          "Amount": 75000
+        },
+        {
+          "Type": 5,
+          "Amount": 35000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {
+        "r149-guild-manage-marker": 1,
+        "guild-donate:used:1": 1,
+        "guild-donate:used:2": 5,
+        "guild-donate:day": 20261222,
+        "guild-donate:num": 6
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|记录行会|2|1|1|1|7650||60|1|2|3|1|0",
+      "memberRows": "1|1|1|6|3|0|35000|35000|35000|1000|0",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "B": {
+      "label": "B-final",
+      "rows": 5,
+      "sumLen": 315197,
+      "id1StateLen": 103238,
+      "id3StateLen": 51452,
+      "id1CreatedAt": 1797504144,
+      "id1GuildId": 1,
+      "id1GuildName": "记录行会",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 322224
+        },
+        {
+          "Type": 2,
+          "Amount": 50000
+        },
+        {
+          "Type": 5,
+          "Amount": 70000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {
+        "r149-guild-manage-marker": 1,
+        "guild-donate:day": 20261222,
+        "guild-donate:num": 12,
+        "guild-donate:used:1": 1,
+        "guild-donate:used:2": 5
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "1",
+        "members": "1",
+        "applies": "0",
+        "skills": "3"
+      },
+      "guildRow": "1|记录行会|2|2|1|1|300||60|1|2|3|1|0",
+      "memberRows": "1|1|1|6|3|0|70000|70000|70000|1000|0",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "C": {
+      "label": "C-final",
+      "rows": 5,
+      "sumLen": 361701,
+      "id1StateLen": 103238,
+      "id3StateLen": 97956,
+      "id1CreatedAt": 1797504144,
+      "id1GuildId": 0,
+      "id1GuildName": "",
+      "id3GuildId": 0,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 322224
+        },
+        {
+          "Type": 2,
+          "Amount": 50000
+        },
+        {
+          "Type": 5,
+          "Amount": 70000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {
+        "r149-guild-manage-marker": 1,
+        "guild-donate:day": 20261222,
+        "guild-donate:num": 12,
+        "guild-donate:used:1": 1,
+        "guild-donate:used:2": 5
+      },
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "postFormalStart": {
+      "label": "post-formal-start",
+      "rows": 5,
+      "sumLen": 276029,
+      "id1StateLen": 64041,
+      "id3StateLen": 51481,
+      "id1CreatedAt": 1797504144,
+      "id1GuildId": 1,
+      "id1GuildName": "?????????",
+      "id3GuildId": null,
+      "id3GuildName": "",
+      "id1Currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "id3Currencies": [],
+      "id1Counters": {},
+      "id3Counters": {},
+      "guildTables": [
+        "guildpublicinfo",
+        "guildpublicinfo_applies",
+        "guildpublicinfo_guilds",
+        "guildpublicinfo_members",
+        "guildpublicinfo_skills"
+      ],
+      "publicRows": {
+        "guilds": "0",
+        "members": "0",
+        "applies": "0",
+        "skills": "0"
+      },
+      "guildRow": "",
+      "memberRows": "",
+      "applyRows": "",
+      "guildCommit": 1
+    },
+    "restore": {
+      "map": {
+        "RowsCnt": "5",
+        "SUM": "276029",
+        "Id1": "64041",
+        "CreatedAt": "1797504144",
+        "Level": "1000",
+        "Job": "3",
+        "Id2-5": "50312/51481/56822/53373",
+        "Id1Guild": "1|?????????",
+        "Id3Guild": "undefined|",
+        "Id1Currencies": "[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+        "Id1Counters": "{}",
+        "Id3Counters": "{}",
+        "RulesSame": "true",
+        "RulesSha256": "A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8",
+        "PublicTables": "0",
+        "PublicCommit": "0"
+      },
+      "configSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "configPort": "Port=18080（config.ini.bak 与现 config.ini 一致）"
+    }
+  },
+  "server": {
+    "formalPid": 26512,
+    "formalWrapper": 19556,
+    "startedAt": "2026-12-22 07:03:25 +08:00 wrapper=19556 return=0",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": "25/25 status API 200",
+    "mysql3306": "LISTEN PID 15804",
+    "cleanup": "TEMP/opencode/r149 已删除；9420/9510/9511/9512/9513 无监听；本轮无头 Edge 残留 0（msedge 仅用户可见 Edge 11 进程，未触碰线上驱动）；config.ini 已恢复 Port=18080；TianzunAutoRepairWatchdog 保持每 1 分钟 Trigger（IgnoreNew+lock），下一轮 round 150"
+  },
+  "attempts": {
+    "attempt1": "A 18/19、B 6/7、C 21/21：仅 A_final_state/B_final_state 失败，原因为测试断言误期望贡献货币 5 不变且把客户端 iCurrency 33 号灵符显示值（含界面折算：A 149000/B 124000）当成服务端值；DB 审计证明 33 号灵符恒为 74000、贡献 m5 为 35000/70000（捐献奖励）。修正断言后完整重跑 A 19/19、B 7/7、C 21/21 共 47/47 全绿。留档 attempts/attempt1/。",
+    "final": "最终一轮 run-all.ps1：A 19/19、B 7/7、C 21/21 共 47/47 全绿；restore baseline 一致；正式服务 PID 26512 启动 200；25/25 status API 200（guild 17919B）。"
+  },
+  "limitations": [
+    "行会管理记录仅保存在服务进程内存 GuildManageHistory（按行会编号隔离、最多 50 条），不写入 GuildPublicInfo/数据库；服务重启后清空（Phase B/C 实测重启后 records=0）；未发 51 条验证裁剪顺序。",
+    "未登录线上 9377 抓包：依据本地 1460 配置（LanguageConfig guild40..56、GuildConfig buildingNames/impeachCost、GuildDonateConfig）与 1460/9377 同版本主包模块 72250/333969/214396/155428 消费逻辑实现，未对原服 S37/22 记录格式/上限/排序或错误码抓包核验。",
+    "仅记录本地已接入操作事件 type1/2/3/7/8/11；未接入事件 type4 禅让/5 弹劾成功（C37/10 未实现）/6 行会副本首通/9 行会商店/10 行会强盗/12-13 结盟/14-16 联盟与宣战不产生记录，对应面板文案未实测。",
+    "C37/22 无行会返回 0 条不提示已实测；但 GuildManagePanel 未做真实鼠标点击/弹窗截图（仅验证 window.GuildManagePanel 为函数、C37/22 原生协议入口 sendManageList、客户端 postManageList/parserManage 生成 records 文案与顺序断言 + 主界面截图 phaseA/B/C-client.png）。",
+    "建会未扣创建道具（本地既有规则）；捐赠测试货币由 fixture 注入（Id1 1=500000/2=100000），跨日通过 fixture 修改 Counters guild-donate:day 并重启模拟，未测自然跨日；建筑升级仅实测练功房 1→2（10000），资金不足与管理大厅等级上限拒绝已测。",
+    "Phase C 双会话实测两账号入会/审批/任免/踢出/退会解散/跨会隔离；未测 3+ 成员并发、管理记录并发读写、发言瞬间断线。",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated/DB schema；管理记录不落库，公共表仍 4 明细表 + commit；未跑其它玩法全量回归。",
+    "T11 行会剩余未实现：S37/32 累计捐献奖励领取（客户端无调用入口）、禅让/弹劾 C37/10、行会任务 C37/19/20/21（GuildTaskInfo 结构已核对、GuildTaskConfig 9 条 mission 1/2）、行会战/联盟/商店/图腾/红包/宝藏/跨服/PK 等扩展玩法。"
+  ],
+  "nextRoundPriority": [
+    "1) 霸主神装257 其余剩余（cond=12/subCond=7 保持关闭；56016xxx/56021xxx cond2 依赖坐骑 LevelTemplate80 未接入；ExclusiveSkillSourceUid/EquipSuitHelper top SupId 独立黑盒；满包替换/乾坤袋(8)/死亡掉落/回收边界；原生UI；勿重复 r144 族18 与 r136 63005000）",
+    "2) 127/12 剩余细节（死亡爆装/至尊装不能入乾坤袋等配置边界）",
+    "3) 特权其余（503 已过期阶段直购 2025.8.26~8.31；192 开服第27~34天活动）",
+    "4) 怪物刷新/BOSS刷新位置/时间/按天活动（盘古地图 39041..39445 刷怪启用与剑神密藏系统678 为后续依赖；12 必爆神宝 BOSS/2 沙城争霸）",
+    "5) 皇图霸业128/126剩余类型/type",
+    "6) T16 全量点击抓包对照",
+    "7) T12/T13 剩余细节",
+    "8) T11 行会扩展后续剩余（C37/9 职位变更 r145、C37/14 公告 r146、C37/31 改名 r147、C37/26 行会频道聊天 r148、C37/22 管理记录 r149 已完成勿重复；S37/32 累计捐献奖励领取（客户端无调用入口）、禅让/弹劾 C37/10、行会任务 C37/19-21、行会战/商店/图腾/红包/跨服/PK；勿重复 r135/r132）"
+  ],
+  "evidenceDir": "analysis/9377/guild-manage-r149-20261222/",
+  "evidenceFiles": [
+    "phaseA-client.json",
+    "phaseA-client.png",
+    "phaseA-server-log.txt",
+    "phaseA-server-pid.txt",
+    "phaseA-server-started-at.txt",
+    "phaseB-client.json",
+    "phaseB-client.png",
+    "phaseB-server-log.txt",
+    "phaseB-server-pid.txt",
+    "phaseB-server-started-at.txt",
+    "phaseC-pair.json",
+    "phaseC-client.png",
+    "phaseC-server-log.txt",
+    "phaseC-server-pid.txt",
+    "phaseC-server-started-at.txt",
+    "dbcheck-A-final.json",
+    "dbcheck-B-final.json",
+    "dbcheck-C-final.json",
+    "dbcheck-post-formal-start.json",
+    "restore-final-db.txt",
+    "status-api-final.json",
+    "status-api-guild-body.json",
+    "fixture-A.json",
+    "fixture-B.json",
+    "fixture-C.json",
+    "build.log",
+    "baseline-roleinfo.sql",
+    "config.ini.bak",
+    "formal-server-pid.txt",
+    "formal-server-wrapper-pid.txt",
+    "formal-server-started-at.txt",
+    "run-all-raw.log",
+    "scripts/",
+    "attempts/attempt1/"
+  ]
+}

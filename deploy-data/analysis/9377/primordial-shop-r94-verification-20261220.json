@@ -1,0 +1,1336 @@
+{
+  "schemaVersion": 1,
+  "round": 94,
+  "date": "2026-12-20",
+  "target": "122 图腾魂印完整 Primordial 剩余 — 商店 PrimordialShopPanel（霸业商城 ShopType.Primordial=44）limitInfo.type=9 赛季限购接入 + 四阶段静音无头验收",
+  "selectionReason": "按看板/state currentWork.nextPriority 与 nextRoundTargets：首位“开服第3天活动剩余”中 373 线上 day4 红点/dayBuy 核对受线上 9377 今日仍为 day3（373 配置 3-0:0 第4天起开放、只读不破坏线上时间）技术阻塞；type8 跨日 nowDay=3/4/第7天关闭与 373 第11天关闭/混合购买为本地待测项留待后续。按规则改为完成可独立验证的替代具体子项：nextRoundTargets 第2位“122 图腾魂印完整 Primordial 剩余”中“商店 PrimordialShopPanel”。核查发现真实缺口：客户端 PrimordialShopPanel 直接读取 LimitStoreConfig[44]（ShopType.Primordial=44），第2—8号商品 limitInfo.type=9“赛季限购”，而服务端 ShopHelper.Buy 仅接受 type 1/2/3/5/6/7/8，会拒绝“商店限购周期尚未接通。”；Period 也不识别 type9。本轮接入皇图霸业赛季（ImperiumSeasonConfig / ImperiumBattlePassHelper.CurrentSeason）作为周期并完成购买、累计、重登持久、赛季外拒绝、跨赛季重置四阶段实测。",
+  "firstPriorityStatus": {
+    "topPriority": "开服第3天活动剩余（373 线上 day4 红点/dayBuy 核对；type8 跨日 nowDay=3/4 与第7天关闭；373 第11天关闭/混合购买）",
+    "blocker": "线上 9377 只读快照仍为 openDayAddOne=3（2026-12-20），373 第4天起才开放，不可篡改线上时间或破坏性操作；故 day4 线上抓包核对阻塞。",
+    "localPending": [
+      "type8 跨日 nowDay=3/4 与第7天窗口关闭本地实测",
+      "373 第11天关闭与先买部分付费档后买合集（混合购买）本地实测"
+    ],
+    "alternativeDelivered": "122 Primordial 商店 PrimordialShopPanel（shop44）type9 赛季限购真实修复"
+  },
+  "clientConfigEvidence": {
+    "shopTypeEnum": "ref/mod-459956.js：ShopType.Primordial=44；ShopLimitType 无9（客户端仅显示通用限购标签，计数来自 S16/13）",
+    "panel": "ref/mod-887698.js：PrimordialShopPanel extends ValhallaShopPanel，构造读取 `LimitStoreConfig[ShopType.Primordial]`（44），入口由客户端 GlobalFun.openByPanel(\"PrimordialShopPanel\")；ValhallaShopPanel 从配置读取 costInfo/商品，展示 limitTxt/剩余次数来自 S16/13",
+    "limitType9Client": "客户端 ShopLimitBItemData.checkCanShow/checkCanBuy 仅按 showC/condition(sys1) 与 limitInfo.type!=0；getLimitShopMaxCount 直接读 limitInfo.count（不走 S16/24 报价）；Shop.sendBuyLimit 发 C16/14 {shopType,index,count}",
+    "limitStoreConfig44": "8 行：1号(每日限购 type1，祈魂符150905×1/50霸业古钱，上限10)；2—8号(type9 赛季限购)：2号 150901×1/6888/限1、3号 150904×1/4000/限2、4号 150911×1/3000/限3、5号 150903×1/1200/限5、6号 150906×1/2500/限3、7号 150910×1/200/限10、8号 150905×1/150/限100；成本均霸业古钱150909×type1；条件 sys1 cond[0]，无 hideC/specPower/phpSet；StorePageConfig 不含 shop44",
+    "imperiumSeasonConfig": "ImperiumSeasonConfig：season1 2026-11-11 12:00 ~ 2026-11-23 00:00 +08；season2 2026-12-05 12:00 ~ 2026-12-17 00:00 +08；真实测试时刻 2026-12-20 15:xx +08 处于赛季外",
+    "serverOldGap": "src/WebGame.Server/Game/Shop/ShopHelper.cs 原 Buy 校验 `limitType is not (1 or 2 or 3 or 5 or 6 or 7 or 8)` → 直接抛“商店限购周期尚未接通。”；Period 仅 type0/1/2/3/5(shop39)/6/7/8(shop39)，type9 落到 unsupported"
+  },
+  "codeChanges": [
+    "src/WebGame.Server/Game/Shop/ShopHelper.cs：新增 PrimordialShop=44 常量与 ImperiumSeason(config)=ImperiumBattlePassHelper.CurrentSeason(config)?.SeasonId ?? 0；Buy 允许 limitType 9 并校验仅 shop44 可走（否则“该赛季限购尚未接通。”）、必须有进行中的皇图霸业赛季（否则“当前没有进行中的皇图霸业赛季。”）；Period 对 shop44/type9 返回 \"imperium:{seasonId}\"，赛季切换/赛季外旧周期 stamp 不命中从而清零",
+    "src/WebGame.Server/Game/Shop/SHOP.md：补充霸业商城44（PrimordialShopPanel）1号每日限购与2—8号 type9 赛季限购口径及 44 不在 StorePageConfig 的现状说明",
+    "未改游戏配置/decoded-config/WebRoot/协议生成类型"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 83.57,
+    "dotnetElapsed": "00:01:23.57",
+    "log": "build.log"
+  },
+  "testEnvironment": {
+    "edgeArgs": "--headless=new --mute-audio --disable-gpu ...",
+    "muted": true,
+    "account": "testuser01/test123456",
+    "cdpPort": 9510,
+    "testServerPort": 9420,
+    "profile": "r94-profile-9510（测试后已清理）",
+    "timeOverrides": {
+      "A": "2026-12-10T12:00:00+08:00 (season2)",
+      "B": "2026-12-10T12:00:00+08:00 (season2)",
+      "C": "(none: 2026-12-20 赛季外)",
+      "D": "2026-11-15T12:00:00+08:00 (season1)"
+    },
+    "phases": {
+      "A": "baseline 个人第4天 + fixture 注入 150909×40000；配置核对/初始状态/拒绝边界/每日10次/赛季2号1次/3号2次/4号批量3次/最终背包与计数",
+      "B": "保留 A 存档同赛季2重登：计数与背包持久、1..4号达上限拒绝无副作用、5号购买成功",
+      "C": "保留 B 存档无 override（真实时间赛季外）：type9 计数清零(1号每日保留10)、2/3/8号购买拒“当前没有进行中的皇图霸业赛季。”无副作用、1号每日上限仍拒",
+      "D": "保留 C 存档切赛季1（2026-11-15）：type9 计数重置、2号重新可购成功、重复购拒绝"
+    }
+  },
+  "phases": {
+    "A": {
+      "ok": true,
+      "passed": 27,
+      "total": 27,
+      "failed": [],
+      "checks": {
+        "env_muted": true,
+        "env_shop": true,
+        "cfg_rows_8": true,
+        "cfg_row1_daily": true,
+        "cfg_rows2_8_season_type9": true,
+        "cfg_no_page44_gate": true,
+        "cfg_conditions_sys1": true,
+        "initial_counts_zero": true,
+        "initial_max_counts": true,
+        "initial_can_show_buy_all": true,
+        "initial_bag_150909_40000": true,
+        "reject_bad_index9": true,
+        "row1_buy1": true,
+        "row1_buy9_to_10": true,
+        "row1_reject_at_max": true,
+        "row2_season_buy1": true,
+        "row2_season_reject_at_max": true,
+        "row3_overcount_reject": true,
+        "row3_buy1a": true,
+        "row3_buy1b_to_2": true,
+        "row3_reject_at_max": true,
+        "row4_batch_buy3": true,
+        "row4_reject_at_max": true,
+        "final_bag_exact": true,
+        "final_counts_exact": true,
+        "final_money_unchanged": true,
+        "panel_open_win_no_exception": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1796875215758,
+        "actorId": 0,
+        "roleLv": 1000,
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ],
+        "shopIns": true
+      },
+      "initial": {
+        "bag": {
+          "150901": 0,
+          "150903": 0,
+          "150904": 0,
+          "150905": 0,
+          "150906": 0,
+          "150909": 40000,
+          "150910": 0,
+          "150911": 0
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "s": {
+            "has": true,
+            "counts": {
+              "1": 0,
+              "2": 0,
+              "3": 0,
+              "4": 0,
+              "5": 0,
+              "6": 0,
+              "7": 0,
+              "8": 0
+            },
+            "times": {},
+            "raw": {
+              "type": 44,
+              "keys": []
+            }
+          }
+        },
+        "maxCounts": {
+          "1": 10,
+          "2": 1,
+          "3": 2,
+          "4": 3,
+          "5": 5,
+          "6": 3,
+          "7": 10,
+          "8": 100
+        },
+        "maxLimitBuy": {
+          "1": false,
+          "2": false,
+          "3": false,
+          "4": false,
+          "5": false,
+          "6": false,
+          "7": false,
+          "8": false
+        },
+        "canShow": {
+          "1": true,
+          "2": true,
+          "3": true,
+          "4": true,
+          "5": true,
+          "6": true,
+          "7": true,
+          "8": true
+        },
+        "canBuy": {
+          "1": true,
+          "2": true,
+          "3": true,
+          "4": true,
+          "5": true,
+          "6": true,
+          "7": true,
+          "8": true
+        }
+      },
+      "final": {
+        "bag": {
+          "150901": 1,
+          "150903": 0,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 15612,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "s": {
+            "has": true,
+            "counts": {
+              "1": 10,
+              "2": 1,
+              "3": 2,
+              "4": 3,
+              "5": 0,
+              "6": 0,
+              "7": 0,
+              "8": 0
+            },
+            "times": {
+              "1": {
+                "count": 10,
+                "buyTime": 1797750383
+              },
+              "2": {
+                "count": 1,
+                "buyTime": 1797750386
+              },
+              "3": {
+                "count": 2,
+                "buyTime": 1797750393
+              },
+              "4": {
+                "count": 3,
+                "buyTime": 1797750396
+              }
+            },
+            "raw": {
+              "type": 44,
+              "keys": [
+                "1",
+                "2",
+                "3",
+                "4"
+              ]
+            }
+          }
+        },
+        "maxLimitBuy": {
+          "1": true,
+          "2": true,
+          "3": true,
+          "4": true,
+          "5": false,
+          "6": false,
+          "7": false,
+          "8": false
+        }
+      },
+      "rejects": {
+        "badIndex9": {
+          "ok": true,
+          "expect": "商店商品或购买数量无效。",
+          "tips": [
+            "showCenterTips:商店商品或购买数量无效。"
+          ]
+        },
+        "row1_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row2_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row3_overcount_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row3_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row4_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseA-client.png",
+      "clientJson": "phaseA-client.json"
+    },
+    "B": {
+      "ok": true,
+      "passed": 11,
+      "total": 11,
+      "failed": [],
+      "checks": {
+        "env_muted": true,
+        "relogin_counts_persist": true,
+        "relogin_bag_persist": true,
+        "relogin_max_limit_flags": true,
+        "row1_max_persist_reject": true,
+        "row2_season_max_persist_reject": true,
+        "row3_season_max_persist_reject": true,
+        "row4_season_max_persist_reject": true,
+        "row5_buy1_after_relogin": true,
+        "final_counts_persist": true,
+        "final_bag_exact": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1796875216640,
+        "actorId": 0,
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "initial": {
+        "bag": {
+          "150901": 1,
+          "150903": 0,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 15612,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "has": true,
+          "counts": {
+            "1": 10,
+            "2": 1,
+            "3": 2,
+            "4": 3,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        },
+        "maxLimitBuy": {
+          "1": true,
+          "2": true,
+          "3": true,
+          "4": true,
+          "5": false,
+          "6": false,
+          "7": false,
+          "8": false
+        }
+      },
+      "final": {
+        "bag": {
+          "150901": 1,
+          "150903": 1,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 14412,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "has": true,
+          "counts": {
+            "1": 10,
+            "2": 1,
+            "3": 2,
+            "4": 3,
+            "5": 1,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      },
+      "rejects": {
+        "row1_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row2_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row3_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        },
+        "row4_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseB-client.png",
+      "clientJson": "phaseB-client.json"
+    },
+    "C": {
+      "ok": true,
+      "passed": 9,
+      "total": 9,
+      "failed": [],
+      "checks": {
+        "env_muted": true,
+        "outside_season_resets_type9_only": true,
+        "outside_bag_persist": true,
+        "outside_max_limit_flags": true,
+        "row2_no_season_reject": true,
+        "row3_no_season_reject": true,
+        "row8_no_season_reject": true,
+        "row1_daily_still_max_reject": true,
+        "final_unchanged": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1797750659915,
+        "actorId": 0,
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "initial": {
+        "bag": {
+          "150901": 1,
+          "150903": 1,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 14412,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "has": true,
+          "counts": {
+            "1": 10,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        },
+        "maxLimitBuy": {
+          "1": true,
+          "2": false,
+          "3": false,
+          "4": false,
+          "5": false,
+          "6": false,
+          "7": false,
+          "8": false
+        }
+      },
+      "final": {
+        "bag": {
+          "150901": 1,
+          "150903": 1,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 14412,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "has": true,
+          "counts": {
+            "1": 10,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      },
+      "rejects": {
+        "row2_no_season_reject": {
+          "ok": true,
+          "expect": "当前没有进行中的皇图霸业赛季。",
+          "tips": [
+            "showCenterTips:当前没有进行中的皇图霸业赛季。"
+          ]
+        },
+        "row3_no_season_reject": {
+          "ok": true,
+          "expect": "当前没有进行中的皇图霸业赛季。",
+          "tips": [
+            "showCenterTips:当前没有进行中的皇图霸业赛季。"
+          ]
+        },
+        "row8_no_season_reject": {
+          "ok": true,
+          "expect": "当前没有进行中的皇图霸业赛季。",
+          "tips": [
+            "showCenterTips:当前没有进行中的皇图霸业赛季。"
+          ]
+        },
+        "row1_daily_max_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseC-client.png",
+      "clientJson": "phaseC-client.json"
+    },
+    "D": {
+      "ok": true,
+      "passed": 8,
+      "total": 8,
+      "failed": [],
+      "checks": {
+        "env_muted": true,
+        "season_switch_resets_type9": true,
+        "season1_bag_persist": true,
+        "season1_max_limit_flags_reset": true,
+        "row2_buy1_after_season_switch": true,
+        "row2_season1_dup_reject": true,
+        "final_counts_season1": true,
+        "final_bag_exact": true
+      },
+      "env": {
+        "muted": true,
+        "openDayAddOne": 4,
+        "serverTime": 1794715218653,
+        "actorId": 0,
+        "tipsAtStart": [
+          "showCenterTips:该客户端设置尚未接通。"
+        ]
+      },
+      "initial": {
+        "bag": {
+          "150901": 1,
+          "150903": 1,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 14412,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "has": true,
+          "counts": {
+            "1": 10,
+            "2": 0,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        },
+        "maxLimitBuy": {
+          "1": true,
+          "2": false,
+          "3": false,
+          "4": false,
+          "5": false,
+          "6": false,
+          "7": false,
+          "8": false
+        }
+      },
+      "final": {
+        "bag": {
+          "150901": 2,
+          "150903": 1,
+          "150904": 2,
+          "150905": 10,
+          "150906": 0,
+          "150909": 7524,
+          "150910": 0,
+          "150911": 3
+        },
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "shop": {
+          "has": true,
+          "counts": {
+            "1": 10,
+            "2": 1,
+            "3": 0,
+            "4": 0,
+            "5": 0,
+            "6": 0,
+            "7": 0,
+            "8": 0
+          }
+        }
+      },
+      "rejects": {
+        "row2_season1_dup_reject": {
+          "ok": true,
+          "expect": "超过该商品当前周期限购数量。",
+          "tips": [
+            "showCenterTips:超过该商品当前周期限购数量。"
+          ]
+        }
+      },
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "screenshot": "phaseD-client.png",
+      "clientJson": "phaseD-client.json"
+    }
+  },
+  "phaseTotals": {
+    "passed": 55,
+    "total": 55
+  },
+  "fixtures": {
+    "A": {
+      "stateLen": 64153,
+      "itemCount": 33,
+      "count150909": 40000,
+      "openSystemsCount": 54,
+      "shop44Counters": 0,
+      "injected": [
+        {
+          "Uid": 4194351,
+          "ItemId": 150909,
+          "Count": 40000,
+          "Index": 19,
+          "BagType": 1,
+          "EquipSlot": -1,
+          "Bind": true,
+          "CountryWarSeason": 0,
+          "WhiteStar": 0,
+          "GoldStar": 0,
+          "SupId": 0,
+          "Attributes": {}
+        }
+      ]
+    },
+    "B": {
+      "stateLen": 98910,
+      "itemCount": 37,
+      "count150909": 15612,
+      "openSystemsCount": 57,
+      "shop44Counters": 12,
+      "injected": []
+    },
+    "C": {
+      "stateLen": 99154,
+      "itemCount": 38,
+      "count150909": 14412,
+      "openSystemsCount": 57,
+      "shop44Counters": 15,
+      "injected": []
+    },
+    "D": {
+      "stateLen": 99150,
+      "itemCount": 38,
+      "count150909": 14412,
+      "openSystemsCount": 56,
+      "shop44Counters": 15,
+      "injected": []
+    }
+  },
+  "databaseAudit": {
+    "phaseA": {
+      "label": "phaseA-final",
+      "row": {
+        "stateLen": 98910,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "openSystemsCount": 57,
+      "shop44": [
+        [
+          "shop:44:1:count",
+          10
+        ],
+        [
+          "shop:44:1:stamp",
+          -1973375122
+        ],
+        [
+          "shop:44:1:time",
+          1797750383
+        ],
+        [
+          "shop:44:2:count",
+          1
+        ],
+        [
+          "shop:44:2:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:2:time",
+          1797750386
+        ],
+        [
+          "shop:44:3:count",
+          2
+        ],
+        [
+          "shop:44:3:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:3:time",
+          1797750393
+        ],
+        [
+          "shop:44:4:count",
+          3
+        ],
+        [
+          "shop:44:4:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:4:time",
+          1797750396
+        ]
+      ],
+      "watch": {
+        "150901": [
+          {
+            "uid": 4194353,
+            "count": 1,
+            "bag": 1,
+            "index": 21,
+            "slot": -1
+          }
+        ],
+        "150904": [
+          {
+            "uid": 4194354,
+            "count": 2,
+            "bag": 1,
+            "index": 22,
+            "slot": -1
+          }
+        ],
+        "150905": [
+          {
+            "uid": 4194352,
+            "count": 10,
+            "bag": 1,
+            "index": 20,
+            "slot": -1
+          }
+        ],
+        "150909": [
+          {
+            "uid": 4194351,
+            "count": 15612,
+            "bag": 1,
+            "index": 19,
+            "slot": -1
+          }
+        ],
+        "150911": [
+          {
+            "uid": 4194355,
+            "count": 3,
+            "bag": 1,
+            "index": 23,
+            "slot": -1
+          }
+        ]
+      },
+      "itemCount": 37,
+      "nextItemUid": 4194356,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseB": {
+      "label": "phaseB-final",
+      "row": {
+        "stateLen": 99154,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "openSystemsCount": 57,
+      "shop44": [
+        [
+          "shop:44:1:count",
+          10
+        ],
+        [
+          "shop:44:1:stamp",
+          -1973375122
+        ],
+        [
+          "shop:44:1:time",
+          1797750383
+        ],
+        [
+          "shop:44:2:count",
+          1
+        ],
+        [
+          "shop:44:2:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:2:time",
+          1797750386
+        ],
+        [
+          "shop:44:3:count",
+          2
+        ],
+        [
+          "shop:44:3:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:3:time",
+          1797750393
+        ],
+        [
+          "shop:44:4:count",
+          3
+        ],
+        [
+          "shop:44:4:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:4:time",
+          1797750396
+        ],
+        [
+          "shop:44:5:count",
+          1
+        ],
+        [
+          "shop:44:5:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:5:time",
+          1797750522
+        ]
+      ],
+      "watch": {
+        "150901": [
+          {
+            "uid": 4194353,
+            "count": 1,
+            "bag": 1,
+            "index": 21,
+            "slot": -1
+          }
+        ],
+        "150903": [
+          {
+            "uid": 4194356,
+            "count": 1,
+            "bag": 1,
+            "index": 24,
+            "slot": -1
+          }
+        ],
+        "150904": [
+          {
+            "uid": 4194354,
+            "count": 2,
+            "bag": 1,
+            "index": 22,
+            "slot": -1
+          }
+        ],
+        "150905": [
+          {
+            "uid": 4194352,
+            "count": 10,
+            "bag": 1,
+            "index": 20,
+            "slot": -1
+          }
+        ],
+        "150909": [
+          {
+            "uid": 4194351,
+            "count": 14412,
+            "bag": 1,
+            "index": 19,
+            "slot": -1
+          }
+        ],
+        "150911": [
+          {
+            "uid": 4194355,
+            "count": 3,
+            "bag": 1,
+            "index": 23,
+            "slot": -1
+          }
+        ]
+      },
+      "itemCount": 38,
+      "nextItemUid": 4194357,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseC": {
+      "label": "phaseC-final",
+      "row": {
+        "stateLen": 99150,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "openSystemsCount": 56,
+      "shop44": [
+        [
+          "shop:44:1:count",
+          10
+        ],
+        [
+          "shop:44:1:stamp",
+          -1973375122
+        ],
+        [
+          "shop:44:1:time",
+          1797750383
+        ],
+        [
+          "shop:44:2:count",
+          1
+        ],
+        [
+          "shop:44:2:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:2:time",
+          1797750386
+        ],
+        [
+          "shop:44:3:count",
+          2
+        ],
+        [
+          "shop:44:3:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:3:time",
+          1797750393
+        ],
+        [
+          "shop:44:4:count",
+          3
+        ],
+        [
+          "shop:44:4:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:4:time",
+          1797750396
+        ],
+        [
+          "shop:44:5:count",
+          1
+        ],
+        [
+          "shop:44:5:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:5:time",
+          1797750522
+        ]
+      ],
+      "watch": {
+        "150901": [
+          {
+            "uid": 4194353,
+            "count": 1,
+            "bag": 1,
+            "index": 21,
+            "slot": -1
+          }
+        ],
+        "150903": [
+          {
+            "uid": 4194356,
+            "count": 1,
+            "bag": 1,
+            "index": 24,
+            "slot": -1
+          }
+        ],
+        "150904": [
+          {
+            "uid": 4194354,
+            "count": 2,
+            "bag": 1,
+            "index": 22,
+            "slot": -1
+          }
+        ],
+        "150905": [
+          {
+            "uid": 4194352,
+            "count": 10,
+            "bag": 1,
+            "index": 20,
+            "slot": -1
+          }
+        ],
+        "150909": [
+          {
+            "uid": 4194351,
+            "count": 14412,
+            "bag": 1,
+            "index": 19,
+            "slot": -1
+          }
+        ],
+        "150911": [
+          {
+            "uid": 4194355,
+            "count": 3,
+            "bag": 1,
+            "index": 23,
+            "slot": -1
+          }
+        ]
+      },
+      "itemCount": 38,
+      "nextItemUid": 4194357,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "phaseD": {
+      "label": "phaseD-final",
+      "row": {
+        "stateLen": 99152,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "openSystemsCount": 57,
+      "shop44": [
+        [
+          "shop:44:1:count",
+          10
+        ],
+        [
+          "shop:44:1:stamp",
+          -1973375122
+        ],
+        [
+          "shop:44:1:time",
+          1797750383
+        ],
+        [
+          "shop:44:2:count",
+          1
+        ],
+        [
+          "shop:44:2:stamp",
+          -96656346
+        ],
+        [
+          "shop:44:2:time",
+          1797750803
+        ],
+        [
+          "shop:44:3:count",
+          2
+        ],
+        [
+          "shop:44:3:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:3:time",
+          1797750393
+        ],
+        [
+          "shop:44:4:count",
+          3
+        ],
+        [
+          "shop:44:4:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:4:time",
+          1797750396
+        ],
+        [
+          "shop:44:5:count",
+          1
+        ],
+        [
+          "shop:44:5:stamp",
+          -113433965
+        ],
+        [
+          "shop:44:5:time",
+          1797750522
+        ]
+      ],
+      "watch": {
+        "150901": [
+          {
+            "uid": 4194353,
+            "count": 2,
+            "bag": 1,
+            "index": 21,
+            "slot": -1
+          }
+        ],
+        "150903": [
+          {
+            "uid": 4194356,
+            "count": 1,
+            "bag": 1,
+            "index": 24,
+            "slot": -1
+          }
+        ],
+        "150904": [
+          {
+            "uid": 4194354,
+            "count": 2,
+            "bag": 1,
+            "index": 22,
+            "slot": -1
+          }
+        ],
+        "150905": [
+          {
+            "uid": 4194352,
+            "count": 10,
+            "bag": 1,
+            "index": 20,
+            "slot": -1
+          }
+        ],
+        "150909": [
+          {
+            "uid": 4194351,
+            "count": 7524,
+            "bag": 1,
+            "index": 19,
+            "slot": -1
+          }
+        ],
+        "150911": [
+          {
+            "uid": 4194355,
+            "count": 3,
+            "bag": 1,
+            "index": 23,
+            "slot": -1
+          }
+        ]
+      },
+      "itemCount": 38,
+      "nextItemUid": 4194357,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "postRestoreBaseline": {
+      "label": "post-restore-baseline",
+      "row": {
+        "stateLen": 64041,
+        "createdAt": 1797504144,
+        "level": 1000,
+        "job": 3
+      },
+      "openSystemsCount": 54,
+      "shop44": [],
+      "watch": {},
+      "itemCount": 32,
+      "nextItemUid": 4194351,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ]
+    },
+    "restore": "RowsCnt\t5\t276029\n1\t64041\t1797504144\t1000\t3\t1\t1\n2\t50312\t1797553433\t1\t1\t2\t2\n3\t51481\t1797557197\t141\t1\t3\t4\n4\t56822\t1797557662\t1000\t1\t4\t5\n5\t53373\t1797558847\t1\t1\t5\t6\nTestMarkers\t0\t0\t0\t0\n",
+    "note": "A: shop44 计数 1号10、2号1、3号2、4号3；物品150909=15612、150905=10、150901=1、150904=2、150911=3，货币60000/74000不变；B: 新增5号1次、150909=14412、150903=1、itemCount38；C(赛季外): 客户端计数 type9 全0(1号每日保留10)，包/货币/DB计数不变；D(赛季1): 2号计数与stamp更新为新赛季值(-96656346)、背包150909=7524、150901=2；restore: RowsCnt5/SUM276029/Id1 64041/CreatedAt1797504144/Level1000/Job3/TestMarkers 0 0 0 0"
+  },
+  "processNotes": [
+    "Phase B 首轮：steps-B.js 默认等待1500ms偏短且误把第5档(限购5)第2次购买当作拒绝断言，首轮 10/12（业务数据实际正确：第5档合法成功并已落库）；修正脚本（移除第5档重复拒绝断言、等待改2200/2800ms）并从 baseline 重放 A/B 后 27/27、11/11 全绿。首轮 phaseB-client.json 已被覆盖未单独留档（如实记录）。",
+    "Patch 后构建一次通过（0错误10既有警告）；未做二次构建。"
+  ],
+  "server": {
+    "pid": 8988,
+    "startedAt": "2026-12-20 15:14:07 +08:00",
+    "http200": true,
+    "statusApi": {
+      "privilege-gift": "200(1317B)",
+      "ai-assist": "200(2248B)",
+      "daily-recharge-task": "200(946B)",
+      "imperium-battle-pass": "200(47745B)"
+    },
+    "mysql3306Pid": 15804,
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（每1分钟、IgnoreNew，下一轮 round 95）",
+    "formalConfigRestored": "bin config.ini Port=18080 sameAsBak=True（sha256 22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE）"
+  },
+  "cleanup": {
+    "testServerPids": [
+      26860,
+      7180,
+      17888,
+      21108,
+      14464,
+      27440
+    ],
+    "tempProfileRemoved": "TEMP/opencode/r94-profile-9510 与 TEMP/opencode/r94 清理",
+    "listeners9420_9510": "无监听",
+    "headlessEdgeResidual": 0,
+    "visibleEdge9226": "保留（PID 7536）",
+    "onlineHeadless9237": "保留未触碰（PID 15224）"
+  },
+  "limitations": [
+    "Phase A 仅对 1—5 号商品实际下单（1号每日、2/3/4/5号赛季限购）；6—8号同 type9 配置逐项核对但未单独下单。",
+    "Shop 44 未列入 StorePageConfig，本轮沿用 LimitStoreConfig condition(sys1 cond[0])，未额外增加系统 1104 门槛（配置未声明）；客户端实际入口由 PrimordialTotemSys/GlobalFun 控制。",
+    "赛季依赖 ImperiumBattlePassHelper.CurrentSeason（受 WEBGAME_IMPERIUM_TIME_OVERRIDE 测试覆盖）；正式服务未设置 override，真实时间 2026-12-20 在 ImperiumSeasonConfig 两个赛季窗口之外，此时 44 号赛季商品按规则拒绝（已由 Phase C 实测）。",
+    "未做真实鼠标坐标点击 PrimordialShopPanel 按钮（使用客户端原生 Shop.ins().sendBuyLimit + openWin 无异常 + 截图）；未测 Server 重启前未保存窗口的数据（每次 CommitGameplayAsync 即时持久化，DB 审计已核对）。",
+    "本轮未处理首位目标中 373 线上 day4 抓包（线上今日 day3 阻塞）及 type8 跨日 nowDay=3/4/第7天关闭、373 第11天关闭/混合购买本地实测，仍留 nextRoundTargets。",
+    "其余看板保留：122 Primordial 剩余（effAttr/showEffAttr187/188、245..255其余成长类型全量、38件魂印逐件穿戴、241强化满级拒绝、祖灵问卜后续、回收sort=1/>50分片、130..132其余档位与5图腾全槽位）、族89可选收尾、霸主神装257剩余、127/12剩余、特权其余、怪物刷新/BOSS刷新位置时间/按天活动剩余、皇图霸业128/126/147剩余、T15岁典夺宝深入项/T15其余、T08b/T11/T16/T12/T13。"
+  ],
+  "ok": true
+}

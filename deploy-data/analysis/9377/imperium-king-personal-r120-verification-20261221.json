@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "round": 120,
+  "date": "2026-12-21",
+  "target": "T15 其余项：147/* Imperium 剩余 — 皇城个人归属奖励 finalMaxTroops（核对/收尾前次中断 round 119 遗留源码与公共表结构、补齐结算日志与状态诊断、静音无头全链路验证）",
+  "status": "completed",
+  "onlineBasis": "客户端主包 bundle：模块712309 ImperialFinalOccupyRewardItem（dataChanged 在 nodeType=kingCity && personalRewardOnly 时 cityNameLabel 追加“赛季派兵最高者专属”，suzerainRewardList 显示 personalBelongReward=ImperiumBaseConfig.finalMaxTroops，vassalRewardList 为空；updateName 在皇城个人条目显示归属阵营名+getFirstName(ownerCampId)，getFirstName 遍历 ImperialSys.troopsRankList 取第一个 campName.indexOf(getCampName(ownerCampId))>=0 的 playerName）；ImperialFinalOccupyRewardPanel.buildRows 将皇城条目替换为 personalRewardOnly=true/personalBelongReward=finalMaxTroops；ImperiumRankHelper.BuildTroopsRank 147/19 按当前赛季角色 SeasonTroops 降序、同值 ActorId 升序，CampName=ImperiumCampHelper.CampName（如青龙1部）；ImperiumBaseConfig.finalMaxTroops=[380482 称号·皇图霸业·人中之龙(30天)×1,150911×3,150904×2,150903×8,150905×30,150915×40]；ImperiumMapConfig[1001] 轩辕皇城 nodeType=1/initShield=200000/openAtkCityDay=7/initialCampId=0；ImperiumTabConfig[7] 终占奖励规则；UserMail 模块796726 C8/4 sendGetAward 领取附件。本地 1460 配置与客户端消费逻辑对齐；本轮未登录线上 9377 互动抓包。",
+  "gap": "前次被中断的 round 119 遗留了 FinalPersonalRewards 源码与公共表结构（ImperiumPublicInfo/ImperiumPublicState/ImperiumFinalRewardHelper/ImperiumBattlePassHandler 与各 Helper Status 文案），但从未构建/实测/计入完成；结算日志未输出皇城个人归属归属阵营与获奖角色；Status personalReward 缺 settlementTiming/maxPerSeason 字段。",
+  "reviewedLegacyCode": [
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs：FinalPersonalRewards 子表与 ImperiumFinalPersonalRewardEntry（SeasonId/ActorId/CampId/Rewards）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs：MaxFinalPersonalRewards=50、Read/Copy/Write/Validate 接入 FinalPersonalRewards；Advance 清理旧赛季战场不清理终占/个人归属快照",
+    "src/WebGame.Server/Game/Imperium/ImperiumFinalRewardHelper.cs：PersonalRewards/KingCityFinal/KingCityTopDispatcher/AwardKingPersonal（在 SettleSeason 内与终占同次结算；幂等；无主/无有效派兵/配置为空不写）、Deliver personal 邮件（deliveryKey=imperium-final-personal:{seasonId}:{actorId}，标题「皇图霸业皇城个人归属奖励」，sendTime=赛季结束 EndUnix）、HasUndelivered、Status.personalReward",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：HandleImperiumBaseInfoAsync 末尾 DeliverImperiumFinalRewardAsync 在 CommitGameplayAsync 候选内幂等投递并写「皇图霸业皇城个人归属奖励邮件投递」日志",
+    "ImperiumBattlePassHelper/ImperiumAllianceHelper/ImperiumAppointHelper/ImperiumDailyRewardHelper/ImperiumFarmRewardHelper/ImperiumFirstOccupyHelper/ImperiumMapHelper/ImperiumRankHelper/ImperiumSettlementHelper/ImperiumTroopsHelper 的 Status/notImplemented 文案：已列出皇城个人归属 finalMaxTroops 已实现，未实现保留天下共主 finalKing=887/赛季排名奖励/士气/归属加成/断路/驻军护盾"
+  ],
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumFinalRewardHelper.cs：Settle 返回摘要由 (SeasonId,WinnerCities,RewardActors) 扩展为 (SeasonId,WinnerCities,RewardActors,PersonalActorId,PersonalCampId)，从同次写入的 FinalPersonalRewards 取获奖角色与归属阵营；Status.personalReward 新增 settlementTiming 与 maxPerSeason，总 settlementTiming 补充 FinalPersonalRewards 持久化说明",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：AdvanceImperiumSnapshotAsync 消费扩展摘要，新增服务端日志「皇图霸业皇城个人归属奖励结算：赛季 X 轩辕皇城最终归属阵营 C（阵营名），赛季派兵最高者角色A 获 finalMaxTroops 奖励快照。」/「…无最终归属或无有效派兵最高者，未产生 finalMaxTroops 奖励快照。」",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated；前次中断遗留的 finalMaxTroops 源码经本轮审查、补日志/诊断并纳入完成记录"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:38.23（外层）/ 00:01:37.60（dotnet）",
+    "log": "analysis/9377/imperium-king-personal-r120-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu（muted=true，exceptions=[]，consoleErrors=[]，logErrors 仅既有 favicon 404）",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r120/r120-profile-9510（已清理）",
+    "fixture": "baseline-roleinfo.sql 恢复后仅 patch RoleInfo Id1(testuser01/ActorId1/AccountId1) camp1 Troops500000 SeasonTroops100000 与 Id3(testuser02/ActorId3/AccountId4) camp3 Troops990000 SeasonTroops200000，均 OpenSystems 追加 147、marker r120-imperium-king-personal-marker；动态 drop 全部 imperiumpublicinfo% 表并删除 commit 行由测试服务重建空图。",
+    "sendPath": "客户端原生 ImperialSys.sendBaseInfo/sendCityInfo/sendDispatch/sendTroopsRank 驱动 C147/1/27/2/19；UserMail 原生 sendGetAward([uid]) 驱动 C8/4；UserBag.getItemCount(1/8/20,id) 实测物品；每阶段后 setupB.cjs 只读审计 fixture-<Phase>.json。"
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-12T12:00:00+（赛季2 第7天）",
+      "stepsOk": true,
+      "checks": "12/12",
+      "failures": [],
+      "keyData": "base season2/camp1/zone1/pos1/troops500000/seasonTroops100000/serverReady=true；1001 初始 owner0/attackList空；派兵 21×5（210000）全成功；到达后 1001 仍 owner0/camp1 攻值 210000；base troops290000/seasonTroops310000/dailyTroops210000；147/19 rank1 seasonTroops310000/campName 青龙1部；赛季内无终占/无个人归属邮件；服务端日志首次触发赛季1空结算标记（无归属不产生 finalMaxTroops 快照）。",
+      "screenshot": "phaseA-client.png"
+    },
+    "B": {
+      "account": "testuser02",
+      "actorId": 3,
+      "override": "2026-12-12T12:00:00+",
+      "stepsOk": true,
+      "checks": "14/14",
+      "failures": [],
+      "keyData": "base season2/camp3/zone1/pos1/troops990000/seasonTroops200000；派兵 1303×36（360000）+1001×4（40000）全成功；到达后 1303 owner3/alliance3/camp3 攻值360000、1001 owner0（camp1 210000 + camp3 40000 两条攻值）；base troops590000/seasonTroops600000/dailyTroops400000；147/19 rank1 camp3 白虎1部 600000、rank2 camp1 青龙1部 310000；按客户端 getFirstName 逻辑匹配归属阵营 camp1 得到 rank2（ActorId1），非全服第一 camp3；赛季内无终占/无个人归属邮件。",
+      "screenshot": "phaseB-client.png"
+    },
+    "C": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-13T12:00:00+（赛季2 第8天）",
+      "stepsOk": true,
+      "checks": "10/10",
+      "failures": [],
+      "keyData": "首次请求触发 2026-12-13 00:00（UTC+8）皇城日界结算：1001 攻方总 250000>200000，最高攻方联盟 camp1 占领 → owner1/alliance1/occupyTime=1797091200/自动守将 ActorId1 hp413628/attackers 清空；1303 保持 owner3/攻值360000；147/19 仍 camp3 600000 第一、camp1 310000 第二；赛季内无终占/无个人归属邮件。",
+      "screenshot": "phaseC-client.png"
+    },
+    "D": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-17T12:00:00+（赛季外）",
+      "stepsOk": false,
+      "checks": "18/21",
+      "failures": ["D-personalClaimedStatus1", "D-claimItemsDelta", "D-noItemGainAfterReRequest"],
+      "failureAnalysis": "本轮 D 首次进入地图后客户端背包/邮件状态刷新晚于断言：领取前 itemsBefore 全 0、sendGetAward 后 20s 内 awardStatus 仍 0，故 3 项断言失败；同一阶段 afterReRequest 显示个人归属邮件 uid2 awardStatus=1、物品增量 i150911=3/i150904=2/i150903=8/i150905=30/i150902=60000（150915×40 自动使用；380482 称号不占背包计数）、终占邮件 uid1 仍未领、无重复邮件。服务端日志与 DB 快照证明结算/投递/领取成功。第二轮 attempt2（同一构建、同一最终服务端逻辑）D 阶段 21/21 全绿（evidence: attempt2-phaseD-client.json）；本轮后已在 steps.js D 阶段加入进入地图+背包/邮件初始同步等待（iActor/GameMap/iSubRoles/sys.cityMap 就绪+3500ms）及领取等待 45s，待下轮轻量复验单次全绿。",
+      "keyData": "首次 C147/1 触发终占与个人归属结算：FinalSettles 赛季2（2城/2参与角色）与赛季1历史空标记；FinalPersonalRewards 赛季2 ActorId1/CampId1/finalMaxTroops 全 6 项；终占邮件 uid1=380483×1+150911×2+150904×1+150903×6+150905×30+150915×40（已投递未领取）；个人归属邮件 uid2=380482×1+150911×3+150904×2+150903×8+150905×30+150915×40（最终 awardStatus=1）；DeliveryKeys=[imperium-final:2:1, imperium-final-personal:2:1]。",
+      "screenshot": "phaseD-client.png"
+    },
+    "E": {
+      "account": "testuser02",
+      "actorId": 3,
+      "override": "2026-12-17T12:00:00+（保留 D 存档重启）",
+      "stepsOk": true,
+      "checks": "10/10",
+      "failures": [],
+      "keyData": "camp3 角色赛季外重启：仅终占邮件 uid1（150911×1+150903×2+150905×10+150915×20，sendTime=1797436800，未领取），无皇城个人归属邮件（pm=0）；重请求 C147/1 仍无个人归属邮件；deliveryKeys=[imperium-final:2:3]；公共 FinalPersonalRewards 仍仅 ActorId1/camp1 一条（证明全服派兵第一 camp3 不获皇城个人归属，仅皇城归属阵营 camp1 最高者获得）。",
+      "screenshot": "phaseE-client.png"
+    },
+    "F": {
+      "account": "testuser01",
+      "actorId": 1,
+      "override": "2026-12-17T12:00:00+（再次重启保留 DB）",
+      "stepsOk": true,
+      "checks": "9/9",
+      "failures": [],
+      "keyData": "重登恢复：终占邮件 uid1 仍未领取、个人归属邮件 uid2 已领取 awardStatus=1 且附件持久化；再次 C147/1 + 3s 后无重复邮件（仍各 1 封）、无物品新增（itemsDelta 全 0）；FinalSettles/FinalRewards/FinalPersonalRewards 与 D/E 一致。",
+      "screenshot": "phaseF-client.png"
+    }
+  },
+  "serverLogKey": [
+    "[12:01:58] 皇图霸业终占奖励结算：赛季 2 最终占领城池 2 座，写入参与角色快照 2 名。",
+    "[12:01:58] 皇图霸业皇城个人归属奖励结算：赛季 2 轩辕皇城最终归属阵营 1（青龙1部），赛季派兵最高者角色1 获 finalMaxTroops 奖励快照。",
+    "[12:02:01] 皇图霸业终占奖励邮件投递：角色1（?????185）2|1|1,380483,1;1,150911,2;1,150904,1;1,150903,6;1,150905,30;1,150915,40。",
+    "[12:02:01] 皇图霸业皇城个人归属奖励邮件投递：角色1（?????185）personal|2|1,380482,1;1,150911,3;1,150904,2;1,150903,8;1,150905,30;1,150915,40。"
+  ],
+  "dbEvidence": {
+    "fixtureD": "finalSettles=[1|1797048002|0|0, 2|1797480019|2|2]；finalRewards 2 条（Actor1 camp1 1城 OL_1001；Actor3 camp3 1城 OL_1303）；finalPersonalRewards=[2|1|1|1,380482,1;1,150911,3;1,150904,2;1,150903,8;1,150905,30;1,150915,40]；cities=[2:1001:1:1797091200, 2:1303:3:1797048115]；commit=183；id1 mails uid1 unclaimed + uid2 claimed。",
+    "fixtureE": "公共与 D 一致；id3 mails 仅终占 uid1（claimable），deliveryKeys=[imperium-final:2:3]；无 personal 邮件记录。",
+    "fixtureF": "公共与 D/E 一致；id1 uid1 未领/uid2 已领且附件持久化；id3 仅终占 uid1；重启后无重复投递。",
+    "restoreFinal": "RowsCnt=5；SUM=276029；Id1=64041；CreatedAt=1797504144；Level=1000；Job=3；Id2-5=50312/51481/56822/53373；Id1Markers=[]；Id3Markers=[]；PublicTables=0；PublicCommit=0（drop 15 表）。"
+  },
+  "service": {
+    "formalPid": 12792,
+    "wrapperPid": 4936,
+    "startedAt": "2026-12-21 12:06:18 +08:00",
+    "httpRoot": "200 / 978B",
+    "statusApis": {
+      "imperial-chat": "200 / 8733B",
+      "imperium-battle-pass": "200 / 77905B",
+      "imperium-final-reward": "200 / 7113B（personalReward.implemented=true/configValid=true/rewards=1,380482,1;1,150911,3;1,150904,2;1,150903,8;1,150905,30;1,150915,40/kingNode=1001 轩辕皇城/settlementTiming/maxPerSeason=50）",
+      "privilege-gift": "200 / 1317B",
+      "ai-assist": "200 / 2248B",
+      "daily-recharge-task": "200 / 946B"
+    },
+    "postFormalPublic": "15 张公共表自动重建（含 imperiumpublicinfo_finalpersonalrewards），commit=1 主子表空图；RoleInfo baseline Id1 stateLen63983/Id2-5=50312/51481/56822/53373，无 r120 marker/无终占与个人归属邮件",
+    "mysql": "3306 PID 15804",
+    "watchdog": "TianzunAutoRepairWatchdog Running（每 1 分钟、IgnoreNew），下一轮 round 121",
+    "cleanup": "TEMP/opencode/r120 已删除；9420/9510/9511/9512 无 LISTENING；r120 无头 Edge 残留 0；最终 run 测试服务均 close=True（A pid11160、B pid9972、C pid19832、D pid4328、E pid23304、F pid22816）；attempt1 A25992/B26976/C21548/D22916/E19660/F27600、attempt2 A1084/B17356/C2704/D19768/E8648/F7436 亦均 CloseMainWindow closed=True；用户可见 Edge 9226、线上驱动 node 10544 与只读 Edge 未触碰"
+  },
+  "limitations": [
+    "本轮单次 run D 阶段 18/21（3 项为客户端背包/邮件同步时序断言失败，afterReRequest 与服务端日志/DB 证明领取成功；attempt2 D 21/21 全绿；steps.js D 阶段等待已修正但本轮未再全链路重跑，下一轮可先做一次可选轻量复验）",
+    "仅本地 testuser01(ActorId1/camp1) 与 testuser02(ActorId3/camp3)；未构造同阵营两名以上角色竞争皇城个人归属（跨阵营全服第一不获奖已由 E 验证）；同值 ActorId 升序仅代码核对",
+    "未构造“皇城有归属但归属阵营无派兵”独立阶段；赛季1无数据空结算日志已验证无最终归属不写记录",
+    "藩国 50% 不折减皇城个人归属仅代码/配置核对（本轮未结盟）",
+    "未真实鼠标点击邮件面板领取（走客户端原生 UserMail.sendGetAward→C8/4）；未验证 380482 称号使用后的外观/属性",
+    "未登录线上 9377 做互动抓包核对实际邮件标题/发放范围/时间，仅按本地 1460 配置与客户端 bundle 消费逻辑对齐",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated；未跑其它玩法全量回归",
+    "A/B 等阶段沿用前轮静态脚本，测试目录 attempt1/attempt2/attempt3 中间证据已留档（attempt1 为 mail 作用域修复前，attempt2 为 B 阶段超时修复前且 D 21/21 全绿，当前 phase*.json 为最终 run）"
+  ],
+  "nextRoundNote": "下一轮 round 121 首项：T15 其余项 147/* Imperium 剩余（天下共主 finalKing=887 / 赛季排名奖励 / mail=889 / 士气加成公式 / 归属加成 / 断路保护 / 驻军护盾）；若需收口 finalMaxTroops 单次全绿，可用已修正的 steps.js 复跑完整 A-F（预计 18-20 分钟）或跳过该项直接进入下一子项。",
+  "evidenceDir": "analysis/9377/imperium-king-personal-r120-20261221/",
+  "evidenceFile": "analysis/9377/imperium-king-personal-r120-verification-20261221.json"
+}

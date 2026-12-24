@@ -1,0 +1,187 @@
+{
+  "round": 37,
+  "date": "2026-12-18",
+  "target": "T15 岁典夺宝 30000：BOSS 击杀后主动推送 S32/102 红点数据源 + C1/93 查询当前场次 BOSS 状态/墓碑 + 第三组 type=11 BOSS 纳入小地图/墓碑广播",
+  "result": "passed",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Skill/SkillDamageHandler.cs：IsBossMonster(int) 将 273001-273008 纳入岁典 BOSS 分类（原先仅 type 1/10/16/22/24，第三组 273005-273008 配置 type=11 被排除，导致入场 S1/93/C1/93 只显示 4 只、击杀第三组不广播墓碑与 S32/102）",
+    "src/WebGame.Server/Game/Activity/ReliveSysFbHandler.cs：新增 SendReliveSysFbBossDeathAsync（进入/查询共用 S32/102 已击杀数，与 C32/102 同源）、QueueReliveSysFbBossDeath（死亡/复生确认时在场景门内计算并通过 swordWallEvents 队列广播 S32/102 给场景在线成员）与 QueryReliveSysFbBossesAsync（C1/93 查询 30000：仅在场角色可读当前场次全部 8 只 BOSS 血量与死亡墓碑，城镇返回空列表且不创建未激活场景）",
+    "src/WebGame.Server/Game/SwordWall/SwordWallHandler.cs：PublishBossSceneStateAsync 在岁典夺宝场景额外排队 S32/102 已击杀 BOSS 数，与既有 S1/93 墓碑快照一并下发（客户端 LandBossCC.backEarthFbMonsterDeath 与 ActivityType36RP 红点/进入按钮红点即时刷新）",
+    "src/WebGame.Server/Game/Map/MapHandler.cs：EnterSceneAsync 进入 30000 时在 S1/13 后主动下发 S32/102（进入空场为 0；重入已有击杀的场次时为真实已击杀数）",
+    "src/WebGame.Server/Game/AutoPlay/AutoPlayBossHandler.cs：QueryAutoPlayBossesAsync 为 30000 分流到 QueryReliveSysFbBossesAsync，C1/93 不再走通用公开地图分支"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "errors": 0,
+    "warnings": 10,
+    "note": "10 个编译警告均为既有代码警告，与第 36 轮一致"
+  },
+  "testEnvironment": {
+    "client": "无头 Edge --headless=new --mute-audio（CDP 9237，独立临时 profile），testuser01/test123456，window.__localAudioMuted=true",
+    "server": "测试服务 WEBGAME_AUTOSTART=1 + WEBGAME_RELIVE_SYS_FB_TIME_OVERRIDE=16:05，PID 7728，结束经 CloseMainWindow 优雅停止",
+    "temporaryConfig": [
+      "analysis/9377/decoded-config/tables/ReliveSysFbBase.json：273005 boosScenePos 临时设为 [47,204]（用于在出生点附近击杀；测试后恢复，SHA256 与备份一致）",
+      "analysis/9377/decoded-config/tables/MonstersConfig.json：273005 attrs type2 临时由 4800000 改为 10（测试后恢复，SHA256 与备份一致）",
+      "src/WebGame.Server/bin/Release/net10.0-windows/Data/local-game-rules.json：baseAttributes 4..9 临时提高为 10000000（测试后恢复，SHA256 与备份一致）"
+    ],
+    "testScriptNote": "主城地图就绪后等待 4.5s 场景初始化再进入 30000；进入后不发送 C32/102 查询，以 100ms 轮询观察推送"
+  },
+  "verification": {
+    "mainCityBaseline": {
+      "map": { "fubenID": 50003, "mapID": 7003, "fbType": 20 },
+      "death": 0,
+      "c32_101": { "273001": 2, "273002": 2, "273003": 2, "273004": 2, "273005": 2, "273006": 2, "273007": 2, "273008": 2 },
+      "c1_93_afterClearingCache": [],
+      "note": "主城查询 C32/102 为 0、C32/101 全 2（Unborn）；清空客户端缓存后查询 C1/93(30000,30000) 返回 0 行，不泄露其他场次状态"
+    },
+    "enter30000": {
+      "map": { "fubenID": 30000, "mapID": 30000, "fbType": 120 },
+      "mapSwitchElapsedMs": 332,
+      "death": 0,
+      "monsterCount": 8,
+      "entryS1_93Rows": [
+        { "bossId": 273001, "leftBlood": 100, "x": 123, "y": 150, "index": 1 },
+        { "bossId": 273002, "leftBlood": 100, "x": 56, "y": 84, "index": 2 },
+        { "bossId": 273003, "leftBlood": 100, "x": 187, "y": 212, "index": 3 },
+        { "bossId": 273004, "leftBlood": 100, "x": 177, "y": 89, "index": 4 },
+        { "bossId": 273005, "leftBlood": 100, "x": 47, "y": 204, "index": 5 },
+        { "bossId": 273008, "leftBlood": 100, "x": 125, "y": 147, "index": 6 },
+        { "bossId": 273007, "leftBlood": 100, "x": 139, "y": 137, "index": 7 },
+        { "bossId": 273006, "leftBlood": 100, "x": 111, "y": 137, "index": 8 }
+      ],
+      "hud": "岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）",
+      "record30000": 1797602362574,
+      "serverApi": {
+        "activeCount": 8,
+        "kills": {},
+        "scene": { "initialized": true, "resetPending": false, "epoch": 1, "members": 1, "memberActorIds": [1], "hasMonsterList": true }
+      },
+      "note": "入场 S1/93 已返回全部 8 只 BOSS（含 type=11 的 273005-273008），修复前只返回 4 只；入场 S32/102 使死亡计数为 0"
+    },
+    "killPushObservation": {
+      "method": "进入后直接调用 AiMgr.setAutoFindEnemy(true)，在 100ms 轮询窗口中不发送 C1/93、C32/101 或 C32/102 任何查询",
+      "enterDeath": 0,
+      "timeline": [
+        { "elapsedMs": 13, "death": 0, "blood273005": 100, "monsterCount": 8, "rows": ["273001:100", "273002:100", "273003:100", "273004:100", "273005:100", "273008:100", "273007:100", "273006:100"] },
+        { "elapsedMs": 918, "death": 0, "blood273005": 100, "monsterCount": 7, "rows": ["273001:100", "273002:100", "273003:100", "273004:100", "273005:100", "273008:100", "273007:100", "273006:100"] },
+        { "elapsedMs": 1025, "death": 1, "blood273005": 0, "monsterCount": 7, "rows": ["273001:100", "273002:100", "273003:100", "273004:100", "273005:0", "273008:100", "273007:100", "273006:100"] }
+      ],
+      "killSnap": {
+        "death": 1,
+        "rows": ["273001:100", "273002:100", "273003:100", "273004:100", "273005:0", "273008:100", "273007:100", "273006:100"],
+        "monsterCount": 7,
+        "bossState": { "273001": 2, "273002": 2, "273003": 2, "273004": 2, "273005": 2, "273006": 2, "273007": 2, "273008": 2 },
+        "hud": "岁典夺宝剩余 29:59（开放时段 16:00-16:30、21:00-21:30）"
+      },
+      "server": {
+        "kills": { "fire-anniversary:kill:20261218:273005": 1 },
+        "rewardPoolGrants": {},
+        "monsters273005": { "hp": 0, "dead": true },
+        "log": "[21:29:23] 岁典夺宝击杀：角色1 击杀 BOSS 273005，直接发放 7 项物品奖励。"
+      },
+      "note": "未发任何查询情况下，服务端击杀事务提交后在 PublishBossSceneStateAsync 广播 S1/93（273005 leftBlood 100→0）并排队 S32/102（death 0→1，约 1.0s 内到达客户端）；bossState 仍为初始 2 证明期间未发 C32/101"
+    },
+    "afterKillNoQuery": {
+      "death": 1,
+      "rows": ["273001:100", "273002:100", "273003:100", "273004:100", "273005:0", "273008:100", "273007:100", "273006:100"],
+      "monsterCount": 7,
+      "bossStateAllUnchanged2": true
+    },
+    "explicitQueriesAfterKill": {
+      "c32_102": { "death": 1 },
+      "c32_101": { "273001": 1, "273002": 1, "273003": 1, "273004": 1, "273005": 0, "273006": 1, "273007": 1, "273008": 1 },
+      "c1_93": {
+        "count": 8,
+        "rows": [
+          { "bossId": 273001, "leftBlood": 100, "index": 1 },
+          { "bossId": 273002, "leftBlood": 100, "index": 2 },
+          { "bossId": 273003, "leftBlood": 100, "index": 3 },
+          { "bossId": 273004, "leftBlood": 100, "index": 4 },
+          { "bossId": 273005, "leftBlood": 0, "index": 5 },
+          { "bossId": 273008, "leftBlood": 100, "index": 6 },
+          { "bossId": 273007, "leftBlood": 100, "index": 7 },
+          { "bossId": 273006, "leftBlood": 100, "index": 8 }
+        ]
+      },
+      "note": "C32/102 查询返回 1；C32/101 返回 273005=0（已击杀）、其余 7 只=1（存活）；C1/93 返回当前场次 8 行，273005 leftBlood=0 为死亡墓碑、index 保持 5"
+    },
+    "leaveAndTownQuery": {
+      "leavePacket": "C1/68 (50003,7003,0,1) + double0 + 4 ints 0",
+      "clientMapAfterLeave": { "fubenID": 50003, "mapID": 7003, "fbType": 20 },
+      "hudAfterLeave": null,
+      "clientDeathRetainedAfterLeave": 1,
+      "server": {
+        "activeCount": 0,
+        "scene": { "initialized": true, "resetPending": true, "epoch": 1, "members": 0, "memberActorIds": [], "hasMonsterList": false }
+      },
+      "c1_93FromTownAfterClearingCache": [],
+      "note": "最后成员 1/68 回城后清场（activeCount=0, resetPending=true）；城镇清空客户端缓存后查询 C1/93(30000) 返回 0 行"
+    },
+    "reenterFreshScene": {
+      "serverSceneEpoch": 2,
+      "clientDeathBeforeEnter": 1,
+      "clientDeathAfterReenter": 0,
+      "clientRowsAfterReenter": ["273001:100", "273002:100", "273003:100", "273004:100", "273005:100", "273008:100", "273007:100", "273006:100"],
+      "monsterCount": 8,
+      "hud": "岁典夺宝剩余 30:00（开放时段 16:00-16:30、21:00-21:30）",
+      "c32_101AfterReenter": { "273001": 1, "273002": 1, "273003": 1, "273004": 1, "273005": 1, "273006": 1, "273007": 1, "273008": 1 },
+      "secondLeaveServer": {
+        "activeCount": 0,
+        "scene": { "initialized": true, "resetPending": true, "epoch": 2, "members": 0, "memberActorIds": [], "hasMonsterList": false }
+      },
+      "note": "空场后重建新场（epoch 1→2）：入场 S32/102 推送将客户端 death 从 1 重置为 0；入场 S1/93 将 273005 墓碑 leftBlood 0 恢复为 100 且客户端怪物数恢复 8；C32/101 查询 8 只全为 1"
+    },
+    "clientState": {
+      "audioMuted": true,
+      "exceptionsCount": 18,
+      "consoleErrorsCount": 0,
+      "logErrorsCount": 1,
+      "exceptionKinds": [
+        "TypeError: Cannot read properties of undefined (reading '791'/'777'/'351'/'1'/'2') at checkSysOpen/buildGrowthRedMap/checkSend/getSettingData/autoUseIndex（既有客户端初始化/配置读取异常）",
+        "TypeError: Cannot convert undefined or null to object at stronger-adapter.js Red.postUpdatePK（既有）",
+        "TypeError: Cannot read properties of undefined (reading 'autoUseIndex'/'accCases'/'337'/'384')（既有加载/使用类异常）"
+      ],
+      "logErrorsSample": ["Failed to load resource: the server responded with a status of 404 (Not Found)"],
+      "note": "无本轮新增 JS/协议异常；所有 exceptions 均为既有初始化/加载阶段异常，与第 31/32/33 轮记录同类；favicon.ico 404 为既有"
+    }
+  },
+  "restore": {
+    "database": "RoleInfo 测试前 5 行 mysqldump 备份恢复（TRUNCATE + cmd 重定向导入 exit=0）；校验 Id1 Level=1000, MapId=7003, InstanceId=50003, X=330, Y=332, CreatedAt=1797504144, LENGTH(StateJson)=60809，relive-sys-fb:enter/fire-anniversary/relive-sys-fb:20261218 标记均 0；Id2-5 与备份一致",
+    "configsRestored": {
+      "ReliveSysFbBase.json": "SHA256 0F0BA423640A1D50DE997A725C26ADF633C48ACC14EA90C092BDF067B02A1ACF（fbTime=1800，273005 回中央广场无坐标配置）",
+      "MonstersConfig.json": "SHA256 45592EE69FC80BC62487C8950984DF0736059564C1FC4662363D83095E8C9518（273005 HP 恢复 4800000）",
+      "bin Data/local-game-rules.json": "SHA256 A492865318A4907BE5F0473E3F07F7FA2C41DBCD70A6C938D5E39F41C82119E8"
+    },
+    "tempCleanup": "临时脚本/profile/备份目录 t15-r37 已清理；无残留无头 Edge"
+  },
+  "finalServer": {
+    "pid": 22612,
+    "launch": "WMI Win32_Process.Create cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows&& start WebGame.Server.exe\"（脱离 shell，无 override）",
+    "indexHttp": 200,
+    "reliveStatus": {
+      "realNow": "2026-12-18 21:30:55 +08:00",
+      "overrideTime": null,
+      "isOpen": false,
+      "fbTimeSeconds": 1800,
+      "spawnCount": 8,
+      "rewardCount": 16,
+      "spawn273005": { "x": 125, "y": 147, "sourceKind": "client-config-local-central-plaza" }
+    },
+    "fireAnniversary": {
+      "open": false,
+      "activeCount": 0,
+      "scene": { "initialized": false, "resetPending": false, "epoch": 0, "members": 0, "hasMonsterList": false }
+    },
+    "mysql3306": "Listen"
+  },
+  "remainingNotClaimed": [
+    "T15 岁典夺宝仍未整体完成（不虚报）：原生战斗结算协议/动画细节复核；第三组 273005-273008 线上配置确实无 boosScenePos（本地沿用中央广场锚点并以 sourceKind=client-config-local-central-plaza 诊断，未伪造配置坐标）",
+    "强制离场 TransferDragonDungeonAsync 的 S1/13 清理分支本轮未单独复测（第 36 轮已说明同构代码）",
+    "T15 其余项：147/* Imperium、80/223..230 原始抽奖/翻牌、9/86..87 战令、战魂、新职业/技能/属性/BUFF/道具/转生/盘古/飞升",
+    "T08b 260001/210011/270000；T11 行会 S37/1 等剩余；T16 全量点击抓包对照；T12/T13 剩余细节"
+  ],
+  "evidenceFiles": {
+    "verification": "analysis/9377/anniv-30000-boss-push-tombstone-verification-20261218.json",
+    "raw": "analysis/9377/anniv-30000-boss-push-tombstone-raw-20261218.json"
+  }
+}

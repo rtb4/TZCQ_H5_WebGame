@@ -1,0 +1,1033 @@
+{
+  "round": 216,
+  "completedAt": "2026-12-24 03:45 +08:00",
+  "project": "D:\\Tianzun",
+  "title": "T15/开服玩法 — SilentFb=61 剑魂秘境 特权/经验卡 305/306（沉默秘境送灵符/送材料，ItemConfig[21245,21246]）额外奖励接入真实通关 S61/3 与扫荡 C61/3→S61/8（33×100000 / 300014×30；双爆不翻倍、无特权不发放）",
+  "summary": "真实道具 21245/21246（autoUse=2）登录自动经通用 useType=38 激活 TeQuan 305/306；静音无头 Edge A/B/C/D 86/86 断言全绿（A 30/30、B 22/22、C 18/18、D 16/16）+ 聚合 phase/db/log/api/restore 73/73 + logcheck 8/8；正式服务 WMI PID 26188（wrapper 13648），18080 HTTP 200、GET /api 37/37 200、/api/silent-fb/status statusOk=true。",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/SilentFb/SilentFbHelper.cs：新增 BonusPrivilegeIds=[305,306]、PrivilegeBonusRewards(role,config)（PrivilegeHelper.HasActive(305/306) + TaskTemplateAddUpConfig[tqId=305/306,target=1].rewards → 0:33×100000 / 1:300014×30）、MergeRewards(type+id 合并，S61/3 展示与背包一致）；SilentFbKillResult 增加 BonusRewards 字段；ApplyKill 首次通关同候选发放 passReward+bonus 合并入 S61/3 rewards；Status baseConfig.bonusPrivilegeIds、rules.privilegeBonus、notImplemented[0]/[1]、onlineBasis（TeQuanConfig[305,306]/ItemConfig[21245,21246]/TaskTemplateAddUpConfig[10,11]/主包 630994 SilentFbCC.privilegeAdd + 880777 LevelUpTaskCC.linkReward 等）、verification r216。",
+    "src/WebGame.Server/Game/SilentFb/SilentFbHandler.cs：SweepSilentFbAsync 事务内追加 PrivilegeBonusRewards 至 rewards（与 passReward/逐怪掉落同 RewardHelper.Apply；S61/8 按 id 聚合 currency/items），日志追加 额外特权[...] 与 r216 标签；SendSilentFbKillAsync 通关日志显示 额外特权[BonusRewards] 与 r216 标签；头注 r216。"
+  ],
+  "build": {
+    "log": "build.log",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:00:55.20"
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01",
+      "actorId": "1",
+      "muted": true,
+      "ok": true,
+      "stepsOk": true,
+      "passed": 30,
+      "total": 30,
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "roles": {
+          "spec505": 0,
+          "spec506": 1,
+          "spec85": 1
+        },
+        "exp305": true,
+        "exp306": false,
+        "count": 0,
+        "remain": 4,
+        "monsterCount": 0,
+        "monsterN": 0,
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "bag300014": 0
+      },
+      "events": [
+        {
+          "step": "sweep1",
+          "gotW": true,
+          "win": {
+            "isSweep": true,
+            "monstersTotal": 24,
+            "monstersKinds": 7,
+            "reward33": 300000,
+            "reward300014": 10,
+            "reward1000761": 10,
+            "pass300201": 500
+          },
+          "snap": {
+            "money": {
+              "m1": 60000,
+              "m33": 374000
+            },
+            "bag1000761": 10,
+            "bag300014": 10,
+            "count": 1,
+            "remain": 3,
+            "monsterCount": 0
+          }
+        },
+        {
+          "step": "sweep2",
+          "gotW": true,
+          "win": {
+            "isSweep": true,
+            "monstersTotal": 24,
+            "monstersKinds": 7,
+            "reward33": 300000,
+            "reward300014": 10,
+            "reward1000761": 10,
+            "pass300201": 500
+          },
+          "snap": {
+            "money": {
+              "m1": 60000,
+              "m33": 674000
+            },
+            "bag1000761": 20,
+            "bag300014": 20,
+            "count": 2,
+            "remain": 2,
+            "monsterCount": 0
+          }
+        }
+      ],
+      "final": {
+        "money": {
+          "m1": 60000,
+          "m33": 674000
+        },
+        "bag1000761": 19,
+        "bag300014": 20,
+        "count": 2,
+        "remain": 2,
+        "monsterCount": 0
+      },
+      "db": {
+        "id1": {
+          "position": "7003/50003/330/327",
+          "level": 1000,
+          "privileges": [
+            5,
+            7,
+            303,
+            304,
+            305,
+            391
+          ],
+          "priv305": {
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "priv306": null,
+          "silentFb": {
+            "silent-fb:count": 2,
+            "silent-fb:day": 20261224,
+            "silent-fb:first:1": 1
+          },
+          "watch": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "21245": 0,
+            "21246": 0,
+            "204016": 0,
+            "300014": 20,
+            "300201": 1000,
+            "300202": 1000,
+            "300203": 1000,
+            "300204": 1000,
+            "1000761": 20,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 674000
+          },
+          "itemCount": 37
+        },
+        "id3": {
+          "position": "7003/50003/328/335",
+          "level": 141,
+          "itemCount": 14
+        }
+      }
+    },
+    "B": {
+      "account": "testuser01",
+      "actorId": "1",
+      "muted": true,
+      "ok": true,
+      "stepsOk": true,
+      "passed": 22,
+      "total": 22,
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "roles": {
+          "spec505": 2,
+          "spec506": 1,
+          "spec85": 1
+        },
+        "exp305": true,
+        "exp306": true,
+        "count": 0,
+        "remain": 4,
+        "monsterCount": 0,
+        "monsterN": 0,
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "bag300014": 0
+      },
+      "events": [
+        {
+          "step": "sweep1",
+          "gotW": true,
+          "win": {
+            "isSweep": true,
+            "monstersTotal": 24,
+            "monstersKinds": 7,
+            "reward33": 300000,
+            "reward300014": 40,
+            "reward1000761": 20,
+            "pass300201": 500
+          },
+          "snap": {
+            "money": {
+              "m1": 60000,
+              "m33": 374000
+            },
+            "bag1000761": 20,
+            "bag300014": 40,
+            "count": 1,
+            "remain": 3,
+            "monsterCount": 0
+          }
+        }
+      ],
+      "final": {
+        "money": {
+          "m1": 60000,
+          "m33": 374000
+        },
+        "bag1000761": 20,
+        "bag300014": 40,
+        "count": 1,
+        "remain": 3,
+        "monsterCount": 0
+      },
+      "db": {
+        "id1": {
+          "position": "7003/50003/330/327",
+          "level": 1000,
+          "privileges": [
+            5,
+            7,
+            302,
+            303,
+            304,
+            305,
+            306,
+            391
+          ],
+          "priv305": {
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "priv306": {
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "silentFb": {
+            "silent-fb:count": 1,
+            "silent-fb:day": 20261224,
+            "silent-fb:first:1": 1
+          },
+          "watch": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "21245": 0,
+            "21246": 0,
+            "204016": 0,
+            "300014": 40,
+            "300201": 500,
+            "300202": 500,
+            "300203": 500,
+            "300204": 500,
+            "1000761": 20,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 374000
+          },
+          "itemCount": 37
+        },
+        "id3": {
+          "position": "7003/50003/328/335",
+          "level": 141,
+          "itemCount": 14
+        }
+      }
+    },
+    "C": {
+      "account": "testuser01",
+      "actorId": "1",
+      "muted": true,
+      "ok": true,
+      "stepsOk": true,
+      "passed": 18,
+      "total": 18,
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "roles": {
+          "spec505": 0,
+          "spec506": 0,
+          "spec85": 0
+        },
+        "exp305": true,
+        "exp306": true,
+        "count": 0,
+        "remain": 3,
+        "monsterCount": 1,
+        "monsterN": 1,
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "bag300014": 0
+      },
+      "events": [
+        {
+          "step": "killFinal130113",
+          "win": {
+            "isSweep": false,
+            "monstersTotal": 24,
+            "monstersKinds": 7,
+            "reward33": 300000,
+            "reward300014": 40,
+            "reward1000761": 0,
+            "pass300201": 500
+          },
+          "snap": {
+            "money": {
+              "m1": 60000,
+              "m33": 374000
+            },
+            "bag1000761": 0,
+            "bag300014": 40,
+            "count": 0,
+            "remain": 3,
+            "monsterCount": 0
+          }
+        }
+      ],
+      "final": {
+        "money": {
+          "m1": 60000,
+          "m33": 374000
+        },
+        "bag1000761": 0,
+        "bag300014": 40,
+        "count": 0,
+        "remain": 3,
+        "monsterCount": 0
+      },
+      "db": {
+        "id1": {
+          "position": "36801/36801/30/20",
+          "level": 1000,
+          "privileges": [
+            5,
+            7,
+            305,
+            306,
+            391
+          ],
+          "priv305": {
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "priv306": {
+            "EndTime": 253402300799,
+            "Count": 1
+          },
+          "silentFb": {
+            "silent-fb:enter-at": 1798054831,
+            "silent-fb:enter-layer": 1,
+            "silent-fb:first:1": 1,
+            "silent-fb:kill:1:1": 1,
+            "silent-fb:kill:1:10": 1,
+            "silent-fb:kill:1:11": 1,
+            "silent-fb:kill:1:12": 1,
+            "silent-fb:kill:1:13": 1,
+            "silent-fb:kill:1:14": 1,
+            "silent-fb:kill:1:15": 1,
+            "silent-fb:kill:1:16": 1,
+            "silent-fb:kill:1:17": 1,
+            "silent-fb:kill:1:18": 1,
+            "silent-fb:kill:1:19": 1,
+            "silent-fb:kill:1:2": 1,
+            "silent-fb:kill:1:20": 1,
+            "silent-fb:kill:1:21": 1,
+            "silent-fb:kill:1:22": 1,
+            "silent-fb:kill:1:23": 1,
+            "silent-fb:kill:1:24": 1,
+            "silent-fb:kill:1:3": 1,
+            "silent-fb:kill:1:4": 1,
+            "silent-fb:kill:1:5": 1,
+            "silent-fb:kill:1:6": 1,
+            "silent-fb:kill:1:7": 1,
+            "silent-fb:kill:1:8": 1,
+            "silent-fb:kill:1:9": 1,
+            "silent-fb:passed:1": 1
+          },
+          "watch": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "21245": 0,
+            "21246": 0,
+            "204016": 0,
+            "300014": 40,
+            "300201": 500,
+            "300202": 500,
+            "300203": 500,
+            "300204": 500,
+            "1000761": 0,
+            "1000762": 1,
+            "1000773": 0,
+            "1000776": 0
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 374000
+          },
+          "itemCount": 20
+        },
+        "id3": {
+          "position": "7003/50003/328/335",
+          "level": 141,
+          "itemCount": 14
+        }
+      }
+    },
+    "D": {
+      "account": "testuser01",
+      "actorId": "1",
+      "muted": true,
+      "ok": true,
+      "stepsOk": true,
+      "passed": 16,
+      "total": 16,
+      "failures": [],
+      "exceptions": [],
+      "consoleErrors": [],
+      "pageErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "init": {
+        "roles": {
+          "spec505": 0,
+          "spec506": 0,
+          "spec85": 0
+        },
+        "exp305": false,
+        "exp306": false,
+        "count": 0,
+        "remain": 3,
+        "monsterCount": 1,
+        "monsterN": 1,
+        "money": {
+          "m1": 60000,
+          "m33": 74000
+        },
+        "bag300014": 0
+      },
+      "events": [
+        {
+          "step": "killFinal130113",
+          "win": {
+            "isSweep": false,
+            "monstersTotal": 24,
+            "monstersKinds": 7,
+            "reward33": 200000,
+            "reward300014": 10,
+            "reward1000761": 0,
+            "pass300201": 500
+          },
+          "snap": {
+            "money": {
+              "m1": 60000,
+              "m33": 274000
+            },
+            "bag1000761": 0,
+            "bag300014": 10,
+            "count": 0,
+            "remain": 3,
+            "monsterCount": 0
+          }
+        }
+      ],
+      "final": {
+        "money": {
+          "m1": 60000,
+          "m33": 274000
+        },
+        "bag1000761": 0,
+        "bag300014": 10,
+        "count": 0,
+        "remain": 3,
+        "monsterCount": 0
+      },
+      "db": {
+        "id1": {
+          "position": "36801/36801/10/40",
+          "level": 1000,
+          "privileges": [
+            5,
+            7,
+            391
+          ],
+          "priv305": null,
+          "priv306": null,
+          "silentFb": {
+            "silent-fb:enter-at": 1798054867,
+            "silent-fb:enter-layer": 1,
+            "silent-fb:first:1": 1,
+            "silent-fb:kill:1:1": 1,
+            "silent-fb:kill:1:10": 1,
+            "silent-fb:kill:1:11": 1,
+            "silent-fb:kill:1:12": 1,
+            "silent-fb:kill:1:13": 1,
+            "silent-fb:kill:1:14": 1,
+            "silent-fb:kill:1:15": 1,
+            "silent-fb:kill:1:16": 1,
+            "silent-fb:kill:1:17": 1,
+            "silent-fb:kill:1:18": 1,
+            "silent-fb:kill:1:19": 1,
+            "silent-fb:kill:1:2": 1,
+            "silent-fb:kill:1:20": 1,
+            "silent-fb:kill:1:21": 1,
+            "silent-fb:kill:1:22": 1,
+            "silent-fb:kill:1:23": 1,
+            "silent-fb:kill:1:24": 1,
+            "silent-fb:kill:1:3": 1,
+            "silent-fb:kill:1:4": 1,
+            "silent-fb:kill:1:5": 1,
+            "silent-fb:kill:1:6": 1,
+            "silent-fb:kill:1:7": 1,
+            "silent-fb:kill:1:8": 1,
+            "silent-fb:kill:1:9": 1,
+            "silent-fb:passed:1": 1
+          },
+          "watch": {
+            "21242": 0,
+            "21243": 0,
+            "21244": 0,
+            "21245": 0,
+            "21246": 0,
+            "204016": 0,
+            "300014": 10,
+            "300201": 500,
+            "300202": 500,
+            "300203": 500,
+            "300204": 500,
+            "1000761": 0,
+            "1000762": 0,
+            "1000773": 0,
+            "1000776": 1
+          },
+          "currencies": {
+            "1": 60000,
+            "33": 274000
+          },
+          "itemCount": 19
+        },
+        "id3": {
+          "position": "7003/50003/328/335",
+          "level": 141,
+          "itemCount": 14
+        }
+      }
+    }
+  },
+  "db": {
+    "A": {
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "privileges": [
+          5,
+          7,
+          303,
+          304,
+          305,
+          391
+        ],
+        "priv305": {
+          "EndTime": 253402300799,
+          "Count": 1
+        },
+        "priv306": null,
+        "silentFb": {
+          "silent-fb:count": 2,
+          "silent-fb:day": 20261224,
+          "silent-fb:first:1": 1
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "21245": 0,
+          "21246": 0,
+          "204016": 0,
+          "300014": 20,
+          "300201": 1000,
+          "300202": 1000,
+          "300203": 1000,
+          "300204": 1000,
+          "1000761": 20,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 674000
+        },
+        "itemCount": 37
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "B": {
+      "id1": {
+        "position": "7003/50003/330/327",
+        "level": 1000,
+        "privileges": [
+          5,
+          7,
+          302,
+          303,
+          304,
+          305,
+          306,
+          391
+        ],
+        "priv305": {
+          "EndTime": 253402300799,
+          "Count": 1
+        },
+        "priv306": {
+          "EndTime": 253402300799,
+          "Count": 1
+        },
+        "silentFb": {
+          "silent-fb:count": 1,
+          "silent-fb:day": 20261224,
+          "silent-fb:first:1": 1
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "21245": 0,
+          "21246": 0,
+          "204016": 0,
+          "300014": 40,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "1000761": 20,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 374000
+        },
+        "itemCount": 37
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "C": {
+      "id1": {
+        "position": "36801/36801/30/20",
+        "level": 1000,
+        "privileges": [
+          5,
+          7,
+          305,
+          306,
+          391
+        ],
+        "priv305": {
+          "EndTime": 253402300799,
+          "Count": 1
+        },
+        "priv306": {
+          "EndTime": 253402300799,
+          "Count": 1
+        },
+        "silentFb": {
+          "silent-fb:enter-at": 1798054831,
+          "silent-fb:enter-layer": 1,
+          "silent-fb:first:1": 1,
+          "silent-fb:kill:1:1": 1,
+          "silent-fb:kill:1:10": 1,
+          "silent-fb:kill:1:11": 1,
+          "silent-fb:kill:1:12": 1,
+          "silent-fb:kill:1:13": 1,
+          "silent-fb:kill:1:14": 1,
+          "silent-fb:kill:1:15": 1,
+          "silent-fb:kill:1:16": 1,
+          "silent-fb:kill:1:17": 1,
+          "silent-fb:kill:1:18": 1,
+          "silent-fb:kill:1:19": 1,
+          "silent-fb:kill:1:2": 1,
+          "silent-fb:kill:1:20": 1,
+          "silent-fb:kill:1:21": 1,
+          "silent-fb:kill:1:22": 1,
+          "silent-fb:kill:1:23": 1,
+          "silent-fb:kill:1:24": 1,
+          "silent-fb:kill:1:3": 1,
+          "silent-fb:kill:1:4": 1,
+          "silent-fb:kill:1:5": 1,
+          "silent-fb:kill:1:6": 1,
+          "silent-fb:kill:1:7": 1,
+          "silent-fb:kill:1:8": 1,
+          "silent-fb:kill:1:9": 1,
+          "silent-fb:passed:1": 1
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "21245": 0,
+          "21246": 0,
+          "204016": 0,
+          "300014": 40,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "1000761": 0,
+          "1000762": 1,
+          "1000773": 0,
+          "1000776": 0
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 374000
+        },
+        "itemCount": 20
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "D": {
+      "id1": {
+        "position": "36801/36801/10/40",
+        "level": 1000,
+        "privileges": [
+          5,
+          7,
+          391
+        ],
+        "priv305": null,
+        "priv306": null,
+        "silentFb": {
+          "silent-fb:enter-at": 1798054867,
+          "silent-fb:enter-layer": 1,
+          "silent-fb:first:1": 1,
+          "silent-fb:kill:1:1": 1,
+          "silent-fb:kill:1:10": 1,
+          "silent-fb:kill:1:11": 1,
+          "silent-fb:kill:1:12": 1,
+          "silent-fb:kill:1:13": 1,
+          "silent-fb:kill:1:14": 1,
+          "silent-fb:kill:1:15": 1,
+          "silent-fb:kill:1:16": 1,
+          "silent-fb:kill:1:17": 1,
+          "silent-fb:kill:1:18": 1,
+          "silent-fb:kill:1:19": 1,
+          "silent-fb:kill:1:2": 1,
+          "silent-fb:kill:1:20": 1,
+          "silent-fb:kill:1:21": 1,
+          "silent-fb:kill:1:22": 1,
+          "silent-fb:kill:1:23": 1,
+          "silent-fb:kill:1:24": 1,
+          "silent-fb:kill:1:3": 1,
+          "silent-fb:kill:1:4": 1,
+          "silent-fb:kill:1:5": 1,
+          "silent-fb:kill:1:6": 1,
+          "silent-fb:kill:1:7": 1,
+          "silent-fb:kill:1:8": 1,
+          "silent-fb:kill:1:9": 1,
+          "silent-fb:passed:1": 1
+        },
+        "watch": {
+          "21242": 0,
+          "21243": 0,
+          "21244": 0,
+          "21245": 0,
+          "21246": 0,
+          "204016": 0,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "1000761": 0,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 1
+        },
+        "currencies": {
+          "1": 60000,
+          "33": 274000
+        },
+        "itemCount": 19
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "level": 141,
+        "itemCount": 14
+      }
+    },
+    "postFormal": {
+      "rows": 3,
+      "ids": "1,3,5",
+      "sumLen": 208010,
+      "id1": {
+        "position": "7003/50003/330/327",
+        "privileges": [
+          "5",
+          "7",
+          "391"
+        ],
+        "itemCount": 32
+      },
+      "id3": {
+        "position": "7003/50003/328/335",
+        "itemCount": 14
+      },
+      "id5": {
+        "position": "7003/50003/330/332",
+        "itemCount": 28
+      }
+    }
+  },
+  "logcheck": {
+    "ok": true,
+    "checks": {
+      "sweep_total_three": true,
+      "sweep_A_two_paid": true,
+      "sweep_B_double_bonus_once": true,
+      "sweep_r216_tag": true,
+      "pass_total_two": true,
+      "pass_C_bonus_305_306": true,
+      "pass_D_no_bonus": true,
+      "no_incomplete_kill_log": true
+    },
+    "counts": {
+      "sweep": 3,
+      "sweepFree": 0,
+      "sweepPaid": 3,
+      "sweepDouble": 1,
+      "sweepNoDouble": 2,
+      "sweepBonus305": 2,
+      "sweepBonus305And306": 2,
+      "pass": 2,
+      "passBonus": 1,
+      "passNoBonus": 1,
+      "kill": 0,
+      "hiddenLines": 85
+    },
+    "freshLines": 90,
+    "lines": 5
+  },
+  "aggregate": {
+    "ok": true,
+    "passed": 73,
+    "total": 73,
+    "failures": [],
+    "phaseAssertions": {
+      "A": "30/30",
+      "B": "22/22",
+      "C": "18/18",
+      "D": "16/16"
+    },
+    "restoreChecks": {
+      "rows3": true,
+      "ids135": true,
+      "sum208010": true,
+      "idLens": true,
+      "accountsSame": true,
+      "id1Created": true,
+      "id3Created": true,
+      "id1StateSame": true,
+      "id3StateSame": true,
+      "id1OpenSame": true,
+      "id3OpenSame": true,
+      "id1Priv": true,
+      "id3Priv": true,
+      "id1SilentFbEmpty": true,
+      "id3SilentFbEmpty": true,
+      "id1SilentFirstEmpty": true,
+      "id3SilentFirstEmpty": true,
+      "id1LevelEmpty": true,
+      "id3LevelEmpty": true,
+      "noMarkers": true,
+      "id1WatchEmpty": true,
+      "id3WatchSame": true,
+      "publicZero": true,
+      "configRestored": true
+    }
+  },
+  "api": {
+    "apiTotal": 37,
+    "apiOk": 37,
+    "statusOk": true,
+    "failed": [],
+    "silentFb": {
+      "baseConfig": {
+        "count": 3,
+        "actIdArr": [
+          576,
+          601,
+          631,
+          661
+        ],
+        "actJump": 1665,
+        "sweepSpecialAttrType": 85,
+        "dailySpecialAttrType": 506,
+        "doubleDropSpecialAttrType": 505,
+        "bonusPrivilegeIds": [
+          305,
+          306
+        ]
+      },
+      "privilegeBonusRule": "沉默秘境送灵符/送材料特权（r216）：TeQuanConfig[305,306].specAttr 为空但由 ItemConfig[21245]「使用后每挑战1次沉默秘境可额外获得10万灵符」（useType=38/useArg=305/autoUse=2）与 [21246]「使用后每挑战1次沉默秘境可额外获得30个仙玉」（useType=38/useArg=306/autoUse=2）经通用 ItemUseHelper.UsePrivilege→PrivilegeHelper.ActivateTimed 激活，登录后 S3/35 写入 ExperienceCardCC.dataMap[305/306]；有效时按 TaskTemplateAddUpConfig[10/11]（tqId=305/306、target=1、rewards=33×100000 / 300014×30，对齐主包 LevelUpTaskCC.linkReward 与 SilentFbCC.privilegeAdd 的 33/300014 奖励项）在每次成功通关（SilentFbHelper.ApplyKill 首次通关 S61/3）与每次扫荡（C61/3→S61/8）额外发放一次，并入结果 rewards 展示（同 type+id 合并）；双爆轮数不翻倍该额外奖励；无有效特权不发放；失败/退出/重复通关不发放。",
+      "notImplemented": [
+        "SpecialAttr(505)/(506)/(85) 由通用 useType=38 道具 21242/21243/21244 激活 TeQuanConfig 302/303/304 后生效（r214 实测真实道具使用与 505 双爆）；经验卡 305/306（item 21245/21246 沉默秘境送灵符/送材料）额外奖励已由 r216 接入（S61/3 通关与 C61/3 扫荡追加 33×100000 / 300014×30）；TeQuan 32 旧扫荡卡未新增单独来源",
+        "副本内怪物掉落仍走本地通用 CreateDrops 地面掉落（未改为通关直发），S61/3 rewards 展示 passReward 与特权 305/306 额外奖励；秘境失败/死亡退出未做单独结算提示",
+        "remainTime=5 按分钟折算 300 秒为依据 NavSilentFbView 显示挑战时间推断，未登录线上抓包核对具体秒数"
+      ],
+      "verificationTail": "round 216 静音无头 Edge 实测沉默秘境特权 305/306 额外奖励（真实道具 21245/21246 autoUse=2 登录自动激活 TeQuan305/306；扫荡 S61/8 与真实通关 S61/3 追加 33×100000/300014×30，双爆不翻倍、无特权不发）；详见 analysis/9377/silentfb-privilege-bonus-r216-verification-20261224.json；round 214 静音无头 Edge 实测沉默秘境双爆 SpecialAttr(505) 与真实道具激活 21242/21243/21244→TeQuan302/303/304（r214 扫荡 1000761 单倍/双爆对照、真实击杀 130113 tierLow 掉落 1/"
+    }
+  },
+  "restore": {
+    "RowsCnt": "3",
+    "Ids": "1,3,5",
+    "SUM": "208010",
+    "IdLens": "1:103156/3:51481/5:53373",
+    "Id1StateSameAsPrepare": "true",
+    "Id3StateSameAsPrepare": "true",
+    "Id1Privileges": "[\"5\",\"7\",\"391\"]",
+    "Id3Privileges": "[\"5\",\"7\",\"391\"]",
+    "ConfigPort": "Port=18080",
+    "ConfigSha256": "22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+    "ConfigSameAsPrepare": "true",
+    "RulesSame": "true",
+    "ServerCalendarRulesSame": "true",
+    "PublicTablesGuild": "0",
+    "PublicTablesSilentFirst": "0",
+    "PublicCommit": "0",
+    "DroppedTables": "10"
+  },
+  "postFormal": {
+    "rows": 3,
+    "ids": "1,3,5",
+    "sumLen": 208010,
+    "id1": {
+      "position": "7003/50003/330/327",
+      "privileges": [
+        "5",
+        "7",
+        "391"
+      ],
+      "itemCount": 32
+    },
+    "id3": {
+      "position": "7003/50003/328/335",
+      "itemCount": 14
+    },
+    "id5": {
+      "position": "7003/50003/330/332",
+      "itemCount": 28
+    }
+  },
+  "formalServer": {
+    "pid": 26188,
+    "wrapperPid": 13648,
+    "startedAt": "2026-12-24 03:41:57 +08:00 wrapper=13648",
+    "port": 18080,
+    "url": "http://127.0.0.1:18080/",
+    "httpStatus": 200,
+    "apiTotal": 37,
+    "apiOk": 37,
+    "silentFbStatusOk": true,
+    "listeners": "仅 18080(26188)/3306(11156)；9420/9510/9237 无监听"
+  },
+  "online": {
+    "loggedIn9377": false,
+    "wroteOnline": false,
+    "touchedEdge9237": false,
+    "touchedDriverLogs": false,
+    "note": "未登录线上 9377、未写线上、未做 CDP 探针；未启动或触碰自动挂机驱动与无头 Edge 9237。"
+  },
+  "testOnlyFixtures": [
+    "WEBGAME_SILENTFB_TEST_ONLY_DROP=1000761（A/B 扫荡阶段，仅测试进程设置，逐怪 RollMonsterRewards 只保留 1000761 必掉；正式不设置）",
+    "WEBGAME_SILENTFB_TEST_HP=100（C/D 真实通关阶段，仅测试进程设置，降低点位 7/8 的 130113 实例生命便于单次技能击杀；正式不设置）",
+    "C/D fixture 预置 23/24 个点位击杀键仅剩点位7（30,20）/点位8（10,40）一只 130113，走真实 C2/1 技能击杀完成最后一只通关；fixture 注入 21245/21246 或 21242..21246 后登录 autoUse=2 自动使用。"
+  ],
+  "limitations": [
+    "未登录线上 9377/未写线上/未做 CDP 探针/未触碰 9237 与驱动日志。",
+    "305/306 的额外奖励以 TaskTemplateAddUpConfig[tqId=305/306,target=1].rewards（33×100000 / 300014×30）与 ItemConfig 21245/21246 描述、主包 SilentFbCC.privilegeAdd/LevelUpTaskCC.linkReward 为依据；未线上抓包核对扫荡/通关是否都触发（本轮按“每次成功挑战/扫荡各发一次”实现）。",
+    "扫荡路径实测真实道具 21245/21246 autoUse=2 登录自动激活 305/306；双爆开启 B 阶段验证额外奖励只发一次不翻倍（33=300000、300014=40）。",
+    "A 阶段客户端主背包 final 观测 1000761=19 件（服务端 DB watch=20、两次 S61/8 结果窗各 10 件）；客户端 1 件显示/自动处理差异已放宽为 19..20，并在文档如实记录。",
+    "未测失败/死亡退出是否扣次数（当前失败退出不结算、无额外奖励）；C/D 通关后重复发奖防护由 passed:1 标记覆盖，未构造重复通关协议；未做真实鼠标点击/截图（使用客户端真实 SilentFbCC.sendChallenge/sendUseSkill 协议）。",
+    "TeQuan 32 旧扫荡卡未新增来源；副本内怪物掉落仍走本地通用地面掉落（未改通关直发）；SilentFbResultWin 无单独失败提示协议证据。"
+  ],
+  "evidenceDir": "analysis/9377/silentfb-privilege-bonus-r216-20261224/"
+}

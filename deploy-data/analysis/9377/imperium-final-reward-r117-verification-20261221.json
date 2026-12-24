@@ -1,0 +1,1403 @@
+{
+  "schemaVersion": 1,
+  "round": 117,
+  "date": "2026-12-21",
+  "target": "T15 其余项 — 终占奖励 finalOverlord/finalVassal 发放（赛季结束 EndUnix 后惰性结算 FinalSettles/FinalRewards 快照；按本联盟最终占领的 29 个配置城池向参与派兵角色合并 finalOverlord（宗主国/未结盟全额）或 finalVassal（藩国成员配置 50% 档）；C147/1 登录经 CommitGameplayAsync 候选内 MailHelper.Add 幂等投递系统邮件；客户端 UserMail 系统 8 接收并可领取附件）",
+  "onlineBasis": "ImperiumTabConfig[7].contentArr 第3段「终占奖励：赛季结算时，根据本联盟最终占领的城池给本联盟参与过活动的勇士发放奖励」；ImperiumBaseConfig.allianceHelpStrArr 第5条「宗主国成员领取全额每日、终占、农田奖励；藩国成员可领取50%的上述奖励」；ImperiumMapConfig 29 个节点（1001 皇城1/1101..1104 主城4/1201..1208 墟8/1301..1316 关16）finalOverlord/finalVassal；ImperiumSeasonConfig[2] 2026-12-05 12:00~2026-12-17 00:00（EndUnix 1797436800）；ImperiumTabConfig[1].contentArr「结束后会持续1天进行领部分奖励」；客户端 bundle ImperialFinalOccupyRewardPanel(name=终占大奖)/ImperialFinalOccupyRewardItem/ImperialFinalOccupyRewardBuilder.buildData（仅枚举有 finalOverlord/finalVassal 的 29 节点，实测 finalPreviewRows=29）/ImperialRewardPreviewWin（htby_jlyl2 终占奖励、htby_jlyl3 藩国 50%）；UserMail 模块796726：regPb(1 doMailData/S8/1,2 doMailDetailedData/S8/2,3 postMailDel,4 doGetItemMail/S8/4,5 doAddMail/S8/5)、sendGetAward→C8/4{uids}；mailDataProto{head,context,uid,sendTime,readStatus,awardStatus,items}、mailItemProto{type,id,count}；MailHelper.Add 系统邮件 deliveryKey 幂等。",
+  "gap": "赛季结束终占奖励未接入：无赛季结算快照、无 finalOverlord/finalVassal 发放、无系统邮件投递、公共实体无 FinalSettles/FinalRewards、Status notImplemented 将终占奖励列为未实现。",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicInfo.cs：新增 ListSafe<ImperiumFinalSettleEntry> FinalSettles 与 ListSafe<ImperiumFinalRewardEntry> FinalRewards 字段及实体类（Id/SeasonId/SettledAt/WinnerCities/RewardActors；Id/SeasonId/ActorId/CampId/AllianceCode/CityCount/Rewards）",
+    "src/WebGame.Server/Game/Imperium/ImperiumPublicState.cs：MaxFinalSettles=50/MaxFinalRewards=2000；构造函数/Read/Save/Copy/Read/Write 接入 FinalSettles/FinalRewards；Validate 校验赛季结算标记与快照（唯一约束、CampId 1..16、AllianceCode 0 或 100*宗主+藩国、Rewards 文本格式 IsValidFinalRewardsText 单条 type0/1,id,count 正数且总长<=4000）",
+    "src/WebGame.Server/Game/Imperium/ImperiumFinalRewardHelper.cs（新增）：TryArray 解析 finalOverlord/finalVassal（RewardHelper.Read）；EncodeRewards/DecodeRewards；DueSeasons/HasDue（Seasons EndUnix<=nowUnix 且 FinalSettles 无该赛季）；Participants（公共 Dispatches ∪ Attackers 中 SeasonId 匹配且 CampId 1..16、ActorId 仍存在于全服角色）；Winners（29 个配置 final 奖励节点，最终归属=Cities 优先否则 initialCampId，owner 1..16）；Settle/SettleSeason 按本联盟 IsAlliedCamp 逐城累计角色身份对应 finalOverlord（宗主国/未结盟）或 VassalRewards(overlord,finalVassal)（藩国成员，配置 finalVassal 优先，空则 /2 回退），同 Type/Id 合并累加并写 ImperiumPublicState.FinalRewards/FinalSettles；Deliver 在角色候选内对 FinalRewards 按 ActorId 匹配逐赛季 MailHelper.Add(deliveryKey=imperium-final:{seasonId}:{actorId}, title=皇图霸业终占奖励, sendTime=赛季 EndUnix, context 含赛季/身份/计入城池数, rewards 合并列表) 幂等投递；HasUndelivered；Status 只读诊断（29 节点 byType/configStats/规则/mailContract/notImplemented）",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHandler.cs：AdvanceImperiumSnapshotAsync 预检查 settlementDue || finalDue；公共门内先 ImperiumFinalRewardHelper.Settle（在 ImperiumSettlementHelper.Advance 清理旧赛季前）再 Advance，changed 时 store.Save；日志「皇图霸业终占奖励结算：赛季 X 最终占领城池 Y 座，写入参与角色快照 Z 名。」；HandleImperiumBaseInfoAsync 末尾 DeliverImperiumFinalRewardAsync(session,state) 在 CommitGameplayAsync 候选内投递并写日志「皇图霸业终占奖励邮件投递：角色A（名）season|cityCount|rewards。」失败仅日志不阻断 S147/1",
+    "src/WebGame.Server/Game/ImperiumBattlePass/ImperiumBattlePassHelper.cs：Status 增加 finalReward = ImperiumFinalRewardHelper.Status(config)；note 更新为终占奖励已实现并列出未实现项（皇城个人归属 finalMaxTroops/天下共主 finalKing=887、赛季排名奖励、士气/归属加成/断路/驻军护盾）",
+    "src/WebGame.Server/WebService/WebServiceEngine.cs：注册 GET /api/imperium-final-reward/status → ImperiumFinalRewardHelper.Status(gameConfig)",
+    "Status/notImplemented/头注释文案同步（去除旧「终占奖励(finalOverlord/finalVassal)发放未实现/仍未实现/待后续/尚未实现/仍待接入」）：ImperiumAllianceHelper.cs（头注释/vassalReward50/notImplemented）、ImperiumAppointHelper.cs、ImperiumDailyRewardHelper.cs、ImperiumFarmRewardHelper.cs、ImperiumFirstOccupyHelper.cs、ImperiumMapHelper.cs（emptyFields/notImplemented）、ImperiumRankHelper.cs、ImperiumSettlementHelper.cs（头注释/notImplemented）、ImperiumTroopsHelper.cs（blockers）",
+    "未改游戏配置/decoded-config/WebRoot/proto/Generated；测试脚本与证据 analysis/9377/imperium-final-reward-r117-20261221/*（baseline-roleinfo.sql、fixture-A..F.json、fixture-post-formal-start.json、phaseA..F-client.json/.png、phaseA..F-server-log(-key).txt、client-summary-A..F.json、restore-final-db.txt、restore-stdout.txt、env-after.json、build.log、status-api-final.json、config.ini.bak、scripts/*）",
+    "REPAIR-TARGETS.md、analysis/9377/repair-state.json、DEPLOY-LOCAL.md、analysis/9377/COMPARE-1460-20261218.md、analysis/9377/imperium-final-reward-r117-verification-20261221.json"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:41.57（外层 00:01:43.62）",
+    "log": "analysis/9377/imperium-final-reward-r117-20261221/build.log"
+  },
+  "testSetup": {
+    "headless": "--headless=new --mute-audio --disable-gpu",
+    "port": 9420,
+    "cdp": 9510,
+    "profile": "TEMP/opencode/r117/r117-profile-9510（已清理）",
+    "overrideInSeason": "2026-12-16T12:00:00+（赛季2 第12天，openLeagueDay=4 已过、全部城池开放；距 EndUnix 1797436800 12h）",
+    "overrideOffSeason": "2026-12-17T12:00:00+（赛季2 结束之后，赛季外）",
+    "fixture": "baseline RoleInfo 恢复后：Id1 testuser01(ActorId1/AccountId1) camp1 Troops500000/SeasonTroops100000；Id3 testuser02(ActorId3/AccountId4) camp3 Troops990000/SeasonTroops200000；ImperiumCamp SeasonId2/ZoneId1/CampId1|3；DailyStamp=20261216；OpenSystems+147；marker r117-imperium-final-reward-marker；清理 imperium-final: 交付键与终占邮件；清空 ImperiumPublicInfo 全部 14 张表与 commit 行（测试服务自动重建空图）",
+    "note": "经客户端原生 UserMail（getSys(\"UserMail\")）读取邮件列表、C8/4 sendGetAward([uid]) 领取附件；物品经 UserBag.getItemCount(1/8/20, id) 实测；派兵占城经原生 sys.sendDispatch/sendCityInfo（真实 WebSocket）"
+  },
+  "phases": {
+    "A": {
+      "account": "testuser01",
+      "actorId": 1,
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "serverLogKey": [
+        "[06:33:32] 皇图霸业终占奖励结算：赛季 1 最终占领城池 0 座，写入参与角色快照 0 名。",
+        "[06:34:35] 皇图霸业到达结算：城池 1202 归属 0->1（青龙1部），攻方累计攻城值 140000，占领时间 1797393664，自动守将 ?????185(1)。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 1,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 500000,
+          "dailyTroops": 0,
+          "seasonTroops": 100000,
+          "serverReady": true,
+          "allyCampId": 0
+        },
+        "dispatch14": {
+          "total": 14,
+          "successCount": 14,
+          "troopsAfter": 360000,
+          "dailyTroops": 140000,
+          "seasonTroops": 240000
+        },
+        "city1202": {
+          "nodeId": 1202,
+          "ownerCampId": 1,
+          "occupyTime": 1797393664,
+          "defenderAid": 1,
+          "initShield": 130000,
+          "allianceId": 1,
+          "attackList": [
+            {
+              "allianceId": 1,
+              "attackValue": 140000
+            }
+          ],
+          "dispatchCount": 0
+        }
+      },
+      "dbAudit": {
+        "publicTables": "14",
+        "commit": "31",
+        "cities": "2:1202:1:1797393664",
+        "alliances": "",
+        "attackers": "2|1202|1|1|140000",
+        "dispatches": "14",
+        "finalSettles": "1|1797393602|0|0",
+        "finalSettlesCount": "1",
+        "finalRewards": "",
+        "finalRewardsCount": "0",
+        "id1": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 360000,
+            "DailyTroops": 140000,
+            "SeasonTroops": 240000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 14
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        },
+        "id3": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 990000,
+            "DailyTroops": 0,
+            "SeasonTroops": 200000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 0
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        }
+      }
+    },
+    "B": {
+      "account": "testuser02",
+      "actorId": 3,
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 9,
+        "passed": 9,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "serverLogKey": [
+        "[06:36:16] 皇图霸业到达结算：城池 1303 归属 0->3（白虎1部），攻方累计攻城值 120000，占领时间 1797393667，自动守将 閸曞洤锛?787(3)。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 2,
+          "lastState": 1,
+          "campId": 3,
+          "zoneId": 1,
+          "position": 1,
+          "allianceId": 0,
+          "troops": 990000,
+          "dailyTroops": 0,
+          "seasonTroops": 200000,
+          "serverReady": true,
+          "allyCampId": 0
+        },
+        "applyCamp1": {
+          "sentApply": true,
+          "gotApply": true,
+          "apply": {
+            "sent": [
+              {
+                "applicantCampId": 3,
+                "targetCampId": 1
+              }
+            ],
+            "received": []
+          }
+        },
+        "dispatch12": {
+          "total": 12,
+          "successCount": 12,
+          "troopsAfter": 870000,
+          "dailyTroops": 120000,
+          "seasonTroops": 320000
+        },
+        "city1303": {
+          "nodeId": 1303,
+          "ownerCampId": 3,
+          "occupyTime": 1797393667,
+          "defenderAid": 3,
+          "initShield": 110000,
+          "allianceId": 3,
+          "attackList": [
+            {
+              "allianceId": 3,
+              "attackValue": 120000
+            }
+          ],
+          "dispatchCount": 0
+        }
+      },
+      "dbAudit": {
+        "publicTables": "14",
+        "commit": "57",
+        "cities": "2:1202:1:1797393664\r\n2:1303:3:1797393667",
+        "alliances": "",
+        "attackers": "2|1202|1|1|140000\r\n2|1303|3|3|120000",
+        "dispatches": "26",
+        "finalSettles": "1|1797393602|0|0",
+        "finalSettlesCount": "1",
+        "finalRewards": "",
+        "finalRewardsCount": "0",
+        "id1": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 360000,
+            "DailyTroops": 140000,
+            "SeasonTroops": 240000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 14
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        },
+        "id3": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 870000,
+            "DailyTroops": 120000,
+            "SeasonTroops": 320000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 12
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        }
+      }
+    },
+    "C": {
+      "account": "testuser01",
+      "actorId": 1,
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 11,
+        "passed": 11,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "serverLogKey": [],
+      "keyData": {
+        "beforeAccept": {
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 0,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 240000,
+            "serverReady": true,
+            "allyCampId": 0
+          },
+          "apply": {
+            "sent": [],
+            "received": [
+              {
+                "applicantCampId": 3,
+                "targetCampId": 1
+              }
+            ]
+          }
+        },
+        "acceptAuto": {
+          "sentAccept": true,
+          "gotAccept": true,
+          "applyDelta": 1,
+          "baseDelta": 1,
+          "viewDelta": 0,
+          "resultDelta": 1
+        },
+        "afterAccept": {
+          "base": {
+            "seasonId": 2,
+            "lastState": 1,
+            "campId": 1,
+            "zoneId": 1,
+            "position": 1,
+            "allianceId": 103,
+            "troops": 360000,
+            "dailyTroops": 140000,
+            "seasonTroops": 240000,
+            "serverReady": true,
+            "allyCampId": 3
+          },
+          "rowsCount": 15,
+          "row1": {
+            "overlordCampId": 1,
+            "overlordAllianceCode": 103,
+            "overlordKingName": "?????185",
+            "vassalCampId": 3,
+            "vassalKingName": "閸曞洤锛?787",
+            "vassalCampName": "白虎1部"
+          },
+          "allyCampId": 3,
+          "isVassalFormula": false
+        },
+        "cities": {
+          "c1202": {
+            "nodeId": 1202,
+            "ownerCampId": 1,
+            "occupyTime": 1797393664,
+            "defenderAid": 1,
+            "initShield": 130000,
+            "allianceId": 103,
+            "attackList": [
+              {
+                "allianceId": 103,
+                "attackValue": 140000
+              }
+            ],
+            "dispatchCount": 14
+          },
+          "c1303": {
+            "nodeId": 1303,
+            "ownerCampId": 3,
+            "occupyTime": 1797393667,
+            "defenderAid": 3,
+            "initShield": 110000,
+            "allianceId": 103,
+            "attackList": [
+              {
+                "allianceId": 103,
+                "attackValue": 120000
+              }
+            ],
+            "dispatchCount": 12
+          }
+        }
+      },
+      "dbAudit": {
+        "publicTables": "14",
+        "commit": "58",
+        "cities": "2:1202:1:1797393664\r\n2:1303:3:1797393667",
+        "alliances": "2|1|3|103|1797393622",
+        "attackers": "2|1202|1|1|140000\r\n2|1303|3|3|120000",
+        "dispatches": "26",
+        "finalSettles": "1|1797393602|0|0",
+        "finalSettlesCount": "1",
+        "finalRewards": "",
+        "finalRewardsCount": "0",
+        "id1": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 360000,
+            "DailyTroops": 140000,
+            "SeasonTroops": 240000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 14
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        },
+        "id3": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 870000,
+            "DailyTroops": 120000,
+            "SeasonTroops": 320000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 12
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        }
+      }
+    },
+    "D": {
+      "account": "testuser01",
+      "actorId": 1,
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 15,
+        "passed": 15,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "serverLogKey": [
+        "[06:37:43] 皇图霸业终占奖励结算：赛季 2 最终占领城池 2 座，写入参与角色快照 2 名。",
+        "[06:37:44] 皇图霸业终占奖励邮件投递：角色1（?????185）2|2|1,150911,2;1,150906,1;1,150903,5;1,150905,25;1,150915,50。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 0,
+          "lastState": 0,
+          "campId": 0,
+          "zoneId": 0,
+          "position": 0,
+          "allianceId": 0,
+          "troops": 0,
+          "dailyTroops": 0,
+          "seasonTroops": 0,
+          "serverReady": false,
+          "allyCampId": 0
+        },
+        "finalMail": {
+          "uid": 1,
+          "head": "皇图霸业终占奖励",
+          "sendTime": 1797436800,
+          "readStatus": 0,
+          "awardStatus": 0,
+          "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：宗主国成员全额；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+          "items": [
+            {
+              "type": 1,
+              "id": 150911,
+              "count": 2
+            },
+            {
+              "type": 1,
+              "id": 150906,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 5
+            },
+            {
+              "type": 1,
+              "id": 150905,
+              "count": 25
+            },
+            {
+              "type": 1,
+              "id": 150915,
+              "count": 50
+            }
+          ],
+          "itemMap": {
+            "150903": 5,
+            "150905": 25,
+            "150906": 1,
+            "150911": 2,
+            "150915": 50
+          }
+        },
+        "claimOverlord": {
+          "claimCalled": true,
+          "gotClaimed": true,
+          "itemsBefore": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "itemsAfter": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "itemsDelta": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "mailAfter": {
+            "uid": 1,
+            "head": "皇图霸业终占奖励",
+            "sendTime": 1797436800,
+            "readStatus": 1,
+            "awardStatus": 1,
+            "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：宗主国成员全额；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+            "items": [
+              {
+                "type": 1,
+                "id": 150911,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 150906,
+                "count": 1
+              },
+              {
+                "type": 1,
+                "id": 150903,
+                "count": 5
+              },
+              {
+                "type": 1,
+                "id": 150905,
+                "count": 25
+              },
+              {
+                "type": 1,
+                "id": 150915,
+                "count": 50
+              }
+            ],
+            "itemMap": {
+              "150903": 5,
+              "150905": 25,
+              "150906": 1,
+              "150911": 2,
+              "150915": 50
+            }
+          }
+        }
+      },
+      "dbAudit": {
+        "publicTables": "14",
+        "commit": "59",
+        "cities": "2:1202:1:1797393664\r\n2:1303:3:1797393667",
+        "alliances": "2|1|3|103|1797393622",
+        "attackers": "2|1202|1|1|140000\r\n2|1303|3|3|120000",
+        "dispatches": "26",
+        "finalSettles": "1|1797393602|0|0\r\n2|1797480001|2|2",
+        "finalSettlesCount": "2",
+        "finalRewards": "2|1|1|103|2|1,150911,2;1,150906,1;1,150903,5;1,150905,25;1,150915,50\r\n2|3|3|103|2|1,150911,2;1,150903,3;1,150905,11;1,150915,50",
+        "finalRewardsCount": "2",
+        "id1": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 360000,
+            "DailyTroops": 140000,
+            "SeasonTroops": 240000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 14
+          },
+          "items": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "read": true,
+              "claimed": true,
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150906,
+                  "count": 1
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 5
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 25
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ]
+            }
+          ],
+          "finalDeliveryKeys": [
+            "imperium-final:2:1"
+          ]
+        },
+        "id3": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 870000,
+            "DailyTroops": 120000,
+            "SeasonTroops": 320000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 12
+          },
+          "items": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [],
+          "finalDeliveryKeys": []
+        }
+      }
+    },
+    "E": {
+      "account": "testuser02",
+      "actorId": 3,
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 16,
+        "passed": 16,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "serverLogKey": [
+        "[06:38:37] 皇图霸业终占奖励邮件投递：角色3（閸曞洤锛?787）2|2|1,150911,2;1,150903,3;1,150905,11;1,150915,50。"
+      ],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 0,
+          "lastState": 0,
+          "campId": 0,
+          "zoneId": 0,
+          "position": 0,
+          "allianceId": 0,
+          "troops": 0,
+          "dailyTroops": 0,
+          "seasonTroops": 0,
+          "serverReady": false,
+          "allyCampId": 0
+        },
+        "finalMail": {
+          "uid": 1,
+          "head": "皇图霸业终占奖励",
+          "sendTime": 1797436800,
+          "readStatus": 0,
+          "awardStatus": 0,
+          "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：藩国成员 50%；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+          "items": [
+            {
+              "type": 1,
+              "id": 150911,
+              "count": 2
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 3
+            },
+            {
+              "type": 1,
+              "id": 150905,
+              "count": 11
+            },
+            {
+              "type": 1,
+              "id": 150915,
+              "count": 50
+            }
+          ],
+          "itemMap": {
+            "150903": 3,
+            "150905": 11,
+            "150911": 2,
+            "150915": 50
+          }
+        },
+        "claimVassal": {
+          "claimCalled": true,
+          "gotClaimed": true,
+          "itemsBefore": {
+            "i150905": 0,
+            "i150903": 0,
+            "i150911": 0,
+            "i150906": 0,
+            "i150902": 0,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "itemsAfter": {
+            "i150905": 11,
+            "i150903": 3,
+            "i150911": 2,
+            "i150906": 0,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "itemsDelta": {
+            "i150905": 11,
+            "i150903": 3,
+            "i150911": 2,
+            "i150906": 0,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "mailAfter": {
+            "uid": 1,
+            "head": "皇图霸业终占奖励",
+            "sendTime": 1797436800,
+            "readStatus": 1,
+            "awardStatus": 1,
+            "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：藩国成员 50%；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+            "items": [
+              {
+                "type": 1,
+                "id": 150911,
+                "count": 2
+              },
+              {
+                "type": 1,
+                "id": 150903,
+                "count": 3
+              },
+              {
+                "type": 1,
+                "id": 150905,
+                "count": 11
+              },
+              {
+                "type": 1,
+                "id": 150915,
+                "count": 50
+              }
+            ],
+            "itemMap": {
+              "150903": 3,
+              "150905": 11,
+              "150911": 2,
+              "150915": 50
+            }
+          }
+        }
+      },
+      "dbAudit": {
+        "publicTables": "14",
+        "commit": "59",
+        "cities": "2:1202:1:1797393664\r\n2:1303:3:1797393667",
+        "alliances": "2|1|3|103|1797393622",
+        "attackers": "2|1202|1|1|140000\r\n2|1303|3|3|120000",
+        "dispatches": "26",
+        "finalSettles": "1|1797393602|0|0\r\n2|1797480001|2|2",
+        "finalSettlesCount": "2",
+        "finalRewards": "2|1|1|103|2|1,150911,2;1,150906,1;1,150903,5;1,150905,25;1,150915,50\r\n2|3|3|103|2|1,150911,2;1,150903,3;1,150905,11;1,150915,50",
+        "finalRewardsCount": "2",
+        "id1": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 360000,
+            "DailyTroops": 140000,
+            "SeasonTroops": 240000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 14
+          },
+          "items": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "read": true,
+              "claimed": true,
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150906,
+                  "count": 1
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 5
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 25
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ]
+            }
+          ],
+          "finalDeliveryKeys": [
+            "imperium-final:2:1"
+          ]
+        },
+        "id3": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 870000,
+            "DailyTroops": 120000,
+            "SeasonTroops": 320000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 12
+          },
+          "items": {
+            "i150905": 11,
+            "i150903": 3,
+            "i150911": 2,
+            "i150906": 0,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "read": true,
+              "claimed": true,
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 3
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 11
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ]
+            }
+          ],
+          "finalDeliveryKeys": [
+            "imperium-final:2:3"
+          ]
+        }
+      }
+    },
+    "F": {
+      "account": "testuser01",
+      "actorId": 1,
+      "clientOk": true,
+      "muted": true,
+      "exceptions": [],
+      "consoleErrors": [],
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "scriptSummary": {
+        "total": 12,
+        "passed": 12,
+        "failed": [],
+        "allOk": true
+      },
+      "failedChecks": [],
+      "serverLogKey": [],
+      "keyData": {
+        "baseInitial": {
+          "seasonId": 0,
+          "lastState": 0,
+          "campId": 0,
+          "zoneId": 0,
+          "position": 0,
+          "allianceId": 0,
+          "troops": 0,
+          "dailyTroops": 0,
+          "seasonTroops": 0,
+          "serverReady": false,
+          "allyCampId": 0
+        },
+        "finalMail": {
+          "uid": 1,
+          "head": "皇图霸业终占奖励",
+          "sendTime": 1797436800,
+          "readStatus": 1,
+          "awardStatus": 1,
+          "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：宗主国成员全额；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+          "items": [
+            {
+              "type": 1,
+              "id": 150911,
+              "count": 2
+            },
+            {
+              "type": 1,
+              "id": 150906,
+              "count": 1
+            },
+            {
+              "type": 1,
+              "id": 150903,
+              "count": 5
+            },
+            {
+              "type": 1,
+              "id": 150905,
+              "count": 25
+            },
+            {
+              "type": 1,
+              "id": 150915,
+              "count": 50
+            }
+          ],
+          "itemMap": {
+            "150903": 5,
+            "150905": 25,
+            "150906": 1,
+            "150911": 2,
+            "150915": 50
+          }
+        },
+        "restartState": {
+          "items": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "mails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "readStatus": 1,
+              "awardStatus": 1,
+              "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：宗主国成员全额；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150906,
+                  "count": 1
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 5
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 25
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ],
+              "itemMap": {
+                "150903": 5,
+                "150905": 25,
+                "150906": 1,
+                "150911": 2,
+                "150915": 50
+              }
+            }
+          ]
+        },
+        "afterReRequest": {
+          "mails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "readStatus": 1,
+              "awardStatus": 1,
+              "context": "皇图霸业第2赛季终占奖励结算：根据本联盟最终占领的城池，向参与过活动（本赛季派兵）的勇士发放。\n你的身份：宗主国成员全额；计入最终占领城池 2 座。\n奖励已随本邮件附件发放，请及时领取。",
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150906,
+                  "count": 1
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 5
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 25
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ],
+              "itemMap": {
+                "150903": 5,
+                "150905": 25,
+                "150906": 1,
+                "150911": 2,
+                "150915": 50
+              }
+            }
+          ],
+          "items": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          }
+        }
+      },
+      "dbAudit": {
+        "publicTables": "14",
+        "commit": "59",
+        "cities": "2:1202:1:1797393664\r\n2:1303:3:1797393667",
+        "alliances": "2|1|3|103|1797393622",
+        "attackers": "2|1202|1|1|140000\r\n2|1303|3|3|120000",
+        "dispatches": "26",
+        "finalSettles": "1|1797393602|0|0\r\n2|1797480001|2|2",
+        "finalSettlesCount": "2",
+        "finalRewards": "2|1|1|103|2|1,150911,2;1,150906,1;1,150903,5;1,150905,25;1,150915,50\r\n2|3|3|103|2|1,150911,2;1,150903,3;1,150905,11;1,150915,50",
+        "finalRewardsCount": "2",
+        "id1": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 1
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 360000,
+            "DailyTroops": 140000,
+            "SeasonTroops": 240000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 14
+          },
+          "items": {
+            "i150905": 25,
+            "i150903": 5,
+            "i150911": 2,
+            "i150906": 1,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "read": true,
+              "claimed": true,
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150906,
+                  "count": 1
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 5
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 25
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ]
+            }
+          ],
+          "finalDeliveryKeys": [
+            "imperium-final:2:1"
+          ]
+        },
+        "id3": {
+          "camp": {
+            "SeasonId": 2,
+            "ZoneId": 1,
+            "CampId": 3
+          },
+          "troops": {
+            "SeasonId": 2,
+            "Troops": 870000,
+            "DailyTroops": 120000,
+            "SeasonTroops": 320000,
+            "DailyStamp": 20261216,
+            "dispatchCount": 12
+          },
+          "items": {
+            "i150905": 11,
+            "i150903": 3,
+            "i150911": 2,
+            "i150906": 0,
+            "i150902": 75000,
+            "i150915": 0,
+            "i380483": 0
+          },
+          "finalMails": [
+            {
+              "uid": 1,
+              "head": "皇图霸业终占奖励",
+              "sendTime": 1797436800,
+              "read": true,
+              "claimed": true,
+              "items": [
+                {
+                  "type": 1,
+                  "id": 150911,
+                  "count": 2
+                },
+                {
+                  "type": 1,
+                  "id": 150903,
+                  "count": 3
+                },
+                {
+                  "type": 1,
+                  "id": 150905,
+                  "count": 11
+                },
+                {
+                  "type": 1,
+                  "id": 150915,
+                  "count": 50
+                }
+              ]
+            }
+          ],
+          "finalDeliveryKeys": [
+            "imperium-final:2:3"
+          ]
+        }
+      }
+    }
+  },
+  "clientTotals": {
+    "passed": 75,
+    "total": 75,
+    "phases": {
+      "A": "12/12",
+      "B": "9/9",
+      "C": "11/11",
+      "D": "15/15",
+      "E": "16/16",
+      "F": "12/12"
+    },
+    "muted": true,
+    "exceptions": 0,
+    "consoleErrors": 0,
+    "logErrors": "仅既有 favicon 404"
+  },
+  "dbAndRestore": {
+    "baseline": "RowsCnt=5, SUM=276029；Id1 64041 CreatedAt1797504144 Level1000 Job3；Id2-5=50312/51481/56822/53373；TestMarkers=0 0；PublicTables=0；PublicCommit=0",
+    "finalState": "Phase F 后公共 14 表 commit=59：finalSettles [1|1797393602|0|0, 2|1797480001|2|2]；finalRewards [2|1|1|103|2|1,150911,2;1,150906,1;1,150903,5;1,150905,25;1,150915,50, 2|3|3|103|2|1,150911,2;1,150903,3;1,150905,11;1,150915,50]；Id1 物品 150905=25/150903=5/150911=2/150906=1/150902=75000/150915=0、邮件 uid1 head=皇图霸业终占奖励 sendTime=1797436800 claimed=true、DeliveryKeys=[imperium-final:2:1]；Id3 物品 150905=11/150903=3/150911=2/150906=0/150902=75000/150915=0、邮件 uid1 claimed=true、DeliveryKeys=[imperium-final:2:3]；未参与 ActorId2/4/5 无 FinalRewards 记录",
+    "config": "测试前备份 bin config 到 r117/config.ini.bak 并切 Port=9420，结束后 restore → Port=18080",
+    "cleanup": "TEMP/opencode/r117 删除（含 fixture-role-*.sql）；9420/9510 无 LISTENING；r117-profile 无头 Edge 残留 0；用户可见 Edge 9226 PID 7536 与只读 Edge 9237 PID 15224 未触碰；测试服务 A pid4936/B pid25376/C pid13044/D pid17120/E pid14736/F pid19044 均 CloseMainWindow closed=True；env-after.json"
+  },
+  "formalServer": {
+    "pid": 15132,
+    "wrapperPid": 3288,
+    "startedAt": "2026-12-21 06:40:17 +08:00 wrapper=3288 return=0",
+    "launch": "WMI Win32_Process.Create ReturnValue=0 cmd.exe /c \"set WEBGAME_AUTOSTART=1&& cd /d D:\\Tianzun\\src\\WebGame.Server\\bin\\Release\\net10.0-windows && start \"\" WebGame.Server.exe\"（无 override；bin config restored Port=18080）",
+    "httpRoot": {
+      "bytes": 978,
+      "status": 200
+    },
+    "statusApis": {
+      "imperium-final-reward": {
+        "status": 200,
+        "bytes": 4624,
+        "error": null
+      },
+      "imperial-chat": {
+        "status": 200,
+        "bytes": 3248,
+        "error": null
+      },
+      "imperium-battle-pass": {
+        "status": 200,
+        "bytes": 74326,
+        "error": null
+      },
+      "privilege-gift": {
+        "status": 200,
+        "bytes": 1317,
+        "error": null
+      },
+      "ai-assist": {
+        "status": 200,
+        "bytes": 2248,
+        "error": null
+      },
+      "daily-recharge-task": {
+        "status": 200,
+        "bytes": 946,
+        "error": null
+      }
+    },
+    "postFormalStart": {
+      "publicTables": "14",
+      "publicCommit": "1",
+      "finalSettlesCount": "0",
+      "finalRewardsCount": "0",
+      "cities": "0",
+      "id1StateLen": 63983,
+      "id1FinalMails": 0,
+      "tables": "imperiumpublicinfo,imperiumpublicinfo_allianceapplies,imperiumpublicinfo_alliances,imperiumpublicinfo_attackers,imperiumpublicinfo_cities,imperiumpublicinfo_defenders,imperiumpublicinfo_dispatches,imperiumpublicinfo_finalrewards,imperiumpublicinfo_finalsettles,imperiumpublicinfo_history,imperiumpublicinfo_kingsettles,imperiumpublicinfo_pending,imperiumpublicinfo_settled,imperiumpublicinfo_zonelogs"
+    },
+    "mysql3306": "LISTEN PID 15804（3306）",
+    "scheduledTask": "TianzunAutoRepairWatchdog Running（PT1M、MultipleInstances=IgnoreNew；下一轮 round 118）"
+  },
+  "limitations": [
+    "仅本地 testuser01(ActorId1/camp1)/testuser02(ActorId3/camp3) 两账号；实测城池 1202 雷泽墟(camp1 占) 与 1303 雷鼓关(camp3 占)，覆盖 29 个配置终占奖励节点中的 2 个；未造皇城 1001/主城/其余墟关样本",
+    "赛季1（2026-11-23 已结束，公共实体无数据）在 Phase A 首次请求被标记 FinalSettles[1]=0城0角色；赛季2 在 EndUnix 后 Phase D 首次请求结算 FinalSettles[2]=2城2角色；未造“旧赛季未结算即进入新赛季首次请求（Advance 清理前结算）”边界样本，仅代码路径核对",
+    "未参与角色 ActorId2/4/5 无 FinalRewards/终占邮件经 DB 审计确认（FinalRewards 仅 2 行），未登录这些角色验证客户端无邮件提示",
+    "未结盟单阵营终占（无联盟 103）路径仅代码核对（Phase A/B 为赛季内不结算）；finalVassal 未配置时按 finalOverlord /2 回退分支仅代码核对（1460 配置 29 节点 finalVassal 均非空）；宗主国/藩国双向领取同盟城池已实测",
+    "邮件经 UserMail 数据与 C8/4 sendGetAward 领取实测，未做真实鼠标点击邮件面板/截图校验正文渲染；未测试 S8/2 详情单独读取（领取 S8/4 触发状态同步已实测）",
+    "未登录线上 9377 抓包核对终占邮件实际标题/发送时间/发放对象范围，仅按本地 1460 配置、ImperiumTabConfig 规则文案与客户端消费逻辑对齐",
+    "未实现且不伪造：皇城个人归属奖励 finalMaxTroops/天下共主 finalKing=887、赛季排名奖励、士气加成(defenderBonusPct/attackBonus/生命值对比/战令最低值125%)、归属加成(belongAdd/belongAddTime)、断路保护(cityBreakDelay/disconnectTime)、驻军护盾、联盟集结/进攻防守富文本指令；mail=889 未识别对应模板（MailIdConfig[889] 仅含 id 无模板字段），未使用",
+    "run-all.ps1 退出码 1 为 PowerShell 将 mysql.exe 密码警告 stderr 判为 NativeCommandError；各阶段 edgeExit=0、6 阶段 75/75 全绿并输出 ALL-DONE，restore/正式服务成功",
+    "未触碰用户可见 Edge 9226/只读 Edge 9237；未写线上驱动日志；未跑其它玩法全量回归"
+  ]
+}

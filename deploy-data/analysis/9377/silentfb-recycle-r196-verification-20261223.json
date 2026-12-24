@@ -1,0 +1,818 @@
+{
+  "round": 196,
+  "title": "今日开服第6天活动玩法 — 剑魂秘境 SilentFb=61 C61/8 自动回收/熔炼结算",
+  "at": "2026-12-23T05:10:59.251Z",
+  "project": "D:/Tianzun",
+  "status": "completed",
+  "ok": true,
+  "okNote": "SilentFb C61/8 从仅记录升级为事务内自动回收/熔炼结算（RecycleHelper.Apply + SmeltHelper.Apply、主背包优先/UID降序LIFO、类别/逐项选择与配置/数量校验）；静音无头 2 阶段 55/55 全绿（A 35/35、B 20/20）；构建 0 错误 10 既有警告；正式服务 PID 12564（18080 HTTP 200，API 35/35）。",
+  "sourceChanges": [
+    "src/WebGame.Server/Game/Item/Smelt/SmeltHelper.cs：新增 IsCategorySelected(role,config,itemId) 对齐主包 SmeltCC.isInSelectedTypeByItemId（itemIdTypeMap→isSelectedByType 类别 flag，类别位图任一已选即整类）",
+    "src/WebGame.Server/Game/SilentFb/SilentFbHelper.cs：新增 SilentFbRecycleResult、ApplyRewardRecycles、ReadRewardRecycleMap、TakeRewardItems、MergeRewardTotals；C61/8 事务内校验正数整数/无重复/不得同时回收与熔炼/RecycleHelper.IsSelected+recycleCond/SmeltHelper.IsCategorySelected，按主背包(1)优先/乾坤袋(8)次之、UID降序LIFO 扣减，分批调用 RecycleHelper.Apply(bag,sort=0,param=0) 与 SmeltHelper.Apply(type=2)，合并奖励返回；Status 更新 protocols.note/config.autoRewardRecycle/rules.recycles/notImplemented(4)/onlineBasis/verification r196",
+    "src/WebGame.Server/Game/SilentFb/SilentFbHandler.cs：SilentFbRewardRecyclesAsync 空请求忽略；否则 CommitGameplayAsync 内执行 ApplyRewardRecycles，成功后由 NotifyGameplayAsync 同步背包/货币并写 r196 C61/8 结算日志；异常使事务回滚"
+  ],
+  "build": {
+    "command": "dotnet build src\\WebGame.Server\\WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsed": "00:01:37.37",
+    "log": "analysis/9377/silentfb-recycle-r196-20261223/build.log"
+  },
+  "evidenceDir": "analysis/9377/silentfb-recycle-r196-20261223/",
+  "evidenceFile": "analysis/9377/silentfb-recycle-r196-verification-20261223.json",
+  "phases": {
+    "A": {
+      "account": "testuser01",
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 35,
+      "passed": 35,
+      "failures": [],
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "selection": {
+        "smelt20_1000761": true,
+        "smelt20_1000781": true,
+        "smelt21_1000811": false,
+        "recycle_1000761": false,
+        "recycle_1000811": true,
+        "recycle_1000812": true,
+        "recycle_1000873": true,
+        "recycle_1000876": true,
+        "recycle_2020403": false,
+        "recycle_2040501": false
+      },
+      "c618Maps": {
+        "recMap": {
+          "1000811": 2,
+          "1000873": 2,
+          "1000876": 3
+        },
+        "smeltMap": {
+          "1000761": 8,
+          "1000762": 6,
+          "1000773": 8,
+          "1000776": 5,
+          "1000781": 5,
+          "1000782": 5,
+          "1000793": 1,
+          "1000796": 3
+        },
+        "expectedRec": {
+          "1000811": 2,
+          "1000873": 2,
+          "1000876": 3
+        },
+        "expectedSmelt": {
+          "1000761": 8,
+          "1000762": 6,
+          "1000773": 8,
+          "1000776": 5,
+          "1000781": 5,
+          "1000782": 5,
+          "1000793": 1,
+          "1000796": 3
+        },
+        "rewardItems": {
+          "204016": 10,
+          "204017": 8,
+          "274405": 15,
+          "283009": 15,
+          "283010": 3,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "300213": 5,
+          "300214": 3,
+          "330009": 10,
+          "330010": 8,
+          "370699": 4,
+          "1000761": 8,
+          "1000762": 6,
+          "1000773": 8,
+          "1000776": 5,
+          "1000781": 5,
+          "1000782": 5,
+          "1000793": 1,
+          "1000796": 3,
+          "1000811": 2,
+          "1000873": 2,
+          "1000876": 3,
+          "2020403": 10,
+          "2020404": 5,
+          "2020405": 9,
+          "2020406": 5,
+          "2020501": 6,
+          "2020502": 6,
+          "2020503": 6,
+          "2020504": 6,
+          "2020505": 6,
+          "2020506": 5,
+          "2020507": 5,
+          "2020508": 5,
+          "2040501": 5,
+          "2040502": 2,
+          "2040503": 4
+        },
+        "expected": {
+          "expM1": 301500,
+          "exp12028": 116,
+          "exp12029": 51
+        },
+        "unselectedDetail": {
+          "204016": {
+            "expected": 10,
+            "actual": 10,
+            "autoWear": true
+          },
+          "204017": {
+            "expected": 8,
+            "actual": 7,
+            "autoWear": true
+          },
+          "274405": {
+            "expected": 15,
+            "actual": 15,
+            "autoWear": false
+          },
+          "283009": {
+            "expected": 15,
+            "actual": 15,
+            "autoWear": false
+          },
+          "283010": {
+            "expected": 3,
+            "actual": 3,
+            "autoWear": false
+          },
+          "300014": {
+            "expected": 10,
+            "actual": 10,
+            "autoWear": false
+          },
+          "300201": {
+            "expected": 500,
+            "actual": 500,
+            "autoWear": false
+          },
+          "300202": {
+            "expected": 500,
+            "actual": 500,
+            "autoWear": false
+          },
+          "300203": {
+            "expected": 500,
+            "actual": 500,
+            "autoWear": false
+          },
+          "300204": {
+            "expected": 500,
+            "actual": 500,
+            "autoWear": false
+          },
+          "300213": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "300214": {
+            "expected": 3,
+            "actual": 3,
+            "autoWear": false
+          },
+          "330009": {
+            "expected": 10,
+            "actual": 10,
+            "autoWear": false
+          },
+          "330010": {
+            "expected": 8,
+            "actual": 8,
+            "autoWear": false
+          },
+          "370699": {
+            "expected": 4,
+            "actual": 4,
+            "autoWear": false
+          },
+          "2020403": {
+            "expected": 10,
+            "actual": 10,
+            "autoWear": false
+          },
+          "2020404": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "2020405": {
+            "expected": 9,
+            "actual": 9,
+            "autoWear": false
+          },
+          "2020406": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "2020501": {
+            "expected": 6,
+            "actual": 6,
+            "autoWear": false
+          },
+          "2020502": {
+            "expected": 6,
+            "actual": 6,
+            "autoWear": false
+          },
+          "2020503": {
+            "expected": 6,
+            "actual": 6,
+            "autoWear": false
+          },
+          "2020504": {
+            "expected": 6,
+            "actual": 6,
+            "autoWear": false
+          },
+          "2020505": {
+            "expected": 6,
+            "actual": 6,
+            "autoWear": false
+          },
+          "2020506": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "2020507": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "2020508": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "2040501": {
+            "expected": 5,
+            "actual": 5,
+            "autoWear": false
+          },
+          "2040502": {
+            "expected": 2,
+            "actual": 2,
+            "autoWear": false
+          },
+          "2040503": {
+            "expected": 4,
+            "actual": 4,
+            "autoWear": false
+          }
+        }
+      },
+      "delta": {
+        "m1": 241500,
+        "expM1Delta": 241500,
+        "m33": 200000,
+        "i12028": 116,
+        "exp12028": 116,
+        "i12029": 51,
+        "exp12029": 51
+      },
+      "afterBag": {
+        "m1": 301500,
+        "m33": 274000,
+        "items": {
+          "12028": 116,
+          "12029": 51,
+          "204016": 10,
+          "204017": 7,
+          "283009": 15,
+          "283010": 3,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "300213": 5,
+          "300214": 3,
+          "330009": 10,
+          "330010": 8,
+          "1000761": 0,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0,
+          "1000781": 0,
+          "1000782": 0,
+          "1000793": 0,
+          "1000796": 0,
+          "1000811": 0,
+          "1000812": 0,
+          "1000873": 0,
+          "1000876": 0,
+          "2020403": 10,
+          "2020404": 5,
+          "2020405": 9,
+          "2020406": 5,
+          "2020501": 6,
+          "2020502": 6,
+          "2020503": 6,
+          "2020504": 6,
+          "2020505": 6,
+          "2020506": 5,
+          "2020507": 5,
+          "2020508": 5,
+          "2040501": 5,
+          "2040502": 2,
+          "2040503": 4
+        },
+        "entries": 118,
+        "total": 2343
+      },
+      "rejections": [
+        {
+          "name": "A_reject_unselected_recycle",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_unselected_smelt",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_recycle_not_owned",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_smelt_not_owned",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_both_lists",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_duplicate_item",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_zero_count",
+          "unchanged": true
+        },
+        {
+          "name": "A_reject_fractional_count",
+          "unchanged": true
+        },
+        {
+          "name": "A_empty_request_ignored",
+          "unchanged": true
+        }
+      ]
+    },
+    "B": {
+      "account": "testuser01",
+      "ok": true,
+      "stepsOk": true,
+      "muted": true,
+      "checks": 20,
+      "passed": 20,
+      "failures": [],
+      "exceptions": 0,
+      "consoleErrors": 0,
+      "pageErrors": 0,
+      "logErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:9420/favicon.ico"
+      ],
+      "expected": {
+        "m1": 301500,
+        "m33": 274000,
+        "items": {
+          "12028": 116,
+          "12029": 51,
+          "204016": 10,
+          "204017": 7,
+          "283009": 15,
+          "283010": 3,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "300213": 5,
+          "300214": 3,
+          "330009": 10,
+          "330010": 8,
+          "1000761": 0,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0,
+          "1000781": 0,
+          "1000782": 0,
+          "1000793": 0,
+          "1000796": 0,
+          "1000811": 0,
+          "1000812": 0,
+          "1000873": 0,
+          "1000876": 0,
+          "2020403": 10,
+          "2020404": 5,
+          "2020405": 9,
+          "2020406": 5,
+          "2020501": 6,
+          "2020502": 6,
+          "2020503": 6,
+          "2020504": 6,
+          "2020505": 6,
+          "2020506": 5,
+          "2020507": 5,
+          "2020508": 5,
+          "2040501": 5,
+          "2040502": 2,
+          "2040503": 4
+        },
+        "silentFb": {
+          "silent-fb:day": 20261223,
+          "silent-fb:count": 4,
+          "silent-fb:first:1": 1,
+          "silent-fb:first:2": 1
+        },
+        "recycleChoiceKeys": 80,
+        "smeltChoiceKeys": 40
+      },
+      "rejections": [
+        {
+          "name": "B_reject_selected_recycle_not_owned",
+          "unchanged": true
+        },
+        {
+          "name": "B_reject_selected_smelt_not_owned",
+          "unchanged": true
+        },
+        {
+          "name": "B_reject_unselected_recycle_owned",
+          "unchanged": true
+        },
+        {
+          "name": "B_reject_both_lists",
+          "unchanged": true
+        },
+        {
+          "name": "B_reject_negative_count",
+          "unchanged": true
+        },
+        {
+          "name": "B_empty_request_ignored",
+          "unchanged": true
+        }
+      ],
+      "afterBag": {
+        "m1": 301500,
+        "m33": 274000,
+        "items": {
+          "12028": 116,
+          "12029": 51,
+          "204016": 10,
+          "204017": 7,
+          "283009": 15,
+          "283010": 3,
+          "300014": 10,
+          "300201": 500,
+          "300202": 500,
+          "300203": 500,
+          "300204": 500,
+          "300213": 5,
+          "300214": 3,
+          "330009": 10,
+          "330010": 8,
+          "1000761": 0,
+          "1000762": 0,
+          "1000773": 0,
+          "1000776": 0,
+          "1000781": 0,
+          "1000782": 0,
+          "1000793": 0,
+          "1000796": 0,
+          "1000811": 0,
+          "1000812": 0,
+          "1000873": 0,
+          "1000876": 0,
+          "2020403": 10,
+          "2020404": 5,
+          "2020405": 9,
+          "2020406": 5,
+          "2020501": 6,
+          "2020502": 6,
+          "2020503": 6,
+          "2020504": 6,
+          "2020505": 6,
+          "2020506": 5,
+          "2020507": 5,
+          "2020508": 5,
+          "2040501": 5,
+          "2040502": 2,
+          "2040503": 4
+        },
+        "entries": 118,
+        "total": 2343
+      }
+    }
+  },
+  "serverLogs": {
+    "file": "src/WebGame.Server/bin/Release/net10.0-windows/Log/Log_20261223.txt",
+    "r196SuccessCount": 3,
+    "lines": [
+      "[12:57:07] 剑魂秘境回收结算：角色1 回收4种8件 基础[0:1x306000] 额外[无] 熔炼8种28件 产出[1:12028x66/1:12029x42]（r196 C61/8 结算）",
+      "[13:01:48] 剑魂秘境回收结算：角色1 回收4种10件 基础[0:1x382500] 额外[无] 熔炼8种41件 产出[1:12028x84/1:12029x69]（r196 C61/8 结算）",
+      "[13:06:45] 剑魂秘境回收结算：角色1 回收3种7件 基础[0:1x241500] 额外[无] 熔炼8种41件 产出[1:12028x116/1:12029x51]（r196 C61/8 结算）"
+    ],
+    "note": "12:57:07 attempt1、13:01:48 attempt2、13:06:45 最终 attempt3；拒绝请求不写成功日志"
+  },
+  "db": {
+    "phaseAFinal": {
+      "sumLen": 443895,
+      "itemCount": 130,
+      "bagTotalCount": 2355,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 301500
+        },
+        {
+          "Type": 33,
+          "Amount": 274000
+        }
+      ],
+      "silentFb": {
+        "silent-fb:day": 20261223,
+        "silent-fb:count": 4,
+        "silent-fb:first:1": 1,
+        "silent-fb:first:2": 1
+      },
+      "recycleChoiceKeys": 80,
+      "smeltChoiceKeys": 40,
+      "privileges": [
+        "5",
+        "7",
+        "32",
+        "303",
+        "391"
+      ],
+      "equippedWatchItems": [
+        {
+          "itemId": 204017,
+          "equipSlot": 117,
+          "count": 1
+        }
+      ],
+      "bagCountsNonZero": {
+        "12028": 116,
+        "12029": 51,
+        "204016": 10,
+        "204017": 7,
+        "283009": 15,
+        "283010": 3,
+        "300014": 10,
+        "300201": 500,
+        "300202": 500,
+        "300203": 500,
+        "300204": 500,
+        "300213": 5,
+        "300214": 3,
+        "330009": 10,
+        "330010": 8,
+        "2020403": 10,
+        "2020404": 5,
+        "2020405": 9,
+        "2020406": 5,
+        "2020501": 6,
+        "2020502": 6,
+        "2020503": 6,
+        "2020504": 6,
+        "2020505": 6,
+        "2020506": 5,
+        "2020507": 5,
+        "2020508": 5,
+        "2040501": 5,
+        "2040502": 2,
+        "2040503": 4
+      },
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "phaseBFinal": {
+      "sumLen": 443895,
+      "itemCount": 130,
+      "bagTotalCount": 2355,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 301500
+        },
+        {
+          "Type": 33,
+          "Amount": 274000
+        }
+      ],
+      "silentFb": {
+        "silent-fb:day": 20261223,
+        "silent-fb:count": 4,
+        "silent-fb:first:1": 1,
+        "silent-fb:first:2": 1
+      },
+      "equippedWatchItems": [
+        {
+          "itemId": 204017,
+          "equipSlot": 117,
+          "count": 1
+        }
+      ],
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    },
+    "postFormalStart": {
+      "sumLen": 418917,
+      "idLens": "1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "id1ItemCount": 32,
+      "currencies": [
+        {
+          "Type": 1,
+          "Amount": 60000
+        },
+        {
+          "Type": 33,
+          "Amount": 74000
+        }
+      ],
+      "equippedItemIds": [
+        204001,
+        205001,
+        207001,
+        1000004,
+        1000005,
+        1000007,
+        1000008,
+        1000041,
+        1000042,
+        1000053,
+        1000056,
+        1000056
+      ],
+      "public": {
+        "tableCount": "8",
+        "commit": "1"
+      }
+    }
+  },
+  "restore": {
+    "file": "analysis/9377/silentfb-recycle-r196-20261223/restore-final-db.txt",
+    "lines": [
+      "RowsCnt=6",
+      "SUM=418917",
+      "IdLens=1:103156/2:50312/3:51481/4:56822/5:53373/6:103773",
+      "Id1CreatedAt=1797504144",
+      "Id3CreatedAt=1797557197",
+      "Id1Level=1000",
+      "Id3Level=141",
+      "Id1Job=3",
+      "Id3Job=1",
+      "Id1Position=7003/50003/330/327",
+      "Id3Position=7003/50003/328/335",
+      "Id1Rebirth=0",
+      "Id3Rebirth=0",
+      "Id1Currencies=[{\"Type\":1,\"Amount\":60000},{\"Type\":33,\"Amount\":74000}]",
+      "Id3Currencies=[]",
+      "Id1StateSha256=01EAD057F10CE50BE28C1258B147F894C28A946C44C4C46F481434CDF444E163",
+      "Id3StateSha256=984A204C38304BFCBBA7643E955722FB828DDA69F1A5158CBA19A9D9117BC8D1",
+      "Id1StateSameAsPrepare=true",
+      "Id3StateSameAsPrepare=true",
+      "Id1CreatedAtSameAsPrepare=true",
+      "Id3CreatedAtSameAsPrepare=true",
+      "Id1OpenSystems=[2,18,226,247,274,277,338,424,468,497,557,558,571,588,601,602,630,641,642,643,645,648,650,655,656,657,658,662,677,685,686,696,714,723,731,733,737,742,749,769,854,878,900,905,906,910,946,951,955,958,1039,1054,1091,1092,1099,1143]",
+      "Id3OpenSystems=[226,247,274,277,424,468,558,602,642,643,645,650,655,657,677,685,686,696,714,723,733,742,854,878,910,955,958,1054,1091,1092,1099,1143]",
+      "Id1OpenSystemsSameAsPrepare=true",
+      "Id3OpenSystemsSameAsPrepare=true",
+      "Id1SilentFbCounters={}",
+      "Id3SilentFbCounters={}",
+      "Id1LevelKeys={}",
+      "Id3LevelKeys={}",
+      "Id1RecycleChoices=0",
+      "Id1SmeltChoices=0",
+      "Id3RecycleChoices=0",
+      "Id3SmeltChoices=0",
+      "Id1Privileges=[\"5\",\"7\",\"391\"]",
+      "Id3Privileges=[\"5\",\"7\",\"391\"]",
+      "Id1HasR196Marker=false",
+      "Id3HasR196Marker=false",
+      "RulesSame=true",
+      "ServerCalendarRulesSame=true",
+      "ConfigPort=Port=18080",
+      "ConfigSha256=22985C22D2F43C1FF92786FB97B957EAF0307205F3E52F0EEEEB2B9910AA85CE",
+      "ConfigSameAsPrepare=true",
+      "PublicTables=0",
+      "PublicCommit=0",
+      "DroppedTables=8"
+    ]
+  },
+  "formalServer": {
+    "pid": 12564,
+    "wrapperPid": 16420,
+    "startedAt": "2026-12-23 13:09:21 +08:00",
+    "startedAtFile": "2026-12-23 13:09:31 +08:00 wrapper=16420",
+    "startCommand": "start-formal.ps1 -Port 18080（Invoke-CimMethod Win32_Process.Create → cmd /c set WEBGAME_AUTOSTART=1 && start WebGame.Server.exe，脱离 shell）",
+    "httpStatus": 200,
+    "rootBytes": 978,
+    "statusApi": {
+      "total": 35,
+      "ok": 35,
+      "failed": [],
+      "statusCheckOk": true,
+      "silentFbBytes": 12757,
+      "autoRewardRecycle": {
+        "implemented": true,
+        "logTag": "r196 C61/8",
+        "recycleSelection": "RecycleCC.isSelect：逐项回收位图 + ItemConfig.recycleCond 条件",
+        "smeltSelection": "SmeltCC.isInSelectedTypeByItemId：itemIdTypeMap 类别 flag（类别位图任一已选即整类）",
+        "takeOrder": "主背包(1)优先、乾坤袋(8)次之，同容器按实例 UID 降序（最近获得 LIFO）",
+        "recycleEngine": "RecycleHelper.Apply bag=1/8 sort=0 param=0（元宝刻印/官职加成 + 特权35 secRecycleRewards）",
+        "smeltEngine": "SmeltHelper.Apply type=2（ItemRecycleConf[2].awards）"
+      },
+      "rulesKeys": [
+        "daily",
+        "freeFirst",
+        "condition",
+        "challenge",
+        "spawn",
+        "kill",
+        "pass",
+        "timeout",
+        "exit",
+        "sweep",
+        "recycles"
+      ],
+      "notImplemented": [
+        "C61/5/6/7 与 S61/5 全局首爆 SilentFirst 子系统（openFlag/全局/个人/回收/赠送）未实现",
+        "SpecialAttr(85)/(506) 的获取途径（特权来源）未新增，仅读取 PrivilegeHelper.SpecialAttributes 已生效结果",
+        "副本内怪物掉落仍走本地通用 CreateDrops 地面掉落（未改为通关直发），S61/3 rewards 仅展示 passReward；秘境失败/死亡退出未做单独结算提示",
+        "remainTime=5 按分钟折算 300 秒为依据 NavSilentFbView 显示挑战时间推断，未登录线上抓包核对具体秒数"
+      ]
+    },
+    "listeners": [
+      "18080(12564)",
+      "3306(3440)",
+      "9237(线上只读既有 23752)"
+    ],
+    "cleanup": {
+      "port9420": "no listener",
+      "port9510": "no listener",
+      "headlessEdgeR196": 0,
+      "tempR196Removed": true
+    },
+    "watchdog": "TianzunAutoRepairWatchdog 保持启用（每 1 分钟/IgnoreNew/watchdog.lock）"
+  },
+  "onlineMonitor": {
+    "readonly": true,
+    "loginOnline": false,
+    "writeOnline": false,
+    "cdpProbe": false,
+    "driverLogLatestAt": "2026-12-23T05:09:45.090Z",
+    "state": {
+      "loop": 1763,
+      "map": "天门云桥",
+      "mapID": 400054,
+      "lv": 11792,
+      "autoFight": true,
+      "killTarget": true,
+      "taskId": 45,
+      "progress": "61/600",
+      "pillId": 283011,
+      "canUse": false
+    },
+    "note": "仅只读查看 auto-awake-actions.log/auto-awake-state.jsonl；未修改驱动日志、未触碰线上 Edge 9237、未登录线上、未发协议、未写线上。"
+  },
+  "attempts": {
+    "attempt1": "A 29/34、B 12/15：原断言按“所有怪物 award 全部掉落”估算固定 c618 数量/货币/材料，实际 RollMonsterRewards 每只怪随机抽取掉落；服务端结算金额与客户端实际回发一致。留档 attempts/attempt1。",
+    "attempt2": "A 34/35、B 20/20：改为按 S61/8 实际展示奖励动态计算；唯一失败 A_settle_unselected_kept 为 204017 期望 7 实际 6，核实 ItemDescConfig[34].autowear=5（16/17阶复活戒指）客户端自动穿戴更优 204017（rank17 替换基线 204001 rank1），DB equippedWatchItems 证实 204017 equipSlot=117 count=1。留档 attempts/attempt2。",
+    "attempt3": "A 35/35、B 20/20 全绿（当前证据）；未选物品断言允许 autowear 戒指少 1 件，并在 DB 审计记录已穿戴装备。"
+  },
+  "limitations": [
+    "未登录线上 9377、未写线上、未做 CDP 探针；依据本地 1460 decoded-config（ItemConfig/ItemRecycleConfig/ItemRecycleConf/PetSwallowConfig/ItemRecycleChooseMexConfig/SilentFb* /MonstersConfig）与主包同版本模块 630994 SilentFbCC（postSweepRwInfo→sendSweepRwRecycle/checkItemIsAutoRecycle）、344856 RecycleCC.isSelect、SmeltCC.isInSelectedTypeByItemId/S127 位图。",
+    "服务端按 SmeltCC.isInSelectedTypeByItemId 的类别 flag 语义校验熔炼（类别任一已选即整类，与 sendSweepRwRecycle 实际回发一致）；普通回收按 RecycleCC.isSelect 逐项位图 + ItemConfig.recycleCond 校验。",
+    "S61/8 扫荡奖励由 RollMonsterRewards 每只怪随机抽取，A 阶段实际掉落 41 种物品，C61/8 回发回收 3 种 7 件（1000811×2/1000873×2/1000876×3）→ 元宝 241500、熔炼 8 种 41 件 → 12028×116/12029×51；另测未持有/未选/互斥/重复/0/负数/小数/空请求拒绝。",
+    "204016/204017 为 autowear=5 的复活戒指，本轮客户端自动穿戴 1 件更优 204017（DB 证实 equipSlot=117），因此其背包数量比 S61/8 显示少 1 属正常自动穿戴；未修改客户端自动穿戴行为。",
+    "C61/8 未发送 S3/9/S127/25 结果包（主包 SilentFbCC 未注册对应回包，客户端依赖背包/货币差分刷新）；未测超过 50 实例分批边界（单层掉落远小于 50 件同物品且已按 50 实例/批实现）；未测乾坤袋(8)扣减与特权35/刻印/官职加成的独立场景（本轮无该类加成；复用既有 RecycleHelper.Apply 已测逻辑）。",
+    "C61/5/6/7 与 S61/5 全局首爆 SilentFirst 子系统、副本内掉落改通关直发、失败/死亡退出单独结算提示仍未实现。"
+  ]
+}

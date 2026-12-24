@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "round": 79,
+  "date": "2026-12-19",
+  "target": "霸主神装(257) 补充验证 + 修复：0/8 全量属性包不清除客户端消失键（拆下霸主神装后面板残留 200/206/208/266/268/304/706）；ExclusiveSkillSourceUid 使用 EffectiveItemId；缴械槽0返还霸主神装；EquipSuitHelper top(type=2) 套装按槽位 SupId 判阶",
+  "codeChanges": [
+    "src/WebGame.Server/Game/Role/RoleAttrHelper.cs: Recalculate 末尾将 role.Game.Attributes 历史键补入 result（TryAdd(key, 0)），使 0/8/0/24 全量属性包包含消失键的 0 值，客户端 parserAttSingle 得以清除旧值",
+    "src/WebGame.Server/Game/Equip/EquipHelper.cs: ExclusiveSkillSourceUid 改用 EffectiveItemId 读取装备 skills（霸主神装 supId 提供的 63001000 等被动技能来源绑定底座 UID）；ReleaseSuperiorOnChange 由 private 改为 internal 供缴械调用",
+    "src/WebGame.Server/Game/Combat/StrongerCombatHandler.cs: 缴械槽0时在武器移入主背包后调用 EquipHelper.ReleaseSuperiorOnChange 返还霸主神装，容量不足时恢复武器原字段并保留武器",
+    "src/WebGame.Server/Game/Equip/EquipSuitHelper.cs: type=2(top) 套装优先读取槽位 item.SupId 的 itemRank（对齐客户端 EquipTypeAttrSystem.getSuitBaseActCount 的 superiorEquipId），未融合时回退既有 dragon-equip:{position}:id 计数；type!=2 仍按底座 itemRank"
+  ],
+  "bugFoundByTest": {
+    "symptom": "修复前 diag（steps-diag.js，CDP 9461）：融合633001后拆分槽0，客户端 0/8 更新后 attr172/187 归0，但 200/206/208 仍=1000、266=500、268=1000、304=10000、706=10，属性面板永久残留已移除的霸主神装 exAttr。",
+    "rootCause": "服务端 RoleAttrHelper.Recalculate 重建 result 时，仅在仍有来源时写入相关属性键；拆分后 200/206/208/266/268/304/706 不再出现在 result 字典，RoleHelper.Attributes(role) 全量序列化随之缺少这些键。客户端 SubRoles/parserAttSingle 只对包中出现的 type 调 setAtt，不清除包中缺失的旧键，导致旧值残留。",
+    "fix": "Recalculate 在赋值前遍历旧 role.Game.Attributes.Keys，对 result 中缺失的键 TryAdd(key, 0)；after.Game.Attributes 含 0 值键，attributesChanged 为真，0/8 全量包带 (key,0) 使客户端清零；登录/0/24 路径同样一致。",
+    "verified": "修复后 Phase A A4 attrsExactBase=true，60/60 件拆分后逐件属性恢复 before，finalShape.attrsExactBase=true；Phase B 重登 attr172=0/706=0/187=0。"
+  },
+  "build": {
+    "command": "dotnet build src/WebGame.Server/WebGame.Server.csproj -c Release",
+    "exitCode": 0,
+    "errors": 0,
+    "warnings": 10,
+    "elapsedSec": 108.99,
+    "note": "共构建2次（首次修复前109.56s，第二次包含 RoleAttrHelper 修复108.99s），build.log 为末次日志"
+  },
+  "phases": {
+    "A": {
+      "file": "analysis/9377/superior-equip-20261219/phaseA-client.json",
+      "screenshot": "analysis/9377/superior-equip-20261219/phaseA.png",
+      "serverPid": 23876,
+      "cdpPort": 9465,
+      "elapsedSec": 162.6,
+      "ok": true,
+      "checks": "18/18",
+      "env": {"muted": true, "openDayAddOne": 3, "sys497": true, "ueqSysId": 4, "hasIEquipMergeSplit": true},
+      "fixture": "baseline(240格,主包18件) + 60件633xxx(633001..633096十部位×六阶) + 611151 + 槽5底座611551；注入62件，NextItemUid 4194351，fixture-A.json",
+      "cfgCheck": {"ok": true, "count": 60, "slotSet": {"0": 6, "1": 6, "2": 6, "3": 6, "4": 6, "5": 6, "6": 6, "7": 6, "8": 6, "9": 6}},
+      "A1": {
+        "merge": "633001->槽0(底座1000041 uid4194326保持，SupId=633001，背包633001=0)",
+        "attrDiff": {"172": 100000000, "187": 400, "266": 500, "268": 1000, "304": 10000, "706": 10, "200": 1000, "206": 1000, "208": 1000, "2": 108837706, "4": 2078556, "5": 2078743, "10": 2187489},
+        "exactExAttr": true
+      },
+      "A2": {
+        "swap": "槽0底座1000041替换为611151(sendChangeEquip(0,0,uid611151,1))",
+        "result": "槽0 {itemId:611151, supId:0}；633001 返还主包新uid 4194413(≠注入4194351)；1000041回包2件(uid4194326/4194345)；attr172回落0",
+        "ok": true
+      },
+      "A3": {
+        "merge": "633001重新融合到槽0(底座611151)，attr172=100000000",
+        "undress": "127/12 changeEquipFun(0,0,0,0,1) uid=0 真卸下；客户端收到空槽后自动补位(最终槽0=1000041)；supId=0、611151回包、633001返还新uid、attr172=0",
+        "note": "前两轮留档：sendChangeEquip(0,0,0,1) 在连线客户端同样触发自动补位；判据以 supId清零+底座回包+属性回落为准（phaseA-firstrun-a3-autoequip-client.json / phaseA-secondrun-a3-autoheal-client.json）",
+        "ok": true
+      },
+      "A4": {
+        "flow": "穿回1000041 + 融合633001 + 4/124拆分",
+        "result": "槽0保持1000041 supId=0；633001返还新uid；attrsExactBase=true(修复后无残留)",
+        "ok": true
+      },
+      "loop60": {"total": 60, "ok": 60, "failed": [], "perPiece": "merge→supId=id且底座itemId/uid保留→exAttr逐行精确差值(200/206/208 final 各+1000)→split→supId=0底座保留→属性逐件恢复before→返还新uid"},
+      "finalShape": {"attrsExactBase": true, "allSupZero": true, "bagSuperiorDistinct": 60, "bagSuperiorAllOne": true, "bagCount1": 79},
+      "exceptions": [], "consoleErrors": [], "logErrors": ["favicon.ico 404"]
+    },
+    "B": {
+      "file": "analysis/9377/superior-equip-20261219/phaseB-client.json",
+      "screenshot": "analysis/9377/superior-equip-20261219/phaseB.png",
+      "serverPid": 2584,
+      "cdpPort": 9466,
+      "elapsedSec": 30.6,
+      "ok": true,
+      "checks": "9/9",
+      "fixture": "保留 Phase A DB 重登（fixture-B.json 仅摘要，不修改 StateJson）",
+      "persisted": {"bagSuperior60": true, "slots0_9SupZero": true, "slot0": "1000041", "slot5": "611551", "attr172": 0, "attr706": 0, "attr187": 0},
+      "sample633096": {"slot": 9, "base": 1000008, "exRow": {"type": 706, "value": 6}, "attrMerged": 6, "attrExpect": 6, "splitRestored": true, "newUid": 4194476},
+      "sample633011": {"slot": 1, "base": 1000053, "exRow": {"type": 706, "value": 1}, "attrMerged": 1, "attrExpect": 1, "splitRestored": true, "newUid": 4194477},
+      "exceptions": [], "consoleErrors": [], "logErrors": ["favicon.ico 404"]
+    },
+    "C": {
+      "file": "analysis/9377/superior-equip-20261219/phaseC-client.json",
+      "screenshot": "analysis/9377/superior-equip-20261219/phaseC.png",
+      "serverPid": 22392,
+      "cdpPort": 9468,
+      "elapsedSec": 38.3,
+      "ok": true,
+      "checks": "5/5",
+      "fixture": "baseline + 槽0 SupId=633001 + 主包填充500009至240/240(填充222件，主包含原18件共240；fixture-C.json)",
+      "initial": {"bagCount1": 240, "slot0": {"itemId": 1000041, "supId": 633001}, "attr172": 100000000, "attr706": 10, "attr187": 400, "attr200": 1000, "attr206": 1000, "attr208": 1000},
+      "fullBagReject": {"sent": "4/124 split slot0", "result": "被拒且无副作用：槽0仍 supId=633001/itemId=1000041、bag633001=null、主包240、attr172=100000000/706=10 不变", "ok": true},
+      "discardDiagnostic": {"discardSent": true, "bagCountAfter": 240, "fillStill": true, "splitWait": false, "note": "安全区限制使填充物500009丢弃未生效（服务端DiscardItem要求非安全区/配置规则）；满包解除后的拆分成功路径由Phase A常规拆分覆盖；首轮留档 phaseC-firstrun-safezone-discard-client.json"},
+      "exceptions": [], "consoleErrors": [], "logErrors": ["favicon.ico 404"]
+    }
+  },
+  "database": {
+    "phaseA_final": {"stateLen": 107188, "createdAt": 1797504144, "level": 1000, "job": 3, "mainBagCount": 79, "itemCount": 94, "nextItemUid": 4194476, "bagSuperiorCount": 60, "supSlots": []},
+    "phaseB_final": {"stateLen": 107188, "mainBagCount": 79, "itemCount": 94, "nextItemUid": 4194478, "bagSuperiorCount": 60, "supSlots": []},
+    "phaseC_pre": {"stateLen": 101213, "mainBagCount": 240, "fill500009": 223, "itemCount": 254, "nextItemUid": 4194573, "supSlots": [{"slot": 0, "itemId": 1000041, "uid": 4194326, "supId": 633001, "bind": true}]},
+    "phaseC_final": {"stateLen": 134115, "mainBagCount": 240, "fill500009": 223, "itemCount": 254, "nextItemUid": 4194573, "supSlots": [{"slot": 0, "itemId": 1000041, "uid": 4194326, "supId": 633001, "bind": true}]},
+    "postRestoreBaseline": {"stateLen": 64041, "createdAt": 1797504144, "bagCapacity": 240, "mainBagCount": 18, "fill500009": 1, "itemCount": 32, "nextItemUid": 4194351, "bagSuperiorCount": 0, "supSlots": []}
+  },
+  "restore": {
+    "baselineFile": "analysis/9377/superior-equip-20261219/baseline-roleinfo.sql (313756B)",
+    "restoreFinal": "RowsCnt=5 SUM=276029 Id1 StateLen=64041 CreatedAt=1797504144 Level=1000 Job=3 Id2-5=50312/51481/56822/53373 TestMarkers(633001/633096/611151/SupId633)=0/0/0/0",
+    "config": "bin config.ini 恢复 Port=18080（修复中途 PowerShell 展开 '$1' 导致的 ListenIP 行损坏，edit 复验 ListenIP=127.0.0.1 / Port=18080 / ServerId=1；config.ini.bak 同步为18080版本）",
+    "cleanup": "r79 TEMP/profile/无头Edge残留0；测试服务PID 23876/2584/22392 CloseMainWindow均退出；坏配置临时服务PID 21704已清理"
+  },
+  "serverFinal": {
+    "pid": 6492,
+    "startedAt": "2026-12-19 22:26:23 +08:00",
+    "root": 200,
+    "apis": {"privilegeGift": 1317, "aiAssist": 2248, "dailyRechargeTask": 946, "imperiumBattlePass": 47745},
+    "mysql3306": "PID 20796",
+    "port9412Listen": false,
+    "scheduledTask": "TianzunAutoRepairWatchdog exists (PT1M/IgnoreNew)"
+  },
+  "limitations": [
+    "ExclusiveSkillSourceUid EffectiveItemId 修复、缴械槽0返还霸主神装修复、EquipSuitHelper top(type=2) 套装按 SupId 判阶修复：仅源码+Release 构建验证，未构造独立黑盒触发（缴械需 Stronger PK 技能；suit75当前配置无可达rank差异；63001000为passive对象不进2/20可执行池）",
+    "霸主神装属性仅断言服务端面板差值（exAttr逐行精确，200/206/208 final 各+1000，baseAttr展开增益）与60件逐件融合/拆分恢复；未做战斗伤害/技能触发断言",
+    "未做原生 SuperiorEquipPanel/SuperiorEquipMergeWin/SuperiorEquipSplitWin UI 点击截图（直接调用客户端协议方法）",
+    "底座替换仅覆盖主包底座单件替换与卸下自动补位；未覆盖背包满时替换底座、乾坤袋(8)内底座/材料、死亡掉落/回收边界；缴械修复未黑盒验证",
+    "满包拆分成功后路径未通过丢弃填充物实测（安全区限制），由Phase A有空位拆分成功路径覆盖",
+    "族18槽位SupId原位升阶分支仍未协议实测；T15岁典夺宝剩余/T15其余/127/12边界复核/122补充/族89兽祖神试/特权/怪物刷新/BOSS/按天活动/T08b/T11/T16/T12/T13保留"
+  ],
+  "evidenceDir": "analysis/9377/superior-equip-20261219/"
+}
