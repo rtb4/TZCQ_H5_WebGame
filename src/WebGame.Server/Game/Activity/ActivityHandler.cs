@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.Text.Json;
 
 namespace WebGame.Server;
@@ -17,6 +17,50 @@ public sealed partial class NetworkEngine
         RegisterBinary(25, 132, HandleFortuneSignSelectAsync);
         RegisterBinary(25, 123, HandleActivityDayRewardAsync);
         RegisterBinary(25, 124, HandleActivityFinalRewardAsync);
+        RegisterBinary(25, 125, HandleWagesDrawAsync);
+        RegisterBinary(25, 140, HandleJoyfulDonationAsync);
+        RegisterBinary(25, Type69Helper.PushMessage, HandleType69PushAsync);
+        RegisterBinary(25, Type66Helper.TurnMessage, HandleType66TurnAsync);
+        RegisterBinary(25, 128, HandleActivityScoreQueryAsync);
+        RegisterMiscActivityHandlers();
+        RegisterDailyLimitActivityHandlers();
+    }
+
+    /// <summary>处理C25/128土豪排行活动分数查询：活动号int。</summary>
+    /// <param name="session">当前连接。</param><param name="body">四字节活动号。</param>
+    /// <returns>活动分数响应发送完成。</returns>
+    private async Task HandleActivityScoreQueryAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("活动分数请求长度无效。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
+        if (id != 11)
+            throw new GameplayException("活动分数查询编号无效。");
+        RoleInfo role = roles.Get(session);
+        if (!ActivityHelper.IsOpen(role, config, id))
+            throw new GameplayException("该活动尚未开放。");
+        using GameByteWriter writer = new();
+        writer.Int(id);
+        writer.Int(0);
+        await SendAsync(session, 25, 128, writer.ToArray());
+    }
+
+    /// <summary>处理C25/140庆典献礼捐赠：活动号int + 捐赠礼盒数量int。</summary>
+    /// <param name="session">当前连接。</param><param name="body">八字节活动号与数量。</param>
+    /// <returns>捐赠提交并同步活动状态完成。</returns>
+    private async Task HandleJoyfulDonationAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 8)
+            throw new InvalidDataException("庆典献礼捐赠请求长度无效。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
+        int count = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
+        RoleInfo role = await CommitGameplayAsync(session, candidate =>
+            JoyfulDonationHelper.Donate(candidate, config, id, count));
+        if (id == JoyfulDonationHelper.DonationId)
+        {
+            await SendActivityAsync(session, role, JoyfulDonationHelper.DonationId);
+            await SendActivityAsync(session, role, JoyfulDonationHelper.ProgressId);
+        }
     }
 
     /// <summary>接收C25/7并发送该活动配置对应的完整状态。</summary>
@@ -47,11 +91,11 @@ public sealed partial class NetworkEngine
             await HandleRedPacketActivityRewardAsync(session, body);
             return;
         }
-        if (id == 888)
+        if (id == FortuneSignHelper.ActivityId)
         {
             if (body.Length != 6)
                 throw new InvalidDataException("财神日签抽奖正文长度无效。");
-            if (!ActivityHelper.IsOpen(roles.Get(session), config, 888))
+            if (!ActivityHelper.IsOpen(roles.Get(session), config, id))
                 throw new GameplayException("财神日签尚未开放。");
             short drawType = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
             RoleInfo drawn = await CommitGameplayAsync(session,
@@ -63,18 +107,46 @@ public sealed partial class NetworkEngine
             if (resultRound != state.Round || resultIndexes.Length == 0)
                 throw new InvalidDataException("财神日签已保存开奖缺少通知恢复数据。");
             using GameByteWriter drawResult = new();
-            drawResult.Int(888);
+            drawResult.Int(FortuneSignHelper.ActivityId);
             drawResult.Int(resultIndexes.Length);
             foreach (int resultIndex in resultIndexes)
                 drawResult.Int(resultIndex);
             await SendAsync(session, 25, 133, drawResult.ToArray());
-            await SendActivityAsync(session, drawn, 888);
+            await SendActivityAsync(session, drawn, id);
+            return;
+        }
+        // 钜惠工资41（type63）：OSATarget63Panel.getAward → iActivity.sendReward(41,0) → C25/2{int 41, short 0}；
+        // 五档全部领取后按拼接数字×10000 发放元宝，回执 S25/2 仅 bool+活动号（ActivityBaseData.update 无额外读取）并重推 S25/7。
+        if (WagesRewardHelper.IsSupported(id))
+        {
+            if (body.Length != 6 || BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4)) != 0)
+            {
+                UIMessage.SendLogger($"钜惠工资领奖被拒绝：角色{session.ActorId}，活动{id}，原因：钜惠工资领奖参数无效。");
+                throw new GameplayException("钜惠工资领奖参数无效。");
+            }
+            RoleInfo wages;
+            try
+            {
+                wages = await CommitGameplayAsync(session, candidate => WagesRewardHelper.ClaimTotal(candidate, config));
+            }
+            catch (GameplayException ex)
+            {
+                UIMessage.SendLogger($"钜惠工资领奖被拒绝：角色{session.ActorId}，活动{id}，原因：{ex.Message}");
+                throw;
+            }
+            using GameByteWriter wagesResult = new();
+            wagesResult.Byte(1);
+            wagesResult.Int(id);
+            await SendAsync(session, 25, 2, wagesResult.ToArray());
+            await SendActivityAsync(session, wages, id);
             return;
         }
         // 付费档只接受准确购买检查和抵扣提交，普通活动领奖不能绕过付款。
         if (id == 18)
             throw new GameplayException("请通过礼包购买按钮完成黄金抵扣。");
-        if (DailyGiftPurchaseHelper.IsSupported(id))
+        if (Type2DirectPurchaseHelper.IsSupported(id))
+            throw new GameplayException("请通过礼包购买按钮完成支付。");
+        if (DailyGiftPurchaseHelper.IsSupported(config, id))
         {
             if (body.Length != 6)
                 throw new InvalidDataException("每日必买领奖正文长度无效。");
@@ -87,6 +159,146 @@ public sealed partial class NetworkEngine
             giftResult.Int(id);
             await SendAsync(session, 25, 2, giftResult.ToArray());
             await SendActivityAsync(session, gift, id);
+            return;
+        }
+        if (PrivilegeSpecialHelper.IsSupported(id))
+        {
+            // 特权专场373（type65 OSATarget65Panel2）：C25/2正文为活动号int + 免费大奖档位short。
+            if (body.Length != 6)
+                throw new InvalidDataException("特权专场领奖正文长度无效。");
+            short privilegeIndex = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
+            RoleInfo privilege = await CommitGameplayAsync(session, candidate =>
+                PrivilegeSpecialHelper.Claim(candidate, config, id, privilegeIndex));
+            using GameByteWriter privilegeResult = new();
+            privilegeResult.Byte(1);
+            privilegeResult.Int(id);
+            await SendAsync(session, 25, 2, privilegeResult.ToArray());
+            await SendActivityAsync(session, privilege, id);
+            return;
+        }
+        if (Type69Helper.IsSupported(id))
+        {
+            // 招财进宝182（type69）：正文为活动号int + 档位short（iActivity.sendReward(id,0) 仅 index=0）。
+            if (body.Length != 6 || BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4)) != 0)
+            {
+                UIMessage.SendLogger($"招财进宝领奖被拒绝：角色{session.ActorId}，活动{id}，原因：招财进宝领奖参数无效。");
+                throw new GameplayException("招财进宝领奖参数无效。");
+            }
+            int drawnTier = 0;
+            RoleInfo treasure;
+            try
+            {
+                treasure = await CommitGameplayAsync(session, candidate =>
+                {
+                    drawnTier = Type69Helper.Claim(candidate, config, id);
+                });
+            }
+            catch (GameplayException ex)
+            {
+                UIMessage.SendLogger($"招财进宝领奖被拒绝：角色{session.ActorId}，活动{id}，原因：{ex.Message}");
+                throw;
+            }
+            // ActivityType69Data.update 读取short档位并打开 ActType69AwardWin，随后重推S25/7同步 rewardState。
+            using GameByteWriter treasureResult = new();
+            treasureResult.Byte(1);
+            treasureResult.Int(id);
+            treasureResult.Short((short)drawnTier);
+            await SendAsync(session, 25, 2, treasureResult.ToArray());
+            await SendActivityAsync(session, treasure, id);
+            return;
+        }
+        if (Type71Helper.IsSupported(id))
+        {
+            // 合服预告828（type71）：正文为活动号int + 领奖天档short（OSATarget71Panel.onGetBtn → iActivity.sendReward(cfg.Id, cfg.day)）。
+            if (body.Length != 6)
+            {
+                UIMessage.SendLogger($"合服预告领奖被拒绝：角色{session.ActorId}，活动{id}，原因：合服预告领奖参数无效。");
+                throw new GameplayException("合服预告领奖参数无效。");
+            }
+            short claimDay = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
+            RoleInfo notice;
+            try
+            {
+                notice = await CommitGameplayAsync(session, candidate =>
+                {
+                    Type71Helper.Claim(candidate, config, id, claimDay);
+                });
+            }
+            catch (GameplayException ex)
+            {
+                UIMessage.SendLogger($"合服预告领奖被拒绝：角色{session.ActorId}，活动{id}，天数{claimDay}，原因：{ex.Message}");
+                throw;
+            }
+            // ActivityBCC.doAwardChange 读 bool + int(id) → ActivityType71Data.update 读 int getState；随后重推 S25/7 同步面板。
+            using GameByteWriter noticeResult = new();
+            noticeResult.Byte(1);
+            noticeResult.Int(id);
+            noticeResult.Int(Type71Helper.GetState(notice));
+            await SendAsync(session, 25, 2, noticeResult.ToArray());
+            await SendActivityAsync(session, notice, id);
+            return;
+        }
+        if (Type43Helper.IsSupported(id))
+        {
+            // 火龙宝库85（type43）：OSATarget43Item 点击 → iActivity.sendReward(id,index,1) → C25/2{int id, short index, short 1}。
+            if (body.Length != 8)
+            {
+                UIMessage.SendLogger($"火龙宝库兑换被拒绝：角色{session.ActorId}，活动{id}，原因：火龙宝库兑换参数无效。");
+                throw new GameplayException("火龙宝库兑换参数无效。");
+            }
+            short treasuryIndex = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
+            short treasuryQuantity = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(6));
+            int treasuryRemaining = 0;
+            RoleInfo treasury;
+            try
+            {
+                treasury = await CommitGameplayAsync(session, candidate =>
+                {
+                    treasuryRemaining = Type43Helper.Purchase(candidate, config, id, treasuryIndex, treasuryQuantity);
+                });
+            }
+            catch (GameplayException ex)
+            {
+                UIMessage.SendLogger($"火龙宝库兑换被拒绝：角色{session.ActorId}，活动{id}，档位{treasuryIndex}，数量{treasuryQuantity}，原因：{ex.Message}");
+                throw;
+            }
+            // ActivityBCC.doAwardChange 读 bool + int(id) → ActivityType43Data.update 读 short index + int 新剩余次数写入 act43CC[index]；随后重推 S25/7。
+            using GameByteWriter treasuryResult = new();
+            treasuryResult.Byte(1);
+            treasuryResult.Int(id);
+            treasuryResult.Short(treasuryIndex);
+            treasuryResult.Int(treasuryRemaining);
+            await SendAsync(session, 25, 2, treasuryResult.ToArray());
+            await SendActivityAsync(session, treasury, id);
+            return;
+        }
+        if (Type66Helper.IsSupported(id))
+        {
+            // 幸运转盘86（type66）：C25/2 正文为活动号int + 66_1Config充值达标档位short（OSATarget66Panel.onRechargeBtn → sendReward(id,index)）。
+            if (body.Length != 6)
+            {
+                UIMessage.SendLogger($"幸运转盘领奖被拒绝：角色{session.ActorId}，活动{id}，原因：幸运转盘领奖参数无效。");
+                throw new GameplayException("幸运转盘领奖参数无效。");
+            }
+            short giftIndex = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4));
+            RoleInfo wheel;
+            try
+            {
+                wheel = await CommitGameplayAsync(session, candidate =>
+                    Type66Helper.ClaimGift(candidate, config, id, giftIndex));
+            }
+            catch (GameplayException ex)
+            {
+                UIMessage.SendLogger($"幸运转盘领奖被拒绝：角色{session.ActorId}，活动{id}，档位{giftIndex}，原因：{ex.Message}");
+                throw;
+            }
+            // Activity.handleAwardLogic type66 走默认分支：回执 S25/2 = byte(1)+int(id)+short(index)，随后重推 S25/7 同步充值位图。
+            using GameByteWriter wheelResult = new();
+            wheelResult.Byte(1);
+            wheelResult.Int(id);
+            wheelResult.Short(giftIndex);
+            await SendAsync(session, 25, 2, wheelResult.ToArray());
+            await SendActivityAsync(session, wheel, id);
             return;
         }
         if (id == 578)
@@ -103,6 +315,23 @@ public sealed partial class NetworkEngine
             response.Int(578);
             await SendAsync(session, 25, 2, response.ToArray());
             await SendActivityAsync(session, investment, 578);
+            return;
+        }
+        if (Type8ReturnHelper.IsSupported(id))
+        {
+            // 超倍返利32/1321/1602与福星高照1604（type8）：正文为活动号int + 档位short + 天档short。
+            if (body.Length != 8)
+                throw new InvalidDataException("投资活动领奖正文长度无效。");
+            RoleInfo returnRole = await CommitGameplayAsync(session, candidate =>
+                Type8ReturnHelper.Claim(candidate, config, id,
+                    BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(4)),
+                    BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(6))));
+            // type8继承空update；成功回执只带bool和活动号，完整状态通过25/7同步。
+            using GameByteWriter response = new();
+            response.Byte(1);
+            response.Int(id);
+            await SendAsync(session, 25, 2, response.ToArray());
+            await SendActivityAsync(session, returnRole, id);
             return;
         }
         if (id is 74 or 75 or 76 or 77)
@@ -137,6 +366,112 @@ public sealed partial class NetworkEngine
             await ExchangeDragonTreasureAsync(session, index, BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(6)));
             return;
         }
+        if (id == JoyfulCakeHelper.ActivityId)
+        {
+            // 欢庆周年·惊喜蛋糕：C25/2正文为活动号int + 轮次short（type37 default分支）。
+            // 客户端OSATarget37Panel4/Panel6监听S25/2与S25/7两个事件，只有S25/7会刷新actData；
+            // 首次请求只预选getIndex并置state=1，客户端收到S25/7后自动确认第二次请求再发奖，
+            // 因此每阶段只推送一次S25/7，不再额外回S25/2，避免重复触发updateData自动连抽。
+            if (body.Length != 6) throw new InvalidDataException("惊喜蛋糕抽奖正文长度无效。");
+            RoleInfo cake = await CommitGameplayAsync(session, candidate =>
+                JoyfulCakeHelper.Draw(candidate, config, index));
+            await SendActivityAsync(session, cake, JoyfulCakeHelper.ActivityId);
+            return;
+        }
+        if (Type65Helper.IsSupported(id))
+        {
+            // 开服特惠/火龙助力（type65）：正文为活动号int + 档位short。
+            if (body.Length != 6) throw new InvalidDataException("开服特惠购买正文长度无效。");
+            RoleInfo daily = await CommitGameplayAsync(session, candidate =>
+                Type65Helper.ClaimC25(candidate, config, id, index));
+            using GameByteWriter dailyResult = new();
+            dailyResult.Byte(1);
+            dailyResult.Int(id);
+            dailyResult.Short(index);
+            await SendAsync(session, 25, 2, dailyResult.ToArray());
+            await SendActivityAsync(session, daily, id);
+            return;
+        }
+        if (Type40Helper.IsSupported(id))
+        {
+            // 零元购（type40）：正文为活动号int + 档位short + 动作short（8字节）。
+            if (body.Length != 8) throw new InvalidDataException("零元购购买正文长度无效。");
+            int zeroAction = BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(6));
+            RoleInfo zero = await CommitGameplayAsync(session, candidate =>
+                Type40Helper.BuyC25(candidate, config, id, index, zeroAction));
+            using GameByteWriter zeroResult = new();
+            zeroResult.Byte(1);
+            zeroResult.Int(id);
+            zeroResult.Short(index);
+            await SendAsync(session, 25, 2, zeroResult.ToArray());
+            await SendActivityAsync(session, zero, id);
+            return;
+        }
+        if (Type2DailyPurchaseHelper.IsSupported(id))
+        {
+            // 火龙好礼84/龙宫好礼1314（type2/showType3）：正文为活动号int + 档位short + short0 + short1（10字节）。
+            if (body.Length != 10) throw new InvalidDataException($"{Type2DailyPurchaseHelper.Name(id)}购买正文长度无效。");
+            RoleInfo gift = await CommitGameplayAsync(session, candidate =>
+                Type2DailyPurchaseHelper.PurchaseC25(candidate, config, id, index));
+            int lifetime = gift.Game.Activities.Progress.GetValueOrDefault($"{id}:{index}:total");
+            using GameByteWriter giftState = new();
+            giftState.Byte(1);
+            giftState.Int(id);
+            giftState.Short(index);
+            giftState.Int(lifetime);
+            giftState.Int(0);
+            giftState.Int(0);
+            giftState.Int(0);
+            giftState.Int(0);
+            await SendAsync(session, 25, 2, giftState.ToArray());
+            await SendActivityAsync(session, gift, id);
+            return;
+        }
+        if (ChampionNamingHelper.IsSupported(id))
+        {
+            // 冠名活动（开服活动type31）走默认分支：正文为活动号int + 档位short。
+            if (body.Length != 6) throw new InvalidDataException("冠名活动领奖正文长度无效。");
+            RoleInfo naming = await CommitGameplayAsync(session, candidate =>
+                ChampionNamingHelper.ClaimTarget(candidate, config, id, index));
+            using GameByteWriter namingResult = new();
+            namingResult.Byte(1);
+            namingResult.Int(id);
+            namingResult.Short(index);
+            await SendAsync(session, 25, 2, namingResult.ToArray());
+            await SendActivityAsync(session, naming, id);
+            return;
+        }
+        if (id == JoyfulDonationHelper.DonationId)
+        {
+            // 欢庆周年·庆典献礼type72走默认分支：正文为活动号int + 档位short。
+            if (body.Length != 6) throw new InvalidDataException("庆典献礼领奖正文长度无效。");
+            RoleInfo donation = await CommitGameplayAsync(session, candidate =>
+                JoyfulDonationHelper.ClaimTarget(candidate, config, id, index));
+            using GameByteWriter donationResult = new();
+            donationResult.Byte(1);
+            donationResult.Int(id);
+            donationResult.Short(index);
+            await SendAsync(session, 25, 2, donationResult.ToArray());
+            await SendActivityAsync(session, donation, JoyfulDonationHelper.DonationId);
+            return;
+        }
+        if (id == JoyfulDonationHelper.ProgressId)
+        {
+            // 全服进度type22：正文为活动号int + 档位short + short0 + int1。
+            if (body.Length != 12 ||
+                BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(6)) != 0 ||
+                BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8)) != 1)
+                throw new GameplayException("该活动奖励分支或领取次数无效。");
+            RoleInfo progress = await CommitGameplayAsync(session, candidate =>
+                JoyfulDonationHelper.ClaimProgress(candidate, config, id, index));
+            using GameByteWriter progressResult = new();
+            progressResult.Byte(1);
+            progressResult.Int(id);
+            progressResult.Short(index);
+            await SendAsync(session, 25, 2, progressResult.ToArray());
+            await SendActivityAsync(session, progress, JoyfulDonationHelper.ProgressId);
+            return;
+        }
         if (index <= 0 || id == 66 && body.Length != 6 ||
             id != 66 && (body.Length != 12 ||
                 BinaryPrimitives.ReadInt16LittleEndian(body.AsSpan(6)) != 0 ||
@@ -162,21 +497,98 @@ public sealed partial class NetworkEngine
         await SendAsync(session, 25, 2, result.ToArray());
     }
 
+    /// <summary>处理C25/125钜惠工资抽取工资位数字（ActivityType63CC.sendWages→sendInts(125,id)）：活动号int；为下一个达标未领档位抽取 0..9 数字后重推S25/7。</summary>
+    /// <param name="session">当前连接。</param><param name="body">四字节活动号。</param>
+    /// <returns>工资位数字持久化与活动状态推送完成。</returns>
+    private async Task HandleWagesDrawAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("钜惠工资抽取请求长度无效。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
+        if (!WagesRewardHelper.IsSupported(id))
+            throw new GameplayException("钜惠工资活动编号无效。");
+        RoleInfo wages;
+        try
+        {
+            wages = await CommitGameplayAsync(session, candidate => WagesRewardHelper.ClaimTier(candidate, config));
+        }
+        catch (GameplayException ex)
+        {
+            UIMessage.SendLogger($"钜惠工资抽取被拒绝：角色{session.ActorId}，活动{id}，原因：{ex.Message}");
+            throw;
+        }
+        // C25/125 无专用 S25 回执：重推 S25/7，OSATarget63Panel.updateData 检测数据变更后按 receiveNum 播放滚动动画并刷新红点。
+        await SendActivityAsync(session, wages, id);
+    }
+
+    /// <summary>处理C25/47幸运转盘抽奖（ActivityType66CC.sendTurn→sendInts(47,id)）：活动号int；按当前轮消耗cost+发固定奖励后重推S25/7。</summary>
+    /// <param name="session">当前连接。</param><param name="body">四字节活动号。</param>
+    /// <returns>抽奖提交与活动状态推送完成。</returns>
+    private async Task HandleType66TurnAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("幸运转盘抽奖请求长度无效。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
+        if (!Type66Helper.IsSupported(id))
+        {
+            UIMessage.SendLogger($"幸运转盘抽奖被拒绝：角色{session.ActorId}，活动{id}，原因：幸运转盘活动编号无效。");
+            throw new GameplayException("幸运转盘活动编号无效。");
+        }
+        RoleInfo wheel;
+        try
+        {
+            wheel = await CommitGameplayAsync(session, candidate => { Type66Helper.Turn(candidate, config, id); });
+        }
+        catch (GameplayException ex)
+        {
+            UIMessage.SendLogger($"幸运转盘抽奖被拒绝：角色{session.ActorId}，活动{id}，原因：{ex.Message}");
+            throw;
+        }
+        // C25/47 无专用 S25 回执：重推 S25/7，OSATarget66Panel.updateData 检测数据变更后播放旋转动画并刷新红点。
+        await SendActivityAsync(session, wheel, id);
+    }
+
+    /// <summary>处理C25/134招财进宝投入（ActivityType69CC.sendPush→sendInts(134,id)）：活动号int；扣88黄金并标记后重推S25/7。</summary>
+    /// <param name="session">当前连接。</param><param name="body">四字节活动号。</param>
+    /// <returns>投入提交与活动状态推送完成。</returns>
+    private async Task HandleType69PushAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("招财进宝存入请求长度无效。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
+        if (!Type69Helper.IsSupported(id))
+        {
+            UIMessage.SendLogger($"招财进宝存入被拒绝：角色{session.ActorId}，活动{id}，原因：招财进宝活动编号无效。");
+            throw new GameplayException("招财进宝活动编号无效。");
+        }
+        RoleInfo role;
+        try
+        {
+            role = await CommitGameplayAsync(session, candidate => Type69Helper.Push(candidate, config, id));
+        }
+        catch (GameplayException ex)
+        {
+            UIMessage.SendLogger($"招财进宝存入被拒绝：角色{session.ActorId}，活动{id}，原因：{ex.Message}");
+            throw;
+        }
+        await SendActivityAsync(session, role, id);
+    }
+
     /// <summary>处理C25/131轮次刷新请求，只有当前十五项全部领取后才推进。</summary>
     /// <param name="session">当前连接。</param><param name="body">四字节活动编号。</param>
     /// <returns>轮次确认和最新活动状态发送完成。</returns>
     private async Task HandleFortuneSignRefreshAsync(ClientSession session, byte[] body)
     {
-        if (body.Length != 4 || BinaryPrimitives.ReadInt32LittleEndian(body) != 888)
+        if (body.Length != 4 || BinaryPrimitives.ReadInt32LittleEndian(body) != FortuneSignHelper.ActivityId)
             throw new InvalidDataException("财神日签刷新参数无效。");
         RoleInfo role = roles.Get(session);
-        if (!ActivityHelper.IsOpen(role, config, 888))
+        if (!ActivityHelper.IsOpen(role, config, FortuneSignHelper.ActivityId))
             throw new GameplayException("财神日签尚未开放。");
         role = await CommitGameplayAsync(session, candidate => FortuneSignHelper.RefreshRound(candidate, config));
         using GameByteWriter result = new();
         result.Int(role.Game.FortuneSign.Round);
         await SendAsync(session, 25, 131, result.ToArray());
-        await SendActivityAsync(session, role, 888);
+        await SendActivityAsync(session, role, FortuneSignHelper.ActivityId);
     }
 
     /// <summary>处理C25/132大奖选择，采用当前轮配置的实际大奖候选数量校验。</summary>
@@ -184,19 +596,19 @@ public sealed partial class NetworkEngine
     /// <returns>选择回执和完整财神日签状态发送完成。</returns>
     private async Task HandleFortuneSignSelectAsync(ClientSession session, byte[] body)
     {
-        if (body.Length != 8 || BinaryPrimitives.ReadInt32LittleEndian(body) != 888)
+        if (body.Length != 8 || BinaryPrimitives.ReadInt32LittleEndian(body) != FortuneSignHelper.ActivityId)
             throw new InvalidDataException("财神日签大奖选择参数无效。");
         int selected = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         RoleInfo role = roles.Get(session);
-        if (!ActivityHelper.IsOpen(role, config, 888))
+        if (!ActivityHelper.IsOpen(role, config, FortuneSignHelper.ActivityId))
             throw new GameplayException("财神日签尚未开放。");
         role = await CommitGameplayAsync(session, candidate =>
             FortuneSignHelper.SelectBigAward(candidate, config, selected));
         using GameByteWriter result = new();
-        result.Int(888);
+        result.Int(FortuneSignHelper.ActivityId);
         result.Int(role.Game.FortuneSign.SelectedBigAward);
         await SendAsync(session, 25, 132, result.ToArray());
-        await SendActivityAsync(session, role, 888);
+        await SendActivityAsync(session, role, FortuneSignHelper.ActivityId);
     }
 
     /// <summary>处理type60三个int兑换参数，成功后由既有背包和货币变化刷新客户端。</summary>
@@ -303,7 +715,34 @@ public sealed partial class NetworkEngine
                     a.SevenDayFinalClaimed != b.SevenDayFinalClaimed ||
                     !a.SevenDayOnline.SequenceEqual(b.SevenDayOnline) ||
                     !a.SevenDayDigits.SequenceEqual(b.SevenDayDigits);
-            else if (id == 888)
+            else if (CelebrationRechargeHelper.IsSupported(id))
+            {
+                // 庆典充值26（type7/type14）：充值使当日累计真充变化或领取位图/业务日键变化时重推 S25/7。
+                changed = RechargeHelper.DayRealAmount(before) != RechargeHelper.DayRealAmount(after) ||
+                    !a.Progress.Where(pair => pair.Key.StartsWith("26:", StringComparison.Ordinal))
+                        .OrderBy(pair => pair.Key).SequenceEqual(
+                            b.Progress.Where(pair => pair.Key.StartsWith("26:", StringComparison.Ordinal))
+                                .OrderBy(pair => pair.Key));
+            }
+            else if (id == Type2DailyPurchaseHelper.CelebrationGiftId)
+            {
+                // 庆典礼包2424（type2/showType3）：当日真充（sumRMB）变化或 2424: 前缀购买次数变化时重推 S25/7。
+                changed = RechargeHelper.DayRealAmount(before) != RechargeHelper.DayRealAmount(after) ||
+                    !a.Progress.Where(pair => pair.Key.StartsWith("2424:", StringComparison.Ordinal))
+                        .OrderBy(pair => pair.Key).SequenceEqual(
+                            b.Progress.Where(pair => pair.Key.StartsWith("2424:", StringComparison.Ordinal))
+                                .OrderBy(pair => pair.Key));
+            }
+            else if (WagesRewardHelper.IsSupported(id))
+            {
+                // 钜惠工资41（type63）：当日累计充值（dayRmbCard+dayRmbItem）变化或 41: 前缀工资位/位图/日键变化时重推 S25/7。
+                changed = WagesRewardHelper.TodayRecharge(before) != WagesRewardHelper.TodayRecharge(after) ||
+                    !a.Progress.Where(pair => pair.Key.StartsWith("41:", StringComparison.Ordinal))
+                        .OrderBy(pair => pair.Key).SequenceEqual(
+                            b.Progress.Where(pair => pair.Key.StartsWith("41:", StringComparison.Ordinal))
+                                .OrderBy(pair => pair.Key));
+            }
+            else if (FortuneSignHelper.IsSupported(id))
             {
                 FortuneSignStateInfo beforeSign = before.Game.FortuneSign;
                 FortuneSignStateInfo afterSign = after.Game.FortuneSign;
@@ -346,17 +785,94 @@ public sealed partial class NetworkEngine
             activityType = 2;
             MaterialGiftPurchaseHelper.WriteState(role, config, data);
         }
+        else if (Type2DirectPurchaseHelper.IsSupported(id))
+        {
+            // 沙城礼包1188（type2/showType18直购）：档数short + 每档7个int（含lifetime/daily购买次数）+ sumRMB/trueByIndex。
+            activityType = 2;
+            Type2DirectPurchaseHelper.WriteState(data, role, config, id);
+        }
+        else if (Type2DailyPurchaseHelper.IsSupported(id))
+        {
+            // 龙宫好礼1314（type2）：档数short + 每档7个int + sumRMB/trueByIndex。
+            activityType = 2;
+            Type2DailyPurchaseHelper.WriteState(data, role, config, id);
+        }
+        else if (Type65Helper.IsSupported(id))
+        {
+            // 开服特惠1/火龙助力174（type65）：档数 + 每档(giftId,dayBuy,totalBuy) + isAllPay + condBuyPos。
+            activityType = 65;
+            Type65Helper.WriteState(data, role, config, id);
+        }
+        else if (Type40Helper.IsSupported(id))
+        {
+            // 零元购1606/1302（type40）：record/extAward/rechargeRank/backRecord/backCount + 当日奖励 + 免费任务。
+            activityType = 40;
+            Type40Helper.WriteState(data, role, config, id);
+        }
+        else if (Type69Helper.IsSupported(id))
+        {
+            // 招财进宝182（type69）：S25/7 正文 pushState/rewardState 两个int。
+            activityType = 69;
+            Type69Helper.WriteState(data, role, id);
+        }
+        else if (Type71Helper.IsSupported(id))
+        {
+            // 合服预告828（type71）：S25/7 正文 getState int（ActivityType71Data.init/update readInt）。
+            activityType = 71;
+            Type71Helper.WriteState(data, role);
+        }
+        else if (Type66Helper.IsSupported(id))
+        {
+            // 幸运转盘86（type66）：S25/7 正文 rechargeNum/receiveState/hasGetIndexsArr（ActivityType66Data.init）。
+            activityType = 66;
+            Type66Helper.WriteState(data, role, config, id);
+        }
+        else if (Type43Helper.IsSupported(id))
+        {
+            // 火龙宝库85（type43）：S25/7 正文 int count + count×(int index, int 剩余次数)（ActivityType43Data.init 循环 readInts(2)）。
+            activityType = 43;
+            Type43Helper.WriteState(data, role, config, id);
+        }
+        else if (Type35Helper.IsSupported(id))
+        {
+            // 幸运女神1813（type35）：上期号码、isReceive、已获得号码。
+            activityType = 35;
+            Type35Helper.WriteState(data, role, config, id);
+        }
+        else if (id == 11)
+        {
+            // 土豪排行（type4）：仅票数int，排行/奖池走25/3与25/128。
+            activityType = 4;
+            data.Int(0);
+        }
+        else if (id is 61 or 79)
+        {
+            // 神石特惠（type15）与怪物狂欢（type14）无状态init正文，面板读取本地配置展示。
+            activityType = id == 61 ? (short)15 : (short)14;
+        }
         else if (id == 578)
         {
             activityType = 8;
             FlyingSwordCommerceHelper.WriteInvestment(role, config, data);
         }
-        else if (DailyGiftPurchaseHelper.IsSupported(id))
+        else if (Type8ReturnHelper.IsSupported(id))
+        {
+            // 超倍返利32/1321/1602与福星高照1604（type8）：档数 + 每档(index,isBuy,nowDay,isGet位图)。
+            activityType = 8;
+            Type8ReturnHelper.WriteState(role, config, id, data);
+        }
+        else if (DailyGiftPurchaseHelper.IsSupported(config, id))
         {
             activityType = 65;
             DailyGiftPurchaseHelper.WriteState(role, config, id, data);
         }
-        else if (id == 888)
+        else if (PrivilegeSpecialHelper.IsSupported(id))
+        {
+            // 特权专场373（type65）：档数 + 每档(index,dayBuy,totalBuy) + isAllPay + condBuyPos。
+            activityType = 65;
+            PrivilegeSpecialHelper.WriteState(role, config, id, data);
+        }
+        else if (FortuneSignHelper.IsSupported(id))
         {
             activityType = 888;
             FortuneSignHelper.WriteState(role, config, data);
@@ -378,7 +894,27 @@ public sealed partial class NetworkEngine
             // type60客户端继承空init，状态直接从主背包读取，正文确认为零长度。
             activityType = 60;
         }
-        else if (id is 62 or 63 or 64 or 65 or 1221)
+        else if (WagesRewardHelper.IsSupported(id))
+        {
+            // 钜惠工资41（type63）：receivedReward+档数+每档(posNum=index, receiveNum=-1未领/0..9已抽工资位)。
+            activityType = WagesRewardHelper.WriteState(role, config, data);
+        }
+        else if (CelebrationRechargeHelper.IsSupported(id))
+        {
+            // 庆典充值26（type7/type14）：九档当日累计真充进度，S25/7 正文与 type7 通用布局一致。
+            activityType = CelebrationRechargeHelper.WriteState(role, config, data);
+        }
+        else if (LoginRewardHelper.IsSupported(id))
+        {
+            // 登录奖励19/2580（type7）：四档累计登录1..4天，进度取各自活动窗口内已登录天数。
+            activityType = LoginRewardHelper.WriteState(role, config, id, data);
+        }
+        else if (FireDragonTaskHelper.IsSupported(id))
+        {
+            // 火龙任务81（type7）：17档任务（登录/盘古杀怪/剑神密藏抽奖/购买礼包/完成全部任务）。
+            activityType = FireDragonTaskHelper.WriteState(role, config, data);
+        }
+        else if (id is 62 or 63 or 64 or 65 or 1221 or 8891 or 172 or 1702)
         {
             activityType = 7;
             JsonElement entries = config.Entry("ActivityType7Config", id);
@@ -416,6 +952,39 @@ public sealed partial class NetworkEngine
                 data.Int(index);
                 data.Int(role.Game.Activities.Claimed.Contains(ActivityHelper.Key(66, index)) ? 1 : 0);
             }
+        }
+        else if (id == JoyfulCakeHelper.ActivityId)
+        {
+            activityType = 37;
+            JoyfulCakeHelper.WriteState(data, role, config);
+        }
+        else if (ChampionNamingHelper.IsSupported(id))
+        {
+            // 冠名活动type31：活动真充、档位领取位图、免费奖励标志与冠名提交文本。
+            activityType = 31;
+            ChampionNamingHelper.WriteState(data, role, id);
+        }
+        else if (id == 8888)
+        {
+            // 庆典献礼type72：累计捐赠数 + 已领取档位次数表。
+            activityType = 72;
+            JoyfulDonationHelper.WriteState(data, role, config);
+        }
+        else if (id == JoyfulDonationHelper.ProgressId)
+        {
+            // 关联全服进度type22：按档位输出进度值和领取标志。
+            activityType = 22;
+            JoyfulDonationHelper.WriteProgressState(data, role, config);
+        }
+        else if (id == 8892)
+        {
+            // 岁典夺宝type36无状态init正文，原生面板读取本地配置展示。
+            activityType = 36;
+        }
+        else if (id == 8889)
+        {
+            // 庆典直购type0使用基础空数据，商品与购买入口来自本地配置。
+            activityType = 0;
         }
         else if (id == 73)
         {

@@ -80,11 +80,33 @@ internal sealed class RoleCache
             if (entry.Uncertain is not null)
                 throw new GameplayException("存档提交待确认，角色写入已暂停。");
             // 验证中途抛错时不留下半次状态变更。
+            long updateCloneAt = Environment.TickCount64;
             RoleInfo candidate = entry.Role.Clone();
+            MeterAdd(Environment.TickCount64 - updateCloneAt);
             update(candidate);
             entry.Role = candidate;
             entry.Version++;
-            return entry.Role.Clone();
+            long updatePublishAt = Environment.TickCount64;
+            RoleInfo published = entry.Role.Clone();
+            MeterAdd(Environment.TickCount64 - updatePublishAt);
+            return published;
+        }
+    }
+
+    /// <summary>在账号门内直接改写权威角色，用于只写标量运行时字段的热路径，跳过两次整角色深复制。</summary>
+    /// <param name="session">准确所有者。</param>
+    /// <param name="update">不得抛错且不得发布半成品状态的原地写入委托。</param>
+    /// <returns>无。</returns>
+    public void UpdateInPlace(ClientSession session, Action<RoleInfo> update)
+    {
+        Entry entry = Locate(session);
+        lock (entry.Sync)
+        {
+            RequireOwner(entry, session);
+            if (entry.Uncertain is not null)
+                throw new GameplayException("存档提交待确认，角色写入已暂停。");
+            update(entry.Role);
+            entry.Version++;
         }
     }
 
@@ -102,9 +124,15 @@ internal sealed class RoleCache
                 candidate.AccountId != session.AccountId)
                 throw new GameplayException("角色提交待确认或候选归属无效，角色写入已暂停。");
             // 周期保存仍依靠Version/SavedVersion区分新增候选，不把内存发布冒充数据库确认。
-            entry.Role = candidate.Clone();
+            long publishAt = Environment.TickCount64;
+            RoleInfo published = candidate.Clone();
+            MeterAdd(Environment.TickCount64 - publishAt);
+            entry.Role = published;
             entry.Version++;
-            return entry.Role.Clone();
+            long publishBackAt = Environment.TickCount64;
+            RoleInfo snapshot = entry.Role.Clone();
+            MeterAdd(Environment.TickCount64 - publishBackAt);
+            return snapshot;
         }
     }
 
@@ -193,8 +221,37 @@ internal sealed class RoleCache
         lock (entry.Sync)
         {
             RequireOwner(entry, session);
-            return entry.Role.Clone();
+            long cloneAt = Environment.TickCount64;
+            RoleInfo clone = entry.Role.Clone();
+            MeterAdd(Environment.TickCount64 - cloneAt);
+            long cloneMs = Environment.TickCount64 - cloneAt;
+            if (cloneMs >= 40)
+                UIMessage.SendLogger($"角色克隆 {cloneMs}ms：Get ActorId={clone.ActorId}。");
+            return clone;
         }
+    }
+
+    /// <summary>单次请求内的整角色克隆计数，用于定位热路径上的深复制开销。</summary>
+    public sealed class CloneMeter
+    {
+        /// <summary>克隆次数。</summary>
+        public int Count;
+        /// <summary>克隆累计毫秒。</summary>
+        public long Ms;
+    }
+
+    /// <summary>当前异步流程共享的克隆计数器；未开启统计时为空。</summary>
+    public static readonly AsyncLocal<CloneMeter?> Meter = new();
+
+    /// <summary>把一次克隆的耗时累加到当前流程计数器。</summary>
+    /// <param name="milliseconds">本次克隆耗时毫秒。</param>
+    internal static void MeterAdd(long milliseconds)
+    {
+        CloneMeter? meter = Meter.Value;
+        if (meter is null)
+            return;
+        meter.Count++;
+        meter.Ms += milliseconds;
     }
 
     /// <summary>只读取准确会话角色的占格信息，避免宝宝寻路为每个坐标深复制整份存档。</summary>

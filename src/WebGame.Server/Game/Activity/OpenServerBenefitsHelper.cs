@@ -8,7 +8,7 @@ internal static class OpenServerBenefitsHelper
     /// <summary>读取按客户端条目号排列的全部悬赏档位。</summary>
     /// <param name="config">固定客户端配置。</param><returns>完整有序档位快照。</returns>
     public static JsonElement[] BountyRules(GameConfig config) =>
-        config.Table("ActivityType59Config").GetProperty("67").EnumerateObject()
+        config.Entry("ActivityType59Config", 67).EnumerateObject()
             .Select(entry => entry.Value).OrderBy(rule => rule.GetProperty("index").GetInt32()).ToArray();
 
     /// <summary>真实击杀按怪物和副本类型双白名单推进，达到档位上限后不再累计。</summary>
@@ -49,7 +49,7 @@ internal static class OpenServerBenefitsHelper
                     ActivityHelper.Key(67, rule.GetProperty("index").GetInt32()))))
                 throw new GameplayException("请先领取全部悬赏档位奖励。");
             // UI分别展示足迹和额外奖励，二者属于同一份总奖，不能只发预览中的一组。
-            JsonElement total = config.Table("ActivityType59_1Config").GetProperty("67");
+            JsonElement total = config.Entry("ActivityType59_1Config", 67);
             RewardHelper.Apply(role, config, RewardHelper.Read(total.GetProperty("reward"))
                 .Concat(RewardHelper.Read(total.GetProperty("reward2"))));
         }

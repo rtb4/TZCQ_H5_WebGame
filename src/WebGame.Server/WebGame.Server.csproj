@@ -54,6 +54,10 @@
     <Compile Include="Data\Protocol\Generated\StrongerWorld.cs;Data\Protocol\Generated\StrongerGrowth.cs" />
     <Compile Remove="Data\Protocol\Generated\DragonDungeon.cs;Data\Protocol\Generated\Mainland.cs" />
     <Compile Include="Data\Protocol\Generated\DragonDungeon.cs;Data\Protocol\Generated\Mainland.cs" />
+    <Protobuf Include="Data\Protocol\sacred-fb.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\SacredFb.cs" />
+    <Compile Include="Data\Protocol\Generated\SacredFb.cs" />
     <Protobuf Include="Game\AutoPlay\autoplay.proto" GrpcServices="None"
               ProtoRoot="Game\AutoPlay" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
     <Compile Remove="Data\Protocol\Generated\Autoplay.cs" />
@@ -62,6 +66,10 @@
               ProtoRoot="Game\CountryWar" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
     <Compile Remove="Data\Protocol\Generated\CountryWar.cs" />
     <Compile Include="Data\Protocol\Generated\CountryWar.cs" />
+    <Protobuf Include="Game\CountryWar\country-war-general.proto" GrpcServices="None"
+              ProtoRoot="Game\CountryWar" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\CountryWarGeneral.cs" />
+    <Compile Include="Data\Protocol\Generated\CountryWarGeneral.cs" />
     <Protobuf Include="Game\Mail\mail.proto" GrpcServices="None"
               ProtoRoot="Game\Mail" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
     <Compile Remove="Data\Protocol\Generated\Mail.cs" />
@@ -87,14 +95,58 @@
               ProtoRoot="Game\MarkSix" OutputDir="Game\MarkSix\Generated" CompileOutputs="false" />
     <Compile Remove="Game\MarkSix\Generated\MarkSix.cs" />
     <Compile Include="Game\MarkSix\Generated\MarkSix.cs" />
+    <Protobuf Include="Data\Protocol\ranking.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\Ranking.cs" />
+    <Compile Include="Data\Protocol\Generated\Ranking.cs" />
+    <Protobuf Include="Data\Protocol\ascent-platform.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\AscentPlatform.cs" />
+    <Compile Include="Data\Protocol\Generated\AscentPlatform.cs" />
+    <Protobuf Include="Data\Protocol\keyboard.proto" GrpcServices="None"
+              ProtoRoot="Data\Protocol" OutputDir="Data\Protocol\Generated" CompileOutputs="false" />
+    <Compile Remove="Data\Protocol\Generated\Keyboard.cs" />
+    <Compile Include="Data\Protocol\Generated\Keyboard.cs" />
     <Protobuf Include="Game\FlippingFun\flipping-fun.proto" GrpcServices="None"
               ProtoRoot="Game\FlippingFun" OutputDir="Game\FlippingFun\Generated" CompileOutputs="false" />
     <Compile Remove="Game\FlippingFun\Generated\FlippingFun.cs" />
     <Compile Include="Game\FlippingFun\Generated\FlippingFun.cs" />
+    <Protobuf Include="Game\WarSoul\war-soul.proto" GrpcServices="None"
+              ProtoRoot="Game\WarSoul" OutputDir="Game\WarSoul\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\WarSoul\Generated\WarSoul.cs" />
+    <Compile Include="Game\WarSoul\Generated\WarSoul.cs" />
+    <Protobuf Include="Game\ImperiumBattlePass\imperium-battle-pass.proto" GrpcServices="None"
+              ProtoRoot="Game\ImperiumBattlePass" OutputDir="Game\ImperiumBattlePass\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\ImperiumBattlePass\Generated\ImperiumBattlePass.cs" />
+    <Compile Include="Game\ImperiumBattlePass\Generated\ImperiumBattlePass.cs" />
+    <Protobuf Include="Game\Imperium\imperium.proto" GrpcServices="None"
+              ProtoRoot="Game\Imperium" OutputDir="Game\Imperium\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\Imperium\Generated\Imperium.cs" />
+    <Compile Include="Game\Imperium\Generated\Imperium.cs" />
     <Protobuf Include="Game\Fairyland\monster-reward.proto" GrpcServices="None"
               ProtoRoot="Game\Fairyland" OutputDir="Game\Fairyland\Generated" CompileOutputs="false" />
     <Compile Remove="Game\Fairyland\Generated\MonsterReward.cs" />
     <Compile Include="Game\Fairyland\Generated\MonsterReward.cs" />
+    <Protobuf Include="Game\Privilege\ai-assist.proto" GrpcServices="None"
+              ProtoRoot="Game\Privilege" OutputDir="Game\Privilege\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\Privilege\Generated\AiAssist.cs" />
+    <Compile Include="Game\Privilege\Generated\AiAssist.cs" />
+    <Protobuf Include="Game\CrossTower\cross-tower.proto" GrpcServices="None"
+              ProtoRoot="Game\CrossTower" OutputDir="Game\CrossTower\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\CrossTower\Generated\CrossTower.cs" />
+    <Compile Include="Game\CrossTower\Generated\CrossTower.cs" />
+    <Protobuf Include="Game\SilentFb\silent-fb.proto" GrpcServices="None"
+              ProtoRoot="Game\SilentFb" OutputDir="Game\SilentFb\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\SilentFb\Generated\SilentFb.cs" />
+    <Compile Include="Game\SilentFb\Generated\SilentFb.cs" />
+    <Protobuf Include="Game\BeastArea\beast-area.proto" GrpcServices="None"
+              ProtoRoot="Game\BeastArea" OutputDir="Game\BeastArea\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\BeastArea\Generated\BeastArea.cs" />
+    <Compile Include="Game\BeastArea\Generated\BeastArea.cs" />
+    <Protobuf Include="Game\DimensionLode\dimension-lode.proto" GrpcServices="None"
+              ProtoRoot="Game\DimensionLode" OutputDir="Game\DimensionLode\Generated" CompileOutputs="false" />
+    <Compile Remove="Game\DimensionLode\Generated\DimensionLode.cs" />
+    <Compile Include="Game\DimensionLode\Generated\DimensionLode.cs" />
     <UpToDateCheckInput Include="@(Protobuf)" />
     <None Update="config.ini" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Content Include="WebRoot\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

@@ -121,8 +121,7 @@ internal static class TitleHelper
             foreach (int skillId in AppearanceConfigHelper.Skills(role,
                          level.ValueKind == JsonValueKind.Object && level.TryGetProperty("skillId", out _)
                              ? level : entry))
-                if (config.Table("SkillsConfig").TryGetProperty(
-                        skillId.ToString(CultureInfo.InvariantCulture), out _))
+                if (config.TryEntry("SkillsConfig", skillId, out _))
                     result.Add(skillId);
                 else
                     throw new InvalidDataException($"称号 {id} 引用了不存在的技能 {skillId}。");
@@ -236,8 +235,7 @@ internal static class TitleHelper
                 group.Value.EnumerateObject().Any(level =>
                     AppearanceConfigHelper.Int(level.Value, "titleId") == id)))
             throw new GameplayException("请在对应称号成长页面完成目标后升级。");
-        if (!IsActive(role, id) || !config.Table("TitleLevelUpConfig").TryGetProperty(
-                id.ToString(CultureInfo.InvariantCulture), out JsonElement levels))
+        if (!IsActive(role, id) || !config.TryEntry("TitleLevelUpConfig", id, out JsonElement levels))
             throw new GameplayException("称号尚未激活或不可升级。");
         int current = role.Game.Titles.Activated[id].Level;
         if (!levels.TryGetProperty(current.ToString(CultureInfo.InvariantCulture), out JsonElement row) ||

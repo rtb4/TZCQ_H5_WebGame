@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -119,7 +120,7 @@ internal static partial class SkillHelper
         {
             JsonElement template = config.Entry("SkillsConfig", value);
             if (!template.TryGetProperty("passive", out JsonElement passive) ||
-                passive.ValueKind == JsonValueKind.Number && passive.TryGetInt32(out int flag) && flag == 0)
+                passive.ValueKind == JsonValueKind.Number && passive.TryInt32(out int flag) && flag == 0)
                 ids.Add(value);
         }
         return ids.Order().ToArray();
@@ -131,11 +132,22 @@ internal static partial class SkillHelper
     public static int[] AllSkillIds(RoleInfo role, GameConfig config)
     {
         // 同一角色快照在一帧内会被多次询问技能池，命中缓存避免重复遍历八类来源。
+        // 战斗链路的施法快照每次都新建克隆对象，因此缓存键改按角色主键+来源签名，
+        // 否则每次克隆都必然缓存未命中，被动的每次命中事件都要重算整套技能池。
         int signature = ReplacementSignature(role);
-        if (allSkillIdsCache.TryGetValue(role, out SkillPoolCache? cached) && cached.Signature == signature)
+        long key = role.ActorId;
+        if (key > 0 && allSkillIdsCacheByActor.TryGetValue(key, out SkillPoolCache? cached) &&
+            cached.Signature == signature)
+        {
+            // 命中按角色主键缓存时同步写入当前对象的弱引用缓存，避免 AllSkillIdSet 返回空集合。
+            allSkillIdsCache.AddOrUpdate(role, cached);
             return cached.Ids;
+        }
         int[] computed = ComputeAllSkillIds(role, config);
-        allSkillIdsCache.AddOrUpdate(role, new SkillPoolCache(computed, signature, computed.ToHashSet()));
+        HashSet<int> set = computed.ToHashSet();
+        if (key > 0)
+            allSkillIdsCacheByActor[key] = new SkillPoolCache(computed, signature, set);
+        allSkillIdsCache.AddOrUpdate(role, new SkillPoolCache(computed, signature, set));
         return computed;
     }
 
@@ -154,7 +166,7 @@ internal static partial class SkillHelper
     /// <param name="role">角色快照。</param><returns>由已学技能与未过期替换技能共同决定的签名。</returns>
     private static int ReplacementSignature(RoleInfo role)
     {
-        int signature = 0;
+        int signature = HashCode.Combine(role.Job, role.Game.SubJob);
         long now = Environment.TickCount64;
         // 已学技能的等级与神技标记若被原地修改也必须失效缓存。
         foreach (RoleSkillInfo skill in role.Game.Skills.Values)
@@ -163,6 +175,13 @@ internal static partial class SkillHelper
         foreach (CombatEffectInfo effect in role.Combat.Effects.Values)
             if (effect.ReplacementSkill > 0 && effect.ExpiresAt > now)
                 signature = HashCode.Combine(signature, effect.ReplacementSkill, effect.StartedAt);
+        // 飞升之路的临时技能只在本局关卡地图内授予，进入/离开关卡、切层、选强化都会改变技能池。
+        // 原先签名只看已学技能和替换效果，进关后仍命中进关前的缓存，
+        // 表现为关卡里点怪恒弹“技能尚未学习”（16001001 已在关卡授予集合里却不在技能池）。
+        signature = HashCode.Combine(signature, role.InstanceId, role.MapId);
+        if (role.Game.AscensionRoad.Challenge is AscensionRoadChallengeState road)
+            signature = HashCode.Combine(signature, road.RoadId, road.Layer, road.StartedAtUnixMilliseconds,
+                string.Join(',', road.EnhanceIndexes.Order()).GetHashCode(StringComparison.Ordinal));
         return signature;
     }
 
@@ -171,6 +190,7 @@ internal static partial class SkillHelper
     /// <param name="Set">共享只读技能编号集合。</param>
     private sealed record SkillPoolCache(int[] Ids, int Signature, HashSet<int> Set);
 
+    private static readonly ConcurrentDictionary<long, SkillPoolCache> allSkillIdsCacheByActor = new();
     private static readonly ConditionalWeakTable<RoleInfo, SkillPoolCache> allSkillIdsCache = new();
 
     /// <summary>按全部来源重建技能池，供缓存包装调用。</summary>
@@ -234,6 +254,34 @@ internal static partial class SkillHelper
         return StrongerPkMechanicsHelper.HighestZhuxianOnly(ids).Order().ToArray();
     }
 
+    /// <summary>按技能书物品号反查它所属的技能位，用于赞助档位补发缺失职业书。</summary>
+    /// <param name="config">固定配置。</param><param name="itemId">技能书物品编号。</param>
+    /// <returns>SkillLevelConfig 一级技能位；不是任何职业书时为零。</returns>
+    public static int BookSlot(GameConfig config, int itemId)
+    {
+        if (itemId <= 0) return 0;
+        foreach (JsonProperty index in config.Table("SkillLevelConfig").EnumerateObject())
+        {
+            if (!index.Value.TryGetProperty("1", out JsonElement levels) || levels.ValueKind != JsonValueKind.Object)
+                continue;
+            foreach (JsonProperty job in levels.EnumerateObject())
+            {
+                if (job.Value.ValueKind != JsonValueKind.Object) continue;
+                foreach (JsonProperty branch in job.Value.EnumerateObject())
+                {
+                    JsonElement row = branch.Value;
+                    if (row.ValueKind != JsonValueKind.Object ||
+                        !row.TryGetProperty("cost", out JsonElement costs) ||
+                        costs.ValueKind != JsonValueKind.Array || costs.GetArrayLength() != 1)
+                        continue;
+                    if (costs[0].TryGetProperty("id", out JsonElement id) && id.GetInt32() == itemId)
+                        return int.Parse(index.Name, CultureInfo.InvariantCulture);
+                }
+            }
+        }
+        return 0;
+    }
+
     /// <summary>沿客户端原始复合键读取等级，准确分支缺项时才取通用0/0配置。</summary>
     /// <param name="config">固定客户端配置。</param><param name="index">技能索引。</param>
     /// <param name="level">学习等级。</param><param name="job">角色职业。</param><param name="subJob">转职分支。</param>
@@ -270,8 +318,8 @@ internal static partial class SkillHelper
         if (cost.ValueKind != JsonValueKind.Object ||
             cost.EnumerateObject().Any(property => property.Name is not ("type" or "id" or "count")) ||
             !cost.TryGetProperty("type", out JsonElement type) || type.GetInt32() != 1 ||
-            !cost.TryGetProperty("id", out JsonElement id) || !id.TryGetInt32(out int itemId) || itemId <= 0 ||
-            !cost.TryGetProperty("count", out JsonElement count) || !count.TryGetInt32(out int amount) || amount != 1)
+            !cost.TryGetProperty("id", out JsonElement id) || !id.TryInt32(out int itemId) || itemId <= 0 ||
+            !cost.TryGetProperty("count", out JsonElement count) || !count.TryInt32(out int amount) || amount != 1)
             throw new GameplayException("该技能的消耗分支尚未恢复，技能书已保留。");
         return new RewardInfo(1, itemId, amount);
     }

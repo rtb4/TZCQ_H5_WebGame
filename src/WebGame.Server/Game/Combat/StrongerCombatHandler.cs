@@ -116,12 +116,23 @@ public sealed partial class NetworkEngine
             if (weapon is not null)
             {
                 // 无法放入背包时保留武器；不能删除、复制或越过真实背包容量。
+                int oldBagType = weapon.BagType;
+                int oldIndex = weapon.Index;
                 try
                 {
                     int index = BagHelper.FreeIndex(target);
                     weapon.EquipSlot = -1;
                     weapon.BagType = 1;
                     weapon.Index = index;
+                    // 槽位0霸主神装随缴械离开槽位时先返还背包，避免背包底座被回收/分解时永久丢失至尊装备。
+                    try { EquipHelper.ReleaseSuperiorOnChange(target, config, weapon); }
+                    catch (GameplayException)
+                    {
+                        weapon.EquipSlot = 0;
+                        weapon.BagType = oldBagType;
+                        weapon.Index = oldIndex;
+                        throw;
+                    }
                     state.Ends["disarm"] = now + 3000;
                     changed = true;
                 }

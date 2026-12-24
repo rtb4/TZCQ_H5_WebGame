@@ -4,13 +4,15 @@ using System.Text.Json;
 namespace WebGame.Server;
 
 /// <summary>永久属性道具关联的配置成长，复用角色JSON中的准确type/id等级事实。</summary>
-internal static class LevelGrowthHelper
+internal static partial class LevelGrowthHelper
 {
     internal static readonly int[] Types = [11, 78, 133, 134, 136, 138, 139, 140, 141, 142, 143, 144, 145,
         146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161,
         28, 162, 163, 164, 165, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 179, 180,
         181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 192, 193, 199, 200, 201, 202,
-        203, 204, 207, 208, 209, 227, 228, 230, 231, 232, 233, 256, 257, 258, 259, 260, 261, 265];
+        203, 204, 207, 208, 209, 227, 228, 230, 231, 232, 233, 256, 257, 258, 259, 260, 261, 265, 210,
+        // 祖灵图腾（122 图腾魂印）：240 解封、241..255 五图腾强化/升阶/血祭，对齐 PrimordialConfig[1..5].levelType。
+        .. PrimordialTotemHelper.GrowthTypes];
     internal static readonly int[] DragonTypes = [146, 155, 163, 167, 179, 180, 228];
     internal static readonly Dictionary<int, int> Systems = new()
     {
@@ -18,7 +20,7 @@ internal static class LevelGrowthHelper
         [192] = 763, [193] = 764, [204] = 794, [208] = 878, [209] = 890,
         [146] = 656, [155] = 664, [163] = 704, [165] = 715, [167] = 715, [228] = 990,
         [230] = 1031, [231] = 1031, [232] = 1031, [233] = 1031,
-        [257] = 1070, [258] = 1070, [259] = 1070, [260] = 1079, [261] = 1079, [265] = 1133
+        [257] = 1070, [258] = 1070, [259] = 1070, [260] = 1079, [261] = 1079, [265] = 1133, [210] = 737
     };
 
     /// <summary>读取与转职试炼共用的持久等级键，不新增第二份成长状态。</summary>
@@ -116,6 +118,9 @@ internal static class LevelGrowthHelper
                 !role.Game.OpenSystems.Contains(type == 163 && id == 2 ? 705 : system) ||
             type == 179 && !role.Game.OpenSystems.Contains(1081) && !role.Game.OpenSystems.Contains(730))
             throw new GameplayException("该成长入口尚未开启或消耗方式无效。");
+        // 祖灵图腾 240..255：240/1 为客户端登录自动免费解封，其余要求皇图霸业 1104 已开启；仅支持 cost1。
+        if (PrimordialTotemHelper.IsGrowthType(type))
+            PrimordialTotemHelper.RequireAccess(role, config, type, id, costType);
         // 乾坤袋只能走配置中的主角色单分支升级，容量随真实成长变化。
         if (type == 227)
             UniverseBagHelper.RequireUpgrade(role, config, id, costType);
@@ -190,6 +195,8 @@ internal static class LevelGrowthHelper
             if (type == 260)
                 CreationEquipmentHelper.ConsumeGrowthExperience(role, config, id);
             role.Game.Counters[$"level-system:{type}:{id}"] = nextLevel;
+            // 升阶 242/245/248/251/254 每级按新层 randAttrWeight 点亮一条未拥有的随机属性；同候选保存。
+            PrimordialTotemHelper.OnUpgraded(role, config, type, id, nextLevel);
             // 等级与该层解锁道具同次保存，重复升级请求无法再次获得同层奖励。
             if (next.TryGetProperty("rewards", out JsonElement rewards))
                 RewardHelper.Apply(role, config, RewardHelper.Read(rewards));
@@ -243,7 +250,9 @@ internal static class LevelGrowthHelper
     {
         if (current.TryGetProperty("levelTypeLimit", out JsonElement requirements))
             RequireLevels(role, requirements);
-        BagHelper.CheckPropertyLimits(role, current, config);
+        // 火龙之心（成长210）本地放行properyLimit条件，避免未实现属性29阻断升级与172火龙达标进度。
+        if (type != 210)
+            BagHelper.CheckPropertyLimits(role, current, config);
         if (current.TryGetProperty("posLimit", out JsonElement position))
         {
             int slot = position.ValueKind == JsonValueKind.Array ? position[role.Job - 1].GetInt32() : position.GetInt32();

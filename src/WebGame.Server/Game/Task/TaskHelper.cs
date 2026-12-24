@@ -11,12 +11,21 @@ public static class TaskHelper
     {
         CountryWarPassHelper.Ensure(role, config);
         TaskConfigCache catalog = TaskConfigCache.For(config);
+        int today = TodayStamp();
         foreach (TaskDefinition definition in catalog.RuntimeTasks)
         {
             if (!role.Game.Tasks.TryGetValue(definition.Key, out TaskInfo? task))
             {
                 task = new TaskInfo { Family = definition.Family, Key = definition.Key, Id = definition.Id };
                 role.Game.Tasks.Add(definition.Key, task);
+            }
+            if (definition.Daily && task.DayStamp != today)
+            {
+                // 跨日重置日常任务进度与可领取状态，并清掉前一日领取事实以便当天重新完成领取。
+                task.DayStamp = today;
+                task.Progress = 0;
+                task.State = 0;
+                role.Game.Claims.Remove(ClaimKey(definition));
             }
             // 已领取是独立事实，进度刷新不能使其重新进入可领取状态。
             if (role.Game.Claims.Contains(ClaimKey(definition)))
@@ -35,10 +44,29 @@ public static class TaskHelper
                     task.Progress = Math.Min(definition.Target, role.Game.Items.Count(item =>
                         item.EquipSlot >= 0 && definition.EventIds.Contains(item.ItemId)));
                 else if (definition.EventKind == "mainland-special")
-                    task.Progress = MainlandHelper.TaskProgress(role, config, definition.Chapter);
+                    task.Progress = MainlandHelper.TaskProgress(role, config, definition.Chapter, definition.Target);
                 else if (definition.EventKind == "mainland-enter")
                     task.Progress = Math.Min(definition.Target, role.Game.Counters.GetValueOrDefault(
                         $"mainland:entered:{definition.Id}"));
+                else if (definition.EventKind == "guild-join")
+                    task.Progress = role.Game.GuildId > 0 ? definition.Target : 0;
+                else if (definition.EventKind == EquipInsureHelper.TaskEventKind)
+                    // 成就 type413（270000 装备投保）：真实成功投保次数（含首次免费投保）。
+                    task.Progress = Math.Min(definition.Target, Math.Max(0,
+                        role.Game.Counters.GetValueOrDefault(EquipInsureHelper.CounterKey)));
+                else if (definition.EventKind == MainLandGiftHelper.TaskEventKind)
+                    // 成就 type404（260001 领取第1大陆礼包）：真实充值累计达到 LandGiftConfig[param].recharge。
+                    task.Progress = definition.EventIds.Length > 0 &&
+                        MainLandGiftHelper.AwardTaskQualified(role, config, definition.EventIds[0])
+                            ? definition.Target : 0;
+                else if (definition.EventKind == WarSoulTaskHelper.RecipeEventKind)
+                    // 系统任务 type402（124/1/1 合成献祭魔鼎、129/1/1 激活战意熔炉）：真实合成成功计数。
+                    task.Progress = WarSoulTaskHelper.Progress(role, config, definition);
+                else if (definition.EventKind == "platform-box")
+                    task.Progress = definition.Target;
+                else if (definition.EventKind == LegacyBountyHelper.TaskEventKind)
+                    // 210011 悬赏狼斥候（type203 遗留配置）：仅列表展示，进度保持 0，等待真实玩法恢复前不伪造完成。
+                    task.Progress = 0;
                 else if (definition.EventKind == "country-war-login")
                     task.Progress = Math.Min(definition.Target, TaskConfigCache.Int(definition.Raw, "reset") == 1
                         ? role.Game.CountryWarPass.LoginDays.Contains(CountryWarPassHelper.CurrentDay()) ? 1 : 0
@@ -46,6 +74,20 @@ public static class TaskHelper
                 else if (definition.EventKind == "country-war-real-recharge")
                     task.Progress = (int)Math.Min(definition.Target, Math.Max(0,
                         role.Game.Recharge.TotalCardAmount - role.Game.CountryWarPass.RealRechargeAtStart));
+                else if (definition.EventKind == "imperium-real-recharge-today")
+                    // 126 悬赏 306：与客户端一致的今日真实充值累计（元×1000），跨日由 CardDayStamp 归零。
+                    task.Progress = (int)Math.Min(definition.Target, Math.Max(0L,
+                        RechargeHelper.DayRealAmount(role)));
+                else if (definition.EventKind == "imperium-dispatch-today")
+                    // 126 悬赏 462：今日派兵攻城累计兵力（147/2 真实扣除兵力累计，与 147/1 dailyTroops 同源，跨日清零）。
+                    task.Progress = (int)Math.Min(definition.Target, Math.Max(0,
+                        ImperiumTroopsHelper.DailyDispatchTroops(role, config)));
+                else if (definition.EventKind == DailyRechargeTaskHelper.RechargeCountEventKind)
+                    // 91 每日充值面板累计次数任务：进度取角色累计成功充值次数（Recharge.PurchaseSequence，永久累计不跨日清零）。
+                    task.Progress = DailyRechargeTaskHelper.Progress(role, definition.Target);
+                else if (definition.EventKind == AIAssistHelper.LoginTaskEventKind)
+                    // 96/1/1 智能辅助登录天数条件：取真人成功入游按个人开服日去重累计的 RedPacketActivities.LoginDays。
+                    task.Progress = Math.Min(definition.Target, Math.Max(0, role.Game.RedPacketActivities.LoginDays));
                 task.State = task.Progress >= definition.Target ? 1 : 0;
             }
         }
@@ -71,9 +113,7 @@ public static class TaskHelper
                 (definition.Chapter != chapter ||
                     definition.EventMaps.Length > 0 && !definition.EventMaps.Contains(gameEvent.MapId)))
                 continue;
-            if (definition.EventKind == "world-chat" && gameEvent.Id != 7)
-                continue;
-            if (definition.EventKind is "level" or "equip" or "recharge-first-tiers")
+            if (definition.EventKind is "level" or "equip" or "recharge-first-tiers" or "guild-join" or "platform-box" or "imperium-real-recharge-today" or "imperium-dispatch-today" or DailyRechargeTaskHelper.RechargeCountEventKind or AIAssistHelper.LoginTaskEventKind or MainLandGiftHelper.TaskEventKind or EquipInsureHelper.TaskEventKind or WarSoulTaskHelper.RecipeEventKind or LegacyBountyHelper.TaskEventKind)
                 continue;
             if (definition.EventIds.Length > 0 && !definition.EventIds.Contains(gameEvent.Id))
                 continue;
@@ -138,6 +178,9 @@ public static class TaskHelper
             string field = CountryWarPassHelper.IsTaskGroup(group)
                 ? CountryWarPassHelper.TaskRewardField(role, config, definition.Raw) : "awardList";
             RewardInfo[] rewards = Rewards(definition.Raw, field, role);
+            // 126 悬赏任务按客户端 buildShowAwardList 相同规则应用 awardAdd 特殊属性 580 加成。
+            if (group == ImperiumBountyHelper.TaskGroup)
+                rewards = ImperiumBountyHelper.ApplyAwardAdd(role, config, definition.Raw, rewards);
             RewardHelper.Apply(role, config, CountryWarPassHelper.IsTaskGroup(group)
                 ? CountryWarPassHelper.RouteTaskRewards(role, config, group, rewards) : rewards);
         }
@@ -176,6 +219,14 @@ public static class TaskHelper
         }
         if (definition.Family != "system")
             return true;
+        // 126 皇图霸业悬赏任务只在当前赛季 imperiumOpenDay 区间内分配与下发。
+        if (definition.Group == ImperiumBountyHelper.TaskGroup &&
+            !ImperiumBountyHelper.IsVisibleToday(config, definition.Raw))
+            return false;
+        // 128 皇图霸业每日任务随皇图霸业系统 1104 开放分配（TaskTypeBaseConfig[128] 无 sysId，显式校验）。
+        if (definition.Group == ImperiumBountyHelper.DailyTaskGroup &&
+            !role.Game.OpenSystems.Contains(ImperiumBountyHelper.TaskSystemId))
+            return false;
         JsonElement groups = config.Table("TaskTypeBaseConfig");
         if (groups.TryGetProperty(definition.Group.ToString(), out JsonElement group))
         {
@@ -210,6 +261,7 @@ public static class TaskHelper
             if (catalog.Find(key) is not TaskDefinition prerequisite ||
                 !role.Game.Claims.Contains(ClaimKey(prerequisite)) &&
                 (CountryWarPassHelper.IsTaskGroup(definition.Group) ||
+                    DailyRechargeTaskHelper.RequiresClaimedPrerequisite(definition.Group) ||
                     !role.Game.Tasks.TryGetValue(key, out TaskInfo? previousTask) || previousTask.State < 1))
                 return false;
         }
@@ -341,6 +393,13 @@ public static class TaskHelper
         return result.ToArray();
     }
 
+    /// <summary>按UTC+8业务日生成日常任务刷新的yyyyMMdd数字。</summary>
+    internal static int TodayStamp()
+    {
+        DateTime date = DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(8)).Date;
+        return checked(date.Year * 10000 + date.Month * 100 + date.Day);
+    }
+
     /// <summary>生成包含源表、平台和完整路径的单项奖励幂等键。</summary>
     /// <param name="definition">实际任务记录。</param><returns>持久领取键。</returns>
     internal static string ClaimKey(TaskDefinition definition) => "task:" + definition.Key;
@@ -367,9 +426,13 @@ public static class TaskHelper
             group = definition.Group, index = definition.Index,
             entryKind = definition.IsTask ? "task" : "support",
             status = definition.Blockers.Any(value => value.StartsWith("无效")) ? "无效" :
-                !definition.IsTask ? "辅助配置" : definition.Executable ? "可运行条件已接入" :
+                !definition.IsTask ? "辅助配置" :
+                definition.EventKind == LegacyBountyHelper.TaskEventKind
+                    ? "遗留任务仅列表展示（对齐线上 state=0；真实悬赏玩法阻塞，不处理事件）" :
+                definition.Executable ? "可运行条件已接入" :
                 definition.Blockers.Any(value => value.StartsWith("缺协议")) ? "缺协议" :
                 definition.Blockers.Any(value => value.Contains("语义")) ? "缺条件语义" : "缺玩法事件",
+            legacyDisplayOnly = definition.EventKind == LegacyBountyHelper.TaskEventKind,
             eventKind = definition.EventKind, eventMaps = definition.EventMaps, eventIds = definition.EventIds,
             protocol = definition.Protocol, blockers = definition.Blockers,
             unopenedScenes = definition.EventMaps.Where(scene =>

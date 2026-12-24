@@ -1,0 +1,83 @@
+syntax = "proto2";
+package webgame.crosstower;
+option csharp_namespace = "WebGame.Server.CrossTowerProtocol";
+
+// 735 荡妖除魔（跨服推塔，PackageID.CrossTower=94，DailyLimitActivityId.CrossTower=40）。
+// 字段号与类型取自固定主包协议清单 analysis/baidu-121549018/protocol-baseline.json：
+// c2s 94/1 RoleInfo、94/2 SrvRanking、94/5 SignUp、94/7 OpenBox；
+// s2c 94/1 RoleInfo、94/2 SrvRanking、94/6 BossDropInfo、94/8 BoxReward、94/9 ClosePrepare。
+// 94/3/4/10 为 c2s 请求：3 领未上榜参与奖、4/10 明确拒绝；不注册也不伪造下行。
+message c2sPushTowerRoleInfo {}
+
+message c2sPushTowerSrvRanking {}
+
+message c2sPushTowerSignUp {}
+
+message c2sPushTowerRankReward {}
+
+message c2sPushTowerServerRankReward {}
+
+message c2sPushTowerRollReward {}
+
+message c2sPushTowerOpenBox {
+  optional int32 index = 1;
+  optional int32 count = 2;
+  optional int32 param = 3;
+}
+
+message PushTowerRoll {
+  optional double aid = 1;
+  optional int32 job = 2;
+  optional int32 dicePoint = 3;
+  optional string name = 4;
+  optional int32 isGet = 5;
+}
+
+message PushTowerRoleInfoResponse {
+  optional int32 layer = 1;
+  optional int32 signFlag = 2;
+  optional int32 layerRankReward = 3;
+  optional int32 rankReward = 4;
+  optional double legendaryUid = 5;
+  optional PushTowerRoll highRollInfo = 6;
+  optional PushTowerRoll lowRollInfo = 7;
+}
+
+message PushTowerRank {
+  optional int32 serverId = 1;
+  optional string serverName = 2;
+  optional int32 rank = 3;
+  optional int32 layer = 4;
+  optional double legendaryUid = 5;
+  optional string legendaryName = 6;
+}
+
+message PushTowerSrvRankingResponse {
+  repeated PushTowerRank serverRank = 1;
+}
+
+message RewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+// 94/8 s2cPushTowerBoxReward：字段号与主包协议清单一致
+// index=1、rewards=2(repeated rewardProto)、count=3、param=4；
+// 客户端 CrossTowerCC.postBoxReward 映射为 {index,reward,openCount:count,param}。
+message PushTowerBoxRewardResponse {
+  optional int32 index = 1;
+  repeated RewardProto rewards = 2;
+  optional int32 count = 3;
+  optional int32 param = 4;
+}
+
+// 94/6 s2cPushTowerBossDropInfo：字段号与主包协议清单一致
+// nextLayer=1、rewards=2(repeated rewardProto)；
+// 客户端 CrossTowerCC.postBossKillReward 设置 playerInfo.layer=nextLayer、加假掉落，
+// 延时 CrossPushTowerBaseConfig.nextLayerDelay(5) 秒后 goNextLevel(nextLayer) 进入下一层 fbId，
+// 并打开 CrossTowerNextLevelWin 显示奖励与倒计时。
+message PushTowerBossDropInfoResponse {
+  optional int32 nextLayer = 1;
+  repeated RewardProto rewards = 2;
+}

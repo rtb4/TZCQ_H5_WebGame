@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -47,8 +47,8 @@ public sealed partial class NetworkEngine
             RoleInfo role = roles.Get(session);
             RechargePurchaseProduct product = RechargePurchaseHelper.Check(role, config,
                 request.PayId, request.RechargeType, request.Param);
-            int itemId = VoucherHelper.Select(role, product.Rmb);
-            intent = new RechargePurchaseIntent(product, itemId, Guid.NewGuid().ToString("N"),
+            // 本地内购模式不校验也不扣除抵扣道具，意图只记录准确商品、一次性去重键与120秒有效期。
+            intent = new RechargePurchaseIntent(product, 0, Guid.NewGuid().ToString("N"),
                 role.Game.Recharge.PurchaseSequence, Environment.TickCount64 + 120_000);
         }
         catch (GameplayException)
@@ -73,15 +73,21 @@ public sealed partial class NetworkEngine
         int param = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         int type = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8));
         int itemId = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(12));
+        _ = itemId;
         if (!rechargePurchaseIntents.TryGetValue(session, out RechargePurchaseIntent? intent) ||
-            intent.Product.PayId != payId || intent.Product.Param != param || intent.Product.Type != type ||
-            intent.ItemId != itemId)
+            intent.Product.PayId != payId || intent.Product.Param != param || intent.Product.Type != type)
             throw new GameplayException("购买确认无效，请重新选择商品。");
         RoleInfo before = roles.Get(session);
         // 成功后的原包重传即使余额已变化，也不能再次扣款或以新的随机结果发货。
         if (before.Game.Recharge.LastPurchaseKey == intent.Key)
         {
             await SendRechargeStateAsync(session, before);
+            // 特权礼包已购但 S27/100 丢失时，幂等重传仅重发权威状态，不再次发奖。
+            if (type == RechargePurchaseHelper.PrivilegeGiftRechargeType)
+                await SendPrivilegeGiftStateAsync(session, before);
+            // 智能辅助礼包（RechargeType=12，param=1e4*48+1 普通/1e4*118+1 支付宝）幂等重传仅重发 S168。
+            if (type == RechargePurchaseHelper.AddUpRechargeType && AIAssistHelper.IsAddUpType(param / 10000))
+                await SendAIAssistInfoAsync(session, before);
             if (type == 24)
                 await SendFiveElementsGiftStateAsync(session, before);
             if (type == 38)
@@ -89,7 +95,17 @@ public sealed partial class NetworkEngine
             else if (type == 1 && param is >= 578001 and <= 578004 &&
                 FlyingSwordCommerceHelper.InvestmentOpen(before, config))
                 await SendActivityAsync(session, before, 578);
-            else if (type == 1 && DailyGiftPurchaseHelper.IsSupported(param / 1000) &&
+            else if (type == 1 && DailyGiftPurchaseHelper.IsSupported(config, param / 1000) &&
+                ActivityHelper.IsOpen(before, config, param / 1000))
+                await SendActivityAsync(session, before, param / 1000);
+            else if (type == 1 && PrivilegeSpecialHelper.IsSupported(param / 1000) &&
+                ActivityHelper.IsOpen(before, config, param / 1000))
+                await SendActivityAsync(session, before, param / 1000);
+            else if (type == 1 && (Type65Helper.IsSupported(param / 1000) || Type2DailyPurchaseHelper.IsSupported(param / 1000) ||
+                Type2DirectPurchaseHelper.IsSupported(param / 1000)) &&
+                ActivityHelper.IsOpen(before, config, param / 1000))
+                await SendActivityAsync(session, before, param / 1000);
+            else if (type == 1 && Type8ReturnHelper.IsSupported(param / 1000) &&
                 ActivityHelper.IsOpen(before, config, param / 1000))
                 await SendActivityAsync(session, before, param / 1000);
             return;
@@ -101,13 +117,27 @@ public sealed partial class NetworkEngine
         }
         RoleInfo role = await CommitGameplayAsync(session, candidate =>
             RechargePurchaseHelper.Buy(candidate, config, intent.Product, itemId, intent.Key, intent.Sequence));
+        if (type == RechargePurchaseHelper.PrivilegeGiftRechargeType)
+            await SendPrivilegeGiftStateAsync(session, role);
+        if (type == RechargePurchaseHelper.AddUpRechargeType && AIAssistHelper.IsAddUpType(param / 10000))
+            await SendAIAssistInfoAsync(session, role);
         if (type == 24)
             await SendFiveElementsGiftStateAsync(session, role);
         if (type == 38)
             await SendMainlandInvestmentAsync(session, role, intent.Product.Index);
+        if (type == 1 && (Type65Helper.IsSupported(param / 1000) || Type2DailyPurchaseHelper.IsSupported(param / 1000) ||
+            Type2DirectPurchaseHelper.IsSupported(param / 1000)) &&
+            ActivityHelper.IsOpen(role, config, param / 1000))
+            await SendActivityAsync(session, role, param / 1000);
+        if (type == 1 && PrivilegeSpecialHelper.IsSupported(param / 1000) &&
+            ActivityHelper.IsOpen(role, config, param / 1000))
+            await SendActivityAsync(session, role, param / 1000);
+        if (type == 1 && Type8ReturnHelper.IsSupported(param / 1000) &&
+            ActivityHelper.IsOpen(role, config, param / 1000))
+            await SendActivityAsync(session, role, param / 1000);
     }
 
-    /// <summary>按原生单int查询普通充值附加礼包与飞剑降临，零号返回已接通集合。</summary>
+    /// <summary>按原生单int查询普通充值附加礼包、超值特惠礼包与飞剑降临，零号返回已接通集合。</summary>
     /// <param name="session">准确会话。</param><param name="body">AddUp类型；零表示查询已开放集合。</param>
     /// <returns>S27/40发送完成。</returns>
     private async Task QueryRechargeAddUpAsync(ClientSession session, byte[] body)
@@ -115,11 +145,14 @@ public sealed partial class NetworkEngine
         if (body.Length != 4)
             throw new InvalidDataException("礼包查询请求长度无效。");
         int type = BinaryPrimitives.ReadInt32LittleEndian(body);
-        if (type is not (0 or 46 or 97))
+        int superType = RechargePurchaseHelper.SuperSpecialOfferType(config);
+        if (type is not (0 or 46 or 97) && type != superType)
             throw new GameplayException("该礼包业务尚未开放。");
         RoleInfo role = roles.Get(session);
         if (type is 0 or 46)
             await SendRechargeAddUp46Async(session, role);
+        if (type == 0 || type == superType)
+            await SendRechargeAddUpSuperAsync(session, role);
         if (type is 0 or 97)
         {
             if (type == 97 && !FlyingSwordCommerceHelper.ArrivalOpen(role))
@@ -138,6 +171,38 @@ public sealed partial class NetworkEngine
         int type = BinaryPrimitives.ReadInt32LittleEndian(body);
         int index = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         int count = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8));
+        int superType = RechargePurchaseHelper.SuperSpecialOfferType(config);
+        if (type == superType)
+        {
+            // 1460超值特惠/限时首充：购买时已同候选交付，重传领取只回权威状态与原生回执。
+            if (index <= 0 || count != 1 ||
+                !config.Table("AddUpConfig").TryGetProperty(type.ToString(CultureInfo.InvariantCulture),
+                    out JsonElement superGifts) || !superGifts.TryGetProperty(
+                    index.ToString(CultureInfo.InvariantCulture), out JsonElement superGift))
+                throw new GameplayException("限时首充礼包编号或领取数量无效。");
+            RoleInfo current = roles.Get(session);
+            bool purchased = current.Game.Recharge.AddUpBought.TryGetValue(type, out HashSet<int>? purchasedIds) &&
+                purchasedIds.Contains(index);
+            if (!purchased)
+                throw new GameplayException("限时首充礼包尚未购买。");
+            bool delivered = current.Game.Recharge.AddUpClaimed.TryGetValue(type, out HashSet<int>? claimedIds) &&
+                claimedIds.Contains(index);
+            if (!delivered)
+            {
+                await CommitGameplayAsync(session, candidate =>
+                {
+                    RewardHelper.Apply(candidate, config,
+                        RechargePurchaseHelper.ReadRewards(candidate, superGift.GetProperty("reward")));
+                    if (!candidate.Game.Recharge.AddUpClaimed.TryGetValue(type, out HashSet<int>? ids))
+                        candidate.Game.Recharge.AddUpClaimed[type] = ids = [];
+                    ids.Add(index);
+                });
+                current = roles.Get(session);
+            }
+            await SendRechargeAddUpSuperAsync(session, current);
+            await SendAsync(session, 27, 41, Integers(type, index));
+            return;
+        }
         if (type == 97)
         {
             RoleInfo arrival = roles.Get(session);
@@ -232,6 +297,9 @@ public sealed partial class NetworkEngine
         }
         await SendAsync(session, 27, 65, limits.ToArray());
         await SendRechargeAddUp46Async(session, role);
+        await SendRechargeAddUpSuperAsync(session, role);
+        await SendTenfoldRechargeAsync(session, role);
+        await SendTokenRechargeStateAsync(session, role);
         await SendFlyingSwordArrivalAsync(session, role);
         await SendAsync(session, 27, 86, Integers(role.Game.Claims.Contains(RechargeDailyFreeKey()) ? 1 : 0));
     }
@@ -250,5 +318,53 @@ public sealed partial class NetworkEngine
         foreach (int index in claimed) { writer.Int(index); writer.Int(1); }
         writer.Int(0);
         return SendAsync(session, 27, 40, writer.ToArray());
+    }
+
+    /// <summary>同步超值特惠（1460限时首充）礼包的购买与交付事实，结构同原生RechargeRewardData。</summary>
+    /// <param name="session">准确会话。</param><param name="role">已提交角色。</param>
+    /// <returns>原生RechargeRewardData正文发送完成的任务。</returns>
+    private Task SendRechargeAddUpSuperAsync(ClientSession session, RoleInfo role)
+    {
+        int type = RechargePurchaseHelper.SuperSpecialOfferType(config);
+        int[] bought = role.Game.Recharge.AddUpBought.TryGetValue(type, out HashSet<int>? boughtIds)
+            ? boughtIds.Order().ToArray() : [];
+        int[] claimed = role.Game.Recharge.AddUpClaimed.TryGetValue(type, out HashSet<int>? claimedIds)
+            ? claimedIds.Order().ToArray() : [];
+        using GameByteWriter writer = new();
+        // RechargeRewardData固定七int头：type、recharge、time、startTime、endTime、freeStatus、buyCount。
+        // 永久开放（endTime=0）时客户端isOpen直接返回true；倒计时由AddUpConfig的countDown在客户端本地计算。
+        writer.Int(type); writer.Int(0); writer.Int(0); writer.Int(0); writer.Int(0); writer.Int(0);
+        writer.Int(bought.Length);
+        foreach (int id in bought) { writer.Int(id); writer.Int(1); }
+        writer.Int(claimed.Length);
+        foreach (int id in claimed) { writer.Int(id); writer.Int(1); }
+        writer.Int(0);
+        return SendAsync(session, 27, 40, writer.ToArray());
+    }
+
+    /// <summary>同步十倍充值已完成档位位图（S27/79），客户端getBit按1&lt;&lt;id读取。</summary>
+    /// <param name="session">准确会话。</param><param name="role">已提交角色。</param>
+    /// <returns>单int位图发送完成的任务。</returns>
+    private Task SendTenfoldRechargeAsync(ClientSession session, RoleInfo role)
+    {
+        int mask = role.Game.Recharge.TenfoldRechargeIds.Aggregate(0, (current, id) => current | (1 << id));
+        return SendAsync(session, 27, 79, Integers(mask));
+    }
+
+    /// <summary>同步充值仙玉累计与首购标记（S27/106与S27/107），不替客户端伪造外付统计。</summary>
+    /// <param name="session">准确会话。</param><param name="role">已提交角色。</param>
+    /// <returns>两条原生状态发送完成的任务。</returns>
+    private async Task SendTokenRechargeStateAsync(ClientSession session, RoleInfo role)
+    {
+        int mask = role.Game.Recharge.TokenFirstPurchases.Aggregate(0, (current, id) => current | (1 << id));
+        int totalTokenRc = checked((int)Math.Min(role.Game.Recharge.TotalCardAmount / 1000, int.MaxValue));
+        using GameByteWriter info = new();
+        // postTokenReChargeInfo读取三个int，仅e[2]作为totalTokenRc展示累计充值仙玉元数。
+        info.Int(0); info.Int(0); info.Int(totalTokenRc);
+        await SendAsync(session, 27, 106, info.ToArray());
+        using GameByteWriter update = new();
+        // postTokenReChargeUpdate读取两个int（第二个为getBit位图）与一个double开启时间。
+        update.Int(0); update.Int(mask); update.Double(0);
+        await SendAsync(session, 27, 107, update.ToArray());
     }
 }

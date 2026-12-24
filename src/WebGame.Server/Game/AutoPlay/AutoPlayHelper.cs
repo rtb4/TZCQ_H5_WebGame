@@ -41,10 +41,30 @@ internal static class AutoPlayHelper
                 setting.Value is < 0 or > 100000 || setting.ValueStrings.Count > 8 ||
                 setting.ValueStrings.Any(value => value.Length > 16))
                 throw new GameplayException("挂机定时设置无效。");
-        if (state.OfflineMaps.Count > 6 || state.OfflineMaps.Distinct().Count() != state.OfflineMaps.Count ||
-            state.OfflineMaps.Any(id => id <= 0 || !config.TryEntry("HangUpSceneConfig", id, out _)) ||
-            state.MainTask is < 0 or > 1 || state.FirstClick is < 0 or > 1 || state.OfflineChangeTime is < 0 or > 86400)
-            throw new GameplayException("离线挂机存档无效。");
+        // 离线挂机这一段以前是“任何一项不合规就抛异常”，而 RoleAttrHelper.Recalculate 会走到这里：
+        // 于是离线机器人每 30 秒准入失败一次（日志“离线账号 1 准入暂缓：…离线挂机存档无效”），
+        // 挂机收益永远不结算。改成就地修正 + 一条日志，既不再卡死，也能留下到底哪里脏的证据。
+        int[] dropped = state.OfflineMaps
+            .Where(id => id <= 0 || !config.TryEntry("HangUpSceneConfig", id, out _))
+            .ToArray();
+        if (state.OfflineMaps.Count > 6 || dropped.Length > 0 ||
+            state.OfflineMaps.Distinct().Count() != state.OfflineMaps.Count)
+        {
+            UIMessage.SendLogger($"离线挂机存档修正：原 OfflineMaps=[{string.Join(",", state.OfflineMaps)}]，" +
+                $"丢弃无效[{string.Join(",", dropped)}]。");
+            state.OfflineMaps = state.OfflineMaps
+                .Where(id => id > 0 && !dropped.Contains(id))
+                .Distinct().Take(6).ToList();
+        }
+        if (state.MainTask is < 0 or > 1 || state.FirstClick is < 0 or > 1 ||
+            state.OfflineChangeTime is < 0 or > 86400)
+        {
+            UIMessage.SendLogger($"离线挂机存档修正：MainTask={state.MainTask} FirstClick={state.FirstClick} " +
+                $"OfflineChangeTime={state.OfflineChangeTime}，已夹到合法区间。");
+            state.MainTask = Math.Clamp(state.MainTask, 0, 1);
+            state.FirstClick = Math.Clamp(state.FirstClick, 0, 1);
+            state.OfflineChangeTime = Math.Clamp(state.OfflineChangeTime, 0, 86400);
+        }
     }
 
     /// <summary>从真实地图请求只保留客户端AI所需字段，不保存可伪造名称与花费。</summary>

@@ -20,3 +20,26 @@ message keyValueIntString {
   required int32 key = 1;
   required string value = 2;
 }
+
+// 开荒宝库·翻翻乐（KaiHuangBaoKuFanFanLeCC）：PackageID.SmallFunc=80，PB228/229/230。
+// 字段顺序与客户端 s2cSNFlippingFunInfo/c2sSNFlippingFunInfo 等一致；点数为 2026-12-20 从线上 bundle 逐字段核对。
+message c2sSNFlippingFunInfo {
+  optional int32 status = 1;
+}
+message s2cSNFlippingFunInfo {
+  optional int32 status = 1;
+  repeated int32 points = 2;
+  required int32 pointSum = 3;
+  optional int32 drawCount = 4;
+}
+message c2sSNFlippingFunPoint {
+  required int32 index = 1;
+}
+message s2cSNFlippingFunPoint {
+  required int32 index = 1;
+  required int32 value = 2;
+}
+message c2sSNFlippingFunRecord {}
+message s2cSNFlippingFunRecord {
+  repeated keyValueIntString records = 1;
+}

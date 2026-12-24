@@ -21,3 +21,24 @@ message GoldRechargeInfoResponse {
   optional int32 resetMark = 2;
   optional double openTime = 3;
 }
+
+// Fixed client s2cTeQuanGiftInfo: S27/100（特权礼包 PrivilegeGiftSys）。
+// rewardProto: type=1 int32, id=2 int32, count=3 int32（客户端 w.uint32(8).int32(type) 等）。
+message TeQuanGiftReward {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+// teQuanGiftProto：id=1 int32（减耗属性 type），activeRewards=2 repeated rewardProto。
+message TeQuanGiftEntry {
+  required int32 id = 1;
+  repeated TeQuanGiftReward activeRewards = 2;
+}
+
+// s2cTeQuanGiftInfo：round=1 int32，teQuanRewards=2 repeated teQuanGiftProto，isBuy=3 int32。
+message TeQuanGiftInfoResponse {
+  required int32 round = 1;
+  repeated TeQuanGiftEntry teQuanRewards = 2;
+  required int32 isBuy = 3;
+}

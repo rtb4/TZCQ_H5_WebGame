@@ -2,7 +2,9 @@ using System.Text.Json;
 
 namespace WebGame.Server;
 
-/// <summary>明确登记被动事件，本服cond0命中、1受击、10击杀、13有效状态检查。</summary>
+/// <summary>明确登记被动事件，本服cond0命中、1受击、2暴击、10击杀、13有效状态检查。
+/// 至尊龙鼓 63005000..63005005 与暴怒/狂暴余震的 passive.cond=2 对应 SkillEventKind.CriticalHit。
+/// 未登记的 subCond=7、cond=12（治疗龙珠）保持关闭，不臆造原服语义。</summary>
 internal static class PassiveSkillHelper
 {
     /// <summary>查找当前事件符合条件的真实已学被动；由宿主进行唯一一次概率判定并提交冷却。</summary>
@@ -58,7 +60,8 @@ internal static class PassiveSkillHelper
         // 八奇技前四件的配置s1=8是怪物目标规则，不是飞剑数量门槛。
         if (id is (16910001 or 16920001 or 16930001 or 16940001) && !skillEvent.TargetIsMonster)
             return false;
-        if (!context.Config.Table("SkillsConfig").TryGetProperty(id.ToString(), out JsonElement entry) ||
+        // 被动候选每一下命中都要逐个已学技能检查，必须走编号索引查表，不能线性扫描整张技能表。
+        if (!context.Config.TryEntry("SkillsConfig", id, out JsonElement entry) ||
             !entry.TryGetProperty("passive", out JsonElement passive) ||
             passive.ValueKind != JsonValueKind.Object)
             return false;
@@ -71,6 +74,7 @@ internal static class PassiveSkillHelper
         {
             0 => skillEvent.Kind == SkillEventKind.Hit,
             1 => skillEvent.Kind == SkillEventKind.Damaged,
+            2 => skillEvent.Kind == SkillEventKind.CriticalHit,
             10 => skillEvent.Kind == SkillEventKind.Kill,
             13 => skillEvent.Kind == SkillEventKind.StateCheck,
             6 => skillEvent.Kind == SkillEventKind.BeforeDeath,
@@ -110,8 +114,7 @@ internal static class PassiveSkillHelper
         if (rate == 0 || condition == 13 && HasAllSelfEffects(context, entry))
             return false;
         int descId = ConfiguredSkillScript.Int(entry, "desc", id);
-        int cooldown = context.Config.Table("SkillsDescConfig").TryGetProperty(
-            descId.ToString(), out JsonElement description)
+        int cooldown = context.Config.TryEntry("SkillsDescConfig", descId, out JsonElement description)
             ? Math.Max(0, ConfiguredSkillScript.Int(description, "cd")) : 0;
         if (condition == 13)
             cooldown = Math.Max(1000, cooldown);

@@ -36,6 +36,9 @@ public sealed class RoleGameState
     /// <summary>已完成的领取或结算操作键，与奖励一起保存，用于防止重复发放。</summary>
     public HashSet<string> Claims = [];
 
+    /// <summary>行会归属与职位缓存；成员明细始终以公共行会记录为准。</summary>
+    public GuildMemberState Guild = new();
+
     /// <summary>每个瑶池BOSS模板最近一次死亡的单件神女结果，最多100项；与死亡凭据同次保存。</summary>
     public Dictionary<int, YaochiGoddessDropInfo> YaochiGoddessDrops = [];
 
@@ -47,6 +50,16 @@ public sealed class RoleGameState
     /// <summary>按业务键保存的次数、选择项和开关等整数状态。</summary>
     public Dictionary<string, int> Counters = [];
 
+    /// <summary>角色已保存的PC快捷键位：键为SettingKeyBoardConfig的index，值为键码数组的JSON字符串。</summary>
+    public Dictionary<int, string> HotKeys = [];
+
+    /// <summary>角色当前所在行会编号，零表示未加入行会；由本地行会创建/加入流程维护。</summary>
+    public int GuildId;
+
+    /// <summary>角色当前行会名称，与GuildId一致保存；未加入时为空。</summary>
+    public string GuildName = "";
+
+    /// <summary>玩家自定义的PC快捷键位：SettingKeyBoardConfig的index索引到客户端code数组JSON，空值表示沿用配置表默认。</summary>
     /// <summary>按属性编号索引的运行时面板，由有效来源重算，写入StateJson前清空副本中的此集合。</summary>
     public Dictionary<int, double> Attributes = [];
 
@@ -58,6 +71,9 @@ public sealed class RoleGameState
 
     /// <summary>按特权编号保存的有效期和次数等事实，供登录恢复及属性重算使用。</summary>
     public Dictionary<int, PrivilegeInfo> Privileges = [];
+
+    /// <summary>智能辅助系统（S168/C169/C170）激活轮次、付费次数及每日奖励日戳；绑定有效期保存在 Privileges[256]</summary>
+    public AIAssistStateInfo AIAssist = new();
 
     /// <summary>按技能位置索引保存的学习状态，实际技能编号由职业及技能配置解析。</summary>
     public Dictionary<int, RoleSkillInfo> Skills = [];
@@ -94,6 +110,12 @@ public sealed class RoleGameState
     /// <summary>翻翻乐当前牌局、九张牌值、福运和历史记录。</summary>
     public FlippingFunStateInfo FlippingFun = new();
 
+    /// <summary>开荒宝库·翻翻乐（SmallFunc80 PB228/229/230）牌局、累计结算次数与最近发奖记录。</summary>
+    public SnFlippingFunStateInfo SnFlippingFun = new();
+
+    /// <summary>战魂（系统 1095，SmallFunc80 PB217/218/219/222）唤醒战魂、六战魂孔位技能、冷却与神念标记位图。</summary>
+    public WarSoulStateInfo WarSoul = new();
+
     /// <summary>五行礼包四组购买、抽奖结果及合购额外奖励事实。</summary>
     public FiveElementsGiftStateInfo FiveElementsGift = new();
 
@@ -105,6 +127,9 @@ public sealed class RoleGameState
 
     /// <summary>前五档白嫖赞助的激活事实，不直接重复贡献职业技能已有属性。</summary>
     public SponsorStateInfo Sponsor = new();
+
+    /// <summary>冠名特权三档礼包的开通方式与最终奖励领取事实。</summary>
+    public ChampionGiftStateInfo ChampionGift = new();
 
     /// <summary>当前基础职业下的转职分支，零为未转职，一至三为配置中的职业分支。</summary>
     public int SubJob;
@@ -130,6 +155,9 @@ public sealed class RoleGameState
     /// <summary>平台奖励的周期进度与逐项领取事实。</summary>
     public PlatformRewardStateInfo PlatformRewards = new();
 
+    /// <summary>祖灵问卜（122 图腾魂印抽奖）的当前祖灵、暂存奖励与全服/个人问卜记录。</summary>
+    public PrimordialDrawStateInfo PrimordialDraw = new();
+
     /// <summary>客户端自动挂机地图与筛选设置，不包含未经配置证明的离线收益。</summary>
     public AutoPlayStateInfo AutoPlay = new();
 
@@ -142,14 +170,56 @@ public sealed class RoleGameState
     /// <summary>国战专属战令的赛季、任务经验及免费奖励领取事实。</summary>
     public CountryWarPassStateInfo CountryWarPass = new();
 
+    /// <summary>皇图霸业赛季神威战令的等级、经验、高级资格与领取位图事实。</summary>
+    public ImperiumBattlePassStateInfo ImperiumBattlePass = new();
+
+    /// <summary>皇图霸业赛季兵力：150913/150912 兵力道具真实使用后累加，随角色存档持久化。</summary>
+    public ImperiumTroopsStateInfo ImperiumTroops = new();
+
+    /// <summary>皇图霸业赛季阵营分配：S147/1 zoneId/campId，赛季内由服务端按 ActorId 权威分配并持久化。</summary>
+    public ImperiumCampStateInfo ImperiumCamp = new();
+
+    /// <summary>皇图霸业 147/30 页签奖励领取位图：bit=1&lt;&lt;tabId，与客户端 tabRewardFlag 位判定一致，随角色存档持久化。</summary>
+    public int ImperiumTabRewardFlag;
+
+    /// <summary>皇图霸业 147/10/11 首占奖励领取位图：bit=1&lt;&lt;(id-1)（档位 1..8 对应城池 nodeType），随角色存档持久化。</summary>
+    public int ImperiumFirstOccupyFlag;
+
+    /// <summary>皇图霸业 147/12/13 每日占领奖励最近领取业务日（UTC+8 的 YYYYMMDD），0 表示尚未领取。</summary>
+    public int ImperiumDailyRewardDate;
+
+    /// <summary>皇图霸业 147/12/13 每日占领奖励在 ImperiumDailyRewardDate 当日已领取的城池节点编号（每城每日一次）。</summary>
+    public List<int> ImperiumDailyRewardNodes = [];
+
+    /// <summary>皇图霸业 147/14/15 农田奖励最近领取业务日（UTC+8 的 YYYYMMDD），0 表示尚未领取。</summary>
+    public int ImperiumFarmRewardDate;
+
+    /// <summary>皇图霸业 147/14/15 农田奖励在 ImperiumFarmRewardDate 当日已领取的农田编码（farmId*10000+cityId，每项每日一次）。</summary>
+    public List<int> ImperiumFarmRewardCodes = [];
+
+    /// <summary>跨服战令的轮次、等级经验、付费档位与本服货币购买事实。</summary>
+    public CrossBattlePassStateInfo CrossBattlePass = new();
+    /// <summary>天帝宝库已领取档位与客户端展示字段；额度由充值累计推导，不另存。</summary>
+    public HeavenTreasureStateInfo HeavenTreasure = new();
+    /// <summary>魂兽领域的战位等级、突破等级与出战归属。</summary>
+    public BeastAreaStateInfo BeastArea = new();
     /// <summary>个人首杀首获及本服胜者事实，与奖励在同一角色行持久化。</summary>
     public FirstAchievementStateInfo FirstAchievements = new();
 
     /// <summary>本服国战报名、阵营、领取和城池占领事实。</summary>
     public CountryWarStateInfo CountryWar = new();
 
+    /// <summary>万界争锋武将的星级、等级、上阵与激活奖励事实。</summary>
+    public CountryWarGeneralStateInfo CountryWarGeneral = new();
+
+    /// <summary>万界争锋招募（武将抽卡）次数、累计奖励与跳过动画标记。</summary>
+    public CountryWarDrawStateInfo CountryWarDraw = new();
+
     /// <summary>角色主动攻击模式，一为全体、二为和平；其他关系模式未接通时拒绝攻击。</summary>
     public int PkMode = 2;
+
+    /// <summary>740 次元挖矿角色级事实（r202）：掠夺/复仇日志与矿工被掠夺记录。</summary>
+    public DimensionLodeStateInfo DimensionLode = new();
 
     /// <summary>本次玩法变更累计获得的经验，仅供客户端增量通知，不写入JSON存档。</summary>
     [Newtonsoft.Json.JsonIgnore] public long ExperienceGain;
@@ -177,11 +247,15 @@ public sealed class RoleGameState
         OpenSystems = [.. OpenSystems],
         CancelledSpecialAttributes = [.. CancelledSpecialAttributes],
         Counters = new(Counters), 
+        HotKeys = new(HotKeys),
+        GuildId = GuildId,
+        GuildName = GuildName,
         Attributes = new(Attributes),
         BaseCritChance = BaseCritChance,
         Buffs = Buffs.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
         ExperienceGain = ExperienceGain,
         Privileges = Privileges.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
+        AIAssist = AIAssist.Clone(),
         Skills = Skills.ToDictionary(pair => pair.Key, pair => pair.Value.Clone()),
         RebirthLevel = RebirthLevel,
         ExtraRebirthLevel = ExtraRebirthLevel,
@@ -194,10 +268,13 @@ public sealed class RoleGameState
         RedPacketActivities = RedPacketActivities.Clone(),
         MarkSix = MarkSix.Clone(),
         FlippingFun = FlippingFun.Clone(),
+        SnFlippingFun = SnFlippingFun.Clone(),
+        WarSoul = WarSoul.Clone(),
         FiveElementsGift = FiveElementsGift.Clone(),
         FortuneSign = FortuneSign.Clone(),
         Collection = Collection.Clone(),
         Sponsor = Sponsor.Clone(),
+        ChampionGift = ChampionGift.Clone(),
         SubJob = SubJob,
         GrowthPills = new(GrowthPills),
         PermanentItems = PermanentItems.Clone(),
@@ -206,13 +283,29 @@ public sealed class RoleGameState
         DragonDungeons = DragonDungeons.Clone(),
         AscensionRoad = AscensionRoad.Clone(),
         PlatformRewards = PlatformRewards.Clone(),
+        PrimordialDraw = PrimordialDraw.Clone(),
         AutoPlay = AutoPlay.Clone(),
         OfflineHangup = OfflineHangup.Clone(),
         Mail = Mail.Clone(),
         CountryWarPass = CountryWarPass.Clone(),
+        ImperiumBattlePass = ImperiumBattlePass.Clone(),
+        ImperiumTroops = ImperiumTroops.Clone(),
+        ImperiumCamp = ImperiumCamp.Clone(),
+        ImperiumTabRewardFlag = ImperiumTabRewardFlag,
+        ImperiumFirstOccupyFlag = ImperiumFirstOccupyFlag,
+        ImperiumDailyRewardDate = ImperiumDailyRewardDate,
+        ImperiumDailyRewardNodes = [.. ImperiumDailyRewardNodes],
+        ImperiumFarmRewardDate = ImperiumFarmRewardDate,
+        ImperiumFarmRewardCodes = [.. ImperiumFarmRewardCodes],
+        CrossBattlePass = CrossBattlePass.Clone(),
+        HeavenTreasure = HeavenTreasure.Clone(),
+        BeastArea = BeastArea.Clone(),
         FirstAchievements = FirstAchievements.Clone(),
         CountryWar = CountryWar.Clone(),
-        PkMode = PkMode
+        PkMode = PkMode,
+        DimensionLode = DimensionLode.Clone(),
+        CountryWarGeneral = CountryWarGeneral.Clone(),
+        CountryWarDraw = CountryWarDraw.Clone()
     };
 }
 
@@ -366,12 +459,22 @@ public sealed class ItemInfo
     public int BagType = 1;
     public int EquipSlot = -1;
     public bool Bind = true;
+    /// <summary>龙装「铸龙」链接到的上阶装备编号；零表示尚未铸龙，属性与表现仍按本体计算。</summary>
+    public int SuperiorEquipId;
     /// <summary>国战专属物品的来源赛季；仅cwsItem=1物品使用，零表示非赛季来源。</summary>
     public int CountryWarSeason;
     /// <summary>创灭神装白星数量，每颗仅增幅该装备本体10%。</summary>
     public int WhiteStar;
     /// <summary>创灭神装金星数量，每颗仅增幅该装备本体50%；两类星合计不超过十颗。</summary>
     public int GoldStar;
+    /// <summary>霸主神装（至尊装备257系统）融合到该穿戴槽位的装备配置ID；0表示未融合，对应equipBaseProto field4 supId。</summary>
+    public int SupId;
+    /// <summary>新装备投保（系统923 NewInsurePanel）保护状态，对应equipBaseProto field18 isInsured。</summary>
+    public bool Insured;
+    /// <summary>装备投保自动续保开关，对应equipBaseProto field19 isAutoInsure；仅已投保装备可开启。</summary>
+    public bool AutoInsure;
+    /// <summary>装备首次免费投保资格已使用，对应equipBaseProto field20 insureFlag（客户端insuranceFF免费判定）。</summary>
+    public bool InsureFlag;
     public Dictionary<int, double> Attributes = [];
 
     /// <summary>复制实例及其独立属性，穿脱不产生新UID。</summary>
@@ -379,8 +482,9 @@ public sealed class ItemInfo
     public ItemInfo Clone() => new()
     {
         Uid = Uid, ItemId = ItemId, Count = Count, Index = Index, BagType = BagType, EquipSlot = EquipSlot,
-        Bind = Bind, CountryWarSeason = CountryWarSeason,
-        WhiteStar = WhiteStar, GoldStar = GoldStar, Attributes = new(Attributes)
+        Bind = Bind, CountryWarSeason = CountryWarSeason, SuperiorEquipId = SuperiorEquipId,
+        WhiteStar = WhiteStar, GoldStar = GoldStar, SupId = SupId,
+        Insured = Insured, AutoInsure = AutoInsure, InsureFlag = InsureFlag, Attributes = new(Attributes)
     };
 }
 
@@ -403,6 +507,8 @@ public sealed class TaskInfo
     public int Id;
     public int Progress;
     public int State;
+    /// <summary>日常任务最近一次刷新的UTC+8业务日（yyyyMMdd），用于跨日重置进度和领取。</summary>
+    public int DayStamp;
 
     /// <summary>复制任务状态。</summary>
     /// <returns>独立任务记录。</returns>

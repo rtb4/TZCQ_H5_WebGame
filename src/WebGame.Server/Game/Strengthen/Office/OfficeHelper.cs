@@ -29,8 +29,7 @@ internal static class OfficeHelper
     {
         for (int index = MaximumIndex; index >= 1; index--)
             if (IsActive(role, index) &&
-                config.Table("EnnoblementUpConfig").TryGetProperty(
-                    index.ToString(CultureInfo.InvariantCulture), out _))
+                config.TryEntry("EnnoblementUpConfig", index, out _))
                 return index;
         return 0;
     }
@@ -110,10 +109,9 @@ internal static class OfficeHelper
     /// <param name="itemId">当前已配置掉落的物品编号。</param><returns>神器候选增加的小数概率倍率。</returns>
     internal static double ArtifactDropBonus(RoleInfo role, GameConfig config, int itemId)
     {
-        if (!config.Table("ItemConfig").TryGetProperty(
-                itemId.ToString(CultureInfo.InvariantCulture), out JsonElement item) ||
+        if (!config.TryEntry("ItemConfig", itemId, out JsonElement item) ||
             !item.TryGetProperty("descIndex", out JsonElement descriptionId) ||
-            !config.Table("ItemDescConfig").TryGetProperty(descriptionId.ToString(), out JsonElement description) ||
+            !config.TryEntry("ItemDescConfig", descriptionId.GetInt32(), out JsonElement description) ||
             CombatEffectHelper.Number(description, "type") != 91)
             return 0;
         return Math.Max(0, role.Game.Attributes.GetValueOrDefault(651)) / 10000d;
@@ -168,8 +166,7 @@ internal static class OfficeHelper
                     CultureInfo.InvariantCulture, out int index) ||
                 index is < 1 or > MaximumIndex || value != 1 ||
                 key != ActivePrefix + index.ToString(CultureInfo.InvariantCulture) ||
-                !config.Table("EnnoblementUpConfig").TryGetProperty(
-                    index.ToString(CultureInfo.InvariantCulture), out _))
+                !config.TryEntry("EnnoblementUpConfig", index, out _))
                 throw new InvalidDataException("加官进爵激活事实无效。");
         }
     }
@@ -181,8 +178,7 @@ internal static class OfficeHelper
     private static JsonElement Entry(GameConfig config, int index)
     {
         if (index is < 1 or > MaximumIndex ||
-            !config.Table("EnnoblementUpConfig").TryGetProperty(
-                index.ToString(CultureInfo.InvariantCulture), out JsonElement entry))
+            !config.TryEntry("EnnoblementUpConfig", index, out JsonElement entry))
             throw new GameplayException("官职配置不存在。");
         return entry;
     }

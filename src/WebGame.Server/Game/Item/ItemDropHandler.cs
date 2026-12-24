@@ -20,13 +20,11 @@ public sealed partial class NetworkEngine
         if (count <= 0 || count > source.Count)
             throw new GameplayException("丢弃数量无效，物品已保留。");
         JsonElement entry = BagHelper.ItemConfig(config, source.ItemId);
-        JsonElement description = config.Table("ItemDescConfig").GetProperty(
-            entry.GetProperty("descIndex").GetInt32().ToString(CultureInfo.InvariantCulture));
+        JsonElement description = config.Entry("ItemDescConfig", entry.GetProperty("descIndex").GetInt32());
         if (description.GetProperty("type").GetInt32() == 74)
             throw new GameplayException("该物品不可丢弃。");
-        bool hasDeal = description.TryGetProperty("deal", out JsonElement deals);
-        bool canDrop = hasDeal && deals.EnumerateArray().Any(value => value.GetInt32() == 1);
-        if (!canDrop && hasDeal && deals.EnumerateArray().Any(value => value.GetInt32() == 7))
+        (bool canDrop, bool cannotDestroy) = DealOptions(description);
+        if (!canDrop && cannotDestroy)
             throw new GameplayException("该物品不可销毁。");
         // 客户端安全区按真实区域格校验，不能按地图名或副本类型推断。
         JsonElement area = config.GetMap(before.InstanceId, before.MapId).Area;

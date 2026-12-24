@@ -43,15 +43,13 @@ internal static class StrongerPkMechanicsHelper
     internal static int ZhuxianSuppressionMilliseconds(RoleInfo role, GameConfig config)
     {
         int rank = ZhuxianRank(role, config);
-        if (rank == 0 || !config.Table("SkillsConfig").TryGetProperty(
-                (62001000 + rank).ToString(), out JsonElement skill) ||
+        if (rank == 0 || !config.TryEntry("SkillsConfig", (62001000 + rank), out JsonElement skill) ||
             !skill.TryGetProperty("tarEff", out JsonElement effects) ||
             effects.ValueKind != JsonValueKind.Array)
             return 0;
         int effectId = effects.EnumerateArray().Select(value => value.GetInt32())
             .FirstOrDefault(value => value >= 62001001 && value <= 62001007);
-        return effectId > 0 && config.Table("EffectsConfig").TryGetProperty(
-            effectId.ToString(), out JsonElement effect)
+        return effectId > 0 && config.TryEntry("EffectsConfig", effectId, out JsonElement effect)
             ? Math.Max(0, CombatEffectHelper.Number(effect, "duration"))
             : 0;
     }
@@ -72,8 +70,7 @@ internal static class StrongerPkMechanicsHelper
     internal static IEnumerable<int> HeavenSkillIds(RoleInfo role, GameConfig config)
     {
         int level = role.Game.Counters.GetValueOrDefault("heaven-trial:level");
-        if (level <= 0 || !config.Table("HeavenTribulationConfig").TryGetProperty(
-                level.ToString(), out JsonElement row) ||
+        if (level <= 0 || !config.TryEntry("HeavenTribulationConfig", level, out JsonElement row) ||
             !row.TryGetProperty("skills", out JsonElement branches))
             yield break;
         HashSet<int> granted = [];

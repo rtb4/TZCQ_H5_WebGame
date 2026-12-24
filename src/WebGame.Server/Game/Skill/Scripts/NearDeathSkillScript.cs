@@ -20,7 +20,7 @@ internal class NearDeathSkillScript : ConfiguredSkillScript
         if (RequiresSacrifice)
             actions.Add(new SkillAction { Kind = SkillActionKind.SacrificeSummon, SkillId = context.SkillId,
                 TargetHandle = context.SourceHandle });
-        int recovery = Int(context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString())
+        int recovery = Int(context.Config.Entry("SkillsConfig", context.SkillId)
             .GetProperty("passive"), "p2");
         // 基础冰封仅保留一滴生命以进入无敌回血过程，不把p2=1当作完整回复。
         actions.Add(new SkillAction { Kind = SkillActionKind.Heal, SkillId = context.SkillId,

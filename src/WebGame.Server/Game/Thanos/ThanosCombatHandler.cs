@@ -139,7 +139,7 @@ public sealed partial class NetworkEngine
         {
             SkillTarget? target = FindSkillTarget(role, context.TargetHandle, peers);
             IReadOnlyDictionary<int, double> defense = target?.Session is ClientSession victim
-                ? roles.Get(victim).Game.Attributes : target?.Summon is SkillSummonInfo summon
+                ? roles.Peek(victim).Game.Attributes : target?.Summon is SkillSummonInfo summon
                     ? summon.Snapshot.Game.Attributes : target?.Monster is MonsterInfo monster
                         ? MonsterEffectAttributes(monster) : new Dictionary<int, double>();
             Dictionary<int, double> inputs = new(role.Game.Attributes)
@@ -163,7 +163,7 @@ public sealed partial class NetworkEngine
         if (root.MindConsumed)
             return root.MindMissed;
         root.MindConsumed = true;
-        SkillTarget? source = FindSkillTarget(roles.Get(owner), context.SourceHandle, peers);
+        SkillTarget? source = FindSkillTarget(roles.Peek(owner), context.SourceHandle, peers);
         RoleCombatState? combat = source is null ? null : SkillTargetCombatState(source);
         CombatEffectInfo? active = combat?.Effects.Values.Where(effect => effect.RemainingHits > 0 &&
                 effect.ExpiresAt > context.Now && ThanosSkillHelper.MindHits(effect.Skill) > 0)
@@ -175,7 +175,8 @@ public sealed partial class NetworkEngine
         root.MindMissed = RollCritical(loss);
         if (source.Session is ClientSession roleOwner)
         {
-            roles.Update(roleOwner, candidate =>
+            // 已持账号门，直接原地扣减心灵剩余次数，避免每次触发克隆整角色。
+            roles.MutateRuntime(roleOwner, candidate =>
             {
                 CombatEffectInfo? effect = candidate.Combat.Effects.Values
                     .FirstOrDefault(value => value.InstanceToken == active.InstanceToken);
@@ -186,7 +187,7 @@ public sealed partial class NetworkEngine
         else
             active.RemainingHits--;
         if ((source.Session is ClientSession current
-                ? roles.Get(current).Combat.Effects.Values.FirstOrDefault(value =>
+                ? roles.Peek(current).Combat.Effects.Values.FirstOrDefault(value =>
                     value.InstanceToken == active.InstanceToken)?.RemainingHits : active.RemainingHits) == 0)
             await RemoveSkillEffectGroupAsync(context, source,
                 CombatEffectHelper.Number(definition, "group", active.Id));
@@ -198,7 +199,7 @@ public sealed partial class NetworkEngine
     /// <param name="peers">已锁场景成员。</param><returns>怪物位移和原生同步完成。</returns>
     private async Task AttractThanosMonstersAsync(ClientSession owner, SkillContext context, ClientSession[] peers)
     {
-        RoleInfo role = roles.Get(owner);
+        RoleInfo role = roles.Peek(owner);
         if (IsCombatSafe(role))
             return;
         if (!monsters.TryGetValue((role.InstanceId, role.MapId, SceneOwnerActorId(role)), out var list))
@@ -213,7 +214,7 @@ public sealed partial class NetworkEngine
             context.SkillId, role.X, role.Y, targets.Select(monster => monster.Handle).ToArray()));
         foreach (MonsterInfo monster in targets)
         {
-            RoleInfo position = role.Clone();
+            RoleInfo position = role.ShallowClone();
             position.X = monster.Spawn.X;
             position.Y = monster.Spawn.Y;
             if (IsCombatSafe(position))
@@ -237,19 +238,19 @@ public sealed partial class NetworkEngine
     private async Task DrainThanosSoulAsync(ClientSession owner, SkillContext context, SkillAction action,
         ClientSession[] peers, int depth)
     {
-        RoleInfo sourceRole = roles.Get(owner);
+        RoleInfo sourceRole = roles.Peek(owner);
         SkillTarget? target = FindSkillTarget(sourceRole, action.TargetHandle, peers);
         JsonElement entry = config.Entry("SkillsConfig", context.SkillId);
         if (target is null || !IsLegalSkillTarget(context.Source, target, entry, context.SourceHandle))
             return;
         // 持续汲取逐跳复验当前坐标；怪物分支的敌友校验本身不会拦安全格。
-        RoleInfo targetPosition = sourceRole.Clone();
+        RoleInfo targetPosition = sourceRole.ShallowClone();
         targetPosition.X = target.X;
         targetPosition.Y = target.Y;
         if (IsCombatSafe(sourceRole) || IsCombatSafe(targetPosition))
             return;
         decimal hp = target.Monster?.Hp ?? target.Summon?.Hp ??
-            (target.Session is ClientSession victim ? roles.Get(victim).Hp : 0);
+            (target.Session is ClientSession victim ? roles.Peek(victim).Hp : 0);
         decimal amount = decimal.Floor(hp * (decimal)action.RecoveryRate);
         if (amount <= 0)
             return;
@@ -258,10 +259,11 @@ public sealed partial class NetworkEngine
         await SettleCombatEffectDamageOwnedAsync(owner, context.Source, target, effect, amount,
             peers, context.Now, depth + 1);
         decimal remaining = target.Monster?.Hp ?? target.Summon?.Hp ??
-            (target.Session is ClientSession peer ? roles.Get(peer).Hp : 0);
+            (target.Session is ClientSession peer ? roles.Peek(peer).Hp : 0);
         long healed = 0;
         bool blocked = MainlandTrialIsActive(owner);
-        RoleInfo after = roles.Update(owner, candidate =>
+        // 已持账号门，汲取回血直接原地修改权威角色，避免每次连锁跳克隆整角色。
+        RoleInfo after = roles.MutateRuntime(owner, candidate =>
         {
             if (candidate.Hp <= 0 || blocked)
                 return;

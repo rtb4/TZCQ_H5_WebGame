@@ -34,6 +34,11 @@ public sealed partial class NetworkEngine
         int personalDay = role.PersonalOpenDay;
         await SendAsync(session, 0, 23, ServerOpenState(role, personalDay));
         session.ServerOpenDaySent = personalDay;
+        // 客户端Setting.postLfMinHdOpenDay(0/105)：下发本地跨服最小开服日映射（仅极道帝器986=个人开服日），
+        // 否则986的fightServerMinDay=50与useServerDay配方day判断读map缺省0无法开放。
+        await SendAsync(session, 0, 105, LfMinHdOpenDayState(role));
+        // 客户端 Setting.regNetMsg(96) postDailyMainLand：闯关礼包(20001) OSATarget2Panel19 与气泡按此值过滤 land 档位。
+        await SendAsync(session, 0, 96, Integers(MainlandHelper.DailyMainLandLevel(role)));
         await SendAsync(session, 0, 14, ServerTime());
         await SendAsync(session, 0, 91, ProtocolHash());
         await SendAsync(session, 0, 92, PacketHelper.Result(ExpHelper.ExtraLevels(role)));
@@ -62,13 +67,15 @@ public sealed partial class NetworkEngine
         await QueryOfflineAutoPlayAsync(session);
         await SendCountryWarStateAsync(session, role);
         await SendCountryWarPassStateAsync(session, role);
+        await SendImperiumBattlePassStateAsync(session, role);
+        // 跨服战令面板的等级、购买位与领取位图只能由 S9/82 恢复，登录补一包（分支合并）。
+        await SendCrossBattlePassStateAsync(session, role);
         if (role.Game.OpenSystems.Contains(226))
             await SendAsync(session, 9, 85, new CountryWarPassProtocol.CountryWarPassClientSetResponse
                 { DayFlag = role.Game.CountryWarPass.DayFlag }.ToByteArray());
         await SendMailListAsync(session, role);
         // 先恢复法身阵容，技能列表中的法身主动才能按当前出战事实显示。
         await SendCelestialDharmakayaAsync(session, role);
-        await SendRoleSkillsAsync(session, role);
         await SendRebirthStateAsync(session, role);
         await SendLevelGrowthStatesAsync(session, role);
         await SendFlyingSwordStateAsync(session, role);
@@ -83,6 +90,10 @@ public sealed partial class NetworkEngine
         await SendEquipEnhanceStateAsync(session, role);
         await SendStrongerTreasureStateAsync(session, role);
         await SendCompoundStateAsync(session, role);
+        // 战魂（系统 1095）客户端登录不主动查询，系统已开放时主动下发 PB217/222 恢复孔位与神念位图。
+        await SendWarSoulStateAsync(session, role);
+        // 魂兽领域（系统 948，r221）：客户端 initLogin 不发查询，开放时主动推送 S55/1 恢复已解锁战位。
+        await SendBeastAreaStateAsync(session, role);
         await SendAstrolabeStateAsync(session, role);
         await SendSwordWallStateAsync(session, role);
         await SendOfficeStateAsync(session, role);
@@ -100,6 +111,7 @@ public sealed partial class NetworkEngine
         await SendSponsorsAsync(session, role);
         await SendCollectionsAsync(session, role);
         await SendActivitiesAsync(session, role);
+        await SendDailyLimitActivitiesAsync(session);
         await SendRedPacketActivityLoginDaysAsync(session, role);
         await SendRedPacketStateAsync(session, role);
         await SendMarkSixStateAsync(session, role);
@@ -110,9 +122,20 @@ public sealed partial class NetworkEngine
         await SendPkModeAsync(session, role);
         await SendPkFactsAsync(session, role);
         await SendTasksAsync(session, role);
+        // 每日充值面板（91/1 累计充值次数任务）客户端不发送 C9/31，登录初始化时主动下发 S9/31 并订阅增量推送。
+        await SendDailyRechargeTasksAsync(session, role);
+        // 智能辅助系统登录任务（96/1/1 累计登录天数）客户端同样不自取，登录初始化主动下发并订阅增量。
+        await SendAIAssistTasksAsync(session, role);
+        // r227 天地法身系统1139（127/1/1、127/1/2）同样依赖 UserTask 任务领取状态，登录初始化主动下发该组。
+        await SendCelestialDharmakayaTasksAsync(session, role);
+        await SendHotKeysAsync(session, role);
         // 登录必须在0/3之前下发已到访大陆；客户端在0/3内判断首次进入，晚到会再次跑向大陆引导NPC。
         await SendAsync(session, 58, 12, VisitedLandState(role));
         await EnterSceneAsync(session, role);
+        // 客户端 RoleSkillInfo.parse 在收到 S2/44 时读取 iSubRoles.getRole().subJob，该字段由主角色实体
+        // 表现属性 EnProp.subJob 在入图时写入；转职角色的技能 id 清单必须等入图后再下发，否则按未转职解析，
+        // 战魂 isSkillLearned 等依赖 RoleSkillCC.skillMap 的判定会错（第103轮修复）。
+        await SendRoleSkillsAsync(session, role);
         // 原生名刀收益处理先查找主角色实体，必须在入场创建实体后恢复日累计。
         await SendBladeDailyStateAsync(session, role);
         await SendAsync(session, 2, 20, CombatSkills(role));
@@ -216,19 +239,43 @@ public sealed partial class NetworkEngine
         writer.Short(0);
         writer.Int(ExpHelper.DisplayLevel(role));
         writer.Int((int)Math.Min(role.Exp, int.MaxValue));
-        writer.Int(0);
+        // 客户端 SubRoleData.parser 读取 lv/exp/zsLv/zsExp；转生等级必须为服务端真实值，不能硬编码为0。
+        writer.Int(checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel));
         writer.Int(0);
         return writer.ToArray();
     }
 
+    /// <summary>编码S0/7四字段等级同步：显示等级、经验、本次经验增量0、其他增量0。</summary>
+    /// <param name="role">当前已提交角色事实。</param><returns>0/7经验与等级同步正文。</returns>
+    internal static byte[] LoginLevelState(RoleInfo role)
+    {
+        using GameByteWriter writer = new();
+        writer.Int(ExpHelper.DisplayLevel(role));
+        writer.Double(role.Exp);
+        writer.Double(0);
+        writer.Double(0);
+        return writer.ToArray();
+    }
+
+    /// <summary>编码S80/196 s2cBeastTrialInfo：curlPool（field1）与各池已开启祭坛drawIndex（field2 repeated KeyKeyValueProto）。</summary>
+    /// <param name="role">当前已提交角色事实。</param><returns>S80/196兽祖神试信息正文，供客户端 ShouZuShenShiSys.postInfo 恢复 curChapterId 与 chapterDataMap。</returns>
+    internal static byte[] BeastTrialInfoState(RoleInfo role) => BeastTrialHelper.InfoState(role);
+
     /// <summary>按客户端属性编号发送统一重算结果，当前血蓝从角色事实读取。</summary>
     /// <param name="role">当前角色资源值。</param><returns>客户端枚举编号和属性值数组。</returns>
-    private static (int Type, double Value)[] Attributes(RoleInfo role) =>
-        role.Game.Attributes
-            .Where(pair => pair.Key != 171)
+    private static (int Type, double Value)[] Attributes(RoleInfo role)
+    {
+        List<(int Type, double Value)> attributes = role.Game.Attributes
+            .Where(pair => pair.Key is not (165 or 171))
             .Select(pair => (Type: pair.Key, Value:
                 pair.Key == 0 ? (double)role.Hp : pair.Key == 1 ? role.Mp : pair.Value))
-            .OrderBy(pair => pair.Type).ToArray();
+            .ToList();
+        // 客户端 EnProp.mainland=165 由主角色实体属性 getProp(165) 读取（大陆等级、iSubRoles.mainLandLv 与 1104 开放条件）。
+        attributes.Add((165, Math.Max(1, role.Game.Counters.GetValueOrDefault("mainland:land"))));
+        // 客户端 EnProp.zsLevel=33 由 iSubRoles.zsLevel 读取（转生等级显示与 OpenSystem openzs 条件）。
+        attributes.Add((33, checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel)));
+        return attributes.OrderBy(pair => pair.Type).ToArray();
+    }
 
     /// <summary>编码实体属性或表现属性中的一个 type/value 项。</summary>
     /// <param name="type">属性或表现编号。</param><param name="value">对应数值。</param>
@@ -287,9 +334,34 @@ public sealed partial class NetworkEngine
         return Integers(Math.Max(0, personalDay - 1), midnight, 0, 0, 0, 0, 0, 0, opened);
     }
 
+    /// <summary>编码S0/105 postLfMinHdOpenDay：int数量后逐组int系统编号、int本地最小开服日。</summary>
+    /// <param name="role">当前已持久化个人开服日历的角色。</param>
+    /// <returns>0/105跨服最小开服日映射正文。</returns>
+    internal static byte[] LfMinHdOpenDayState(RoleInfo role)
+    {
+        using GameByteWriter writer = new();
+        int[] systems = GameplayCalendarHelper.LfMinHdOpenDaySystems;
+        writer.Int(systems.Length);
+        foreach (int systemId in systems)
+        {
+            writer.Int(systemId);
+            writer.Int(GameplayCalendarHelper.LfMinHdOpenDay(role, systemId));
+        }
+        return writer.ToArray();
+    }
+
     /// <summary>编码客户端要求的 Unix 秒时间消息。</summary>
     /// <returns>s2cServerTime 正文。</returns>
-    private static byte[] ServerTime() => PacketHelper.Result((int)DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+    private static byte[] ServerTime()
+    {
+        // 测试进程设置皇图霸业时间覆盖时，0/14 同步返回同一 override 时间，客户端 ImperialSys.isOpen/getSeasonDay
+        // 等本地赛季判断才能与服务端一致；正式进程无该环境变量时仍返回实时 UTC。
+        string? overrideValue = Environment.GetEnvironmentVariable(ImperiumBattlePassHelper.TimeOverrideVariable);
+        long now = string.IsNullOrWhiteSpace(overrideValue)
+            ? DateTimeOffset.UtcNow.ToUnixTimeSeconds()
+            : ImperiumBattlePassHelper.Now().ToUnixTimeSeconds();
+        return PacketHelper.Result(checked((int)now));
+    }
 
     /// <summary>返回导入快照主包的协议摘要，客户端会进行严格比对。</summary>
     /// <returns>s2cMd5Sync 正文。</returns>
@@ -329,7 +401,7 @@ public sealed partial class NetworkEngine
         // 背包里的获得即生效飞剑道具折算成技能、球上限或限时特权。
         if (FlyingSwordHelper.HasAutomaticItems(role))
             role = await CommitGameplayAsync(session,
-                candidate => FlyingSwordHelper.ExchangeAutomaticItems(candidate));
+                candidate => FlyingSwordHelper.ExchangeAutomaticItems(candidate, config));
         // 已激活紫霄剑客、北冥道剑等装扮道具按每件1万非流通灵符回收。
         if (DressHelper.HasRecyclableActivatedItems(role))
             role = await CommitGameplayAsync(session,

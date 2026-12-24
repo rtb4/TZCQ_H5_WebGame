@@ -40,6 +40,8 @@ public sealed partial class NetworkEngine
         public required int SourceGroup;
         /// <summary>国战实体所属赛期、剧本和阵营；零赛期表示普通职业召唤。</summary>
         public int CountryWarSeason, CountryWarStory, CountryWarCamp;
+        /// <summary>武神出战实体的星级快照；零表示不是武神实体，星级变化时按此判断是否重建。</summary>
+        public int SummonStar;
         /// <summary>道士职业宝宝在有效期内跨图随行，主人死亡保留，下线清理；不改变配置寿命。</summary>
         public required bool FollowsOwner;
         /// <summary>离开旧图后暂不参与战斗和目标选择，待新图有合法落点再恢复。</summary>

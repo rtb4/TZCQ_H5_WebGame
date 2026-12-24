@@ -447,6 +447,18 @@ public sealed partial class GameRepository : IDisposable
         role.Game.OfflineHangup.Validate(role, _config);
         MailHelper.Validate(role, _config);
         CountryWarPassHelper.Validate(role, _config);
+        ImperiumBattlePassHelper.Validate(role, _config);
+        ImperiumTroopsHelper.Validate(role, _config);
+        ImperiumCampHelper.Validate(role, _config);
+        ImperiumTabRewardHelper.Validate(role, _config);
+        ImperiumFirstOccupyHelper.Validate(role, _config);
+        ImperiumDailyRewardHelper.Validate(role, _config);
+        ImperiumFarmRewardHelper.Validate(role, _config);
+        PrivilegeGiftHelper.Validate(role, _config);
+        AIAssistHelper.Validate(role, _config);
+        BeastTrialHelper.Validate(role);
+        PrimordialDrawHelper.Validate(role, _config);
+        PrimordialTonglingHelper.Validate(role, _config);
         role.StateJson = SerializeGameState(role.Game);
         using var command = new MySqlCommand(
             $"UPDATE `{RoleTable}` SET {RoleUpdateSet} " +
@@ -548,15 +560,17 @@ public sealed partial class GameRepository : IDisposable
         if (state is null || state.BagCapacity < 1 || state.Items is null || state.Currencies is null ||
             state.Tasks is null || state.Claims is null || state.OpenSystems is null ||
             state.MedicineCooldownUntil is < 0 or > 253402300799999L ||
-            state.CancelledSpecialAttributes is null || state.CancelledSpecialAttributes.Any(id => id != 528) ||
+            state.CancelledSpecialAttributes is null || state.CancelledSpecialAttributes.Any(id => id != 528 && id != DimensionLodeHelper.DoubleSpecialAttr) ||
             state.Counters is null || state.Privileges is null || state.Skills is null || state.Buffs is null ||
             state.Recharge is null || state.Activities is null || state.Collection is null || state.Sponsor is null ||
             state.RedPackets is null || state.RedPacketActivities is null || state.MarkSix is null ||
-            state.FlippingFun is null || state.FlyingSword is null || state.FiveElementsGift is null ||
+            state.FlippingFun is null || state.SnFlippingFun is null || state.WarSoul is null || state.FlyingSword is null || state.FiveElementsGift is null ||
             state.FortuneSign is null ||
             state.GrowthPills is null || state.PermanentItems is null || state.Dress is null ||
             state.Titles is null || state.DragonDungeons is null || state.AscensionRoad is null ||
+            state.PrimordialDraw is null ||
             state.OfflineHangup is null || state.Mail is null || state.CountryWarPass is null ||
+            state.ImperiumBattlePass is null || state.ImperiumTroops is null || state.ImperiumCamp is null ||
             state.SubJob is < 0 or > 3 || state.PkMode is not (1 or 2) ||
             state.GrowthPills.Any(pair => pair.Key <= 0 || pair.Value <= 0) ||
             state.Privileges.Any(pair => pair.Value is null || pair.Key != pair.Value.Id ||
@@ -582,6 +596,8 @@ public sealed partial class GameRepository : IDisposable
         state.RedPacketActivities.Validate();
         state.MarkSix.Validate();
         state.FlippingFun.Validate();
+        state.SnFlippingFun.Validate();
+        state.WarSoul.Validate();
         state.FiveElementsGift.Validate();
         state.FortuneSign.Validate();
         state.FlyingSword.Validate();
@@ -598,6 +614,9 @@ public sealed partial class GameRepository : IDisposable
         state.CountryWar.Validate();
         state.Mail.Validate();
         state.CountryWarPass.Validate();
+        state.ImperiumBattlePass.Validate();
+        state.ImperiumTroops.Validate();
+        state.ImperiumCamp.Validate();
         BuffHelper.ValidateState(state);
     }
 
@@ -724,6 +743,15 @@ public sealed partial class GameRepository : IDisposable
         role.Game.OfflineHangup.Validate(role, _config);
         MailHelper.Validate(role, _config);
         CountryWarPassHelper.Validate(role, _config);
+        ImperiumBattlePassHelper.Validate(role, _config);
+        ImperiumTroopsHelper.Validate(role, _config);
+        ImperiumCampHelper.Validate(role, _config);
+        ImperiumTabRewardHelper.Validate(role, _config);
+        ImperiumFirstOccupyHelper.Validate(role, _config);
+        ImperiumDailyRewardHelper.Validate(role, _config);
+        ImperiumFarmRewardHelper.Validate(role, _config);
+        PrivilegeGiftHelper.Validate(role, _config);
+        AIAssistHelper.Validate(role, _config);
         return role;
     }
 

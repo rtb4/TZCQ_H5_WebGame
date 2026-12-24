@@ -64,8 +64,9 @@ public sealed partial class NetworkEngine
             target[0].ValueKind != JsonValueKind.String || target[2].ValueKind != JsonValueKind.Number)
             return false;
         // FairylandGuideNpcWin只负责城内走到入口，不能充当子地图授权参数。
+        // FairylandNpcYyltWin 是阴阳龙庭五层的专属面板（NpcBaseConfig 93088/93095~93098）。
         return target[0].GetString() is "FairylandNpcWin" or "FairylandNpcYmgyWin" or
-            "FairylandPersonalNpcWin" && target[2].GetInt32() == sceneId;
+            "FairylandNpcYyltWin" or "FairylandPersonalNpcWin" && target[2].GetInt32() == sceneId;
     }
 
     /// <summary>接管1/68中的正常开放和子地图进入，必须先于普通公开地图校验。</summary>
@@ -157,7 +158,7 @@ public sealed partial class NetworkEngine
         using GameByteWriter writer = new();
         // 第一段是开放标志数组，当前玩法不消费其语义，合法空列表不伪造未知状态。
         writer.Int(0);
-        int[] maps = Enumerable.Range(52001, 12).Where(id =>
+        int[] maps = Enumerable.Range(52001, 17).Where(id =>
             StrongerTreasureMapHelper.IsRecommendedFairylandMap(config, id, id)).ToArray();
         writer.Int(maps.Length);
         foreach (int id in maps)
@@ -208,8 +209,7 @@ public sealed partial class NetworkEngine
             long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             if (StrongerTreasureMapHelper.Deadline(candidate, candidate.MapId, now) <= now)
                 throw new GameplayException("打宝资格已经结束，请回城复活。");
-            JsonElement entry = config.Table("FairylandFbConfig").GetProperty(
-                candidate.MapId.ToString(CultureInfo.InvariantCulture));
+            JsonElement entry = config.Entry("FairylandFbConfig", candidate.MapId);
             int limit = CombatEffectHelper.Number(entry, "relive");
             string reviveKey = StrongerTreasureMapHelper.Prefix + "revives:" + candidate.MapId;
             int used = candidate.Game.Counters.GetValueOrDefault(reviveKey);

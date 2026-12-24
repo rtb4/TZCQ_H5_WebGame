@@ -5,6 +5,19 @@ namespace WebGame.Server;
 /// <summary>处理真实隐匿与嘲讽的实例仇恨，不遍历全服角色或怪物。</summary>
 public sealed partial class NetworkEngine
 {
+    /// <summary>
+    /// 嘲讽效果：真实召唤憎恶 89970000，或 EffectsConfig type=4 args.i=17（客户端 StatusType.Taunt）的负面状态，
+    /// 含战魂 1106104 tarEff 1106204（12 秒）、1310103、52000000；由 RefreshMonsterThreat 统一作为强制仇恨来源。
+    /// </summary>
+    /// <param name="effect">已登记在怪物身上的效果实例。</param>
+    /// <returns>属于嘲讽状态时为真。</returns>
+    private bool IsTauntEffect(CombatEffectInfo effect) =>
+        effect.Id == 89970000 ||
+        config.TryEntry("EffectsConfig", effect.Id, out JsonElement definition) &&
+        CombatEffectHelper.Number(definition, "type") == 4 &&
+        definition.TryGetProperty("args", out JsonElement arguments) &&
+        CombatEffectHelper.Number(arguments, "i", -1) == 17;
+
     /// <summary>优先采用本怪有效嘲讽来源，否则登记本次攻击者并排除隐匿主角色。</summary>
     /// <param name="monster">已持场景门的唯一怪物实例。</param>
     /// <param name="attacker">本次伤害来源；时钟复验时为空。</param>
@@ -15,14 +28,14 @@ public sealed partial class NetworkEngine
         bool attackAccepted = false;
         // 嘲讽只从本怪效果取得准确来源；召唤消失、主人换图或旧连接退出后不能继续强制仇恨。
         foreach (CombatEffectInfo effect in monster.Combat.Effects.Values
-                     .Where(value => value.Id == 89970000 && value.ExpiresAt > now &&
+                     .Where(value => IsTauntEffect(value) && value.ExpiresAt > now &&
                          CombatEffectHelper.HasParent(monster.Combat, value))
                      .OrderByDescending(value => value.StartedAt))
         {
             if (!accounts.TryGetValue(effect.SourceAccountId, out ClientSession? owner) ||
                 owner.ActorId != effect.SourceActorId || !IsCombatOwner(owner))
                 continue;
-            RoleInfo role = roles.Get(owner);
+            RoleInfo role = roles.Peek(owner);
             if (role.Hp <= 0 || role.InstanceId != monster.InstanceId || role.MapId != monster.SceneId ||
                 SceneOwnerActorId(role) != monster.SceneOwnerActorId)
                 continue;
@@ -48,7 +61,7 @@ public sealed partial class NetworkEngine
             bool hidden = handle == EntityHandle(attacker) &&
                 accounts.TryGetValue(attacker.AccountId, out ClientSession? owner) &&
                 owner.ActorId == attacker.ActorId && IsCombatOwner(owner) &&
-                CombatEffectHelper.IsHidden(roles.Get(owner).Combat);
+                CombatEffectHelper.IsHidden(roles.Peek(owner).Combat);
             if (!hidden)
             {
                 monster.TargetActorId = attacker.ActorId;
@@ -65,7 +78,7 @@ public sealed partial class NetworkEngine
             ClearMonsterThreat(monster);
             return;
         }
-        RoleInfo target = roles.Get(targetOwner);
+        RoleInfo target = roles.Peek(targetOwner);
         long targetHandle = monster.TargetEntityHandle == 0 ? EntityHandle(target) : monster.TargetEntityHandle;
         if (target.Hp <= 0 || target.InstanceId != monster.InstanceId || target.MapId != monster.SceneId ||
             SceneOwnerActorId(target) != monster.SceneOwnerActorId ||

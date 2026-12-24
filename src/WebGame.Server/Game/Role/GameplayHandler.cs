@@ -1,3 +1,5 @@
+using MySql.Data.MySqlClient;
+
 namespace WebGame.Server;
 
 /// <summary>在独立角色快照内计算玩法，先发布缓存并同步客户端，数据库写回统一交由周期时钟。</summary>
@@ -10,7 +12,7 @@ public sealed partial class NetworkEngine
     /// <param name="notify">战斗死亡结算可延迟通知至飘字之后，提交及发布行为保持一致。</param>
     /// <returns>已发布的角色快照；重复操作返回当前状态，数据库写入仅由周期存档完成。</returns>
     private async Task<RoleInfo> CommitGameplayAsync(ClientSession session, Action<RoleInfo> change,
-        string? operationKey = null, bool notify = true)
+        string? operationKey = null, bool notify = true, bool deferPersistence = false)
     {
         if (stopping || session.Superseded || session.ActorId == 0 ||
             !accounts.TryGetValue(session.AccountId, out ClientSession? owner) || owner != session)
@@ -23,6 +25,8 @@ public sealed partial class NetworkEngine
         await PrepareFirstAchievementChangeAsync(before);
         // 新局或其它经济操作前先确认既有中奖，避免覆盖角色上的公共提交凭据。
         await PrepareFlippingFunChangeAsync(before);
+        // 皇图霸业派兵公共预留须先按角色行确认，不能被后续候选覆盖操作键。
+        await PrepareImperiumChangeAsync(before);
         if (operationKey is not null && before.Game.Claims.Contains(operationKey))
             return before;
         RoleInfo candidate = before.Clone();
@@ -88,17 +92,10 @@ public sealed partial class NetworkEngine
             finally { await MarkSixReleaseAsync(markSixReservation); }
             throw;
         }
-        // 幂等领取键随候选一起进入缓存，后续由周期存档落库，防止重复请求再次发奖。
-        if (operationKey is not null)
-            candidate.Game.Claims.Add(operationKey);
-        try
-        {
-            // 先发布到角色缓存并保留待保存标记，后续通知和响应不再等待数据库往返。
-            roles.PublishOwned(session, candidate);
-        }
+        ImperiumReservation imperiumReservation;
+        try { imperiumReservation = await ImperiumReserveAsync(before, candidate); }
         catch
         {
-            // 发布前失败需要撤销全部公共预留，保持与旧事务失败路径一致。
             CountryWarRelease(warReservation);
             try { await FirstAchievementReleaseAsync(firstReservation); }
             finally
@@ -108,14 +105,109 @@ public sealed partial class NetworkEngine
             }
             throw;
         }
-        // 公共预留按已发布候选确认；单项发布失败只记录，不回退已发布数据。
-        try { await FirstAchievementPublishAsync(firstReservation, candidate); }
-        catch (Exception ex) { UIMessage.SendLogger($"角色 {candidate.ActorId} 首杀公共事实发布失败：{ex.GetType().Name}，{ex.Message}"); }
-        CountryWarPublish(warReservation, candidate);
-        try { await MarkSixPublishAsync(markSixReservation, candidate); }
-        catch (Exception ex) { UIMessage.SendLogger($"角色 {candidate.ActorId} 六合彩公共事实发布失败：{ex.GetType().Name}，{ex.Message}"); }
-        try { await FlippingFunPublishAsync(flippingFunReservation, candidate); }
-        catch (Exception ex) { UIMessage.SendLogger($"角色 {candidate.ActorId} 翻翻乐公共事实发布失败：{ex.GetType().Name}，{ex.Message}"); }
+        // 普通死亡只更新脏角色缓存；任何全服预留均保持同步提交，避免提前发布未落库的公共事实。
+        if (deferPersistence && firstReservation.Key.Length == 0 && !warReservation.Held &&
+            markSixReservation.Key.Length == 0 &&
+            flippingFunReservation.Key.Length == 0 &&
+            imperiumReservation.Key.Length == 0)
+        {
+            try
+            {
+                roles.PublishDirty(session, candidate);
+            }
+            catch
+            {
+                CountryWarRelease(warReservation);
+                try { await FirstAchievementReleaseAsync(firstReservation); }
+                finally
+                {
+                    try { await FlippingFunReleaseAsync(flippingFunReservation); }
+                    finally
+                    {
+                        try { await MarkSixReleaseAsync(markSixReservation); }
+                        finally { await ImperiumReleaseAsync(imperiumReservation); }
+                    }
+                }
+                throw;
+            }
+            // 首杀首获公共赢家仍保持待确认，SaveRoleBatch在角色行落库后再发布公共目录。
+            if (notify)
+                await NotifyCommittedGameplayAsync(session, before, candidate);
+            return candidate.Clone();
+        }
+        // 仅同步事务需要持久领取键供提交结果不明时恢复；普通死亡不累积永久键。
+        if (operationKey is not null)
+            candidate.Game.Claims.Add(operationKey);
+        try
+        {
+            // 共享玩法提交门可能补齐阵营等候选事实，写入前再次核对派生状态和容器约束。
+            GameplayEventHelper.Refresh(candidate, config);
+            RoleAttrHelper.Recalculate(candidate, config);
+            // 玩法对象序列化到RoleInfo.StateJson，与基础字段使用同一条UPDATE保存。
+            await Task.Run(() => repository.SaveRole(candidate)).ConfigureAwait(false);
+        }
+        catch (SaveUncertainException ex)
+        {
+            FirstAchievementFreeze(firstReservation);
+            CountryWarFreeze(warReservation);
+            roles.Freeze(ex.Snapshot);
+            session.Movement = null;
+            UIMessage.SendUIMsg($"角色 {before.ActorId} 提交结果不明，已冻结写入；保存操作将锁定确认并重载。");
+            throw;
+        }
+        catch (Exception ex) when (ex is MySqlException or InvalidOperationException)
+        {
+            CountryWarRelease(warReservation);
+            // 每个玩法的撤销都必须尝试，首位公共库异常不能遗留其他玩法的预留。
+            try { await FirstAchievementReleaseAsync(firstReservation); }
+            finally
+            {
+                try { await FlippingFunReleaseAsync(flippingFunReservation); }
+                finally
+                {
+                    try { await MarkSixReleaseAsync(markSixReservation); }
+                    finally { await ImperiumReleaseAsync(imperiumReservation); }
+                }
+            }
+            UIMessage.SendUIMsg($"角色 {before.ActorId} 数据保存失败：{ex.GetType().Name}。");
+            throw new GameplayException("角色数据保存失败，请检查服务端日志。");
+        }
+        catch
+        {
+            // 发布前失败需要撤销全部公共预留，保持与旧事务失败路径一致。
+            CountryWarRelease(warReservation);
+            try { await FirstAchievementReleaseAsync(firstReservation); }
+            finally
+            {
+                try { await FlippingFunReleaseAsync(flippingFunReservation); }
+                finally
+                {
+                    try { await MarkSixReleaseAsync(markSixReservation); }
+                    finally { await ImperiumReleaseAsync(imperiumReservation); }
+                }
+            }
+            throw;
+        }
+        try
+        {
+            await FirstAchievementPublishAsync(firstReservation, candidate);
+            CountryWarPublish(warReservation, candidate);
+            await MarkSixPublishAsync(markSixReservation, candidate);
+            await FlippingFunPublishAsync(flippingFunReservation, candidate);
+            await ImperiumPublishAsync(imperiumReservation, candidate);
+            roles.Publish(session, candidate);
+        }
+        catch (Exception ex)
+        {
+            // 数据库已提交；发布任何共享事实失败时冻结候选，禁止旧缓存再次覆盖权威行。
+            FirstAchievementFreeze(firstReservation);
+            CountryWarFreeze(warReservation);
+            roles.Freeze(candidate);
+            session.Movement = null;
+            session.Cancel();
+            UIMessage.SendUIMsg($"角色 {candidate.ActorId} 已保存但缓存发布失败，已冻结并要求重登：{ex.GetType().Name}。");
+            throw new SaveUncertainException(candidate, ex);
+        }
         // 切图时由EnterScene发送新实体，避免对已删除实体推属性。
         if (notify)
             await NotifyCommittedGameplayAsync(session, before, candidate);
@@ -163,8 +255,11 @@ public sealed partial class NetworkEngine
         }
         // 首杀首获需要跨玩家公共凭据；只有命中时才走轻量首获提交，不重跑其他经济系统。
         if (NeedsFirstAchievementReservation(before, candidate))
-            return (before, await CommitFirstAchievementProgressAsync(session, before, candidate));
-        // 普通击杀只发布内存候选，由周期存档批量写回。
+            return (before, await CommitGameplayAsync(session, change, notify: false, deferPersistence: true));
+        // 拾取首爆装备时沉默首爆状态版本递增，需要落库并通过 NotifyGameplayAsync 推送 S61/5（r197）。
+        if (SilentFirstHelper.Revision(candidate) != SilentFirstHelper.Revision(before))
+            return (before, await CommitGameplayAsync(session, change, notify: true, deferPersistence: true));
+        // 普通击杀只发布内存候选，由60秒周期存档批量写回。
         return (before, roles.PublishOwned(session, candidate));
     }
 
@@ -428,8 +523,12 @@ public sealed partial class NetworkEngine
         await SendShopChangesAsync(session, before, after);
         await SendAutoPlayChangesAsync(session, before, after);
         await SendFirstAchievementChangesAsync(session, before, after);
+        // 沉默首爆状态变化（获得首爆装备/领奖/回收）时重推 S61/5，供 SilenceFirstCC.postInfo 刷新与提示（r197）。
+        await SendSilentFirstChangesAsync(session, before, after);
         await SendCountryWarChangesAsync(session, before, after);
         await SendCountryWarPassChangesAsync(session, before, after);
+        await SendImperiumBattlePassChangesAsync(session, before, after);
+        await SendImperiumTroopsChangesAsync(session, before, after);
         await SendMailChangesAsync(session, before, after);
         // 平台本地门槛采用真实显示等级，跨过1000时即时刷新可领取资格。
         if (ExpHelper.DisplayLevel(before) < 1000 && ExpHelper.DisplayLevel(after) >= 1000)
@@ -588,9 +687,12 @@ public sealed partial class NetworkEngine
         }
         // EnProp180表示剑修境界，值来自成长155；不能与同号的剑魂成长180混淆。
         // 171(realLevel)必须走表现属性，客户端properyLimit读取的enProp只由0/4表现字段写入。
+        // r222 魂兽领域：EnProp.beastArea=190 当前幻化领域编号、areaSkill=191 当前选中领域技能（BeastAreaCC 消费）。
+        (int Area, int Skill) beastArea = BeastAreaHelper.DisplayState(role, config);
         Dictionary<int, double> result = new (int Type, double Value)[] {
             (5, role.Direction), (12, role.Sex), (14, ExpHelper.DisplayLevel(role)),
             (171, ExpHelper.DisplayLevel(role)),
+            (190, beastArea.Area), (191, beastArea.Skill),
             (13, 0), (17, coat), (18, weapon), (19, helmet), (20, 0), (29, role.Job), (31, PkFactHelper.Color(role)),
             (134, 0), (140, 0), (149, 0), (151, 0), (153, 0), (159, 0), (192, 0), (194, 0),
             (180, LevelGrowthHelper.Level(role, 155, 1)),
@@ -605,7 +707,19 @@ public sealed partial class NetworkEngine
             (212, LevelGrowthHelper.Level(role, 257, 1)), (213, LevelGrowthHelper.Level(role, 257, 2)),
             (33, checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel)),
             (46, GameplayConditionHelper.Appearance(role, 46, config)),
-            (165, GameplayConditionHelper.Appearance(role, 165)), (169, role.Game.SubJob)
+            // r218：装备品阶与圣龙之魂表现属性（客户端 checkPropLimit 从 enProp[id] 读取；不改变旧字段）。
+            (47, GameplayConditionHelper.Appearance(role, 47, config)),
+            (48, GameplayConditionHelper.Appearance(role, 48, config)),
+            (50, GameplayConditionHelper.Appearance(role, 50, config)),
+            (51, GameplayConditionHelper.Appearance(role, 51, config)),
+            (52, GameplayConditionHelper.Appearance(role, 52, config)),
+            (53, GameplayConditionHelper.Appearance(role, 53, config)),
+            (55, GameplayConditionHelper.Appearance(role, 55, config)),
+            (165, GameplayConditionHelper.Appearance(role, 165)), (169, role.Game.SubJob),
+            // EnProp.warSoul=219 当前唤醒战魂（客户端创建/更新 EntityType.WarSoul 跟随实体）；
+            // EnProp.warSoulState=220 战魂技能释放后的 lastTime 战斗特效/附加伤害窗口（1/0）。
+            (219, WarSoulCombatHelper.VisualSoulId(role)),
+            (220, WarSoulCombatHelper.VisualBattleState(role))
         }.ToDictionary(pair => pair.Type, pair => pair.Value);
         // 只取当前幻化，不将衣柜里每件激活外形同时下发给同一个实体。
         foreach ((int type, double value) in DressHelper.GetAppearance(role, config))

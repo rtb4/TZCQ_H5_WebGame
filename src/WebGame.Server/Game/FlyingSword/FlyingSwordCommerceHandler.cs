@@ -11,16 +11,32 @@ public sealed partial class NetworkEngine
     /// <returns>原生27/110购买确认发送完成。</returns>
     private Task CheckFlyingSwordInvestmentAsync(ClientSession session, byte[] body)
     {
-        if (body.Length != 8 || BinaryPrimitives.ReadInt32LittleEndian(body) != 578)
-            throw new InvalidDataException("飞剑投资购买检查参数无效。");
+        if (body.Length != 8)
+            throw new InvalidDataException("活动投资购买检查参数无效。");
+        int id = BinaryPrimitives.ReadInt32LittleEndian(body);
         int index = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         RoleInfo role = roles.Get(session);
-        return CheckRechargePurchaseAsync(session, new RechargeCheckRequest
+        if (id == 578)
         {
-            PayId = FlyingSwordCommerceHelper.InvestmentPayId(role, config, index),
-            RechargeType = 1,
-            Param = checked(578000 + index)
-        });
+            return CheckRechargePurchaseAsync(session, new RechargeCheckRequest
+            {
+                PayId = FlyingSwordCommerceHelper.InvestmentPayId(role, config, index),
+                RechargeType = 1,
+                Param = checked(578000 + index)
+            });
+        }
+        // 超倍返利32/1321/1602与福星高照1604（ActivityType8CC.sendBuyAct8Award）：
+        // 与客户端 showReCharge(payId, RechargeType.activity=1, 1000*id+index) 同一参数口径。
+        if (Type8ReturnHelper.IsSupported(id))
+        {
+            return CheckRechargePurchaseAsync(session, new RechargeCheckRequest
+            {
+                PayId = Type8ReturnHelper.PayId(role, config, id, index),
+                RechargeType = 1,
+                Param = checked(id * 1000 + index)
+            });
+        }
+        throw new GameplayException("该投资活动尚未开放。");
     }
 
     /// <summary>领取降临免费灵符，原包重传只恢复领取状态。</summary>

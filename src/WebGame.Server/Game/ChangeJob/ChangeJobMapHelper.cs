@@ -57,12 +57,10 @@ internal static class ChangeJobMapHelper
         if (npcId != 0 && (!map.Area.TryGetProperty("npc", out JsonElement npcs) ||
             !npcs.EnumerateArray().Any(npc => HasNumber(npc, "npcId", npcId))))
             throw new GameplayException("该转职秘境没有请求的NPC。");
-        foreach (JsonProperty branch in config.Table("ChangeJobChannelConfig")
-                     .GetProperty(role.Job.ToString(CultureInfo.InvariantCulture)).EnumerateObject())
+        foreach (JsonProperty branch in config.Entry("ChangeJobChannelConfig", role.Job).EnumerateObject())
         {
             int collectNpc = branch.Value.GetProperty("collectNpcId").GetInt32();
-            JsonElement location = config.Table("NpcBaseConfig")
-                .GetProperty(collectNpc.ToString(CultureInfo.InvariantCulture)).GetProperty("location");
+            JsonElement location = config.Entry("NpcBaseConfig", collectNpc).GetProperty("location");
             if (location.GetArrayLength() != 2 || location[0].GetInt32() != map.InstanceId ||
                 location[1].GetInt32() != map.SceneId)
                 throw new GameplayException("职业采集使者与秘境配置不符。");
@@ -91,5 +89,5 @@ internal static class ChangeJobMapHelper
     /// <param name="expected">准确预期值。</param><returns>存在且数值完全一致时为true。</returns>
     private static bool HasNumber(JsonElement entry, string name, int expected) =>
         entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(name, out JsonElement value) &&
-        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int number) && number == expected;
+        value.ValueKind == JsonValueKind.Number && value.TryInt32(out int number) && number == expected;
 }

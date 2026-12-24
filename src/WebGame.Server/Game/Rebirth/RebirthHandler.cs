@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Text.Json;
 
 namespace WebGame.Server;
 
@@ -16,7 +17,7 @@ public sealed partial class NetworkEngine
         RegisterEmpty(127, 55, session => SendExtraRebirthAsync(session, roles.Get(session)));
     }
 
-    /// <summary>执行图鉴C127/7三int升级；等级事实与材料消耗一并保存后返回原生五int。</summary>
+    /// <summary>执行图鉴C127/7三int升级（r211 支持 AtlasType 1 图鉴 / 2 本命技能 / 3 魔魂技能）；等级事实与材料消耗一并保存后返回原生五int。</summary>
     /// <param name="session">持账号门的当前会话。</param><param name="body">role/type/id三个小端int。</param>
     /// <returns>存档及客户端图鉴状态通知完成。</returns>
     private async Task UpgradeAtlasAsync(ClientSession session, byte[] body)
@@ -25,26 +26,61 @@ public sealed partial class NetworkEngine
         int roleId = BinaryPrimitives.ReadInt32LittleEndian(body);
         int type = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         int id = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8));
-        if (roleId != 0 || type != 1)
+        if (roleId != 0 || type is not (StrongerAtlasHelper.TypeAtlas or StrongerAtlasHelper.TypeBenMingSkill or StrongerAtlasHelper.TypeMoHunSkill))
             throw new GameplayException("该图鉴类型或角色索引尚未开放。");
         int level = 0;
-        await CommitGameplayAsync(session, role => level = StrongerAtlasHelper.Upgrade(role, config, id));
+        await CommitGameplayAsync(session, role =>
+        {
+            level = type == StrongerAtlasHelper.TypeAtlas
+                ? StrongerAtlasHelper.Upgrade(role, config, id)
+                : StrongerAtlasHelper.UpgradeSkill(role, config, type, id);
+        });
         await SendAsync(session, 127, 7, Integers(1, 0, type, id, level));
-        await SendStrongerAtlasStateAsync(session, roles.Get(session));
+        RoleInfo upgraded = roles.Get(session);
+        if (type == StrongerAtlasHelper.TypeAtlas)
+        {
+            string[] suits = StrongerAtlasHelper.SuitTiers(upgraded, config);
+            string suitAttr = StrongerAtlasHelper.SuitAttributeSummary(upgraded, config);
+            UIMessage.SendLogger($"图鉴升级：角色{upgraded.ActorId} C127/7 图鉴{id} 等级{level} 已达成套装[{string.Join(",", suits)}] 合计[{suitAttr}]（r210 猎魔图鉴/收集套装）");
+            // r212：镇魔图鉴 41..70（suitType 5/6/7）由 TuJianConfig[-1].demonCost 激活，记录消耗的妖物类型与剩余持有。
+            if (config.Table("TuJianConfig").TryGetProperty(id.ToString(System.Globalization.CultureInfo.InvariantCulture), out JsonElement atlasLevels) &&
+                atlasLevels.TryGetProperty("-1", out JsonElement atlasBase) &&
+                atlasBase.TryGetProperty("demonCost", out JsonElement demonCost) && demonCost.ValueKind == JsonValueKind.Object)
+            {
+                int demonIndex = demonCost.GetProperty("index").GetInt32();
+                int demonCount = demonCost.GetProperty("count").GetInt32();
+                string demonName = atlasBase.TryGetProperty("name", out JsonElement demonNameValue) ? demonNameValue.GetString() ?? "" : "";
+                UIMessage.SendLogger(
+                    $"图鉴升级：角色{upgraded.ActorId} C127/7 镇魔图鉴{id} {demonName} 等级{level} " +
+                    $"消耗妖物{demonIndex}×{demonCount} 剩余{TaoistDemonHelper.Read(upgraded, "owned:" + demonIndex)}（r212 镇魔图鉴 demonCost）");
+            }
+        }
+        else
+        {
+            // r211：HuanMoSkillData.getConfig 读取 BenMingSkillConfig(id 1..12)/MoHunSkillConfig(id 1) 的 0->1 级；
+            // S127/6 由下方按 type 2/3 全量重发，客户端 doUpLevel 更新 level 并触发 postUpLevelType 红点刷新。
+            UIMessage.SendLogger($"图鉴升级：角色{upgraded.ActorId} C127/7 {StrongerAtlasHelper.TypeName(type)}{id} 等级{level}（r211 本命/魔魂技能）");
+        }
+        await SendStrongerAtlasStateAsync(session, upgraded);
     }
 
-    /// <summary>发送图鉴类别1全量状态，按固定TuJianConfig顺序保留未激活的-1事实。</summary>
+    /// <summary>发送图鉴全量状态（r211：type 1 TuJianConfig 保留未激活的-1事实；type 2/3 本命/魔魂技能按 HuanMoSkillData 初始 level=0 下发）。</summary>
     /// <param name="session">接收连接。</param><param name="role">已提交角色。</param>
-    /// <returns>S127/6完成的任务。</returns>
-    private Task SendStrongerAtlasStateAsync(ClientSession session, RoleInfo role)
+    /// <returns>各类型 S127/6 依次完成的任务。</returns>
+    private async Task SendStrongerAtlasStateAsync(ClientSession session, RoleInfo role)
     {
-        int[] values = StrongerAtlasHelper.States(role, config);
-        using GameByteWriter writer = new();
-        writer.Int(0);
-        writer.Int(1);
-        writer.Int(values.Length / 2);
-        foreach (int value in values) writer.Int(value);
-        return SendAsync(session, 127, 6, writer.ToArray());
+        foreach (int type in StrongerAtlasHelper.SupportedTypes)
+        {
+            int[] values = type == StrongerAtlasHelper.TypeAtlas
+                ? StrongerAtlasHelper.States(role, config)
+                : StrongerAtlasHelper.SkillStates(role, config, type);
+            using GameByteWriter writer = new();
+            writer.Int(0);
+            writer.Int(type);
+            writer.Int(values.Length / 2);
+            foreach (int value in values) writer.Int(value);
+            await SendAsync(session, 127, 6, writer.ToArray());
+        }
     }
 
     /// <summary>执行客户端明确目标层的一键成长，费用、随机结果与全部等级在同一候选内提交。</summary>
@@ -126,6 +162,22 @@ public sealed partial class NetworkEngine
             await InitializeAstrolabeAsync(session);
         else if (LevelGrowthHelper.Types.Contains(type))
         {
+            // 祖灵图腾 240/1 由客户端 PrimordialTotemSys.initLogin 在每次 LevelTypeAttrSystem.postInit 时自动请求；
+            // 服务端登录按 type 分批下发 S127/1，后续分批到达时可能在本轮升级回包前再次发送同一请求。
+            // 与周天首星 230 一样，已解封时幂等返回成功帧，避免客户端弹出“该成长已达当前配置上限。”
+            if (type == PrimordialTotemHelper.ActivateType && id == PrimordialTotemHelper.FirstTotemId && costType == 1)
+            {
+                RoleInfo currentRole = roles.Get(session);
+                int currentLevel = LevelGrowthHelper.Level(currentRole, type, id);
+                if (currentLevel > 0)
+                {
+                    var currentRates = LevelGrowthHelper.Rates(currentRole, config,
+                        LevelGrowthHelper.Current(currentRole, config, type, id));
+                    await SendAsync(session, 127, 2, Integers(1, 0, type, id, currentLevel,
+                        currentRates.First, 0, currentRates.Second));
+                    return;
+                }
+            }
             bool success = false;
             RoleInfo after = await CommitGameplayAsync(session, role =>
                 success = LevelGrowthHelper.Upgrade(role, config, type, id, costType));

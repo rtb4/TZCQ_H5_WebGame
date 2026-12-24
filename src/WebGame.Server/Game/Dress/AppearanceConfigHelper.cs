@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace WebGame.Server;
 
@@ -14,6 +15,8 @@ internal sealed class AppearanceConfigCache
     public readonly Dictionary<int, JsonElement> Titles;
     /// <summary>携带useArg准确外观ID的道具索引，不从名称推测。</summary>
     public readonly Dictionary<int, (bool Title, int Id)> Items = [];
+    /// <summary>坐骑道具（jumpUse.type=8,jump=562）到pos=15坐骑装扮的索引，只收录唯一可判定的映射。</summary>
+    public readonly Dictionary<int, int> MountItems = [];
 
     /// <summary>一次性索引衣柜、称号及真实使用道具，不在角色时钟中扫描全部物品。</summary>
     /// <param name="config">已钉住版本的配置。</param>
@@ -35,7 +38,49 @@ internal sealed class AppearanceConfigCache
             if ((useType == 2 ? Titles : Dresses).ContainsKey(id))
                 Items.Add(int.Parse(pair.Name, CultureInfo.InvariantCulture), (useType == 2, id));
         }
+        // 坐骑道具：useType=0，靠 jumpUse 打开坐骑面板(MountPanel,562)，id 是 MountConfig 坐骑编号。
+        // 客户端这批编号（如22~26）在 MountConfig 缺项时连界面都跳不过去，只能由服务端按装扮激活。
+        foreach (JsonProperty pair in config.Table("ItemConfig").EnumerateObject())
+        {
+            JsonElement item = pair.Value;
+            if (!item.TryGetProperty("jumpUse", out JsonElement jump) || jump.ValueKind != JsonValueKind.Object ||
+                AppearanceConfigHelper.Int(jump, "type") != 8 || AppearanceConfigHelper.Int(jump, "jump") != 562)
+                continue;
+            int dress = MountDress(config, AppearanceConfigHelper.Int(jump, "id"),
+                AppearanceConfigHelper.String(item, "name"));
+            if (dress > 0)
+                MountItems[int.Parse(pair.Name, CultureInfo.InvariantCulture)] = dress;
+        }
     }
+
+    /// <summary>把坐骑编号解析为唯一的pos=15装扮；先按MountConfig外观资源，再按去掉标签的坐骑名。</summary>
+    /// <param name="config">固定配置。</param><param name="mountId">MountConfig编号。</param>
+    /// <param name="itemName">道具名称。</param><returns>唯一命中的装扮编号，零表示无法判定。</returns>
+    private int MountDress(GameConfig config, int mountId, string itemName)
+    {
+        if (config.TryEntry("MountConfig", mountId, out JsonElement mount) &&
+            AppearanceConfigHelper.String(mount, "mountFile") is { Length: > 0 } resource)
+        {
+            int[] byResource = Dresses.Where(pair => AppearanceConfigHelper.Int(pair.Value, "pos") == 15 &&
+                AppearanceConfigHelper.String(pair.Value, "res") == resource)
+                .Select(pair => pair.Key).ToArray();
+            if (byResource.Length == 1)
+                return byResource[0];
+        }
+        string key = NormalizeMountName(itemName);
+        if (key.Length == 0)
+            return 0;
+        int[] byName = Dresses.Where(pair => AppearanceConfigHelper.Int(pair.Value, "pos") == 15 &&
+            NormalizeMountName(AppearanceConfigHelper.String(pair.Value, "name")) == key)
+            .Select(pair => pair.Key).ToArray();
+        return byName.Length == 1 ? byName[0] : 0;
+    }
+
+    /// <summary>去掉【神明】这类标签与δ前缀，仅用于同名坐骑的唯一比对。</summary>
+    /// <param name="name">道具或装扮名称。</param><returns>归一化名称。</returns>
+    private static string NormalizeMountName(string name) => string.IsNullOrEmpty(name) ? ""
+        : Regex.Replace(name, "[【\\[][^】\\]]*[】\\]]", "").Replace("δ", "").Replace(" ", "")
+            .Replace("\u3000", "").Trim();
 
     /// <summary>取得随宿主配置共享的不可变索引。</summary>
     /// <param name="config">固定配置。</param><returns>本配置对应的索引。</returns>
@@ -52,14 +97,21 @@ internal static class AppearanceConfigHelper
         entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(field, out JsonElement value)
             ? value.GetInt32() : 0;
 
+    /// <summary>读取可选字符串；缺字段或类型不符返回空串。</summary>
+    /// <param name="entry">配置记录。</param><param name="field">准确字段。</param>
+    /// <returns>字段字符串或空串。</returns>
+    public static string String(JsonElement entry, string field) =>
+        entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(field, out JsonElement value) &&
+        value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
+
     /// <summary>读取准确等级；不可升级的初始等级使用基础配置，非法已支付等级直接拒绝。</summary>
     /// <param name="config">固定配置。</param><param name="title">是否称号。</param>
     /// <param name="id">外观编号。</param><param name="level">当前已支付等级。</param>
     /// <returns>等级配置，缺项为Undefined。</returns>
     public static JsonElement Level(GameConfig config, bool title, int id, int level)
     {
-        JsonElement table = config.Table(title ? "TitleLevelUpConfig" : "ZhuangBanLevelUp");
-        if (!table.TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out JsonElement group))
+        // 等级表以万计，改用主键索引；直接 TryGetProperty 是线性扫描，属性重算会累积上百毫秒。
+        if (!config.TryEntry(title ? "TitleLevelUpConfig" : "ZhuangBanLevelUp", id, out JsonElement group))
         {
             if (level != 1)
                 throw new InvalidDataException($"不可升级外观 {id} 的等级 {level} 无效。");
@@ -180,8 +232,9 @@ internal static class AppearanceConfigHelper
     {
         // 选材统计与统一扣物器保持相同容器范围，仓库材料不能垫付激活。
         foreach (RewardInfo cost in RewardHelper.Read(costs))
+            // 快捷容器与客户端getGoodsCount一致，装扮材料放在快捷栏时也能激活。
             if (cost.Type == 1 && cost.Count > 0 && role.Game.Items.Where(item =>
-                    item.BagType is 1 or 8 && item.EquipSlot < 0 && item.ItemId == cost.Id)
+                    item.BagType is 1 or 2 or 8 && item.EquipSlot < 0 && item.ItemId == cost.Id)
                     .Sum(item => (long)item.Count) >= cost.Count)
                 return cost;
         throw new GameplayException("装扮激活材料不足。");
@@ -275,7 +328,7 @@ internal static class AppearanceConfigHelper
         int group = Int(entry, "index");
         if (group <= 0)
             return;
-        if (config.Table("TaskTemplateConfig").TryGetProperty(group.ToString(CultureInfo.InvariantCulture),
+        if (config.TryEntry("TaskTemplateConfig", group,
                 out JsonElement templates))
             foreach (JsonProperty pair in templates.EnumerateObject())
             {
@@ -283,8 +336,8 @@ internal static class AppearanceConfigHelper
                 growth.TryAdd(index, new AppearanceGrowthInfo { Index = index });
             }
         // AddUp与Template使用不同索引空间，存档用Int32最大值隔离现代累计任务。
-        if (!config.Table("TaskTemplateConfig").TryGetProperty(group.ToString(CultureInfo.InvariantCulture), out _) &&
-            config.Table("TaskTemplateAddUpConfig").TryGetProperty(group.ToString(CultureInfo.InvariantCulture),
+        if (!config.TryEntry("TaskTemplateConfig", group, out _) &&
+            config.TryEntry("TaskTemplateAddUpConfig", group,
                 out _))
             growth.TryAdd(int.MaxValue, new AppearanceGrowthInfo { Index = int.MaxValue });
     }
@@ -298,13 +351,13 @@ internal static class AppearanceConfigHelper
     {
         if (growth is null)
             yield break;
-        string group = Int(entry, "index").ToString(CultureInfo.InvariantCulture);
+        int group = Int(entry, "index");
         foreach (AppearanceGrowthInfo state in growth.Values.Where(state => state.Level > 0).OrderBy(state => state.Index))
         {
             JsonElement row = default;
             if (state.Index == int.MaxValue)
-                config.Table("TaskTemplateAddUpConfig").TryGetProperty(group, out row);
-            else if (config.Table("TaskTemplateConfig").TryGetProperty(group, out JsonElement templates))
+                config.TryEntry("TaskTemplateAddUpConfig", group, out row);
+            else if (config.TryEntry("TaskTemplateConfig", group, out JsonElement templates))
                 templates.TryGetProperty(state.Index.ToString(CultureInfo.InvariantCulture), out row);
             if (row.ValueKind == JsonValueKind.Object && row.TryGetProperty("taskAttrs", out JsonElement attributes))
                 foreach (KeyValuePair<int, double> attribute in state.Index == int.MaxValue

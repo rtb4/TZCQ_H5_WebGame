@@ -26,6 +26,7 @@ public sealed partial class NetworkEngine
         RegisterLoginHandlers();
         RegisterRoleHandlers();
         RegisterMapHandlers();
+        RegisterReliveSysFbHandlers();
         RegisterItemHandlers();
         RegisterStorageHandlers();
         RegisterSmeltHandlers();
@@ -34,6 +35,10 @@ public sealed partial class NetworkEngine
         RegisterTitleHandlers();
         RegisterExpHandlers();
         RegisterChatHandlers();
+        RegisterGuildHandlers();
+        RegisterChosenHandlers();
+        RegisterKeyboardHandlers();
+        RegisterRankingHandlers();
         RegisterTaskHandlers();
         RegisterCombatHandlers();
         RegisterPkHandlers();
@@ -44,6 +49,7 @@ public sealed partial class NetworkEngine
         RegisterRebirthHandlers();
         RegisterRechargeHandlers();
         RegisterActivityHandlers();
+        RegisterChampionNamingHandlers();
         RegisterCollectionHandlers();
         RegisterSponsorHandlers();
         RegisterChangeJobHandlers();
@@ -63,6 +69,8 @@ public sealed partial class NetworkEngine
         RegisterAutoPlayHandlers();
         RegisterMailHandlers();
         RegisterCountryWarPassHandlers();
+        RegisterImperiumBattlePassHandlers();
+        RegisterAIAssistHandlers();
         RegisterFirstAchievementHandlers();
         RegisterRecycleBagHandlers();
         RegisterCountryWarHandlers();
@@ -74,8 +82,55 @@ public sealed partial class NetworkEngine
         RegisterRedPacketActivityHandlers();
         RegisterMarkSixHandlers();
         RegisterFlippingFunHandlers();
+        RegisterSnFlippingFunHandlers();
+        RegisterWarSoulHandlers();
+        RegisterWarSoulCollectHandlers();
+        RegisterBeastTrialHandlers();
+        RegisterPrimordialDrawHandlers();
         RegisterFlyingSwordHandlers();
         RegisterFlyingSwordCombatHandlers();
+        RegisterCrossTowerHandlers();
+        RegisterSilentFbHandlers();
+        RegisterSilentFirstHandlers();
+        RegisterDimensionLodeHandlers();
+        RegisterMineHandlers();
+        RegisterBeastAreaHandlers();
+        // local-20261222 分支新增玩法处理器（已跳过与本地重复注册的 AI Assist/Relive/PushTower/FbEntity/OreHire/SwordTowerCollect）
+        RegisterRecycleSetHandlers();
+        RegisterTreatHandlers();
+        RegisterDragonSoulHandlers();
+        RegisterHeavenTreasureHandlers();
+        RegisterDragonSonInlayHandlers();
+        RegisterTwinAwakingHandlers();
+        RegisterActivityType67RankHandlers();
+        RegisterChampionGiftHandlers();
+        RegisterPrivilegeTransferHandlers();
+        RegisterShenlongPersonalHandlers();
+        RegisterRuneAscensionHandlers();
+        RegisterZyDivinationHandlers();
+        RegisterCountryWarGeneralHandlers();
+        RegisterFuryHandlers();
+        RegisterMingWenHandlers();
+        RegisterWelfareBossHandlers();
+        RegisterSmiteTempleHandlers();
+        RegisterLeichijindiHandlers();
+        RegisterAscentPlatformHandlers();
+        RegisterWarGodPeakHandlers();
+        RegisterCrossPlayStateHandlers();
+        RegisterGuildCrossBattleHandlers();
+        RegisterDragonBlessingHandlers();
+        RegisterCrossSpyHandlers();
+        RegisterCrossSeekDragonHandlers();
+        RegisterWuShenHandlers();
+        RegisterStarryTrailHandlers();
+        RegisterHolyEquipDrawHandlers();
+        RegisterHolyEquipMergeHandlers();
+        RegisterCrossBattlePassHandlers();
+        RegisterFiveRegionHandlers();
+        RegisterValhallaHandlers();
+        RegisterSingleValhallaHandlers();
+        RegisterContendersRivalryHandlers();
+        RegisterAttackCitiesHandlers();
     }
 
     /// <summary>绑定真实生成的Protobuf类型，解析与校验通过后才调用强类型业务方法。</summary>

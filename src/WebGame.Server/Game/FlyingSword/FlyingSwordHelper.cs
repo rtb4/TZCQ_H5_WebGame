@@ -19,7 +19,7 @@ internal static class FlyingSwordHelper
     /// <param name="role">角色事实。</param><param name="config">固定配置。</param>
     /// <returns>准确段位配置。</returns>
     internal static JsonElement Current(RoleInfo role, GameConfig config) =>
-        config.Table("HiddenWeaponLvConfig").GetProperty(Level(role).ToString(CultureInfo.InvariantCulture));
+        config.Entry("HiddenWeaponLvConfig", Level(role));
 
     /// <summary>只刷新日期和合法性；不会领取经验、随机发奖或产生邮件。</summary>
     /// <param name="role">角色候选或日历缓存。</param><param name="config">固定配置。</param>
@@ -34,6 +34,7 @@ internal static class FlyingSwordHelper
             state.Day = day;
             state.SelfClaimedExperience = 0;
             state.AutoClaimedExperience = 0;
+            state.GuildClaimedExperience = 0;
         }
     }
 
@@ -51,6 +52,7 @@ internal static class FlyingSwordHelper
         long raw = checked(gameEvent.Count *
             FlyingSwordAdventureHelper.Rules.GetProperty("baseKillExperience").GetInt32());
         AddExperience(role, config, raw);
+        AddGuildExperience(role, config, raw);
     }
 
     /// <summary>读取实际地图大陆；不能用角色最高大陆放行低阶地图经验或幻化。</summary>
@@ -106,6 +108,91 @@ internal static class FlyingSwordHelper
             throw new GameplayException("飞剑溢出经验已达到存档精度上限。");
     }
 
+    /// <summary>行会共享球容量：当前段位guildExpBall[0]加21502008/21502009的永久加成。</summary>
+    /// <param name="role">角色候选。</param><param name="config">固定配置。</param>
+    /// <returns>非负容量。</returns>
+    internal static long GuildCapacity(RoleInfo role, GameConfig config) =>
+        Math.Max(0, Current(role, config).GetProperty("guildExpBall")[0].GetInt64() +
+            role.Game.FlyingSword.GuildBallCapacityBonus);
+
+    /// <summary>把击杀基础经验记到本角色的行会待合并额度，超过行会球容量不再累计。</summary>
+    /// <param name="role">角色候选。</param><param name="config">固定配置。</param>
+    /// <param name="amount">非负基础经验。</param>
+    internal static void AddGuildExperience(RoleInfo role, GameConfig config, long amount)
+    {
+        if (amount <= 0) return;
+        FlyingSwordStateInfo state = role.Game.FlyingSword;
+        long room = Math.Max(0, GuildCapacity(role, config) - state.GuildBallPending);
+        if (room <= 0) return;
+        state.GuildBallPending = checked(state.GuildBallPending + Math.Min(amount, room));
+    }
+
+    /// <summary>行会共享球是否已有可领取经验，供81/1与81/2发送。</summary>
+    /// <param name="role">角色候选。</param><param name="config">固定配置。</param>
+    /// <param name="guild">所属行会，未入会为null。</param>
+    /// <returns>已按容量截断的球内经验。</returns>
+    internal static long GuildBall(RoleInfo role, GameConfig config, GuildRecord? guild)
+    {
+        // 还没并入行会行的额度也要计入显示，否则刚打几只怪时面板一直是零。
+        long own = Math.Max(0, role.Game.FlyingSword.GuildBallPending);
+        long shared = guild is null ? 0 : Math.Max(0, guild.FlyingSwordBallExp);
+        return Math.Min(checked(shared + own), GuildCapacity(role, config));
+    }
+
+    /// <summary>
+    /// 把待合并额度并进行会共享球。阈值没到不写库：行会行含成员/仓库/红包大字段，
+    /// 每杀一只怪写一次会和之前的公共图慢写一样把击杀拖慢。
+    /// </summary>
+    /// <param name="role">已保存或即将保存的角色。</param><param name="config">固定配置。</param>
+    /// <param name="store">进程内行会目录。</param>
+    internal static void PushGuildBall(RoleInfo role, GameConfig config, GuildStore store)
+    {
+        FlyingSwordStateInfo state = role.Game.FlyingSword;
+        if (state.GuildBallPending <= 0) return;
+        long capacity = GuildCapacity(role, config);
+        // 阈值压到很低：击杀经验每只只有1点，等到容量的四分之一才写库，面板要打几十只才动一次。
+        long threshold = Math.Max(5, capacity / 50);
+        if (state.GuildBallPending < threshold) return;
+        GuildRecord? guild = store.ByRole(role.ActorId);
+        if (guild is null)
+        {
+            // 未入会时行会经验无处可去，丢弃比无限累积进存档安全。
+            state.GuildBallPending = 0;
+            return;
+        }
+        long pending = state.GuildBallPending;
+        store.Mutate(guild, record =>
+        {
+            long room = Math.Max(0, capacity - record.FlyingSwordBallExp);
+            record.FlyingSwordBallExp = checked(record.FlyingSwordBallExp + Math.Min(pending, room));
+        });
+        state.GuildBallPending = 0;
+    }
+
+    /// <summary>从行会共享球领取经验；行会球的总量扣减由调用方在保存成功后执行。</summary>
+    /// <param name="role">候选角色。</param><param name="config">固定配置。</param>
+    /// <param name="available">行会球当前可领取经验。</param><param name="automatic">是否自动领取。</param>
+    /// <returns>本次实际领取的原始经验，零表示无变化。</returns>
+    internal static long ClaimGuildExperience(RoleInfo role, GameConfig config, long available, bool automatic)
+    {
+        RequireOpen(role);
+        Refresh(role, config);
+        FlyingSwordStateInfo state = role.Game.FlyingSword;
+        if (!state.Unlocked)
+            throw new GameplayException("飞剑尚未解锁。");
+        if (automatic && !Active(role, 385))
+            throw new GameplayException("未持有自动领取飞剑经验特权。");
+        long maximum = Current(role, config).GetProperty("guildExpBall")[1].GetInt64();
+        long allowed = maximum < 0 ? available : Math.Min(available,
+            Math.Max(0, maximum - state.GuildClaimedExperience));
+        allowed = Math.Min(allowed, int.MaxValue - (long)state.GuildClaimedExperience);
+        if (allowed <= 0) return 0;
+        long gained = HasExperienceBoost(role) ? checked(allowed * 3 / 2) : allowed;
+        state.GuildClaimedExperience = checked((int)(state.GuildClaimedExperience + allowed));
+        AddExperience(role, config, gained, intoBall: false);
+        return allowed;
+    }
+
     /// <summary>解锁领取权限，调用方可选择由原生81/5扣物或由道具入口提前扣物。</summary>
     /// <param name="role">独立候选。</param><param name="config">固定配置。</param>
     /// <param name="alreadyConsumed">道具入口已经扣除轩辕剑魄。</param>
@@ -136,7 +223,8 @@ internal static class FlyingSwordHelper
         if (!state.Unlocked || type is not (1 or 2))
             throw new GameplayException("飞剑尚未解锁或经验类型无效。");
         if (type == 2)
-            throw new GameplayException("行会共享经验尚未开放。");
+            // 行会球由全体成员共同累计，必须走 ClaimGuildExperience 并扣减行会行，不能当个人球处理。
+            throw new GameplayException("行会共享经验需由行会入口领取。");
         bool canAuto = Active(role, 385);
         if (automatic && !canAuto)
             throw new GameplayException("未持有自动领取飞剑经验特权。");
@@ -237,6 +325,17 @@ internal static class FlyingSwordHelper
     }
 
     /// <summary>处理准确飞剑道具；消费由统一ItemUse入口完成。</summary>
+    // r220：useType=84 飞剑经验道具全量 11 条（ItemConfig 21283/21284/21285/21299/21330..21335/21502001）。
+    // 其中前 10 条 desc 写明“获得后会自动使用”（21283+800、21284+1500、21285+5000、21299+400、21330+1200、
+    // 21331+1000、21332+2000、21333+4000、21334+6000、21335+8000）；21502001 干将莫邪剑魄需主动使用：
+    // maxLv=5/exp=52000，未满 5 段时直升五段并清空当前经验，达到或超过五段时按 52000 加经验。
+    private static readonly int[] AutomaticExperienceItemIds =
+        [21283, 21284, 21285, 21299, 21330, 21331, 21332, 21333, 21334, 21335];
+    private static readonly int[] ExperienceItemIds =
+        [21283, 21284, 21285, 21299, 21330, 21331, 21332, 21333, 21334, 21335, 21502001];
+
+    internal static bool IsExperienceItem(int id) => ExperienceItemIds.Contains(id);
+
     /// <param name="role">已扣物的候选。</param><param name="config">固定配置。</param>
     /// <param name="entry">真实物品配置。</param><param name="count">已验证使用数量。</param>
     internal static void UseConsumedItem(RoleInfo role, GameConfig config, JsonElement entry, int count)
@@ -248,10 +347,13 @@ internal static class FlyingSwordHelper
             if (count != 1) throw new GameplayException("轩辕剑魄每次只能使用一件。");
             Unlock(role, config, alreadyConsumed: true);
         }
-        else if (id is 21502001 or 21283 or 21284 or 21285)
+        else if (IsExperienceItem(id))
         {
-            var args = entry.GetProperty("useArg");
-            int target = args.GetProperty("maxLv").GetInt32();
+            if (!entry.TryGetProperty("useArg", out JsonElement args) || args.ValueKind != JsonValueKind.Object ||
+                !args.TryGetProperty("maxLv", out JsonElement maxLvNode) || !maxLvNode.TryGetInt32(out int target) ||
+                !args.TryGetProperty("exp", out JsonElement expNode) || !expNode.TryGetInt64(out long converted) ||
+                target < 0 || converted < 0)
+                throw new GameplayException("飞剑经验道具参数无效，物品已保留。");
             for (int index = 0; index < count; index++)
             {
                 if (target > Level(role))
@@ -261,7 +363,7 @@ internal static class FlyingSwordHelper
                     role.Game.FlyingSword.Experience = 0;
                 }
                 else
-                    AddExperience(role, config, args.GetProperty("exp").GetInt64(), intoBall: false);
+                    AddExperience(role, config, converted, intoBall: false);
             }
         }
         else if (id is 21267 or 21268 or 21269 or 21270 or 21282 or 21287 or
@@ -290,12 +392,12 @@ internal static class FlyingSwordHelper
             throw new GameplayException("该道具不属于已接通的飞剑道具。");
     }
 
-    /// <summary>识别本系统精确消费入口，避免泛开放全部83/84物品。</summary>
+    /// <summary>识别本系统精确消费入口，避免泛开放全部83/84物品（r220：useType=84 经验道具全 11 条）。</summary>
     /// <param name="id">物品编号。</param><returns>有完整飞剑使用规则时为真。</returns>
     internal static bool IsItem(int id) =>
-        IsZhanPoItem(id) || IsBallCapacityItem(id) ||
-        id is 21502001 or 21502002 or 21502003 or 21502004 or 21502010 or
-            21283 or 21284 or 21285 or 21267 or 21268 or 21269 or 21270 or 21282 or 21287;
+        IsZhanPoItem(id) || IsBallCapacityItem(id) || IsExperienceItem(id) ||
+        id is 21502002 or 21502003 or 21502004 or 21502010 or
+            21267 or 21268 or 21269 or 21270 or 21282 or 21287;
 
     /// <summary>识别太虚斩魄1至26级技能书，道具尾数即真实技能等级。</summary>
     /// <param name="id">真实物品编号。</param><returns>属于太虚斩魄技能书时为真。</returns>
@@ -313,10 +415,10 @@ internal static class FlyingSwordHelper
             role.Game.FlyingSword.ZhanPoLevel = level;
     }
 
-    /// <summary>判断道具是否在获得时直接折算，不进入背包。</summary>
+    /// <summary>判断道具是否在获得时直接折算，不进入背包（r220：含 10 条飞剑经验自动道具）。</summary>
     /// <param name="id">真实物品编号。</param><returns>属于获得即生效的飞剑道具时为真。</returns>
-    private static bool IsAutomaticItem(int id) =>
-        IsZhanPoItem(id) || IsBallCapacityItem(id) || id == 21502010;
+    private static bool IsAutomaticItem(int id) => IsZhanPoItem(id) || IsBallCapacityItem(id) ||
+        id == 21502010 || AutomaticExperienceItemIds.Contains(id);
 
     /// <summary>检查主背包与乾坤袋中是否仍存在获得即生效的飞剑道具。</summary>
     /// <param name="role">角色事实。</param><returns>存在可兑换道具时为真。</returns>
@@ -324,18 +426,22 @@ internal static class FlyingSwordHelper
         role.Game.Items.Any(item => item.EquipSlot < 0 && item.BagType is 1 or 8 &&
             IsAutomaticItem(item.ItemId));
 
-    /// <summary>把背包中全部获得即生效的飞剑道具折算后移除。</summary>
+    /// <summary>把背包中全部获得即生效的飞剑道具折算后移除（r220：飞剑经验道具需传入配置解析 useArg）。</summary>
     /// <param name="role">独立角色候选。</param>
-    internal static void ExchangeAutomaticItems(RoleInfo role)
+    /// <param name="config">固定配置。</param>
+    internal static void ExchangeAutomaticItems(RoleInfo role, GameConfig config)
     {
         foreach (ItemInfo item in role.Game.Items.Where(item => item.EquipSlot < 0 &&
             item.BagType is 1 or 8 && IsAutomaticItem(item.ItemId)).ToArray())
         {
-            // 按真实道具类型折算，技能等级、球上限和限时特权与扣物同候选提交。
+            // 按真实道具类型折算，技能等级、球上限、飞剑经验道具与限时特权同候选提交。
             if (IsZhanPoItem(item.ItemId))
                 LearnZhanPo(role, item.ItemId - 21503000);
             else if (IsBallCapacityItem(item.ItemId))
                 AddBallCapacity(role, item.ItemId, item.Count);
+            else if (AutomaticExperienceItemIds.Contains(item.ItemId))
+                UseConsumedItem(role, config, config.Table("ItemConfig")
+                    .GetProperty(item.ItemId.ToString(CultureInfo.InvariantCulture)), item.Count);
             else
                 ActivateExperiencePrivilege(role, 446, 30, item.Count);
             BagHelper.Remove(role, item.Uid, item.Count);
@@ -366,7 +472,8 @@ internal static class FlyingSwordHelper
             AddBallCapacity(role, id, count);
             return true;
         }
-        if (id is not (21283 or 21284 or 21285 or 21502003)) return false;
+        // r220：10 条飞剑经验道具（useType=84，desc 获得后自动使用）直接结算经验，不进入背包。
+        if (!AutomaticExperienceItemIds.Contains(id) && id != 21502003) return false;
         UseConsumedItem(role, config, config.Entry("ItemConfig", id), count);
         return true;
     }
@@ -378,8 +485,7 @@ internal static class FlyingSwordHelper
     {
         long sum = role.Game.FlyingSword.Experience;
         for (int level = 0; level < Level(role); level++)
-            sum = checked(sum + config.Table("HiddenWeaponLvConfig")
-                .GetProperty(level.ToString(CultureInfo.InvariantCulture)).GetProperty("exp").GetInt64());
+            sum = checked(sum + config.Entry("HiddenWeaponLvConfig", level).GetProperty("exp").GetInt64());
         return sum * config.Table("HiddenWeaponMiscConfig").GetProperty("expExHurtRate").GetDouble() *
             (FlyingSwordAdventureHelper.Has(role, 32) ? 2 : 1);
     }

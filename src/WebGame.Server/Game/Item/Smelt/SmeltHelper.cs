@@ -27,7 +27,7 @@ internal static class SmeltHelper
         if (bag == 8 && BagHelper.Capacity(role, config, bag) <= 0)
             throw new GameplayException("乾坤袋尚未激活。");
 
-        JsonElement rules = config.Table("ItemRecycleConf").GetProperty("2");
+        JsonElement rules = config.Entry("ItemRecycleConf", 2);
         HashSet<long> seen = [];
         List<(ItemInfo Item, int Count)> consumed = [];
         List<RewardInfo> rewards = [];
@@ -98,8 +98,7 @@ internal static class SmeltHelper
             {
                 role.Game.Counters[key] = 1;
                 int itemId = items[position - 1].GetInt32();
-                if (config.Table("ItemRecycleChooseMexConfig").TryGetProperty(
-                    itemId.ToString(CultureInfo.InvariantCulture), out _))
+                if (config.TryEntry("ItemRecycleChooseMexConfig", itemId, out _))
                     RecycleHelper.DeselectItem(role, config, itemId);
             }
         }
@@ -161,6 +160,29 @@ internal static class SmeltHelper
     private static JsonElement Category(GameConfig config, int type) =>
         config.TryEntry("PetSwallowConfig", type, out JsonElement group)
             ? group : throw new GameplayException("熔炼类别配置不存在。");
+
+    /// <summary>
+    /// 按主包 SmeltCC.isInSelectedTypeByItemId 语义判断物品所属熔炼类别是否已选：
+    /// 客户端 itemIdTypeMap 取类别后调用 isSelectedByType，整类位图任意一项被 S127/26 置位时
+    /// updateRecycleTypeSelect 将 selectedTypeMap[type].flag 置为 true，因此类别已选任意项即视为整类命中。
+    /// </summary>
+    /// <param name="role">角色选择事实。</param><param name="config">固定熔炼配置。</param>
+    /// <param name="itemId">真实物品编号。</param><returns>物品属于熔炼目录且其类别已勾选任意项时为真。</returns>
+    internal static bool IsCategorySelected(RoleInfo role, GameConfig config, int itemId)
+    {
+        foreach (JsonProperty property in config.Table("PetSwallowConfig").EnumerateObject())
+        {
+            int type = int.Parse(property.Name, CultureInfo.InvariantCulture);
+            JsonElement items = property.Value.GetProperty("itemList");
+            if (!items.EnumerateArray().Any(value => value.GetInt32() == itemId))
+                continue;
+            for (int index = 1; index <= items.GetArrayLength(); index++)
+                if (role.Game.Counters.GetValueOrDefault(ChoiceKey(type, index)) == 1)
+                    return true;
+            return false;
+        }
+        return false;
+    }
 
     /// <summary>使用明确类别和一基位置保存选择，不直接持久化客户端位图。</summary>
     /// <param name="type">类别编号。</param><param name="position">一基位置。</param><returns>稳定选择键。</returns>

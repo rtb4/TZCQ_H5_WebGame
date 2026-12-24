@@ -1,0 +1,402 @@
+syntax = "proto2";
+package webgame.imperium;
+option csharp_namespace = "WebGame.Server.ImperiumProtocol";
+
+// 固定客户端 ImperialSys（PackageID.Imperial=147）基础信息 147/1。
+// c2sImperiumBaseInfo 为空消息；s2cImperiumBaseInfo 字段顺序与客户端 decode 一致。
+message ImperiumBaseInfoRequest {
+}
+
+// 147/2 派兵攻城：客户端 ImperialSys.sendDispatch(nodeId, dispatchTimes) 发送 C147/2。
+message ImperiumDispatchRequest {
+  required int32 nodeId = 1;
+  required int32 dispatchTimes = 2;
+}
+
+// S147/2 派兵结果：field1 success，field2 errorCode（与客户端 postDispatchResult 字段一致）。
+message ImperiumDispatchResult {
+  required bool success = 1;
+  required int32 errorCode = 2;
+}
+
+message ImperiumBaseInfoResponse {
+  required int32 seasonId = 1;
+  required int32 state = 2;
+  required int32 seasonStartTime = 3;
+  required int32 seasonEndTime = 4;
+  required int32 zoneId = 5;
+  required int32 campId = 6;
+  required bool battleReady = 7;
+  required int32 troops = 8;
+  required int32 lastRecoverTime = 9;
+  required int32 experience = 10;
+  required int32 expRewardFlag = 11;
+  required int32 dailyTroops = 12;
+  required int32 seasonTroops = 13;
+  required int32 allianceId = 14;
+  required int32 pos = 15;
+  required int32 lastMapReqTime = 16;
+  required bool serverReady = 17;
+  required int32 tabRewardFlag = 18;
+}
+
+// 147/17 地图快照分页：客户端 sendMapInfo(offset) → S147/17 cities(1) + leftCount(2)，
+// leftCount>0 时客户端自动以 offset+cities.length 继续分页，直至 leftCount=0 完成 mapRound。
+message ImperiumMapInfoRequest {
+  required int32 offset = 1;
+}
+
+message ImperiumMapInfoResponse {
+  repeated ImperiumCity cities = 1;
+  required int32 leftCount = 2;
+}
+
+// 147/27 单城快照：客户端 sendCityInfo(nodeId) → S147/27 city(1)。
+message ImperiumCityInfoRequest {
+  required int32 nodeId = 1;
+}
+
+message ImperiumCityInfoResponse {
+  required ImperiumCity city = 1;
+}
+
+// 客户端 imperiumCityProto 全字段（全部 required，生成类须显式赋值以写出默认值）。
+message ImperiumCity {
+  required int32 nodeId = 1;
+  required int32 ownerCampId = 2;
+  required int32 initShield = 3;
+  required double defenderAid = 4;
+  required int32 defenderSid = 5;
+  required double defenderHp = 6;
+  required int32 occupyTime = 7;
+  required string occupantName = 8;
+  required int32 disconnectTime = 9;
+  required int32 belongAddTime = 10;
+  repeated ImperiumCityDispatchInfo dispatchList = 11;
+  required int32 allianceId = 12;
+  repeated ImperiumCityAllianceAttack campAllianceAttackList = 13;
+  required int32 defenderJob = 14;
+  required int32 defenderSex = 15;
+  required int32 defenderBonusPct = 16;
+}
+
+// 客户端 imperiumDispatchInfoProto（城池驻军/派兵列表条目）。
+message ImperiumCityDispatchInfo {
+  required int32 campId = 1;
+  required double aid = 2;
+  required string name = 3;
+  required int32 troops = 4;
+  required int32 dispatchTimes = 5;
+  required int32 endTime = 6;
+}
+
+// S147/25 派兵通知：客户端 postDispatchNotice(nodeId) 收到后刷新主界面/城市面板并请求 147/26。
+message ImperiumDispatchNotice {
+  required int32 nodeId = 1;
+}
+
+// 客户端 imperiumAllianceAttackProto（城池各阵营联盟攻城值）。
+message ImperiumCityAllianceAttack {
+  required int32 allianceId = 1;
+  required double attackValue = 2;
+}
+
+// 147/7 联盟视图：客户端 c2sImperiumAllianceView 空消息 -> S147/7 s2cImperiumAllianceView。
+// selfAllianceCode=本阵营当前赛季同盟码（未结盟0；结盟=100*宗主阵营号+藩国阵营号）；
+// rows=各候选宗主阵营行（imperiumAllianceViewRowProto：overlordCampId/overlordAllianceCode/overlordKingName/
+// vassalCampId/vassalKingName/cityStats(kingCity/mainCity/city/pass)/vassalCampName）。
+message ImperiumAllianceViewResponse {
+  required int32 selfAllianceCode = 1;
+  repeated ImperiumAllianceViewRow rows = 2;
+}
+
+// 147/30 页签奖励领取：客户端 ImperialSys.sendGetTabReward(tabId) 发送 C147/30。
+// 客户端 c2sImperiumGetTabReward 仅 required tabId(1)。
+message ImperiumGetTabRewardRequest {
+  required int32 tabId = 1;
+}
+
+// S147/30：客户端 s2cImperiumGetTabReward 四个 required 字段，postGetTabReward 在 success 时写入 tabRewardFlag。
+message ImperiumGetTabRewardResponse {
+  required bool success = 1;
+  required int32 errorCode = 2;
+  required int32 tabId = 3;
+  required int32 tabRewardFlag = 4;
+}
+
+// 147/18 悬赏经验奖励：客户端 c2sImperiumGetExpReward{required int32 rankId=1}；
+// 响应 s2cImperiumGetExpReward{required bool success=1; required int32 errorCode=2}。
+// 客户端 getExpRewardState(id,target) 以 S147/1.experience>=target 且 expRewardFlag 位 (id-1) 为 0 时可领。
+message ImperiumGetExpRewardRequest {
+  required int32 rankId = 1;
+}
+
+message ImperiumGetExpRewardResponse {
+  required bool success = 1;
+  required int32 errorCode = 2;
+}
+
+// 147/19 赛季派兵榜：客户端 c2sImperiumTroopsRank 为空消息，
+// 响应 s2cImperiumTroopsRank{repeated imperiumTroopsRankProto ranks=1}，
+// 客户端 postTroopsRank 按 rank 排序并用于 ImperialRankPanel（ImperiumTroopsRewardsConfig 名次档位）。
+message ImperiumTroopsRankEntry {
+  required int32 rank = 1;
+  required string campName = 2;
+  required string playerName = 3;
+  required double seasonTroops = 4;
+}
+
+message ImperiumTroopsRankResponse {
+  repeated ImperiumTroopsRankEntry ranks = 1;
+}
+
+// 147/21 阵营最强武力榜：客户端 c2sImperiumSeasonTroopsRank{zoneId=1; campId=2}，
+// 响应 s2cImperiumSeasonTroopsRank{repeated imperiumSeasonTroopsRankProto ranks=1; repeated int32 occupyCityIds=2}；
+// 客户端 postBattlePassRank 只消费 ranks（aid/sid/seasonTroops/playerName），occupyCityIds 保持空。
+message ImperiumSeasonTroopsRankRequest {
+  required int32 zoneId = 1;
+  required int32 campId = 2;
+}
+
+message ImperiumSeasonTroopsRankEntry {
+  required double aid = 1;
+  required int32 sid = 2;
+  required int32 seasonTroops = 3;
+  required string playerName = 4;
+}
+
+message ImperiumSeasonTroopsRankResponse {
+  repeated ImperiumSeasonTroopsRankEntry ranks = 1;
+  repeated int32 occupyCityIds = 2;
+}
+
+// 147/20 成员列表：客户端 c2sImperiumAllianceMemberList 为空消息，
+// 响应 s2cImperiumAllianceMemberList{repeated imperiumAllianceMemberProto members=1}。
+// 本地无联盟（selfAllianceCode=0），返回当前角色所在阵营的真实成员，allianceId/defenderNodeId/pos 均为 0。
+message ImperiumAllianceMemberEntry {
+  required string playerName = 1;
+  required int32 defenderNodeId = 2;
+  required int32 troops = 3;
+  required double seasonTroops = 4;
+  required int32 pos = 5;
+  required double aid = 6;
+  required int32 campId = 7;
+  required int32 allianceId = 8;
+  required string campName = 9;
+  required int32 job = 10;
+  required int32 sex = 11;
+  required double hp = 12;
+  required int32 headFrameId = 13;
+  required int32 urlIdx = 14;
+}
+
+message ImperiumAllianceMemberListResponse {
+  repeated ImperiumAllianceMemberEntry members = 1;
+}
+
+// 147/8 任命守将：客户端 ImperialSys.sendAssignDefender(nodeId,targetAid) 发送 C147/8。
+// 客户端 c2sImperiumAssignDefender 仅 required nodeId(1,int32) 与 targetAid(2,double)。
+message ImperiumAssignDefenderRequest {
+  required int32 nodeId = 1;
+  required double targetAid = 2;
+}
+
+// 147/9 罢免守将：客户端 ImperialSys.sendDismissDefender(nodeId) 发送 C147/9。
+message ImperiumDismissDefenderRequest {
+  required int32 nodeId = 1;
+}
+
+// S147/28 职位任命公告：客户端 regPb(28,postAppointNotice) 读取 pos(职位枚举 1..4) 与 name(角色名)，
+// 打开 ImperialAppointNoticeWin 展示 ImperiumBaseConfig.appointNoticeStrArr[pos]。
+message ImperiumPosSync {
+  required int32 pos = 1;
+  required string name = 2;
+}
+
+// 147/22 占领历史：C147/22 c2sImperiumOccupyHistory{required int32 nodeId=1} ->
+// S147/22 s2cImperiumOccupyHistory{repeated imperiumOccupyHistoryProto records=1}。
+// 元素 occupyTime(double)=占领 Unix 秒, nodeId(int32), campName(string)=占领方阵营名。
+message ImperiumOccupyHistoryEntry {
+  required double occupyTime = 1;
+  required int32 nodeId = 2;
+  required string campName = 3;
+}
+
+message ImperiumOccupyHistoryResponse {
+  repeated ImperiumOccupyHistoryEntry records = 1;
+}
+
+// 147/23 个人攻城值榜：C147/23 c2sImperiumCityAttackValues{required int32 nodeId=1} ->
+// S147/23 s2cImperiumCityAttackValues{repeated imperiumCityAttackValueProto values=1}。
+// 元素 playerName(string), attackValue(double)=该角色在本城累计攻城值（客户端自行排序并赋 rank）。
+message ImperiumCityAttackValueEntry {
+  required string playerName = 1;
+  required double attackValue = 2;
+}
+
+message ImperiumCityAttackValuesResponse {
+  repeated ImperiumCityAttackValueEntry values = 1;
+}
+
+// 147/26 阵营攻城统计：C147/26 c2sImperiumCityCampAttackStats{required int32 nodeId=1} ->
+// S147/26 s2cImperiumCityCampAttackStats{repeated imperiumCampAttackStatProto stats=1}。
+// 元素 campName, attackValue(double)=阵营累计攻城值, isOwner(1=守方/0=攻方), campId, connected(1=连通)。
+message ImperiumCityCampAttackStatEntry {
+  required string campName = 1;
+  required double attackValue = 2;
+  required int32 isOwner = 3;
+  required int32 campId = 4;
+  required int32 connected = 5;
+}
+
+message ImperiumCityCampAttackStatsResponse {
+  repeated ImperiumCityCampAttackStatEntry stats = 1;
+}
+
+// 147/10 首占奖励列表：C147/10 c2sImperiumFirstOccupyList 为空消息；
+// S147/10 s2cImperiumFirstOccupyList{repeated keyValueProto firstOccupyList=1}。
+// 元素 key=ImperiumFirstOccupyRewardConfig.id(1..8 等于城池 nodeType)、value=状态(0 unavailable/1 claimable/2 claimed)。
+message ImperiumKeyValuePair {
+  required int32 key = 1;
+  required int32 value = 2;
+}
+
+message ImperiumFirstOccupyResponse {
+  repeated ImperiumKeyValuePair firstOccupyList = 1;
+}
+
+// 147/11 首占奖励领取：C147/11 c2sImperiumGetFirstOccupyReward{required int32 nodeType=1}；
+// 无独立下行包，服务端发奖/拒绝后重发 S147/10 刷新列表状态。
+message ImperiumGetFirstOccupyRewardRequest {
+  required int32 nodeType = 1;
+}
+
+// 147/12 每日占领奖励列表：C147/12 c2sImperiumDailyRewardList 为空消息；
+// S147/12 s2cImperiumDailyRewardList{repeated imperiumDailyRewardCityProto dailyRewardList=1}。
+// 元素字段与客户端 buildDailyList/imperiumDailyRewardCityProto 一致：
+// nodeId(1)=城池节点编号、canClaim(2)=0 unavailable/1 claimable/2 claimed、
+// defenderAid(3 double)=本城玩家守将 ActorId、defenderName(4)=本城玩家守将名。
+message ImperiumDailyRewardCity {
+  required int32 nodeId = 1;
+  required int32 canClaim = 2;
+  required double defenderAid = 3;
+  required string defenderName = 4;
+}
+
+message ImperiumDailyRewardListResponse {
+  repeated ImperiumDailyRewardCity dailyRewardList = 1;
+}
+
+// 147/13 每日占领奖励领取：C147/13 c2sImperiumGetDailyReward{required int32 nodeId=1}；
+// 主包无 s2cImperiumGetDailyReward 独立下行包，领取成功或拒绝后重发 S147/12 刷新列表状态。
+message ImperiumGetDailyRewardRequest {
+  required int32 nodeId = 1;
+}
+
+// 147/14 农田奖励列表：C147/14 c2sImperiumFarmRewardList 为空消息；
+// S147/14 s2cImperiumFarmRewardList{repeated imperiumFarmRewardProto farmRewardList=1}。
+// 元素字段与客户端 postFarmRewardList/imperiumFarmRewardProto 一致：
+// farmRewardCode(1)=farmId*10000+cityId（farmId=ImperiumMapConfig nodeType10 农田 1901..1904，
+// cityId=ImperiumFarmLinkConfig[farmId] 关联的领地城池）、canClaim(2)=0 unavailable/1 claimable/2 claimed。
+message ImperiumFarmRewardEntry {
+  required int32 farmRewardCode = 1;
+  required int32 canClaim = 2;
+}
+
+message ImperiumFarmRewardListResponse {
+  repeated ImperiumFarmRewardEntry farmRewardList = 1;
+}
+
+// 147/15 农田奖励领取：C147/15 c2sImperiumGetFarmReward{required int32 farmRewardCode=1}；
+// 主包无 s2cImperiumGetFarmReward 独立下行包，领取成功或拒绝后重发 S147/14 刷新列表状态。
+message ImperiumGetFarmRewardRequest {
+  required int32 farmRewardCode = 1;
+}
+
+// 147/16 全服日志：C147/16 c2sImperiumZoneLogList 为空消息；
+// S147/16 s2cImperiumZoneLogList{repeated imperiumZoneLogProto logs=1}。
+// 客户端 ImperialSys.postZoneLogList 读取 logs[{type,time(double Unix 秒),params[]}]，
+// 按 time 降序排序并截取 ImperiumBaseConfig.worldLogLimit(100) 条；ImperialLogWin/ImperialLogItem.getTemplate 消费：
+// type=2 params=[操作者名,被罢免者名,城池名]（罢免守将）；type=3 params=[操作者名,被任命者名,城池名]（任命守将）；
+// 其他 type（占城日志 type=1）params=[占领方阵营名,被击败方阵营名(可空),城池名,自动守将名]。
+message ImperiumZoneLogEntry {
+  required int32 type = 1;
+  required double time = 2;
+  repeated string params = 3;
+}
+
+message ImperiumZoneLogListResponse {
+  repeated ImperiumZoneLogEntry logs = 1;
+}
+
+// 147/24 派兵记录（攻击令）：C147/24 c2sImperiumAttackOrder{required int32 nodeId=1} ->
+// S147/24 s2cImperiumAttackOrder{repeated imperiumAttackOrderProto records=1}。
+// 客户端 ImperialSys.sendAttackOrder 发送 lastAttackNodeId；postAttackOrder 读取 records 构造
+// ImperialAttackOrderEntry{attackTime(double Unix 秒),playerName,moraleValue,troops}
+// 按 attackTime 降序存入 attackOrderMap[lastAttackNodeId]；ImperialDispatchLogPanel（标题「派兵记录」）
+// open 时主动请求并监听 postAttackOrder，ImperialDispatchLogItem 显示 playerName（含「阵营名.」前缀着色）、
+// moraleValue%、troops、ImperialOccupyLogItem.formatTime(attackTime)。
+message ImperiumAttackOrderEntry {
+  required double attackTime = 1;
+  required string playerName = 2;
+  required int32 moraleValue = 3;
+  required int32 troops = 4;
+}
+
+message ImperiumAttackOrderResponse {
+  repeated ImperiumAttackOrderEntry records = 1;
+}
+
+// 147/3 联盟申请投靠：客户端 ImperialSys.sendApplyAlliance(targetCampId) 发 C147/3 c2sImperiumApplyAlliance。
+// 响应 S147/3 s2cImperiumApplyList（regPb(3,postApplyInfo)）：sentApplyList/receivedApplyList 为当前赛季本阵营
+// 发出与收到的申请，zoneId=本服赛区号；成功后另发 S147/6 通知结果。
+message ImperiumAllianceApplyEntry {
+  required int32 applicantCampId = 1;
+  required int32 targetCampId = 2;
+}
+
+message ImperiumApplyAllianceRequest {
+  required int32 targetCampId = 1;
+}
+
+message ImperiumAllianceApplyListResponse {
+  repeated ImperiumAllianceApplyEntry sentApplyList = 1;
+  repeated ImperiumAllianceApplyEntry receivedApplyList = 2;
+  required int32 zoneId = 3;
+}
+
+// 147/4 同意结盟：客户端 sendAcceptAlliance(applicantCampId) 发 C147/4 c2sImperiumAcceptAlliance（宗主国国王操作）。
+message ImperiumAcceptAllianceRequest {
+  required int32 applicantCampId = 1;
+}
+
+// 147/5 拒绝结盟：客户端 sendRejectAlliance(applicantCampId) 发 C147/5 c2sImperiumRejectAlliance（宗主国国王操作）。
+message ImperiumRejectAllianceRequest {
+  required int32 applicantCampId = 1;
+}
+
+// S147/6 联盟操作结果：客户端 regPb(6,postAllianceResult) 无字段消费，收到后自动 sendAllianceView 刷新 S147/7。
+// result=服务端结果/错误码（0成功），targetCampId=本次请求关联阵营号，zoneId=本服赛区号。
+message ImperiumAllianceResultResponse {
+  required int32 result = 1;
+  required int32 targetCampId = 2;
+  required int32 zoneId = 3;
+}
+
+// S147/7 联盟视图行：客户端 ImperialAllianceViewRow.buildList 字段顺序一致。
+message ImperiumAllianceCampCityStats {
+  required int32 kingCity = 1;
+  required int32 mainCity = 2;
+  required int32 city = 3;
+  required int32 pass = 4;
+}
+
+message ImperiumAllianceViewRow {
+  required int32 overlordCampId = 1;
+  required int32 overlordAllianceCode = 2;
+  required string overlordKingName = 3;
+  required int32 vassalCampId = 4;
+  required string vassalKingName = 5;
+  required ImperiumAllianceCampCityStats cityStats = 6;
+  required string vassalCampName = 7;
+}

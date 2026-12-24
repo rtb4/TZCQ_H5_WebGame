@@ -112,7 +112,12 @@ public sealed partial class NetworkEngine
             };
             foreach ((MonsterInfo hit, decimal damage, bool critical, decimal cut, int hitSkill) in hits)
             {
-                decimal actual = await SettleMonsterDamageAsync(session, role, hit, damage, cut,
+                // 旧单目标战斗路径同样先于本次伤害结算接入战魂战斗（主角色真实命中存活怪物）。
+                if (hit.Hp > 0 && !hit.Reserved && !hit.Removed)
+                    await TryTriggerWarSoulCombatAsync(session, roles.Peek(session), 0, hit, hitSkill, now,
+                        [session], 1);
+                RoleInfo hitRole = roles.Peek(session);
+                decimal actual = await SettleMonsterDamageAsync(session, hitRole, hit, damage, cut,
                     critical, hitSkill, now, true);
                 if (actual <= 0)
                     continue;
@@ -280,6 +285,8 @@ public sealed partial class NetworkEngine
         bool lethal = normal + cutting >= target.Hp;
         decimal hpBeforeHit = target.Hp;
         int doomExperience = 0;
+        SilentFbHelper.SilentFbKillResult? silentFbKill = null;
+        CrossTowerHelper.CrossTowerKillResult? crossTowerKill = null;
         RoleInfo? beforeKill = null;
         RoleInfo? afterKill = null;
         if (lethal)
@@ -315,6 +322,7 @@ public sealed partial class NetworkEngine
             target.SettlementFlyingSwordInstantKill = swordExecute;
             target.SettlementActorId = source.ActorId;
             target.SettlementClaim = $"death:{combatRunId}:{target.Handle}:{target.Generation}";
+            int swordTowerGain = 0;
             // 击杀进度统一在角色候选上推进；主角、飞剑、宝宝和附属实体共用同一入口。
             Action<RoleInfo> applyKillProgress = candidate =>
             {
@@ -348,8 +356,31 @@ public sealed partial class NetworkEngine
                 doomExperience = MainlandSupportHelper.OnDoomMonsterKilled(candidate, config, target.SceneId);
                 // 副本进度进入角色候选；普通死亡不靠永久领取键去重，场景实体的预留保证只结算一次。
                 ApplyDragonDungeonMonsterKill(candidate, target);
+                // 剑魂秘境（SilentFb=61）：个人副本真实击杀写点位击杀键，剩余 0 时在候选内发 passReward 并生成 S61/3 结算数据。
+                if (SilentFbHelper.IsMap(config, target.InstanceId, target.SceneId))
+                {
+                    if (target.SceneOwnerActorId != 0 && target.SceneOwnerActorId != candidate.ActorId)
+                        throw new GameplayException("不能结算其他角色的个人副本。");
+                    silentFbKill = SilentFbHelper.ApplyKill(candidate, config, target.InstanceId, target.SceneId,
+                        target.Spawn.Key, target.Spawn.MonsterId);
+                }
+                // 荡妖除魔镇魔塔（735）：真实命中当前层 BOSS 在候选内先累计伤害（r199，按实际扣血），
+                // 致命时按层 reward 入包并推进 cross-tower:layer，提交后推送 S94/6。
+                if (CrossTowerHelper.IsMap(config, target.InstanceId, target.SceneId))
+                {
+                    if (target.SceneOwnerActorId != 0 && target.SceneOwnerActorId != candidate.ActorId)
+                        throw new GameplayException("不能结算其他角色的个人副本。");
+                    CrossTowerHelper.RecordDamage(candidate, target.Spawn, normal + cutting);
+                    crossTowerKill = CrossTowerHelper.ApplyKill(candidate, config, target.InstanceId, target.SceneId,
+                        target.Spawn.MonsterId);
+                }
                 ApplyAscensionRoadMonsterKill(candidate, target);
+                // 神剑塔（系统666）：在神剑塔层内且活动开放时按当前层 killScore 累计积分，与死亡事实同候选保存。
+                swordTowerGain = SwordTowerHelper.OnMonsterKilled(candidate, config, target.InstanceId,
+                    target.SceneId, target.Spawn.MonsterId);
                 ApplyStrongerWorldMonsterKill(candidate, target);
+                // 岁典夺宝 BOSS 奖励直接入包并随死亡事实持久化，地面掉落由 CreateDrops 排除。
+                ApplyFireAnniversaryMonsterKill(candidate, target);
                 // 图腾归属与真实击杀同次保存，不能由客户端任务消息直接夺城。
                 CountryWarOnMonsterKilled(candidate, target.InstanceId, target.Spawn.MonsterId);
                 // 个人禁地按实际击杀提交次数，入场与失败退出不提前消耗。
@@ -364,6 +395,11 @@ public sealed partial class NetworkEngine
                         DropRuleHelper.Roll(OfficeHelper.AdditionalDropChance(
                             candidate, config, StrengthMonsterType(target))) ? 1 : 0;
                 }
+                // 451103嗜血狂魔击杀小怪成长攻击；451106/451107每刀（每次击杀）额外元宝/绑定灵符并受每日上限约束。
+                if (BuffItemHelper.OnMonsterKilled(candidate, config, StrengthMonsterType(target),
+                        !countryWarTotem && candidate.ActorId == source.ActorId && IsStrengthRewardMonster(target)))
+                    RoleAttrHelper.Recalculate(candidate, config);
+                // 岁典夺宝 BOSS 每日首杀奖励与死亡事实同候选保存，失败时随死亡预留一起回滚。
             };
             try
             {
@@ -425,6 +461,15 @@ public sealed partial class NetworkEngine
                 await BroadcastCombatAsync(source, 0, 4, MonsterState(target));
                 throw;
             }
+            // 神剑塔击杀积分：仅在真实死亡事实提交成功后推送 S51/1 与 S51/3 本次新增积分提示。
+            if (swordTowerGain > 0 && afterKill is not null)
+                await SendSwordTowerScoreAsync(session, afterKill, swordTowerGain);
+            // 剑魂秘境：真实击杀提交成功后推送 S61/4 剩余怪物数；剩余 0 时推送 S61/3 通关结算。
+            if (silentFbKill is not null && afterKill is not null)
+                await SendSilentFbKillAsync(session, afterKill, silentFbKill);
+            // 荡妖除魔镇魔塔：真实击杀当前层 BOSS 提交成功后推送 S94/6（nextLayer/rewards）与 S94/1。
+            if (crossTowerKill is not null && afterKill is not null)
+                await SendCrossTowerBossDropAsync(session, afterKill, crossTowerKill);
             target.Reserved = false;
             target.SettlementPreviousHp = 0;
         }
@@ -434,6 +479,16 @@ public sealed partial class NetworkEngine
             await CommitGameplayAsync(session, candidate => ApplyCountryWarStatueHit(candidate, target));
         }
         target.Hp = lethal ? 0 : target.Hp - normal - cutting;
+        // r199 荡妖除魔伤害统计：非致命命中把本次对镇魔塔 BOSS 的实际扣血累加到施法角色待保存候选；
+        // 致命命中已在 applyKillProgress 候选内累计，避免同一次命中重复入账。
+        if (!lethal && CrossTowerHelper.IsMap(config, target.InstanceId, target.SceneId) &&
+            CrossTowerHelper.IsBossSpawn(target.Spawn))
+        {
+            decimal hitDamage = normal + cutting;
+            RoleInfo? damageRole = roles.Find(session.ActorId);
+            if (hitDamage > 0 && damageRole is not null && CrossTowerHelper.CanRecordDamage(damageRole, target.Spawn))
+                roles.Update(session, candidate => CrossTowerHelper.RecordDamage(candidate, target.Spawn, hitDamage));
+        }
         RefreshMonsterThreat(target, source, sourceHandle, now);
         List<GroundItemInfo> drops = [];
         if (target.Hp <= 0)
@@ -518,7 +573,9 @@ public sealed partial class NetworkEngine
     /// <returns>已学且具备本地实现的主动技能配置。</returns>
     private JsonElement GetExecutableSkill(RoleInfo role, int skill)
     {
-        if (!SkillHelper.SkillIds(role, config).Contains(skill))
+        // r224 魂兽领域技能不走技能书学习；仅当前可释放的领域技能由 BeastAreaHelper 放行。
+        if (!SkillHelper.SkillIds(role, config).Contains(skill) &&
+            !BeastAreaHelper.CanCastAreaSkill(role, config, skill))
             throw new GameplayException("技能尚未学习或其战斗机制尚未接通。");
         if (!config.TryEntry("SkillsConfig", skill, out JsonElement entry) ||
             !IsExecutableCombatSkill(entry))

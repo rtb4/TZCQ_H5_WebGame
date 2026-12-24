@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace WebGame.Server;
 
 /// <summary>只修改待提交角色快照，集中维护背包容量、堆叠和实例编号。</summary>
-internal static class BagHelper
+internal static partial class BagHelper
 {
     internal const long MaximumExactInteger = 9007199254740991;
 
@@ -19,9 +19,12 @@ internal static class BagHelper
     {
         if (count <= 0)
             throw new GameplayException("物品数量必须大于零。");
-        if (bagType is not (1 or 2 or 3 or 8 or 12 or 18))
+        if (bagType is not (1 or 2 or 3 or 8 or 11 or 12 or 15 or 18 or 20))
             throw new GameplayException("该发物容器尚未支持。");
         JsonElement entry = ItemConfig(config, itemId);
+        // r206 次元挖矿：BagType.Mine(11) 只接受 ItemConfig.bagType=11 的矿石（681101..681116/21160..21171）。
+        if (bagType == 11 && !IsMineBagItem(config, itemId))
+            throw new GameplayException("矿石只能收入次元矿背包。");
         var phase = CountryWarHelper.Phase(config);
         int season = entry.TryGetProperty("cwsItem", out JsonElement seasonItem) && seasonItem.GetInt32() == 1
             ? countryWarSeason > 0 ? countryWarSeason : phase.Phase > 0 ? phase.Season : 0 : 0;
@@ -32,10 +35,20 @@ internal static class BagHelper
         ItemInfo prototype = new() { ItemId = itemId, Bind = bind, Count = count, CountryWarSeason = season };
         if (bagType == 1 && AstrolabeHelper.IsItem(config, itemId))
             bagType = 18;
+        // 魂印装备（ItemConfig.bagType=20）属于图腾魂印专用容器，客户端 PrimordialWearPanel 只从 BagType.PrimordialSoul 读取。
+        else if (bagType == 1 && IsPrimordialSoulItem(config, itemId))
+            bagType = 20;
+        // r221 魂兽领域（948）：useType=87 兽魂/兽骨（ItemConfig.bagType=15）进入专用 BagType.BeastArea 容器。
+        else if (bagType == 1 && IsBeastAreaItem(config, itemId))
+            bagType = 15;
         else if (bagType == 1 && CanStoreInUniverse(role, config, itemId) && CanReceive(role, config, prototype, 8))
             bagType = 8;
         if ((bagType == 18) != AstrolabeHelper.IsItem(config, itemId))
             throw new GameplayException("星纹只能收入周天星盘专用袋。");
+        if (bagType == 20 && !IsPrimordialSoulItem(config, itemId))
+            throw new GameplayException("魂印装备只能收入图腾魂印容器。");
+        if (bagType == 15 && !IsBeastAreaItem(config, itemId))
+            throw new GameplayException("魂兽领域背包只接受兽魂与兽骨。");
         if (bagType == 8 && !CanStoreInUniverse(role, config, itemId))
             throw new GameplayException("该物品尚不能收入乾坤袋。");
         ItemInfo[] stacks = role.Game.Items.Where(item => item.EquipSlot < 0 && item.BagType == bagType &&
@@ -98,7 +111,7 @@ internal static class BagHelper
     public static void RemoveById(RoleInfo role, int itemId, int count)
     {
         ItemInfo[] items = role.Game.Items.Where(item => item.ItemId == itemId &&
-            item.EquipSlot < 0 && item.BagType is 1 or 8)
+            item.EquipSlot < 0 && item.BagType is 1 or 8 or 20)
             .OrderBy(item => item.BagType).ThenBy(item => item.Index).ToArray();
         if (count <= 0 || items.Sum(item => (long)item.Count) < count)
             throw new GameplayException("物品数量不足。");
@@ -150,6 +163,28 @@ internal static class BagHelper
         return UniverseBagHelper.CanStore(role, config, itemId);
     }
 
+    /// <summary>通过物品配置识别魂印装备（ItemConfig.bagType=20，图腾魂印专用容器）。</summary>
+    /// <param name="config">固定配置。</param>
+    /// <param name="itemId">物品编号。</param>
+    /// <returns>配置声明 bagType=20 时为真。</returns>
+    internal static bool IsPrimordialSoulItem(GameConfig config, int itemId) =>
+        config.Table("ItemConfig").TryGetProperty(itemId.ToString(CultureInfo.InvariantCulture),
+            out JsonElement item) && item.TryGetProperty("bagType", out JsonElement bagType) &&
+        bagType.ValueKind == JsonValueKind.Number && bagType.TryGetInt32(out int value) && value == 20;
+
+    /// <summary>通过物品配置识别次元矿背包物品（ItemConfig.bagType=11，矿石 681101..681116 与黄金岩晶矿 21160..21171）。</summary>
+    /// <param name="config">固定配置。</param><param name="itemId">物品编号。</param>
+    /// <returns>配置声明 bagType=11 时为真。</returns>
+    internal static bool IsMineBagItem(GameConfig config, int itemId) =>
+        config.Table("ItemConfig").TryGetProperty(itemId.ToString(CultureInfo.InvariantCulture),
+            out JsonElement item) && item.TryGetProperty("bagType", out JsonElement bagType) &&
+        bagType.ValueKind == JsonValueKind.Number && bagType.TryGetInt32(out int value) && value == 11;
+
+    /// <summary>通过物品配置识别魂兽领域兽魂/兽骨装备（ItemConfig.bagType=15 且 useType=87，r221）。</summary>
+    /// <param name="config">固定配置。</param><param name="itemId">物品编号。</param>
+    /// <returns>配置声明 bagType=15 且 useType=87 时为真。</returns>
+    internal static bool IsBeastAreaItem(GameConfig config, int itemId) => BeastAreaHelper.IsEquipItem(config, itemId);
+
     /// <summary>判断两实例能否合堆，实例属性、绑定和星数不同的物品始终分开。</summary>
     /// <param name="config">固定物品配置。</param><param name="first">目标实例。</param>
     /// <param name="second">来源实例。</param><returns>允许堆叠的普通道具或星纹且完整实例状态相同时为真。</returns>
@@ -200,6 +235,7 @@ internal static class BagHelper
     internal static void AddInstance(RoleInfo role, GameConfig config, ItemInfo source)
     {
         int bag = AstrolabeHelper.IsItem(config, source.ItemId) ? 18 :
+            IsPrimordialSoulItem(config, source.ItemId) ? 20 :
             CanStoreInUniverse(role, config, source.ItemId) && CanReceive(role, config, source, 8) ? 8 : 1;
         if (source.Count <= 0 || !CanReceive(role, config, source, bag))
             throw new GameplayException("背包空间不足。");
@@ -236,12 +272,15 @@ internal static class BagHelper
             throw new InvalidDataException("主背包容量不符合当前固定配置，请按项目约定清理旧档。");
         foreach (ItemInfo item in role.Game.Items)
         {
-            if (item.BagType is not (1 or 2 or 3 or 8 or 12 or 18) || item.Attributes is null ||
+            if (item.BagType is not (1 or 2 or 3 or 8 or 11 or 12 or 15 or 18 or 20) || item.Attributes is null ||
                 item.Attributes.Any(pair => pair.Key < 0 || !double.IsFinite(pair.Value)) ||
                 item.WhiteStar < 0 || item.GoldStar < 0 || (long)item.WhiteStar + item.GoldStar > 10 ||
                 item.CountryWarSeason < 0 ||
                 item.Count <= 0 || item.Count > Overlay(config, item.ItemId) ||
                 item.EquipSlot < 0 && item.BagType == 8 && !CanStoreInUniverse(role, config, item.ItemId) ||
+                item.BagType == 11 && !IsMineBagItem(config, item.ItemId) ||
+                item.BagType == 20 && !IsPrimordialSoulItem(config, item.ItemId) ||
+                item.BagType == 15 && !IsBeastAreaItem(config, item.ItemId) ||
                 item.EquipSlot < 0 && (item.Index < 1 || item.Index > Capacity(role, config, item.BagType)) ||
                 item.EquipSlot < 0 && ((item.BagType == 18) != AstrolabeHelper.IsItem(config, item.ItemId)) ||
                 item.EquipSlot >= 0 && (item.Index != -1 || item.Count != 1 ||
@@ -290,7 +329,11 @@ internal static class BagHelper
                 12 => role.Sex, 14 => ExpHelper.DisplayLevel(role), 171 => role.Level, 29 => role.Job,
                 33 => checked(role.Game.RebirthLevel + role.Game.ExtraRebirthLevel),
                 165 => GameplayConditionHelper.Appearance(role, 165),
-                46 or 47 or 50 when config is not null => GameplayConditionHelper.Appearance(role, id, config),
+                // r218：装备品阶条件 46(火龙之心槽10)/47(斗笠槽14)/48(盾牌槽13)/50(治疗宝珠槽120)/
+                // 51(战鼓槽118)/52(复活特戒槽117)/53(麻痹特戒槽119) 与 55(圣龙之魂 LevelGrowth167/1) 统一走真实事实。
+                46 or 47 or 48 or 50 or 51 or 52 or 53 when config is not null =>
+                    GameplayConditionHelper.Appearance(role, id, config),
+                55 => GameplayConditionHelper.Appearance(role, id, config),
                 214 or 215 => GameplayConditionHelper.Appearance(role, id, config),
                 169 => role.Game.SubJob,
                 _ => throw new GameplayException($"当前尚未支持属性条件 {id}。")

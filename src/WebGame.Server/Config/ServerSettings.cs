@@ -7,7 +7,7 @@ namespace WebGame.Server;
 public sealed class ServerSettings
 {
     public string ListenIP { get; private set; } = "127.0.0.1";
-    public int Port { get; private set; } = 18080;
+    public int Port { get; private set; } = 18082;
     public int ServerId { get; private set; } = 1;
     public string ServerName { get; private set; } = "本地一区";
     /// <summary>攻城、行会及赛季使用的全服开服时间，按UTC+8日界计算，其他玩法使用角色建角时间。</summary>
@@ -26,6 +26,23 @@ public sealed class ServerSettings
     /// <summary>将资源站根地址解析为 Uri，供索引校验与下载拼接复用。</summary>
     public Uri ResourceBaseUri => new(ResourceBaseUrl, UriKind.Absolute);
     public bool AutoDownloadMissing { get; private set; } = true;
+    /// <summary>
+    /// 是否放开全部副本实例入口。本服是单机复刻：原服的跨服组网、私有实例归属与
+    /// 专用结算流程都不存在，静态阻断只会让客户端 canEnter=false、点“前往”无反应。
+    /// 置1时除完全没有落脚点的图外一律放行，真实条件仍由各玩法自己的处理器核对。
+    /// </summary>
+    public bool OpenAllInstances { get; private set; } = true;
+    /// <summary>
+    /// 是否放开 OpenSystemConfig 里的全部玩法系统（GameSetting/OpenAllSystems，默认开放）。
+    /// 原服这些系统的门槛是大陆章节、任务编号与表现属性，本服无法满足，只会让入口整体隐藏。
+    /// </summary>
+    public bool OpenAllSystems { get; private set; } = true;
+    /// <summary>
+    /// 是否强制大陆地图逐级推进（GameSetting/MainlandProgressGate，默认开启）。
+    /// 关闭时新角色可以直飞任意到访过以外的高阶大陆；开启后进入第N大陆要求已到访第N-1大陆，
+    /// 这样 WorldMapConfig 的开服天数/等级门槛与各大陆礼包（LandGiftConfig 1~14）才有意义。
+    /// </summary>
+    public bool MainlandProgressGate { get; private set; } = true;
     public int FirstMapId { get; private set; } = 7003;
     public int FirstInstanceId { get; private set; } = 50003;
     public int FirstX => 330;
@@ -63,7 +80,7 @@ public sealed class ServerSettings
         {
             ListenIP = Config.GetIni("Server", "ListenIP", "127.0.0.1").Trim(),
             // 固定客户端的启动参数使用 HTTP 端口加 2000，必须为该偏移保留范围。
-            Port = ReadInt("Server", "Port", 18080, 1, 63535),
+            Port = ReadInt("Server", "Port", 18082, 1, 63535),
             ServerId = ReadInt("Server", "ServerId", 1, 1, int.MaxValue),
             ServerName = Config.GetIni("Server", "ServerName", "本地一区").Trim(),
             OpenTime = ReadOpenTime(),
@@ -79,6 +96,9 @@ public sealed class ServerSettings
             ResourceBaseUrl = ReadResourceBaseUrl(),
             ResourceReferer = ReadResourceReferer(),
             AutoDownloadMissing = ReadInt("Resources", "AutoDownloadMissing", 1, 0, 1) == 1,
+            OpenAllInstances = ReadInt("GameSetting", "OpenAllInstances", 1, 0, 1) == 1,
+            OpenAllSystems = ReadInt("GameSetting", "OpenAllSystems", 1, 0, 1) == 1,
+            MainlandProgressGate = ReadInt("GameSetting", "MainlandProgressGate", 1, 0, 1) == 1,
             Database = Config.GetIni("DBSetting", "Database", "tzcq_local").Trim(),
             DatabaseIP = Config.GetIni("DBSetting", "DBIP", "127.0.0.1").Trim(),
             DatabasePort = ReadInt("DBSetting", "DBPT", 3306, 1, 65535),

@@ -1,0 +1,49 @@
+syntax = "proto2";
+package webgame.warsoul;
+option csharp_namespace = "WebGame.Server.WarSoulProtocol";
+
+// Fixed 1460 client WarSoulFurnaceCC (PackageID.SmallFunc=80), PB217/218/219/222.
+// Field numbers and types are copied from the compiled client protobufjs definitions.
+message keyValueProto {
+  required int32 key = 1;
+  required int32 value = 2;
+}
+message warSoulInfoProto {
+  required int32 id = 1;
+  repeated keyValueProto slotSkills = 2;
+  repeated keyValueProto warSpirit = 3;
+  required int32 skillCountDown = 4;
+}
+message c2sWarSoulInfo {}
+message s2cWarSoulInfo {
+  required int32 curSoulId = 1;
+  required int32 skillCd = 2;
+  repeated warSoulInfoProto soulList = 3;
+}
+message c2sWarSoulWake {
+  required int32 soulId = 1;
+}
+message s2cWarSoulSingleInfo {
+  required warSoulInfoProto soulInfo = 1;
+}
+message c2sWarSoulSlotSkill {
+  required int32 soulId = 1;
+  required int32 pos = 2;
+  required int32 skillId = 3;
+}
+message c2sWarSoulMark {
+  required int32 idx = 1;
+}
+message s2cWarSoulMark {
+  required int32 mark = 1;
+}
+// Battle packets (s2c only for PB220/PB221); registered and used by later battle rounds.
+message s2cWarSoulMonster {
+  required double playerHdl = 1;
+  required int32 soulId = 2;
+}
+message s2cWarSoulSkillState {
+  required int32 soulId = 1;
+  required int32 state = 2;
+  required int32 remainMs = 3;
+}

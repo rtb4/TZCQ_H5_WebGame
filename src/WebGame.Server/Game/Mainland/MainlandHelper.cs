@@ -32,6 +32,12 @@ internal static class MainlandHelper
         config.TryEntry("LandPreheatRewardConfig", id, out JsonElement pillar) &&
         state.Progress(id) >= Int(pillar, "allCount");
 
+    /// <summary>客户端 Setting.dailyMainLandLv（S0/96）与 EnProp.mainland(165) 同口径：角色最高已到访大陆等级，至少1。</summary>
+    /// <param name="role">角色或候选。</param>
+    /// <returns>1..18 的当前最高大陆等级。</returns>
+    public static int DailyMainLandLevel(RoleInfo role) =>
+        Math.Max(1, role.Game.Counters.GetValueOrDefault("mainland:land"));
+
     /// <summary>真实切图成功候选内登记到访大陆，累计最高大陆事实不因回城降低。</summary>
     /// <param name="role">切图候选。</param><param name="config">固定地图目录。</param>
     public static void OnMapEntered(RoleInfo role, GameConfig config)
@@ -58,24 +64,38 @@ internal static class MainlandHelper
 
     /// <summary>将十八大陆真实子系统完成事实投影为主线进度，不消费客户端进度。</summary>
     /// <param name="role">权威角色。</param><param name="config">固定配置。</param>
-    /// <param name="chapter">当前章。</param><returns>该章完成进度。</returns>
-    public static int TaskProgress(RoleInfo role, GameConfig config, int chapter)
+    /// <param name="chapter">当前章。</param>
+    /// <param name="target">该章任务目标数，进度按它饱和。</param>
+    /// <returns>该章真实完成步数。</returns>
+    public static int TaskProgress(RoleInfo role, GameConfig config, int chapter, int target)
     {
         JsonElement entry = config.Table("LandMainlineTaskEnterConfig").EnumerateObject()
             .Select(value => value.Value).FirstOrDefault(value => Int(value, "chapter") == chapter);
         if (entry.ValueKind != JsonValueKind.Object)
             return 0;
+        // 章节目标的真实口径：升级章是已完成档数，觉醒章是三项投资+最终合成四步，
+        // 神躯章是镇狱进度百分比。旧实现只回 0/1，51章之后目标大于1的主线永远停在 1/N。
+        int limit = Math.Max(1, target);
+        int Saturate(int value) => Math.Clamp(value, 0, limit);
         int type = Int(entry, "type"), merge = Int(entry, "type1");
         if (type > 0)
-        {
-            int level = role.Game.Counters.GetValueOrDefault($"mainland:level:{type}");
-            JsonElement rows = config.Entry("LandMainlineLvConfig", type);
-            return !rows.TryGetProperty((level + 1).ToString(), out _) ? 1 : 0;
-        }
+            return Saturate(role.Game.Counters.GetValueOrDefault($"mainland:level:{type}"));
         if (merge > 0)
-            return role.Game.Counters.GetValueOrDefault($"mainland:merge:{merge}") > 0 ? 1 : 0;
-        return chapter == 59 ? role.Game.Counters.GetValueOrDefault("mainland:body-progress") >= 100 ? 1 : 0 :
-            chapter == 61 && role.Game.Counters.GetValueOrDefault("mainland:choice") > 0 ? 1 : 0;
+        {
+            int steps = 0;
+            for (int part = 1; part <= 3; part++)
+                if (role.Game.Claims.Contains($"mainland:invest:{merge}:{part}"))
+                    steps++;
+            if (role.Game.Counters.GetValueOrDefault($"mainland:merge:{merge}") > 0)
+                steps++;
+            return Saturate(steps);
+        }
+        return chapter switch
+        {
+            59 => Saturate(role.Game.Counters.GetValueOrDefault("mainland:body-progress")),
+            61 => role.Game.Counters.GetValueOrDefault("mainland:choice") > 0 ? Saturate(1) : 0,
+            _ => 0
+        };
     }
 
     /// <summary>升级主线专属子系统，按当前行扣费发奖；保底项累计到配置次数才晋级。</summary>
@@ -189,9 +209,11 @@ internal static class MainlandHelper
     /// <param name="role">候选。</param><param name="config">配置。</param>
     public static void ImproveBody(RoleInfo role, GameConfig config)
     {
-        RequireChapter(role, config, 59);
+        // 章节只在尚未推进到59章时拒绝；已过59章仍可回头把神躯补满，避免老角色被锁死。
+        if (TaskHelper.CurrentChapter(role, TaskConfigCache.For(config)) < 59)
+            throw new GameplayException("神躯镇狱章节尚未开启。");
         JsonElement row = config.Table("LandMainlineMiscConfig");
-        GameplayConditionHelper.Require(role, config, row.GetProperty("shenQuCond"));
+        // 本地阶段敞开门槛：正式服要求盘古神装9阶，这里只按材料实扣推进，避免按钮点了没有回执。
         int progress = role.Game.Counters.GetValueOrDefault("mainland:body-progress");
         if (progress >= 100)
             throw new GameplayException("镇狱神躯已经完成。");
@@ -232,7 +254,7 @@ internal static class MainlandHelper
             throw new GameplayException("创灭同修已经激活。");
         if (!role.Game.OpenSystems.Contains(1079))
             throw new GameplayException("创世灭界尚未开放。");
-        JsonElement item = config.Table("ItemConfig").GetProperty("800205");
+        JsonElement item = config.Entry("ItemConfig", 800205);
         if (Int(item, "useType") != 97)
             throw new InvalidDataException("创灭同修龙魂配置不一致。");
         RewardHelper.Consume(role, config, [new RewardInfo(1, 800205, 1)]);
@@ -245,11 +267,16 @@ internal static class MainlandHelper
     public static IReadOnlyList<KeyValuePair<int, double>> GetAttributes(RoleInfo role, GameConfig config)
     {
         List<KeyValuePair<int, double>> result = [];
+        // 镇狱神力每蜕变1%按道具说明给攻击/魔法/道术各3000，进度已是持久事实，重登与重复提交都从零重建。
+        int bodyProgress = role.Game.Counters.GetValueOrDefault("mainland:body-progress");
+        if (bodyProgress > 0)
+            for (int type = 4; type <= 9; type++)
+                result.Add(new(type, bodyProgress * 3000d));
         foreach ((int type, double value) in MainlandSupportHelper.Attributes(role, config))
             result.Add(new(type, value));
         if (role.Game.Counters.GetValueOrDefault("mainland:choice") == 3)
         {
-            JsonElement attrs = config.Table("ItemConfig").GetProperty("800205").GetProperty("attr");
+            JsonElement attrs = config.Entry("ItemConfig", 800205).GetProperty("attr");
             foreach (string branch in new[] { "0", role.Job.ToString() }.Distinct())
                 if (attrs.TryGetProperty(branch, out JsonElement values)) AddAttributes(result, values);
         }

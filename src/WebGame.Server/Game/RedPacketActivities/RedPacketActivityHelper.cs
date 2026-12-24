@@ -19,8 +19,7 @@ internal static class RedPacketActivityHelper
     /// <param name="id">活动编号。</param><returns>活动已开放时为真。</returns>
     public static bool IsOpen(RoleInfo role, GameConfig config, int id)
     {
-        if (!IsSupported(id) || !config.Table("ActivityConfig").TryGetProperty(
-                id.ToString(CultureInfo.InvariantCulture), out JsonElement entry) ||
+        if (!IsSupported(id) || !config.TryEntry("ActivityConfig", id, out JsonElement entry) ||
             entry.TryGetProperty("openLevel", out JsonElement system) &&
                 !role.Game.OpenSystems.Contains(system.GetInt32()))
             return false;
@@ -106,7 +105,7 @@ internal static class RedPacketActivityHelper
         Refresh(role, config);
         int score = RedPacketBossScoreHelper.Score(config, role.InstanceId, gameEvent.MapId, gameEvent.Id);
         if (score <= 0) return;
-        int seconds = config.Table("ActivityType889Config").GetProperty("88901").GetProperty("1")
+        int seconds = config.Entry("ActivityType889Config", 88901).GetProperty("1")
             .GetProperty("multScoreTime").GetInt32();
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         long multiplier = now < (long)Times(role, config, 88901).Start + seconds ? 2 : 1;
@@ -179,8 +178,7 @@ internal static class RedPacketActivityHelper
     internal static void ClaimLogin(RoleInfo role, GameConfig config, int id, int index, int actualDay)
     {
         RequireOpen(role, config, id);
-        if (id is not (1906 or 1908) || !config.Table("ActivityType5Config").GetProperty(
-                id.ToString(CultureInfo.InvariantCulture)).TryGetProperty(
+        if (id is not (1906 or 1908) || !config.Entry("ActivityType5Config", id).TryGetProperty(
                     index.ToString(CultureInfo.InvariantCulture), out JsonElement row))
             throw new GameplayException("登录福利档位无效。");
         RedPacketActivityStateInfo state = role.Game.RedPacketActivities;
@@ -217,8 +215,7 @@ internal static class RedPacketActivityHelper
     {
         RequireOpen(role, config, id);
         Refresh(role, config);
-        if (id is not (88901 or 88902) || !config.Table("ActivityType889Config").GetProperty(
-                id.ToString(CultureInfo.InvariantCulture)).TryGetProperty(
+        if (id is not (88901 or 88902) || !config.Entry("ActivityType889Config", id).TryGetProperty(
                     index.ToString(CultureInfo.InvariantCulture), out JsonElement row))
             throw new GameplayException("首领或大陆奖励档位无效。");
         if (IsClaimed(role, id, row))

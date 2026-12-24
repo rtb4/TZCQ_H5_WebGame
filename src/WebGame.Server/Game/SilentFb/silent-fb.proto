@@ -1,0 +1,94 @@
+syntax = "proto2";
+package webgame.silentfb;
+option csharp_namespace = "WebGame.Server.SilentFbProtocol";
+
+// 剑魂秘境与沉默首爆（PackageID.SilentFb=61；主包 630994 SilentFbCC / 214683 SilentFbPanel /
+// 486308 SilentFbRedPoint / 816355 SilentFbResultWin / 726161 NavSilentFbView；109031 SilenceFirstCC /
+// 230294 SilenceFirstTipsWin / 728947 SilencePersonalFirstPanel / 38341 SilenceServerFirstPanel /
+// 756147 SilenceFreeloadGoldPanel / 804489 SilenceFreeloadGoldItem）。
+// 字段号与类型逐项取自双端同版本主包 protobuf 定义；
+// 61/5、61/6、61/7 与 S61/5 属于沉默首爆 SilentFirst 子系统（r197 接入）。
+message KeyValueProto {
+  optional int32 key = 1;
+  optional int32 value = 2;
+}
+
+message KeyValueIntDouble {
+  required int32 key = 1;
+  required double value = 2;
+}
+
+message RewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+message c2sSilentFbChallenge {
+  optional int32 layer = 1;
+}
+
+message c2sSilentFbSweep {
+  required int32 layer = 1;
+}
+
+message c2sSilentRewardRecycles {
+  repeated KeyValueIntDouble recycles = 1;
+  repeated KeyValueIntDouble smelts = 2;
+}
+
+message s2cSilentFbInfo {
+  optional int32 count = 1;
+  repeated KeyValueProto challenge = 2;
+}
+
+message s2cSilentFbResult {
+  optional int32 success = 1;
+  optional int32 layer = 2;
+  repeated RewardProto rewards = 3;
+  repeated KeyValueProto monsters = 4;
+}
+
+message s2cSilentFbMonsterCount {
+  optional int32 monsterCount = 1;
+}
+
+message s2cSilentSweepResult {
+  required int32 layer = 1;
+  repeated KeyValueIntDouble currency = 2;
+  repeated KeyValueIntDouble items = 3;
+  repeated KeyValueProto monsters = 4;
+}
+
+// 沉默首爆（SilentFirst）：全服首爆上榜玩家与状态（主包 109031 SilenceFirstCC）
+message SilentFirstGlobalPlayerProto {
+  optional double aid = 1;
+  optional string name = 2;
+  optional bool status = 3;
+}
+
+message SilentFirstGlobalProto {
+  optional double firstItemId = 1;
+  repeated SilentFirstGlobalPlayerProto playerInfo = 2;
+}
+
+message c2sSilentFirstReqGlobal {
+  required int32 itemId = 1;
+  required int32 index = 2;
+}
+
+message c2sSilentFirstReqPlayer {
+  required int32 itemId = 1;
+}
+
+message c2sSilentFirstRecycle {
+  required int32 recycleItemId = 1;
+}
+
+message s2cSilentFirstInfo {
+  optional bool openFlag = 1;
+  repeated SilentFirstGlobalProto silentFirstGlobal = 2;
+  repeated KeyValueProto player = 3;
+  repeated KeyValueProto recycle = 4;
+  optional int32 giveLeft = 5;
+}

@@ -27,6 +27,9 @@ namespace WebGame.Server
     
     public static class Mysql
     {
+        // 表存在性缓存：单服进程内表结构由本进程维护，避免每次开服对每张表重复执行 SHOW TABLES。
+        private static readonly ConcurrentDictionary<string, int> tableStateCache = new(StringComparer.Ordinal);
+
         // 反射字段映射缓存
         private static readonly ConcurrentDictionary<Type, Dictionary<string, FieldInfo>> _fieldMappingCache = new ConcurrentDictionary<Type, Dictionary<string, FieldInfo>>();
         
@@ -698,6 +701,9 @@ namespace WebGame.Server
         /// <returns>0失败，1不存在，2存在</returns>
         public static int CheckTable(string table)
         {
+            string cacheKey = MySqlConnectionPool.CurrentDatabaseCacheKey + "|" + table;
+            if (tableStateCache.TryGetValue(cacheKey, out int cached))
+                return cached;
             MySqlConnection conn = MySqlConnectionPool.AcquireConnection();
             if (conn == null)
             {
@@ -709,15 +715,14 @@ namespace WebGame.Server
             try
             {
                 // 检查表是否存在
+                int state;
                 using (MySqlCommand command = new MySqlCommand($"SHOW TABLES LIKE '{table}'", conn))
                 {
                     //查询不到表名时返回不存在状态。
-                    if (command.ExecuteScalar() == null)
-                    {
-                        return 1;
-                    }
-                    return 2;
+                    state = command.ExecuteScalar() == null ? 1 : 2;
                 }
+                tableStateCache[cacheKey] = state;
+                return state;
             }
             catch (Exception ex)
             {
@@ -728,6 +733,10 @@ namespace WebGame.Server
                 MySqlConnectionPool.ReleaseConnection(conn);
             }
         }
+
+        /// <summary>建表成功后直接登记状态，省去同一次初始化中的重复元数据查询。</summary>
+        public static void MarkTableExists(string table) =>
+            tableStateCache[MySqlConnectionPool.CurrentDatabaseCacheKey + "|" + table] = 2;
 
         /// <summary>
         /// 查询某表某字段的值，失败0，不存在1，存在2，条件值a='1'，a>1，a<1，无需写where

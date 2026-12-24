@@ -31,6 +31,11 @@ internal static class GameplayEventHelper
     {
         // 先固定赛期和每日任务周期，再由任务框架核对进度与领取状态。
         CountryWarPassHelper.Ensure(role, config);
+        ImperiumBattlePassHelper.Ensure(role, config);
+        // 皇图霸业阵营：赛季内按 ActorId 权威分配 campId 1..16 与赛区 zoneId=ServerId，写入角色存档供 147/1 下发。
+        ImperiumCampHelper.Ensure(role, config);
+        // 皇图霸业兵力：赛季切换与 UTC+8 跨日时重置今日派兵累计，供 147/1 与 126 悬赏 462 读取一致事实。
+        ImperiumTroopsHelper.Ensure(role, config);
         role.Game.EngravingExtraLevel = MainlandEngravingHelper.ExtraLevels(role, config);
         AscensionHelper.Refresh(role, config);
         TaskHelper.Refresh(role, config);

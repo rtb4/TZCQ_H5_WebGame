@@ -19,6 +19,8 @@ internal sealed class TaskDefinition
     public int Group { get; init; }
     public int Index { get; init; }
     public bool IsTask { get; init; }
+    /// <summary>tagName为taskTip_richang的日常任务每天刷新进度与领取状态。</summary>
+    public bool Daily { get; set; }
     public string EventKind { get; set; } = "";
     public int[] EventMaps { get; set; } = [];
     public int[] EventIds { get; set; } = [];
@@ -133,7 +135,10 @@ internal sealed class TaskConfigCache
         {
             Source = source, Family = family, Variant = variant,
             Key = source + "/" + (path.Length == 0 ? "$" : path), Raw = node,
-            IsTask = isTask, Id = Int(node, family is "achievement" or "examine-achievement" ? "taskId" : "id"),
+            IsTask = isTask, Daily = node.ValueKind == JsonValueKind.Object &&
+                node.TryGetProperty("tagName", out JsonElement tagName) && tagName.ValueKind == JsonValueKind.String &&
+                tagName.GetString() == "taskTip_richang",
+            Id = Int(node, family is "achievement" or "examine-achievement" ? "taskId" : "id"),
             Type = Int(node, "type", Int(node, "tasktype")), Target = Int(node, "target"),
             Chapter = Int(node, "chapter"),
             // 固定快照任务46误标组4；章节14仅属于组5，运行事实与前端本地纠正保持一致。
@@ -167,6 +172,38 @@ internal sealed class TaskConfigCache
         {
             // 国战任务的赛期与reset=1/5已经有权威事实，不能继续按通用未知限时族拒绝。
             ClassifyCountryWarTask(task);
+            return;
+        }
+        if (task.Family == "system" && task.Group == ImperiumBountyHelper.TaskGroup)
+        {
+            // 126 皇图霸业悬赏任务按 imperiumOpenDay 赛季日过滤；已接入 306/474/361 真实业务事件。
+            ImperiumBountyHelper.Classify(task, config);
+            return;
+        }
+        if (task.Family == "system" && task.Group == ImperiumBountyHelper.DailyTaskGroup)
+        {
+            // 128 皇图霸业每日任务：5 条派兵累计兵力里程碑（3000/6000/10000/15000/20000）复用 147/2 真实派兵今日累计。
+            ImperiumBountyHelper.ClassifyDaily(task, config);
+            return;
+        }
+        if (task.Family == "system" && task.Group == DailyRechargeTaskHelper.TaskGroup)
+        {
+            // 91 每日充值面板累计充值次数任务（MiscConfig.dayRecharge=[91,1]）：进度取累计成功充值次数 PurchaseSequence。
+            DailyRechargeTaskHelper.Classify(task, config);
+            return;
+        }
+        if (task.Family == "system" && task.Group == AIAssistHelper.LoginTaskGroup &&
+            task.Index == AIAssistHelper.LoginTaskIndex && task.Id == AIAssistHelper.LoginTaskId)
+        {
+            // 96/1/1 智能辅助系统（sysId=738）累计登录天数条件任务：无 awardList，仅作为激活条件/面板进度来源。
+            if (task.Type == AIAssistHelper.LoginTaskType && task.Target == AIAssistHelper.LoginTaskTarget &&
+                Int(task.Raw, "sysId") == AIAssistHelper.SystemId)
+            {
+                task.EventKind = AIAssistHelper.LoginTaskEventKind;
+                task.Protocol = "796874/935325：S9/31、33；C9/31、32，累计登录天数取 RedPacketActivities.LoginDays";
+            }
+            else
+                task.Blockers.Add("无效：智能辅助登录任务 96/1/1 的 type/target/sysId 与已核对配置不符。");
             return;
         }
         if (task.Family == "main")
@@ -230,8 +267,49 @@ internal sealed class TaskConfigCache
                 task.Type == 32 && Int(task.Raw, "sysId") == NoviceGiftHelper.SystemId &&
                 task.Target == config.Table("MiscConfig").GetProperty("openGift").GetArrayLength())
                 task.EventKind = "novice-gift";
-            else if (task.Type == 242 && Int(task.Raw, "param") == 7)
-                task.EventKind = "world-chat";
+            else if (task.Type == 242 && Int(task.Raw, "param") is 7 or 10)
+            {
+                // 世界频道(param=7)与跨服频道(param=10)发言日常均由真实聊天成功事件推进。
+                int channel = Int(task.Raw, "param");
+                task.EventKind = channel == 7 ? "world-chat" : "cross-chat";
+                task.EventIds = [channel];
+            }
+            else if (task.Type == 133)
+                // 行会支线：加入或创建行会；完成事实由角色权威GuildId重算。
+                task.EventKind = "guild-join";
+            else if (task.Family == "achievement" && task.Type == 404 && task.Target == 1 &&
+                MainLandGiftHelper.IsAwardTask(config, Int(task.Raw, "param")))
+            {
+                // 成就 type404（emLandGiftAward，如 260001 领取第1大陆礼包）：param 指向 LandGiftConfig，
+                // 客户端按 getRealRecharge() >= LandGiftConfig[param].recharge 置可领取。
+                task.EventKind = MainLandGiftHelper.TaskEventKind;
+                task.EventIds = [Int(task.Raw, "param")];
+            }
+            else if (task.Family == "achievement" && task.Type == EquipInsureHelper.TaskType &&
+                task.Target == 1)
+            {
+                // 成就 type413（270000 装备投保）：完成一次真实装备投保（EquipInsureHelper 累计成功次数）。
+                // 客户端 TaskType 未单独定义 413，任务列表按服务端下发 state/value 显示可领取，领取走 C9/3。
+                task.EventKind = EquipInsureHelper.TaskEventKind;
+            }
+            else if (task.Family == "achievement" && LegacyBountyHelper.IsDisplayOnlyTask(task.Raw))
+            {
+                // 成就 type203（emFinishHuntTask，210011 悬赏狼斥候）：1460 config.cfg 缺 HuntTask 三表、
+                // CustomWinConf 无 BountyPanel、MonstersConfig 无“狼斥候”；线上 9377 仅下发 state=0/value=0 展示。
+                // 本地按线上列表下发对齐，不接伪造事件；真实悬赏玩法仍阻塞。
+                task.EventKind = LegacyBountyHelper.TaskEventKind;
+                task.Protocol = "796874/538443：S9/5、S9/7；C9/3（仅列表停留下发对齐线上，无真实悬赏玩法事件）";
+            }
+            else if (task.Family == "system" && task.Type == WarSoulTaskHelper.RecipeTaskType &&
+                WarSoulTaskHelper.IsRecipeTask(config, task.Type, task.Target, task.Raw))
+            {
+                // 系统任务 type402（124/1/1 合成献祭魔鼎 param 111001001、129/1/1 激活战意熔炉 param 123001001）：
+                // param 编码 type*1000000+tab*1000+index，按真实合成成功计数 compound:{type}:{tab}:{index}:count 重算。
+                task.EventKind = WarSoulTaskHelper.RecipeEventKind;
+            }
+            else if (task.Type == 265)
+                // 玩心盒子/紫玩盒子平台支线：本地按已完成处理，可领取（无道具奖励，仅称号/完成事实）。
+                task.EventKind = "platform-box";
             else if (task.Type == 8)
                 task.EventKind = "level";
             else if (task.Family == "system" && task.Group == 95 && task.Index == 1 &&

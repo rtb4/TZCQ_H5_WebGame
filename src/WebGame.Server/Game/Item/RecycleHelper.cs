@@ -11,7 +11,7 @@ internal static class RecycleHelper
 
     /// <summary>在同一候选快照内验证回收实例、扣物并发放配置奖励。</summary>
     /// <param name="role">独立事务候选。</param><param name="config">固定客户端配置。</param>
-    /// <param name="bag">真实配置允许回收的容器。</param><param name="sort">打开背包时的一号整理分支，否则为零。</param>
+    /// <param name="bag">真实配置允许回收的容器（含 15 魂兽专用袋）。</param><param name="sort">打开背包时的一号整理分支，否则为零。</param>
     /// <param name="parameter">零为普通回收，一为仙玉页显式回收；1001为周天星盘专用回收。</param>
     /// <param name="requests">真实PB中每个物品的实例号和可选校验字段。</param>
     /// <param name="offline">只消费真实离线待领实例，奖励仍留待领区。</param>
@@ -19,8 +19,18 @@ internal static class RecycleHelper
     public static RecycleResult Apply(RoleInfo role, GameConfig config, int bag, int sort, int parameter,
         IReadOnlyList<RecycleEntry> requests, bool offline = false)
     {
-        if ((parameter is 0 or 1) && bag is not (1 or 8) || parameter == 1001 && bag != 18 ||
-            parameter is not (0 or 1 or 1001) || sort is not (0 or 1) || offline && parameter == 1001)
+        // 容器20为图腾魂印专用袋（BagType.PrimordialSoul）：客户端 PrimordialSoulRecycle 手动回收与
+        // PrimordialTotemSys.setAutoRecycle 每秒 sendActAutoRecycle(20,false) 均只发送 param=0 的普通回收。
+        // 容器15为魂兽领域专用袋（BagType.BeastArea）：BeastAreaRecyclePanel 手动回收与
+        // BeastAreaCC.setAutoRecycle→RecycleCC.sendActAutoRecycle(15,false) 自动回收均发送 C3/9 bagType=15 param=0；
+        // 其可回收类别由 BeastAreaRecycleSettingConfig.recycleList 指向 ItemRecycleConfig[4051..4100]，奖励为 710019 魂兽之息。
+        bool primordialSoul = bag == 20;
+        bool beastArea = bag == 15;
+        if ((parameter is 0 or 1) && bag is not (1 or 8) && !(primordialSoul && parameter == 0) &&
+            !(beastArea && parameter == 0) ||
+            parameter == 1001 && bag != 18 ||
+            parameter is not (0 or 1 or 1001) || sort is not (0 or 1) || offline && parameter == 1001 ||
+            offline && primordialSoul || offline && beastArea)
             throw new GameplayException("回收容器或奖励参数无效，物品已保留。");
         if (parameter is 0 or 1 && BagHelper.Capacity(role, config, bag) <= 0)
             throw new GameplayException("回收容器尚未激活。");
@@ -52,11 +62,20 @@ internal static class RecycleHelper
                 !entry.TryGetProperty("recycleRewards", out JsonElement awards) ||
                 awards.ValueKind != JsonValueKind.Array || awards.GetArrayLength() == 0)
                 throw new GameplayException("该物品没有已确认的普通回收奖励。");
+            // 魂印专用袋只允许PrimordialBaseConfig.bagRecycleType列出的4145/4146/4147/5151四类，
+            // 且物品必须是配置声明bagType=20的魂印；远古/永恒魂印无recycle字段在上方即被拒绝。
+            if (primordialSoul && (!BagHelper.IsPrimordialSoulItem(config, item.ItemId) ||
+                !PrimordialRecycleCategory(config, category.GetInt32())))
+                throw new GameplayException("该物品不在魂印回收类别中，物品已保留。");
             if (parameter == 1)
                 // 仙玉页有独立目录，不属于普通ItemRecycleConfig的三页选择列表。
                 RequireXianYuItem(role, config, item.ItemId, awards);
             else
             {
+                // 魂兽专用袋仅允许 useType=87 兽魂/兽骨且回收类别出现在 BeastAreaRecycleSettingConfig（46 个类别）内。
+                if (beastArea && (!BeastAreaHelper.IsEquipItem(config, item.ItemId) ||
+                    !BeastAreaRecycleCategory(config, category.GetInt32())))
+                    throw new GameplayException("该物品不在魂兽回收目录中，物品已保留。");
                 // 星盘只允许专用袋内、专用设置目录明确列出的蓝紫星纹，不能借param1001回收其它物品。
                 if (parameter == 1001 && (!AstrolabeHelper.IsItem(config, item.ItemId) ||
                     !config.Table("ZtAstrolabeRecycleConfig").EnumerateObject()
@@ -296,6 +315,47 @@ internal static class RecycleHelper
         while (count > 1 && masks[count - 1] == 0)
             count--;
         return masks[..count];
+    }
+
+    /// <summary>判断类别是否在 BeastAreaRecycleSettingConfig 的兽魂回收设置目录（各子类 recycleList[].id）中。</summary>
+    /// <param name="config">固定配置。</param><param name="type">真实回收类别编号（ItemRecycleConfig 键）。</param>
+    /// <returns>任一品阶/通用或职业列表显式包含该类别时为真。</returns>
+    private static bool BeastAreaRecycleCategory(GameConfig config, int type) =>
+        HasBeastAreaRecycleCategory(config.Table("BeastAreaRecycleSettingConfig"), type);
+
+    /// <summary>递归查看兽魂回收设置分组的 recycleList 项 id；结构为 品阶→分组→recycleList。</summary>
+    private static bool HasBeastAreaRecycleCategory(JsonElement node, int type)
+    {
+        if (node.ValueKind == JsonValueKind.Array)
+        {
+            foreach (JsonElement child in node.EnumerateArray())
+                if (HasBeastAreaRecycleCategory(child, type))
+                    return true;
+            return false;
+        }
+        if (node.ValueKind != JsonValueKind.Object)
+            return false;
+        if (node.TryGetProperty("recycleList", out JsonElement list) && list.ValueKind == JsonValueKind.Array)
+            foreach (JsonElement row in list.EnumerateArray())
+                if (row.ValueKind == JsonValueKind.Object && row.TryGetProperty("id", out JsonElement id) &&
+                    id.ValueKind == JsonValueKind.Number && id.GetInt32() == type)
+                    return true;
+        foreach (JsonProperty property in node.EnumerateObject())
+            if (HasBeastAreaRecycleCategory(property.Value, type))
+                return true;
+        return false;
+    }
+
+    /// <summary>判断类别是否在PrimordialBaseConfig.bagRecycleType魂印回收目录中。</summary>
+    /// <param name="config">固定配置。</param><param name="type">真实回收类别编号。</param>
+    /// <returns>配置数组显式包含该类别时为真。</returns>
+    private static bool PrimordialRecycleCategory(GameConfig config, int type)
+    {
+        if (!config.Table("PrimordialBaseConfig").TryGetProperty("bagRecycleType", out JsonElement types) ||
+            types.ValueKind != JsonValueKind.Array)
+            return false;
+        return types.EnumerateArray().Any(value => value.ValueKind == JsonValueKind.Number &&
+            value.TryGetInt32(out int id) && id == type);
     }
 
     /// <summary>读取真实回收类别，不允许通过请求构造未配置类别。</summary>

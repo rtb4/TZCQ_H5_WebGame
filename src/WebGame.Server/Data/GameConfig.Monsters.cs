@@ -91,6 +91,8 @@ public sealed partial class GameConfig
         AddFireLandMonsterSeeds();
         AddFixedBossSpawns();
         AddYaochiFairylandSpawns();
+        AddReliveSysFbSpawns();
+        AddSwordTowerSwordSlot();
         (int densityMapCount, int densityEntityCount) = ApplyMonsterDensity(densityRules);
         ReportBountySpawnCoverage();
         WriteMonsterCoverageReport(catalog, densityRules, densityMapCount, densityEntityCount);
@@ -475,6 +477,28 @@ public sealed partial class GameConfig
                     spawn.X, spawn.Y, spawn.Count, spawn.RespawnSeconds, spawn.Source,
                     spawn.SourceKind, true, [],
                     $"固定地图模板坐标复用，配置周期{spawn.RespawnSeconds}秒");
+        }
+    }
+
+    /// <summary>为岁典夺宝（副本30000）启用本地生命周期 BOSS 目录，去重原清单中的重复禁用候选。</summary>
+    private void AddReliveSysFbSpawns()
+    {
+        foreach (SceneInfo map in maps.Values.Where(map =>
+                     ReliveSysFbHelper.IsMap(map.InstanceId, map.SceneId)))
+        {
+            IReadOnlyList<MonsterSpawn> spawns = ReliveSysFbHelper.Spawns(this, map);
+            if (spawns.Count == 0) continue;
+            // 原 monster-spawns.json 中 12 条 273001-273008 候选全部禁用且含 4 条重复扫描；
+            // 这里统一替换为 ReliveSysFbBase.bossInfos 去重后的 8 只 BOSS，原始清单保留供审计。
+            HashSet<int> replaced = spawns.Select(spawn => spawn.MonsterId).ToHashSet();
+            map.Spawns.RemoveAll(spawn => replaced.Contains(spawn.MonsterId));
+            map.Spawns.AddRange(spawns);
+            foreach (MonsterSpawn spawn in spawns)
+                AddMonsterCoverage(spawn.Key, map.InstanceId, map.SceneId, spawn.MonsterId,
+                    spawn.X, spawn.Y, spawn.Count, spawn.RespawnSeconds, spawn.Source,
+                    spawn.SourceKind, true, [],
+                    "岁典夺宝本地生命周期：每场副本每只BOSS生成一次；死亡后不单独重生，清场后的下一次入场重建");
+            UIMessage.SendUIMsg($"岁典夺宝BOSS目录：场景 {map.InstanceId}/{map.SceneId} 启用 {spawns.Count} 只BOSS（273001-273008）。");
         }
     }
 

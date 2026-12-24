@@ -1,0 +1,11 @@
+syntax = "proto2";
+package webgame.aiassist;
+option csharp_namespace = "WebGame.Server.AIAssistProtocol";
+
+// 固定客户端 AiSecretaryCC（系统 168/169/170，PackageID.SmallFunc）：
+// s2cAIAssistInfo: actCnt=1(int32 required), isDailyAwarded=2(int32 required), count=3(double optional)
+message AIAssistInfoResponse {
+  required int32 actCnt = 1;
+  required int32 isDailyAwarded = 2;
+  optional double count = 3;
+}

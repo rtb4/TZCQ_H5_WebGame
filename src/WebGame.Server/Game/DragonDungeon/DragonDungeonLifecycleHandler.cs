@@ -37,7 +37,37 @@ public sealed partial class NetworkEngine
                     role.Game.DragonDungeons.SoulSweepUnlocked.Contains(attempt.Index) &&
                     HasDragonSoulSweepPrivilege(role));
         }
-        await ExitDragonDungeonAsync(session);
+        UIMessage.SendLogger($"个人副本结束退出 kind={attempt.Kind} index={attempt.Index} " +
+            $"完成={attempt.Completed} 血量={role.Hp} 到期={attempt.ExpiresAt}");
+        try
+        {
+            await ExitDragonDungeonAsync(session);
+        }
+        catch (SaveUncertainException) { throw; }
+        catch (Exception ex)
+        {
+            // 通关后卡在副本里：退出链路上任何前置专属副本判断（渡劫、天劫、静默副本等）
+            // 抛错都会让玩家留在个人实例里越点越卡，这里必须兜底直送主城。
+            UIMessage.SendLogger($"个人副本退出失败 kind={attempt.Kind} index={attempt.Index}：{ex.Message}");
+            try
+            {
+                await TransferDragonDungeonAsync(session, config.GetMap(50003, 7003), candidate =>
+                {
+                    candidate.Game.DragonDungeons.Active = null;
+                    if (candidate.Hp <= 0)
+                    {
+                        candidate.Hp = candidate.HpMax;
+                        candidate.Mp = candidate.MpMax;
+                    }
+                });
+                await SendDragonDungeonStateAsync(session, roles.Get(session));
+            }
+            catch (SaveUncertainException) { throw; }
+            catch (Exception inner)
+            {
+                UIMessage.SendLogger($"个人副本兜底回城失败 kind={attempt.Kind} index={attempt.Index}：{inner.Message}");
+            }
+        }
     }
 
     /// <summary>处理原生退出副本请求，返回入场前公开地图，已无效时回到固定主城。</summary>
@@ -46,8 +76,15 @@ public sealed partial class NetworkEngine
     {
         if (await TryExitAscensionRoadAsync(session)) return;
         if (await TryExitStrongerTreasureAsync(session)) return;
+        // 剑魂秘境（SilentFb=61）结果窗按钮/退出提示发送原生 C1/4，返回盟重省并清理本轮个人副本。
+        if (await TryExitSilentFbAsync(session)) return;
+        // 次元矿场（740 MineCC）208001/34001 原生退出（r207）：返回盟重省，保留矿工与矿石背包进度。
+        if (await TryExitMineAsync(session)) return;
+        // 荡妖除魔镇魔塔（735）原生退出：返回盟重省并清理公共场景当前层 BOSS（CloseTipWin 关闭/玩家主动退出共用 C1/4）。
+        if (await TryExitCrossTowerAsync(session)) return;
         // 原生退出消息由多个专属副本共用，先交还已结束天劫的准确退出流程。
         if (await TryExitMainlandTrialAsync(session)) return;
+        if (await TryExitSilentFbAsync(session)) return;
         RoleInfo role = roles.Get(session);
         DragonDungeonAttemptInfo? attempt = role.Game.DragonDungeons.Active;
         if (attempt is null && DragonDungeonHelper.IsMap(role.InstanceId, role.MapId) &&
@@ -57,21 +94,28 @@ public sealed partial class NetworkEngine
             await TransferDragonDungeonAsync(session, config.GetMap(50003, 7003), null);
             return;
         }
-        if (attempt is null || !DragonDungeonHelper.IsPrivateMap(role.InstanceId, role.MapId))
-            throw new GameplayException("当前不在可退出的个人副本。");
-        SceneInfo target = config.GetMap(50003, 7003);
-        if (config.IsOpenMap(attempt.ReturnInstanceId, attempt.ReturnSceneId) &&
-            !DragonDungeonHelper.IsPrivateMap(attempt.ReturnInstanceId, attempt.ReturnSceneId) &&
-            !MainlandSupportHelper.IsTrialMap(attempt.ReturnInstanceId, attempt.ReturnSceneId) &&
-            !ChangeJobMapHelper.IsMap(attempt.ReturnInstanceId, attempt.ReturnSceneId))
+        // 1/4是客户端所有副本共用的退出按钮，不只属于DragonDungeon模块。
+        // 普通私有副本（如西游界37001）没有DragonDungeons.Active，旧实现在这里抛错，
+        // 客户端只表现为按钮毫无反应；只要当前InstanceConfig明确非公开，就按原生退出回主城。
+        if (attempt is null && IsNativeExitDungeon(config.GetMap(role.InstanceId, role.MapId)))
         {
-            SceneInfo previous = config.GetMap(attempt.ReturnInstanceId, attempt.ReturnSceneId);
-            if (previous.HasDefaultBorn) target = previous;
+            await TransferDragonDungeonAsync(session, config.GetMap(50003, 7003), candidate =>
+            {
+                if (candidate.Hp <= 0)
+                {
+                    candidate.Hp = candidate.HpMax;
+                    candidate.Mp = candidate.MpMax;
+                }
+            });
+            return;
         }
-        await TransferDragonDungeonAsync(session, target, candidate =>
+        // 走到这里说明客户端显示了退出按钮，但该地图既没有 DragonDungeons.Active，
+        // InstanceConfig 又标了 isPublic=1（如万兽荒原、五行地狱等玩法图带自己的进入方式）。
+        // 旧实现直接抛「当前不在可退出的个人副本」，玩家点退出只看到错误提示、无法离场。
+        // 本地单服统一按原生退出回主城，并顺手清掉可能残留的个人挑战事实。
+        await TransferDragonDungeonAsync(session, config.GetMap(50003, 7003), candidate =>
         {
             candidate.Game.DragonDungeons.Active = null;
-            // 死亡退出按主城复活规则处理；不把角色留在无法复活的失效个人实例。
             if (candidate.Hp <= 0)
             {
                 candidate.Hp = candidate.HpMax;
@@ -80,6 +124,11 @@ public sealed partial class NetworkEngine
         });
         await SendDragonDungeonStateAsync(session, roles.Get(session));
     }
+
+    /// <summary>判断当前地图是否是客户端会显示原生退出按钮的私有副本。</summary>
+    /// <param name="map">角色当前地图。</param><returns>InstanceConfig明确非公开时为真。</returns>
+    private static bool IsNativeExitDungeon(SceneInfo map) =>
+        CombatEffectHelper.Number(map.InstanceDefinition, "isPublic") != 1;
 
     /// <summary>普通切图后或断线清理仅本角色挑战的运行内容，共享场景回调会跳过已移除怪物。</summary>
     /// <param name="session">持账号门的准确会话。</param>

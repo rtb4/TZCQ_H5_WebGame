@@ -16,6 +16,21 @@ public sealed partial class NetworkEngine
     private async Task QueryDragonTreasureRankAsync(ClientSession session, byte[] body)
     {
         int[] values = StrongerInts(body, 2);
+        if (values[0] == 11)
+        {
+            // 土豪排行（type4）复用25/3：本地无其他玩家时返回空的大标排行。
+            RoleInfo bannerRole = roles.Get(session);
+            if (!ActivityHelper.IsOpen(bannerRole, config, 11))
+                throw new GameplayException("该活动尚未开放。");
+            using GameByteWriter bannerWriter = new();
+            bannerWriter.Int(0); // isDaBiao
+            bannerWriter.Int(0); // indexCurrDabiao
+            bannerWriter.Int(0); // myRankVal
+            bannerWriter.Int(1013); // rankType
+            bannerWriter.Int(0); // rows
+            await SendAsync(session, 25, 3, bannerWriter.ToArray());
+            return;
+        }
         if (values[0] is not (48 or 1313) || values[1] != 0)
             throw new GameplayException("龙宫排行活动或查询页无效。");
         RoleInfo role = roles.Get(session);

@@ -53,7 +53,10 @@ public sealed partial class NetworkEngine
         this.repository = repository;
         this.config = config;
         this.tickets = tickets;
-        // 在接入任何玩家前恢复公共预留；只用数据库权威角色判断扣材是否已经提交。
+        // 在接入任何玩家前初始化赛区编号并恢复公共预留；只用数据库权威角色判断扣材是否已经提交。
+        ImperiumCampHelper.Initialize(settings.ServerId);
+        GuildHelper.Initialize(config, settings.ServerId);
+        SilentFirstHelper.Initialize(config, settings.ServerId);
         MainlandHelper.Initialize(config, settings.ServerId);
         MainlandPublicState mainland = MainlandHelper.PublicState(config);
         mainland.Gate.Wait();
@@ -548,6 +551,9 @@ public sealed partial class NetworkEngine
         }
         catch (GameplayException ex)
         {
+            // 进入地图（C1/68）失败时记录具体原因，便于核对副本入口校验（r205 次元矿 208001/34001）。
+            if (packet.SystemId == 1 && packet.MessageId == 68)
+                UIMessage.SendLogger($"进入地图失败 1/68：{ex.Message}");
             await SendNoticeAsync(session, ex.Message);
         }
         catch (SaveUncertainException)
@@ -558,6 +564,9 @@ public sealed partial class NetworkEngine
             IOException or Google.Protobuf.InvalidProtocolBufferException))
         {
             // 协议解码在分发前完成；业务意外不应伪装成网络错误并整条断开。
+            // 进入地图（C1/68）的意外异常记录类型与消息，避免入口失败无迹可查（r205）。
+            if (packet.SystemId == 1 && packet.MessageId == 68)
+                UIMessage.SendLogger($"进入地图异常 1/68：{ex.GetType().Name}，{ex.Message}");
             //UIMessage.SendLogger($"游戏请求 {packet.SystemId}/{packet.MessageId} 失败：{ex.GetType().Name}，{ex.Message}");
             //await SendNoticeAsync(session, "请求处理失败，请稍后重试。");
         }
@@ -685,6 +694,11 @@ public sealed partial class NetworkEngine
                     return Task.CompletedTask;
                 }, failures);
                 await CompleteShutdownStepAsync(() => LeaveSceneAsync(session), failures);
+                if (session.ActorId != 0 && !session.IsOfflineRobot && registerOffline)
+                {
+                    try { await SyncGuildMemberPresenceAsync(session, session.ActorId, false); }
+                    catch (Exception ex) { UIMessage.SendLogger($"行会成员下线状态同步失败：{ex.GetType().Name}，{ex.Message}"); }
+                }
                 await CompleteShutdownStepAsync(() =>
                 {
                     // 断线只更新内存离线池，角色与池记录由周期存档统一写回数据库。
@@ -769,6 +783,7 @@ public sealed partial class NetworkEngine
         await StartFirstAchievementsAsync();
         await StartFlippingFunAsync();
         await StartMarkSixAsync();
+        await StartImperiumAsync();
         await StartCountryWarAsync();
         await StartOfflineHangupAsync();
     }

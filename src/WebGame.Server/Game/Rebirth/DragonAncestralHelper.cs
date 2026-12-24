@@ -66,8 +66,7 @@ internal static class DragonAncestralHelper
         foreach (ItemInfo item in role.Game.Items.Where(item => Positions.Contains(item.EquipSlot))
                      .OrderBy(item => item.EquipSlot).ThenBy(item => item.Uid))
         {
-            JsonElement entry = config.Table("EquipConfig")
-                .GetProperty(item.ItemId.ToString(CultureInfo.InvariantCulture));
+            JsonElement entry = config.Entry("EquipConfig", item.ItemId);
             if (!entry.TryGetProperty("specAttr", out JsonElement attributes))
                 continue;
             foreach (JsonElement row in attributes.EnumerateArray())
@@ -100,7 +99,7 @@ internal static class DragonAncestralHelper
     /// <param name="config">固定客户端配置。</param><param name="level">有效套装档位。</param>
     /// <returns>对应档位配置；配置缺失时按固定数据错误抛出。</returns>
     private static JsonElement FindLevel(GameConfig config, int level) =>
-        config.Table("EquipTypeSuitLevelConfig").GetProperty(SuitId.ToString(CultureInfo.InvariantCulture))
+        config.Entry("EquipTypeSuitLevelConfig", SuitId)
             .GetProperty(level.ToString(CultureInfo.InvariantCulture)).GetProperty("8");
 
     /// <summary>仅在法象附体Buff仍有效时允许始祖套装压制。</summary>

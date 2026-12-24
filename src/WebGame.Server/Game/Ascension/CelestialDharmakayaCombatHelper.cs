@@ -28,7 +28,7 @@ internal static class CelestialDharmakayaCombatHelper
                     foreach (JsonElement id in level.Value.GetProperty(field).EnumerateArray())
                     {
                         int skill = id.GetInt32();
-                        JsonElement row = config.Table("SkillsConfig").GetProperty(skill.ToString(CultureInfo.InvariantCulture));
+                        JsonElement row = config.Entry("SkillsConfig", skill);
                         bool active = CombatEffectHelper.Number(row, "ftTime") > 0;
                         bool composite = CombatEffectHelper.Number(row, "calcType") == 6;
                         FaShenSkillRule rule = new(formId, star, active, composite);
@@ -68,13 +68,13 @@ internal static class CelestialDharmakayaCombatHelper
     internal static bool ValidateSkillClosure(GameConfig config, int skill)
     {
         if (!IsSkill(config, skill) ||
-            !config.Table("SkillsConfig").TryGetProperty(skill.ToString(CultureInfo.InvariantCulture), out JsonElement row) ||
+            !config.TryEntry("SkillsConfig", skill, out JsonElement row) ||
             CombatEffectHelper.Number(row, "calcType", 1) is not (0 or 1 or 6))
             return false;
         foreach (string field in new[] { "selfEff", "tarEff", "otarEff" })
             if (row.TryGetProperty(field, out JsonElement effects))
                 foreach (JsonElement value in effects.EnumerateArray())
-                    if (!config.Table("EffectsConfig").TryGetProperty(value.GetInt32().ToString(CultureInfo.InvariantCulture),
+                    if (!config.TryEntry("EffectsConfig", value.GetInt32(),
                             out JsonElement effect) || CombatEffectHelper.Number(effect, "type") is not (0 or 1 or 3 or 4 or 26))
                         return false;
         if (row.TryGetProperty("otherSkills", out JsonElement children))
@@ -89,7 +89,7 @@ internal static class CelestialDharmakayaCombatHelper
     internal static CombatEffectInfo? FormEffect(RoleInfo role, GameConfig config, long now) =>
         role.Combat.Effects.Values.FirstOrDefault(effect => effect.ExpiresAt > now &&
             IsSkill(config, effect.Skill) &&
-            config.Table("EffectsConfig").TryGetProperty(effect.Id.ToString(CultureInfo.InvariantCulture),
+            config.TryEntry("EffectsConfig", effect.Id,
                 out JsonElement row) && CombatEffectHelper.Number(row, "type") == 26);
 
     /// <summary>验证subCond35要求的当前法身，阵容中存在但未变身不算满足。</summary>
@@ -98,15 +98,14 @@ internal static class CelestialDharmakayaCombatHelper
     internal static bool MatchesForm(SkillContext context, int form)
     {
         CombatEffectInfo? effect = FormEffect(context.Source, context.Config, context.Now);
-        return effect is not null && CombatEffectHelper.Number(context.Config.Table("EffectsConfig")
-            .GetProperty(effect.Id.ToString(CultureInfo.InvariantCulture)).GetProperty("args"), "d") == form;
+        return effect is not null && CombatEffectHelper.Number(context.Config.Entry("EffectsConfig", effect.Id).GetProperty("args"), "d") == form;
     }
 
     /// <summary>读取真实目标效果快照，眩晕、冰冻、定身及移速归零满足九天雷罚追加条件。</summary>
     /// <param name="context">已复验目标的当前效果。</param><returns>目标确有控制效果时为真。</returns>
     internal static bool TargetControlled(SkillContext context) => context.TargetEffects.Keys.Any(id =>
     {
-        if (!context.Config.Table("EffectsConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture),
+        if (!context.Config.TryEntry("EffectsConfig", id,
                 out JsonElement effect) || !effect.TryGetProperty("args", out JsonElement args))
             return false;
         int type = CombatEffectHelper.Number(effect, "type");
@@ -128,7 +127,7 @@ internal static class CelestialDharmakayaCombatHelper
             !Rules.GetValue(config, BuildRules).TryGetValue(root.Skill, out FaShenSkillRule? current) ||
             current.Form != rule.Form)
             return;
-        JsonElement definition = config.Table("EffectsConfig").GetProperty(root.Id.ToString(CultureInfo.InvariantCulture));
+        JsonElement definition = config.Entry("EffectsConfig", root.Id);
         effect.ParentGroup = CombatEffectHelper.Number(definition, "group", root.Id);
         effect.ExpiresAt = Math.Min(effect.ExpiresAt, root.ExpiresAt);
     }
@@ -171,7 +170,7 @@ internal static class CelestialDharmakayaCombatHelper
             if (effect.ExpiresAt <= now || !CombatEffectHelper.HasParent(state, effect) ||
                 !IsSkill(config, effect.Skill))
                 continue;
-            JsonElement definition = config.Table("EffectsConfig").GetProperty(effect.Id.ToString(CultureInfo.InvariantCulture));
+            JsonElement definition = config.Entry("EffectsConfig", effect.Id);
             if (CombatEffectHelper.Number(definition, "type") != 3)
                 continue;
             JsonElement args = definition.GetProperty("args");
@@ -188,8 +187,7 @@ internal static class CelestialDharmakayaCombatHelper
     {
         long now = Environment.TickCount64;
         CombatEffectInfo? root = FormEffect(role, config, now);
-        int form = root is null ? 0 : CombatEffectHelper.Number(config.Table("EffectsConfig")
-            .GetProperty(root.Id.ToString(CultureInfo.InvariantCulture)).GetProperty("args"), "d");
+        int form = root is null ? 0 : CombatEffectHelper.Number(config.Entry("EffectsConfig", root.Id).GetProperty("args"), "d");
         yield return (216, form);
         yield return (217, root is null ? 0 : root.ClientDeadlineUnixMilliseconds / 1000d);
     }
@@ -211,7 +209,7 @@ internal sealed class CelestialDharmakayaChainScript : ConfiguredSkillScript
     {
         if (Started || Stopped) return [];
         Started = true;
-        children = context.Config.Table("SkillsConfig").GetProperty(context.SkillId.ToString(CultureInfo.InvariantCulture))
+        children = context.Config.Entry("SkillsConfig", context.SkillId)
             .GetProperty("otherSkills").EnumerateArray().Select(value => value.GetInt32()).ToArray();
         nextAt = context.Now;
         List<SkillAction> actions = [Resolve(context)];

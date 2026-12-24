@@ -137,7 +137,7 @@ internal static class SkillUiRuleHelper
     {
         if (value.ValueKind == JsonValueKind.Array)
         {
-            if (value.GetArrayLength() > 0 && value[0].TryGetInt32(out int first) &&
+            if (value.GetArrayLength() > 0 && value[0].TryInt32(out int first) &&
                 first == resourceId)
                 return true;
             return value.EnumerateArray().Any(child => ContainsSkillResource(child, resourceId));
@@ -160,7 +160,7 @@ internal static class SkillUiRuleHelper
         foreach (string field in new[] { "skill", "godskill" })
             if (level.TryGetProperty(field, out JsonElement skills) &&
                 skills.ValueKind == JsonValueKind.Array &&
-                skills.EnumerateArray().Any(value => value.TryGetInt32(out int id) && id == skillId))
+                skills.EnumerateArray().Any(value => value.TryInt32(out int id) && id == skillId))
                 return true;
         return false;
     }
@@ -362,5 +362,5 @@ internal static class SkillUiRuleHelper
     /// <returns>有效整数，缺项或类型错误为负一。</returns>
     private static int Number(JsonElement entry, string name) =>
         entry.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number &&
-        value.TryGetInt32(out int number) ? number : -1;
+        value.TryInt32(out int number) ? number : -1;
 }

@@ -54,9 +54,24 @@ public sealed partial class NetworkEngine
     /// <returns>持久化及全量套装响应完成。</returns>
     private async Task ActivateAstrolabeSuitAsync(ClientSession session, byte[] body)
     {
-        if (body.Length != 12) throw new InvalidDataException("星盘套装激活正文长度无效。");
+        if (body.Length != 12) throw new InvalidDataException("套装激活正文长度无效。");
         int id = BinaryPrimitives.ReadInt32LittleEndian(body), level = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         int point = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8));
+        // 122 图腾魂印：客户端 ZhouTianXingCC.sendActivateSuit(t,e,i) 同样发送 C127/78；
+        // 五图腾通灵套装 128..132 使用 needAct=1 的独立档位与存档键，不走星盘 106..117 的星纹条件。
+        if (PrimordialTonglingHelper.IsSuitId(id))
+        {
+            PrimordialTonglingHelper.ValidateRequest(config, id, level, point);
+            RoleInfo current = roles.Get(session);
+            if (PrimordialTonglingHelper.IsActivated(current, id, level, point))
+            {
+                await SendAstrolabeStateAsync(session, current);
+                return;
+            }
+            await CommitGameplayAsync(session, role =>
+                PrimordialTonglingHelper.Activate(role, config, id, level, point));
+            return;
+        }
         if (id is < 106 or > 117 || level is < 1 or > 6 || point is not (3 or 6 or 12))
             throw new GameplayException("星盘套装激活参数无效。");
         RoleInfo before = roles.Get(session);
@@ -88,13 +103,13 @@ public sealed partial class NetworkEngine
         await SendEquipmentSuitShowAsync(session, role);
     }
 
-    /// <summary>按原生全量布局发送展示事实，再发送星盘永久激活档，避免重登重复弹展示窗口。</summary>
+    /// <summary>按原生全量布局发送展示事实，再发送星盘/祖灵通灵永久激活档，避免重登重复弹展示窗口。</summary>
     /// <param name="session">接收连接。</param><param name="role">已提交角色。</param>
     /// <returns>127/58及127/79均已发送。</returns>
     private async Task SendAstrolabeStateAsync(ClientSession session, RoleInfo role)
     {
         await SendEquipmentSuitShowAsync(session, role);
-        var states = AstrolabeHelper.States(role, config).ToArray();
+        var states = SuitStates(role);
         using GameByteWriter writer = new();
         writer.Int(states.Length);
         foreach (var state in states)
@@ -105,6 +120,12 @@ public sealed partial class NetworkEngine
         }
         await SendAsync(session, 127, 79, writer.ToArray());
     }
+
+    /// <summary>127/79 全量同时包含星盘 106..117 与五图腾通灵 128..132，客户端 ZhouTianXingCC.actSuitArr 共用。</summary>
+    /// <param name="role">角色激活事实。</param>
+    /// <returns>稳定的套装激活三元组序列。</returns>
+    private (int Id, int Level, int Point)[] SuitStates(RoleInfo role) => AstrolabeHelper.States(role, config)
+        .Concat(PrimordialTonglingHelper.States(role, config)).ToArray();
 
     /// <summary>恢复全部已保存展示日志，每项两个int与固定客户端postShowLog对应。</summary>
     /// <param name="session">接收连接。</param><param name="role">真实日志事实。</param>
@@ -128,7 +149,7 @@ public sealed partial class NetworkEngine
     /// <returns>必要原生通知完成。</returns>
     private async Task SendAstrolabeChangesAsync(ClientSession session, RoleInfo before, RoleInfo after)
     {
-        if (!AstrolabeHelper.States(before, config).SequenceEqual(AstrolabeHelper.States(after, config)))
+        if (!SuitStates(before).SequenceEqual(SuitStates(after)))
             await SendAstrolabeStateAsync(session, after);
         // 一次遍历配置算出全部开放槽位，避免48个槽位重复枚举星宿配置。
         HashSet<int> oldOpen = AstrolabeHelper.OpenPositions(before, config);

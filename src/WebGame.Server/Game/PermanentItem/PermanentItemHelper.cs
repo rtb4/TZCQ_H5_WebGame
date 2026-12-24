@@ -55,9 +55,12 @@ internal static class PermanentItemHelper
         foreach ((int id, int percent) in new (int, int)[]
         {
             (119125,10),(119126,20),(119127,100),(119178,1),(119179,5),(119180,10),(119183,50),
-            (21132,200),(451105,300)
+            (21132,200)
         })
             rules[id] = [(70, percent * 100)];
+        // 451105（刀刀爆）是随机buff宝箱开出的15天极品buff，由TeQuan 438限时特权与BuffHelper掉率加成处理；
+        // 这里保留空规则仅用于兼容旧存档中已存在的PermanentItems.Uses[451105]，不再贡献永久属性也不开放永久使用。
+        rules[451105] = [];
         foreach ((int id, int percent) in new (int, int)[]
         {
             (119147,38),(119216,6),(119221,12),(119226,18),(119231,30),(119236,8),(119242,16),
@@ -128,6 +131,7 @@ internal static class PermanentItemHelper
     /// <param name="entry">真实ItemConfig条目。</param><returns>可执行本模块来源处理时为真。</returns>
     public static bool IsSupported(JsonElement entry) =>
         entry.TryGetProperty("id", out JsonElement id) &&
+        id.GetInt32() != 451105 &&
         (FixedRules.ContainsKey(id.GetInt32()) || RandomIds.Contains(id.GetInt32()));
 
     /// <summary>供读档校验准确来源编号，不依据客户端提交的道具字段恢复未知奖励。</summary>
@@ -166,8 +170,7 @@ internal static class PermanentItemHelper
             throw new DuplicateItemException();
         if (OnceIds.Contains(id) && count != 1)
             throw new GameplayException("该永久能力只能单次使用，物品已保留。");
-        int limit = privilegeId > 0 && config.Table("TeQuanConfig").TryGetProperty(
-            privilegeId.ToString(CultureInfo.InvariantCulture), out JsonElement privilege)
+        int limit = privilegeId > 0 && config.TryEntry("TeQuanConfig", privilegeId, out JsonElement privilege)
                 ? CombatEffectHelper.Number(privilege, "effStackMax") : 0;
         int previous = privilegeId > 0 ? PermanentItemRuleHelper.Count(role, privilegeId) : 0;
         // 超过配置上限的部分统一按1万非流通灵符回收，已接受部分继续生效。
@@ -242,7 +245,9 @@ internal static class PermanentItemHelper
         }
         int potential = checked(PermanentItemRuleHelper.Count(role, 257) +
             PermanentItemRuleHelper.Count(role, 318) + PermanentItemRuleHelper.Count(role, 319));
-        if (potential > 0) result.Add(new(61, potential));
+        // 客户端对61号属性固定显示 smartFormat(value/100)，即协议值是点数的100倍；
+        // 直接写点数会被除成0.0x，面板就一直显示“潜能：0”。
+        if (potential > 0) result.Add(new(61, 100d * potential));
         // 全属性在当前UI语境为三攻、双防和生命；每满1000点衰减一半，不放大掉率或控制数值。
         for (int index = 0; index < potential; index++)
         {

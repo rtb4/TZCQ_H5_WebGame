@@ -12,20 +12,25 @@ internal static class FlyingSwordCommerceHelper
         type == 1 && param is >= 578001 and <= 578004 ||
         type == 12 && param is 970001 or 970002 || type == 34 && param is >= 1 and <= 3;
 
-    /// <summary>取得个人第三日至第十日的完整投资时间窗。</summary>
+    /// <summary>取得个人第一日至第十日的完整投资时间窗。</summary>
     /// <param name="role">持有建角时间的角色。</param><returns>个人UTC+8零点换算的起止Unix秒。</returns>
     public static (int Start, int End) InvestmentTimes(RoleInfo role)
     {
         DateTimeOffset origin = new(role.PersonalOpenTime.Date, role.PersonalOpenTime.Offset);
-        return (checked((int)origin.AddDays(2).ToUnixTimeSeconds()),
+        // 本服放宽：活动从个人第1天零点就开，活动日与个人开服日对齐（原来是第3天才开）。
+        return (checked((int)origin.ToUnixTimeSeconds()),
             checked((int)origin.AddDays(10).ToUnixTimeSeconds()));
     }
+
+    /// <summary>投资活动当前是第几日：已与个人开服日对齐，建角当天即活动第1天。</summary>
+    /// <param name="role">角色。</param><returns>活动第几日，未到建角日为零。</returns>
+    public static int InvestmentDay(RoleInfo role) => role.PersonalOpenDay;
 
     /// <summary>判断角色投资活动是否处于已授权的个人日窗口。</summary>
     /// <param name="role">角色。</param><param name="config">固定配置。</param><returns>允许查询及领取时为真。</returns>
     public static bool InvestmentOpen(RoleInfo role, GameConfig config) =>
-        role.PersonalOpenDay is >= 3 and <= 10 && role.Game.OpenSystems.Contains(602) &&
-        config.Table("ActivityType8Config").TryGetProperty("578", out _);
+        role.PersonalOpenDay is >= 1 and <= 10 && role.Game.OpenSystems.Contains(602) &&
+        config.TryEntry("ActivityType8Config", 578, out _);
 
     /// <summary>判断飞剑降临是否随个人首日及系统955开放。</summary>
     /// <param name="role">角色。</param><returns>允许操作降临礼包时为真。</returns>
@@ -123,7 +128,7 @@ internal static class FlyingSwordCommerceHelper
     public static void ClaimInvestment(RoleInfo role, GameConfig config, int index, int day)
     {
         if (!InvestmentOpen(role, config) || index is < 1 or > 4 || day < 1 ||
-            day > role.PersonalOpenDay - 2 || !InvestmentBought(role, index) ||
+            day > InvestmentDay(role) || !InvestmentBought(role, index) ||
             !InvestmentRows(role, config).GetProperty(index.ToString(CultureInfo.InvariantCulture))
                 .TryGetProperty(day.ToString(CultureInfo.InvariantCulture), out JsonElement row))
             throw new GameplayException("该飞剑投资奖励尚未开放。");
@@ -148,7 +153,7 @@ internal static class FlyingSwordCommerceHelper
                 .Aggregate(0, (bits, day) => bits | (1 << (day - 1)));
             writer.Int(index);
             writer.Int(InvestmentBought(role, index) ? 1 : 0);
-            writer.Int(Math.Clamp(role.PersonalOpenDay - 2, 0, days));
+            writer.Int(Math.Clamp(InvestmentDay(role), 0, days));
             writer.Int(mask);
         }
     }

@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using Google.Protobuf;
+
 namespace WebGame.Server;
 
 /// <summary>模块887750的分类充值额度与终身福利，所有领取均先保存候选再通知。</summary>
@@ -8,6 +11,8 @@ public sealed partial class NetworkEngine
     {
         RegisterEmpty(27, 67, ClaimRealDailyAsync);
         RegisterEmpty(27, 68, ClaimRealBackfillAsync);
+        RegisterBinary(27, 83, ClaimDayRechargeAsync);
+        RegisterMainLandGiftHandlers();
         RegisterRechargePurchaseHandlers();
     }
 
@@ -64,6 +69,37 @@ public sealed partial class NetworkEngine
         await SendAsync(session, 27, 75, writer.ToArray());
         await SendRealRebateStateAsync(session, role);
         await SendRechargePurchaseStateAsync(session, role);
+        await SendPrivilegeGiftStateAsync(session, role);
+        await SendDayRechargeStateAsync(session, role);
+        // 大陆礼包 S27/90 随登录与充值状态同步，客户端 postMainLandGift 据此更新已购项与红点。
+        await SendMainLandGiftStateAsync(session, role);
+    }
+
+    /// <summary>下发特权礼包状态（S27/100 s2cTeQuanGiftInfo）：当前轮次、已购标记；teQuanRewards 保持空数组不伪造。</summary>
+    /// <param name="session">已认证会话。</param>
+    /// <param name="role">已提交角色。</param>
+    /// <returns>27/100 发送完成的任务。</returns>
+    private Task SendPrivilegeGiftStateAsync(ClientSession session, RoleInfo role) =>
+        SendAsync(session, 27, PrivilegeGiftHelper.Message,
+            PrivilegeGiftHelper.BuildResponse(role, config).ToByteArray());
+
+    /// <summary>推送每日充值（DayRechargeCC）阶段状态 S27/82：int 阶段数 + 每阶段（id, 今日可领取次数）。</summary>
+    /// <param name="session">已认证会话。</param><param name="role">角色。</param>
+    /// <returns>状态推送完成的异步。</returns>
+    private Task SendDayRechargeStateAsync(ClientSession session, RoleInfo role) =>
+        SendAsync(session, 27, 82, DayRechargeHelper.BuildUpdate(role, config));
+
+    /// <summary>处理 C27/83 每日充值领取：4 字节小端阶段 id；成功后重新推送 S27/82。</summary>
+    /// <param name="session">会话。</param><param name="body">阶段 id（int32）。</param>
+    /// <returns>领取并刷新状态完成的异步。</returns>
+    private async Task ClaimDayRechargeAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 4)
+            throw new InvalidDataException("每日充值领取请求长度无效。");
+        int stage = BinaryPrimitives.ReadInt32LittleEndian(body);
+        RoleInfo role = await CommitGameplayAsync(session, candidate =>
+            DayRechargeHelper.Claim(candidate, config, stage));
+        await SendDayRechargeStateAsync(session, role);
     }
 
     /// <summary>按固定客户端布局发送真实真充累计与可补领总面值，不增加自定义协议。</summary>
@@ -106,8 +142,20 @@ public sealed partial class NetworkEngine
             .Select(pair => (pair.Key, pair.Value.EndAtUnixSeconds, pair.Value.Claimed))
             .SequenceEqual(after.Game.Recharge.NormalLimitGifts.OrderBy(pair => pair.Key)
                 .Select(pair => (pair.Key, pair.Value.EndAtUnixSeconds, pair.Value.Claimed))) &&
+        SameAddUpSets(before.Game.Recharge.AddUpBought, after.Game.Recharge.AddUpBought) &&
+        SameAddUpSets(before.Game.Recharge.AddUpClaimed, after.Game.Recharge.AddUpClaimed) &&
+        before.Game.Recharge.TenfoldRechargeIds.SetEquals(after.Game.Recharge.TenfoldRechargeIds) &&
+        before.Game.Recharge.TokenFirstPurchases.SetEquals(after.Game.Recharge.TokenFirstPurchases) &&
+        before.Game.Recharge.PrivilegeGiftRounds.SetEquals(after.Game.Recharge.PrivilegeGiftRounds) &&
         before.Game.Claims.Contains(RechargeDailyFreeKey()) == after.Game.Claims.Contains(RechargeDailyFreeKey()) &&
         before.Game.Claims.Contains("97:free") == after.Game.Claims.Contains("97:free") &&
         before.Game.OpenSystems.Contains(955) == after.Game.OpenSystems.Contains(955)
             ? Task.CompletedTask : SendRechargeStateAsync(session, after);
+
+    /// <summary>比较直购超值特惠的分组集合是否一致，变化时才推送27/40全量状态。</summary>
+    /// <param name="left">提交前的分组集合。</param><param name="right">提交后的分组集合。</param>
+    /// <returns>键集合与每个分组的编号集合全部一致时为真。</returns>
+    private static bool SameAddUpSets(Dictionary<int, HashSet<int>> left, Dictionary<int, HashSet<int>> right) =>
+        left.Count == right.Count &&
+        left.All(pair => right.TryGetValue(pair.Key, out HashSet<int>? other) && pair.Value.SetEquals(other));
 }

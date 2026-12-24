@@ -23,6 +23,15 @@ public sealed partial class NetworkEngine
     /// <returns>3/36及必要0/62更新发送完成的任务。</returns>
     private async Task SendPrivilegeChangesAsync(ClientSession session, RoleInfo before, RoleInfo after)
     {
+        // 被移除的特权（如赛季结束/切换时的 543/544）显式发结束时间为零，客户端立即失效。
+        foreach (PrivilegeInfo removed in before.Game.Privileges.Values.OrderBy(item => item.Id))
+        {
+            if (after.Game.Privileges.ContainsKey(removed.Id))
+                continue;
+            using GameByteWriter writer = new();
+            WritePrivilege(writer, new PrivilegeInfo { Id = removed.Id, EndTime = 0, Count = 0 });
+            await SendAsync(session, 3, 36, writer.ToArray());
+        }
         foreach (PrivilegeInfo privilege in after.Game.Privileges.Values.OrderBy(item => item.Id))
         {
             if (before.Game.Privileges.TryGetValue(privilege.Id, out PrivilegeInfo? old) &&

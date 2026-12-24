@@ -10,3 +10,13 @@ message EquipEnhanceUpgrade {
   optional int32 protect = 2;
 }
 message EquipEnhanceSuitUpgrade {}
+
+// Fixed client module235411 NewInsureCC, PackageID.Equip=4 protobuf messages125/126.
+// c2sPosInsure{pos}: 装备投保（免费或消耗追魂玉/流通灵符）；c2sPosInsureAutoRenew{pos,isAutoRenew}: 自动续保开关。
+message c2sPosInsure {
+  required int32 pos = 1;
+}
+message c2sPosInsureAutoRenew {
+  required int32 pos = 1;
+  required int32 isAutoRenew = 2;
+}

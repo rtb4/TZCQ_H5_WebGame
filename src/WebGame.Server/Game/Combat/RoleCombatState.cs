@@ -364,16 +364,19 @@ internal static partial class CombatEffectHelper
     public static int Number(JsonElement entry, string name, int fallback = 0) =>
         entry.ValueKind == JsonValueKind.Object && entry.TryGetProperty(name, out JsonElement value) &&
         value.ValueKind == JsonValueKind.Number &&
-        value.TryGetInt32(out int number) ? number : fallback;
+        value.TryInt32(out int number) ? number : fallback;
 
     /// <summary>读取可选有限小数配置。</summary>
     /// <param name="entry">配置节点。</param><param name="name">字段名。</param>
-    /// <param name="fallback">缺省数值。</param><returns>有限值；非法数值明确拒绝。</returns>
+    /// <param name="fallback">缺省数值。</param>
+    /// <returns>有限值；字段缺失或不是数值（例如坐标数组、引用对象）时返回缺省值。</returns>
     public static double Value(JsonElement entry, string name, double fallback = 0)
     {
-        if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty(name, out JsonElement value))
+        // 真实配置中args的若干字段会写成数组（效果163010011的pos）或对象，
+        // 旧实现直接GetDouble会抛InvalidOperationException并整包中断2/1攻击结算，表现为自动打怪完全没反应。
+        if (entry.ValueKind != JsonValueKind.Object || !entry.TryGetProperty(name, out JsonElement value) ||
+            value.ValueKind != JsonValueKind.Number || !value.TryDouble(out double result))
             return fallback;
-        double result = value.GetDouble();
-        return double.IsFinite(result) ? result : throw new InvalidDataException("战斗配置包含非有限数值。");
+        return double.IsFinite(result) ? result : fallback;
     }
 }

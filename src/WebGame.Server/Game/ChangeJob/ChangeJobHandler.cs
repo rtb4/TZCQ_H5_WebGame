@@ -6,12 +6,43 @@ namespace WebGame.Server;
 /// <summary>固定主包51854及NewCityCC的首次转职与NPC对话协议。</summary>
 public sealed partial class NetworkEngine
 {
-    /// <summary>只登记已恢复的免费首次转职、客户端回执和NPC对话，不猜测收费换职协议。</summary>
+    /// <summary>只登记已恢复的免费首次转职、客户端回执、转职卡同分支换职、周期卡明确拒绝和NPC对话，不猜测体验/单职业转职协议。</summary>
     private void RegisterChangeJobHandlers()
     {
         RegisterBinary(24, 1, FirstChangeJobAsync);
         RegisterEmpty(24, 2, SendChangedSkillSlotsAsync);
+        RegisterBinary(24, 3, ChangeJobByOneCostAsync);
+        RegisterBinary(24, 4, ChangeJobByCycleCostAsync);
         RegisterBinary(58, 4, DialogTaskNpcAsync);
+    }
+
+    /// <summary>转职卡换职（C24/3 oneCost）：job/subJob 两 int，仅同基础职业内更换分支。</summary>
+    /// <param name="session">持有账号门的当前会话。</param><param name="body">job及subJob两int。</param>
+    /// <returns>提交、技能/属性同步与换职日志。</returns>
+    private async Task ChangeJobByOneCostAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 8)
+            throw new InvalidDataException("转职卡换职请求长度无效。");
+        int job = BinaryPrimitives.ReadInt32LittleEndian(body);
+        int branch = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
+        RoleInfo before = roles.Get(session);
+        RoleInfo after = await CommitGameplayAsync(session, role => ChangeJobHelper.CardChange(role, config, job, branch));
+        int kept = after.Game.Skills.Values.Count(skill => skill.Level > 0);
+        long cardLeft = after.Game.Items.Where(item => item.ItemId == 641001).Sum(item => (long)item.Count);
+        UIMessage.SendLogger(
+            $"转职卡换职：角色{after.ActorId} 分支{before.Job}/{before.Game.SubJob}→{after.Job}/{after.Game.SubJob} " +
+            $"消耗641001×1 转职卡剩余{cardLeft} 保留技能{kept}个 " +
+            $"换职次数{after.Game.Counters.GetValueOrDefault("change-job:card-count")}（r185 C24/3）");
+    }
+
+    /// <summary>周期卡换职（C24/4 cycleCost）：依赖无限转职卡/噬魂殿未恢复，明确拒绝且不消耗。</summary>
+    /// <param name="session">当前会话。</param><param name="body">job及subJob两int。</param>
+    /// <returns>抛出业务异常的任务结果。</returns>
+    private Task ChangeJobByCycleCostAsync(ClientSession session, byte[] body)
+    {
+        if (body.Length != 8)
+            throw new InvalidDataException("周期卡换职请求长度无效。");
+        throw new GameplayException("周期卡转职尚未恢复，转职卡已保留。");
     }
 
     /// <summary>解析两个整数的基础职业及转职分支，持久成功后才通知客户端更换技能。</summary>
@@ -51,9 +82,9 @@ public sealed partial class NetworkEngine
             if (useId == 0)
                 useId = ordinary.EnumerateArray().Select(value => value.GetInt32())
                     .First(id => !IsPassiveShortcutSkill(id));
-            JsonElement skill = config.Table("SkillsConfig").GetProperty(useId.ToString());
+            JsonElement skill = config.Entry("SkillsConfig", useId);
             if (skill.TryGetProperty("desc", out JsonElement description) &&
-                config.Table("SkillsDescConfig").TryGetProperty(description.GetInt32().ToString(),
+                config.TryEntry("SkillsDescConfig", description.GetInt32(),
                     out JsonElement displayed) && displayed.TryGetProperty("show", out JsonElement show) &&
                 show.GetInt32() == 0)
                 continue;
@@ -72,7 +103,7 @@ public sealed partial class NetworkEngine
     /// <param name="skillId">真实战斗技能编号。</param><returns>被动对象或非零被动标记存在时为true。</returns>
     private bool IsPassiveShortcutSkill(int skillId)
     {
-        JsonElement skill = config.Table("SkillsConfig").GetProperty(skillId.ToString());
+        JsonElement skill = config.Entry("SkillsConfig", skillId);
         return skill.TryGetProperty("passive", out JsonElement passive) &&
             passive.ValueKind is not (JsonValueKind.Null or JsonValueKind.False) &&
             (passive.ValueKind != JsonValueKind.Number || passive.GetDouble() != 0);

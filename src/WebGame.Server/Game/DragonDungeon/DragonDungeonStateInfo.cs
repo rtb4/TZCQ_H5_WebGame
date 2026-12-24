@@ -95,19 +95,34 @@ public sealed class DragonDungeonAttemptInfo
     /// <exception cref="InvalidDataException">挑战事实不符合已实现的准确副本目录。</exception>
     public void Validate()
     {
+        // 法象10/11与龙魂殿73的场景由档位推算；神龙幻境门票18、多BOSS19、盘古个人BOSS20、
+        // 修罗神12等PersonalFbConfig档位直接以fbId作为InstanceId/SceneId，不能用403900+档位推算，
+        // 否则1/102入场保存时这里抛错并回滚，玩家仍停留在进入前的当前地图。
+        // 修罗神（type 12，fbId 304001~304006）按1只BOSS结算：旧白名单漏了12，
+        // 打完一次后整份存档校验失败，之后每次拾取/移动提交都回滚，表现为“打完修罗神后越点越卡”。
+        bool ticket = Kind is not (10 or 11 or 73);
         int expectedScene = Kind == 73 ? 31710 + Index : 403900 + Index + (Index >= 15 ? 1 : 0);
         int maximumKills = Kind == 73 ? 10 : 1;
-        if (!Guid.TryParseExact(Id, "N", out _) || Kind is not (10 or 11 or 73) ||
+        // 修罗神的修罗炼场是多怪场景（刷新点序号可到十几），通关只按“至少击杀1只”判定，
+        // 击杀键序号上限与完成条件都必须放宽，否则第一只打死就写进一个 index>1 的键，
+        // 存档校验随即失败，之后每次提交都回滚。
+        int killKeyLimit = Kind == 12 ? 99 : maximumKills;
+        bool completedOk = Kind == 12 ? Completed == (Killed.Count >= 1) : Completed == (Killed.Count == maximumKills);
+        if (!Guid.TryParseExact(Id, "N", out _) ||
+            Kind is not (10 or 11 or 12 or 18 or 19 or 20 or 73) ||
             Index < 1 || Index > (Kind == 73 ? 6 : 23) ||
-            InstanceId != expectedScene || SceneId != expectedScene ||
+            // 门票档以自身fbId为准，只核对个人场景归属与实例一致；法象/龙魂仍按档位推算。
+            ticket
+                ? InstanceId != SceneId || !DragonDungeonHelper.IsPrivateMap(InstanceId, SceneId)
+                : InstanceId != expectedScene || SceneId != expectedScene ||
             ReturnInstanceId <= 0 || ReturnSceneId <= 0 || StartedAt <= 0 ||
             ExpiresAt <= StartedAt || ExpiresAt - StartedAt != 20 * 60 * 1000L ||
             RewardRounds is not (1 or 2) || Killed is null || Rewards is null ||
-            Killed.Count > maximumKills || Completed != (Killed.Count == maximumKills) ||
+            Killed.Count > killKeyLimit || !completedOk ||
             Killed.Any(key => string.IsNullOrWhiteSpace(key) ||
                 !key.StartsWith($"dragon:{InstanceId}:", StringComparison.Ordinal) ||
                 !int.TryParse(key.AsSpan(key.LastIndexOf(':') + 1), out int index) ||
-                index < 1 || index > maximumKills) ||
+                index < 1 || index > killKeyLimit) ||
             Rewards.Any(reward => reward is null || reward.Type is not (0 or 1) ||
                 reward.Id <= 0 || reward.Count <= 0 || reward.Count > BagHelper.MaximumExactInteger))
             throw new InvalidDataException("火龙个人挑战存档无效。");

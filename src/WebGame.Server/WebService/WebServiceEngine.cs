@@ -13,6 +13,7 @@ public sealed class WebServiceEngine : IDisposable
     private readonly StaticResourceHelper resources;
     private readonly NetworkEngine network;
     private readonly LoginTicketHelper tickets;
+    private readonly GameConfig gameConfig;
     private readonly object[] mapCatalog;
     private readonly int[] combatSkills;
     private readonly object loginRateLock = new();
@@ -20,6 +21,16 @@ public sealed class WebServiceEngine : IDisposable
     private readonly SemaphoreSlim loginValidationSlots = new(4, 4);
     private const int MaximumLoginWindows = 2048;
     private const long LoginWindowMilliseconds = 30_000;
+    /// <summary>1460 客户端对若干 EUI code 脚本按 default.res 的 1458 版本请求，而源站只提供 1460 清单指定版本；本地映射到已存在版本，避免原生面板脚本加载失败。</summary>
+    private static readonly Dictionary<string, string> LocalCodeVersionOverrides = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["/h32/1458/code/module/PfActAttrPanel_wd_pc1_code.js"] = "/h32/998/code/module/PfActAttrPanel_wd_pc1_code.js",
+        ["/h32/1458/code/module/PfActAttrPanel_sd_pc1_code.js"] = "/h32/524/code/module/PfActAttrPanel_sd_pc1_code.js",
+        ["/h32/1458/code/module/PfActAttrPanel_bd_9377_code.js"] = "/h32/524/code/module/PfActAttrPanel_bd_9377_code.js",
+        ["/h32/1458/code/module/PfActAttrPanel_bd_code.js"] = "/h32/524/code/module/PfActAttrPanel_bd_code.js",
+        ["/h32/1458/code/module/PfActAttrPanel_wd_code.js"] = "/h32/524/code/module/PfActAttrPanel_wd_code.js",
+        ["/h32/1458/code/module/PfActAttrPanel_sm_9377_code.js"] = "/h32/0/code/module/PfActAttrPanel_sm_9377_code.js"
+    };
     private CancellationTokenSource? resourceStopping;
     private int accepting = 1;
 
@@ -44,6 +55,7 @@ public sealed class WebServiceEngine : IDisposable
         this.resources = resources;
         this.network = network;
         this.tickets = tickets;
+        gameConfig = config;
         // 启动后目录不可变，所有客户端读取同一份结果，不维护第二张地图白名单。
         mapCatalog = config.Maps.Select(map => new
         {
@@ -118,7 +130,7 @@ public sealed class WebServiceEngine : IDisposable
         {
             "site.css" => LocalFile(file, "text/css"),
             "login.js" or "boot.js" or "local-sdk.js" or "one-shot-timer.js" or "client-adapter.js" or "stronger-adapter.js" or
-                "autoplay-adapter.js" or "boss-map-adapter.js" or "platform-rewards-adapter.js" or
+                "autoplay-adapter.js" or "boss-map-adapter.js" or "platform-rewards-adapter.js" or "local-events-adapter.js" or
                 "calendar-adapter.js" or "stronger-world-adapter.js" or "astrolabe-adapter.js" or
                 "ascension-road-adapter.js" or "recharge-adapter.js" or
                 "strength-sweep-adapter.js" or "redpacket-activities-adapter.js" => LocalFile(file, "application/javascript"),
@@ -132,7 +144,90 @@ public sealed class WebServiceEngine : IDisposable
             serverCalendarRules = GameplayCalendarHelper.Rules
         }));
         // 客户端 PfActivity 明确遍历 data；空数组表示没有开放的平台活动。
-        app.MapGet("/api/platform-config", () => Results.Json(new { data = Array.Empty<object>() }));
+        // 客户端 PfActivity 需要平台游戏配置项；微端(5)/三端(6)/微信礼包(7)/9377福利官(39)原生皮肤读取 url/qrcode 时不能为空对象。
+        app.MapGet("/api/platform-config", () => Results.Json(new
+        {
+            data = new object[]
+            {
+                new { type = 5, content = "{\"pfType\":5,\"url\":\"\",\"qrcode\":\"\"}" },
+                new { type = 6, content = "{\"pfType\":6,\"qrcode\":\"\",\"ios_qrcode\":\"\"}" },
+                new { type = 7, content = "{\"pfType\":7,\"qrcode\":\"\"}" },
+                new { type = 39, content = "{\"pfType\":39,\"page_name\":\"9377福利官\",\"url\":\"\"}" }
+            }
+        }));
+        // 只读本地诊断：确认岁典夺宝开放窗口、12 条 BOSS 刷新配置及当前场景怪物快照。
+        app.MapGet("/api/fire-anniversary", () => Results.Json(new
+        {
+            mapId = FireAnniversaryHelper.MapId,
+            open = FireAnniversaryHelper.IsOpen(gameConfig),
+            windows = FireAnniversaryHelper.OpenWindowText(gameConfig),
+            spawns = gameConfig.Maps.Where(map => FireAnniversaryHelper.IsMap(map.InstanceId, map.SceneId))
+                .SelectMany(map => map.Spawns.Where(spawn => FireAnniversaryHelper.IsBoss(spawn.MonsterId))
+                    .Select(spawn => new
+                    {
+                        monsterId = spawn.MonsterId, x = spawn.X, y = spawn.Y,
+                        spawn.Key, spawn.Source, spawn.SourceKind, spawn.RespawnSeconds
+                    })).ToArray(),
+            runtime = network.GetFireAnniversaryRuntimeView()
+        }));
+        // 岁典夺宝只读诊断：时间窗口、配置坐标与奖励数量，便于本地协议验证（不接受写操作）。
+        app.MapGet("/api/relive-sys-fb/status", () => Results.Json(ReliveSysFbHelper.Status(gameConfig)));
+        // 皇图霸业赛季神威战令只读诊断：赛季窗口、当前轮次、配置等级与协议号，不写角色数据。
+        app.MapGet("/api/imperium-battle-pass/status", () => Results.Json(ImperiumBattlePassHelper.Status(gameConfig)));
+        // 每日充值面板 91/1 累计充值次数任务只读诊断：配置分类、协议与进度来源，不写角色数据。
+        app.MapGet("/api/daily-recharge-task/status", () => Results.Json(DailyRechargeTaskHelper.Status(gameConfig)));
+        // 特权礼包只读诊断：开放日、TeQuanGiftConfig 轮次与协议（S27/100，充值 type=30），不写角色数据。
+        app.MapGet("/api/privilege-gift/status", () => Results.Json(PrivilegeGiftHelper.Status(gameConfig)));
+        app.MapGet("/api/ai-assist/status", () => Results.Json(AIAssistHelper.Status(gameConfig)));
+        // 聊天频道只读诊断：世界/跨服/皇图霸业联盟频道（channel=15）资格、广播规则与消息布局，不写角色数据。
+        app.MapGet("/api/imperial-chat/status", () => Results.Json(NetworkEngine.ImperialChatStatus(gameConfig)));
+        // 皇图霸业终占奖励只读诊断：finalOverlord/finalVassal 29 节点配置统计、赛季结算与系统邮件发放规则，不写角色数据。
+        app.MapGet("/api/imperium-final-reward/status", () => Results.Json(ImperiumFinalRewardHelper.Status(gameConfig)));
+        // 皇图霸业士气加成只读诊断：attackBonus 三段、生命值对比、544 特权下限125% 与协议字段，不写角色数据。
+        app.MapGet("/api/imperium-morale/status", () => Results.Json(ImperiumMoraleHelper.Status(gameConfig)));
+        // 皇图霸业归属加成只读诊断：belongAdd={time:1800,add:2000}、保护期 belongAddTime 与皇城/决战无守护加成规则，不写角色数据。
+        app.MapGet("/api/imperium-belong/status", () => Results.Json(ImperiumBelongHelper.Status(gameConfig)));
+        // 皇图霸业断路保护只读诊断：cityBreakDelay=86400、disconnectTime/147-26 connected/到期清空重算归属规则，不写角色数据。
+        app.MapGet("/api/imperium-break/status", () => Results.Json(ImperiumBreakHelper.Status(gameConfig)));
+        // 皇图霸业兵力（驻军/兵力补充）只读诊断：secondRecover 每分钟恢复、limitTroops+581 上限、每日 24 点清除超限、征兵令与 147/1 lastRecoverTime，不写角色数据。
+        app.MapGet("/api/imperium-troops/status", () => Results.Json(ImperiumTroopsHelper.Status(gameConfig)));
+        // 招财进宝（type69，活动182）只读诊断：档位/规则/协议契约与开服第4天活动静态核对，不写角色数据。
+        app.MapGet("/api/zhaocaibao/status", () => Results.Json(Type69Helper.Status(gameConfig)));
+        // 合服预告（type71，活动828）只读诊断：天档奖励、getState/天数规则、C25/2 回执与线上 day4 未下发说明，不写角色数据。
+        app.MapGet("/api/merge-notice/status", () => Results.Json(Type71Helper.Status(gameConfig)));
+        // 幸运转盘（type66，活动86）只读诊断：十档消耗/奖励、十档累计充值达标奖励、C25/47与C25/2契约及线上day5取证，不写角色数据。
+        app.MapGet("/api/lucky-wheel/status", () => Results.Json(Type66Helper.Status(gameConfig)));
+        // 火龙宝库（type43，活动85）只读诊断：12档龙焰币兑换/活动限购剩余次数、C25/2与S25/7契约及线上day5 act43CC取证，不写角色数据。
+        app.MapGet("/api/fire-dragon-treasury/status", () => Results.Json(Type43Helper.Status(gameConfig)));
+        app.MapGet("/api/fire-dragon-gift/status", () => Results.Json(Type2DailyPurchaseHelper.Status(gameConfig)));
+        app.MapGet("/api/fire-dragon-direct/status", () => Results.Json(Type2DailyPurchaseHelper.StatusDirect(gameConfig)));
+        // 庆典礼包（type2/showType3，活动2424）只读诊断：15档灵符/直购、cond 条件、每日窗口、客户端契约与线上 day5 只读取证，不写角色数据。
+        app.MapGet("/api/celebration-gift/status", () => Results.Json(Type2DailyPurchaseHelper.StatusCelebration(gameConfig)));
+        app.MapGet("/api/chuangguan-gift/status", () => Results.Json(Type2DailyPurchaseHelper.StatusChuangGuan(gameConfig)));
+        // 火龙任务（type7，活动81）与关联礼包82只读诊断：17档任务/4档礼包/进度规则/客户端契约/线上 day5 取证，不写角色数据。
+        app.MapGet("/api/fire-dragon-task/status", () => Results.Json(FireDragonTaskHelper.Status(gameConfig)));
+        // 战魂系统（1095）只读诊断：六魂技能、概率冰冻、嘲讽强制仇恨规则与客户端契约，不写角色数据。
+        app.MapGet("/api/warsoul/status", () => Results.Json(WarSoulCombatHelper.Status(gameConfig)));
+        app.MapGet("/api/legacy-bounty/status", () => Results.Json(LegacyBountyHelper.Status(gameConfig)));
+        app.MapGet("/api/guild/status", () => Results.Json(GuildHelper.Status(gameConfig)));
+        // 122 图腾魂印（Primordial）只读诊断：成长 240..255、通灵套装 128..132、永恒魂印与规则，不写角色数据。
+        app.MapGet("/api/primordial/status", () => Results.Json(PrimordialStatusHelper.Status(gameConfig)));
+        app.MapGet("/api/beast-trial/status", () => Results.Json(BeastTrialStatusHelper.Status(gameConfig)));
+        // 霸主神装（至尊装备257系统）只读诊断：融合/拆分、六组至尊技能条件覆盖、顶装套装与限制，不写角色数据。
+        app.MapGet("/api/superior-equip/status", () => Results.Json(SuperiorEquipStatusHelper.Status(gameConfig)));
+        // 礼包/宝箱固定奖励文案解析（useType=1）只读诊断：列出已覆盖固定奖励礼包与保留条目，不写角色数据。
+        app.MapGet("/api/item-gift/status", () => Results.Json(ItemGiftHelper.FixedTextStatus(gameConfig)));
+        // 转职/收费换职只读诊断：C24/3 转职卡同分支换职规则、转职卡配置与保留缺口，不写角色数据。
+        app.MapGet("/api/change-job/status", () => Results.Json(ChangeJobHelper.Status(gameConfig)));
+        app.MapGet("/api/activity/status", () => Results.Json(ActivityHelper.Status(gameConfig)));
+        app.MapGet("/api/sword-tower/status", () => Results.Json(SwordTowerHelper.Status(gameConfig)));
+        // 735 荡妖除魔（跨服推塔）只读诊断：活动 40 窗口、94 协议契约与未实现范围，不写角色数据。
+        app.MapGet("/api/cross-tower/status", () => Results.Json(CrossTowerHelper.Status(gameConfig)));
+        app.MapGet("/api/silent-fb/status", () => Results.Json(SilentFbHelper.Status(gameConfig)));
+        // 沉默首爆（61 包 C61/5/6/7 + S61/5）只读诊断：配置/规则/协议/限制说明，不读写角色或公共状态。
+        app.MapGet("/api/silent-first/status", () => Results.Json(SilentFirstHelper.Status(gameConfig)));
+        // 740 次元挖矿（49 包 C49/6/7/8）只读诊断：配置/时间窗/矿工档位/协议与未实现范围，不读写角色数据。
+        app.MapGet("/api/dimension-lode/status", () => Results.Json(DimensionLodeHelper.Status(gameConfig)));
         app.MapPost("/api/login", LoginAsync);
         app.MapMethods("/h32/{**path}", ["GET", "HEAD"],
             async (HttpContext context) =>
@@ -143,6 +238,8 @@ public sealed class WebServiceEngine : IDisposable
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
                     return;
                 }
+                if (LocalCodeVersionOverrides.TryGetValue(context.Request.Path.Value ?? "", out string? mappedCodePath))
+                    context.Request.Path = mappedCodePath;
                 await resources.ServeAsync(context, resourceToken);
             });
     }

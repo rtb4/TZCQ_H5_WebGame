@@ -10,11 +10,11 @@ internal static class YaochiFairylandHelper
     private static readonly Lazy<JsonDocument> Layout = new(() => JsonDocument.Parse(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "yaochi-fairyland-layout.json"))));
 
-    /// <summary>识别本次已核实的四层二十图，不放开同类型的其他专属或跨服地图。</summary>
+    /// <summary>识别已核实的瑶池仙境全部21组105层，不放开同类型的其他专属或跨服地图。</summary>
     /// <param name="instance">副本编号。</param><param name="scene">场景编号。</param>
-    /// <returns>准确属于瑶池前二十图时返回真。</returns>
+    /// <returns>准确属于瑶池仙境198001~198105时返回真。</returns>
     internal static bool IsMap(int instance, int scene) =>
-        instance is >= 198001 and <= 198020 && scene == instance - 171089;
+        instance is >= 198001 and <= 198105 && scene == instance - 171089;
 
     /// <summary>从场景实际资源选择截图入口；调用方必须检查真实阻挡网格。</summary>
     /// <param name="config">固定客户端配置。</param><param name="instance">副本编号。</param>
@@ -34,16 +34,21 @@ internal static class YaochiFairylandHelper
     {
         if (!IsMap(map.InstanceId, map.SceneId)) return [];
         JsonElement layout = LayoutFor(config, map.InstanceId, map.SceneId);
-        int layer = (map.InstanceId - 198001) / 5, tab = (map.InstanceId - 198001) % 5 + 1;
-        JsonElement ui = config.Table("CommonNpcFbConfig").GetProperty(Key(593 + layer)).GetProperty(Key(tab));
+        int tab = (map.InstanceId - 198001) % 5 + 1;
         JsonElement reminder = config.Table("BossReminderConfig").GetProperty(Key(map.InstanceId))
             .GetProperty(Key(map.SceneId));
+        JsonElement gainParam = reminder.GetProperty("gainParam");
+        if (gainParam.GetArrayLength() < 2)
+            throw new InvalidDataException($"瑶池 {map.InstanceId}/{map.SceneId} 的UI关联参数不完整。");
+        // 21组入口的真实CommonNpcFbConfig组号为593..605、628..635（跳号），必须从提醒参数读取，
+        // 不能再用593+layer推算；否则198021以后的高层全部关联到错误入口而拒绝刷怪。
+        int uiGroup = gainParam[0].GetInt32();
+        JsonElement ui = config.Table("CommonNpcFbConfig").GetProperty(Key(uiGroup)).GetProperty(Key(tab));
         if (ui.GetProperty("fbId").GetInt32() != map.InstanceId ||
             ui.GetProperty("sceneId").GetInt32() != map.SceneId || map.InstanceType != 51 ||
             reminder.GetProperty("gainId").GetInt32() != 695 ||
-            reminder.GetProperty("gainParam")[0].GetInt32() != 593 + layer ||
-            reminder.GetProperty("gainParam")[1].GetInt32() != tab)
-            throw new InvalidDataException($"瑶池 {map.InstanceId}/{map.SceneId} 的四层UI关联无效。");
+            gainParam[1].GetInt32() != tab)
+            throw new InvalidDataException($"瑶池 {map.InstanceId}/{map.SceneId} 的UI关联无效。");
 
         int[] ids = map.InstanceDefinition.GetProperty("minMapShowIds").EnumerateArray()
             .Select(value => value.GetInt32()).ToArray();
@@ -73,7 +78,7 @@ internal static class YaochiFairylandHelper
             result.Add(new MonsterSpawn(monsterId, x, y, 0)
             {
                 Key = $"yaochi:{map.InstanceId}:{map.SceneId}:{monsterId}",
-                Source = $"CommonNpcFbConfig/{593 + layer}/{tab};session-20261128-031417-77e7300c:S1/93:{map.MapName}",
+                Source = $"CommonNpcFbConfig/{uiGroup}/{tab};session-20261128-031417-77e7300c:S1/93:{map.MapName}",
                 SourceKind = "captured-minimap-layout-resource-reuse", RespawnSeconds = respawn
             });
         }
@@ -92,6 +97,7 @@ internal static class YaochiFairylandHelper
             return [];
         List<int> result = [];
         HashSet<int> positions = [];
+        int rank = 0;
         JsonElement items = config.Table("ItemConfig"), equipment = config.Table("EquipConfig");
         foreach (JsonElement reward in config.Table("MonstersConfig").GetProperty(Key(monsterId))
                      .GetProperty("award").EnumerateArray())
@@ -109,12 +115,53 @@ internal static class YaochiFairylandHelper
                 lower.GetProperty("descIndex").GetInt32() != upper.GetProperty("descIndex").GetInt32() ||
                 lower.GetProperty("itemRank").GetInt32() != upper.GetProperty("itemRank").GetInt32() - 1)
                 throw new InvalidDataException($"瑶池BOSS {monsterId} 的神女 {upperId} 两阶掉落组无效。");
+            rank = upper.GetProperty("itemRank").GetInt32();
             result.Add(lowerId);
             result.Add(upperId);
         }
+        // 固定配置的 award 只给了 929~932 四条神女线（2201~2204），
+        // 933~937 五条线（琼华天女、月魄幽姬、九霄琴仙、雪魄仙姬、绫罗天女）
+        // 没有任何产出源，玩家打遍瑶池也拿不到，界面上就是“这五位不掉落”。
+        // 这里按本图已确认的阶位，同阶补出这五条线；低一阶仍按真实相邻编号核实后一起入池。
+        if (rank > 0)
+            foreach (int position in MissingGoddessPositions)
+            {
+                if (!positions.Add(position)) continue;
+                int upperId = GoddessItemId(config, position, rank);
+                if (upperId != 0) result.Add(upperId);
+                int lowerId = GoddessItemId(config, position, rank - 1);
+                if (lowerId != 0) result.Add(lowerId);
+            }
         if (result.Count == 0)
             throw new InvalidDataException($"瑶池BOSS {monsterId} 没有真实神女掉落候选。");
         return result.ToArray();
+    }
+
+    /// <summary>固定配置里没有产出源、需要按同阶补齐的五条神女线（933琼华天女至937绫罗天女）。</summary>
+    private static readonly int[] MissingGoddessPositions = [933, 934, 935, 936, 937];
+
+    /// <summary>
+    /// 按神女槽位和阶位查真实装备编号：神女装备编号为“22”+线号两位+阶位三位，
+    /// 但必须回 ItemConfig/ItemDescConfig/EquipConfig 逐项核实，不靠编号规则凭空造物品。
+    /// </summary>
+    /// <param name="config">固定客户端配置。</param><param name="position">神女槽位928至937。</param>
+    /// <param name="rank">目标阶位，小于1表示无更低阶。</param>
+    /// <returns>命中的装备编号；该阶不存在时为零。</returns>
+    private static int GoddessItemId(GameConfig config, int position, int rank)
+    {
+        if (rank <= 0) return 0;
+        JsonElement equipment = config.Table("EquipConfig");
+        for (int line = 1; line <= 10; line++)
+        {
+            int itemId = 2200000 + line * 1000 + rank;
+            if (GoddessPosition(config, itemId) != position ||
+                !config.TryEntry("ItemConfig", itemId, out JsonElement item) ||
+                !item.TryGetProperty("itemRank", out JsonElement itemRank) || itemRank.GetInt32() != rank ||
+                !equipment.TryGetProperty(Key(itemId), out _))
+                continue;
+            return itemId;
+        }
+        return 0;
     }
 
     /// <summary>从物品描述的实穿槽位识别神女，不按物品名字或编号前缀猜测。</summary>
@@ -122,7 +169,8 @@ internal static class YaochiFairylandHelper
     /// <returns>唯一神女槽位928至937；其他物品为零。</returns>
     internal static int GoddessPosition(GameConfig config, int itemId)
     {
-        if (!config.Table("ItemConfig").TryGetProperty(Key(itemId), out JsonElement item) ||
+        // 走主键索引：补齐五条神女线时每张图要查上百个编号，线性扫描ItemConfig会拖慢进图。
+        if (!config.TryEntry("ItemConfig", itemId, out JsonElement item) ||
             !item.TryGetProperty("descIndex", out JsonElement description) ||
             !config.Table("ItemDescConfig").TryGetProperty(Key(description.GetInt32()), out JsonElement desc) ||
             !desc.TryGetProperty("pos", out JsonElement slots) || slots.ValueKind != JsonValueKind.Array ||
@@ -143,7 +191,7 @@ internal static class YaochiFairylandHelper
         {
             // 每图五怪以十为间隔；先验模板再反查完整候选，不能接受任意神女装备编号。
             int offset = monsterId - 250101;
-            if (offset < 0 || offset / 10 >= 20 || offset % 10 >= 5 || fact is null ||
+            if (offset < 0 || offset / 10 >= 105 || offset % 10 >= 5 || fact is null ||
                 string.IsNullOrEmpty(fact.Claim) || fact.Claim.Length > 160 ||
                 !fact.Claim.StartsWith("death:", StringComparison.Ordinal))
                 throw new InvalidDataException("瑶池神女掉落模板或死亡凭据无效。");

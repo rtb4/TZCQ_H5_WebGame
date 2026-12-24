@@ -56,6 +56,9 @@ internal sealed partial class ItemUseHelper
         try
         {
             ValidateSources(role, request);
+            // r227 useType 20/73/92 与 r229 useType 24 的专属入口提示必须先于通用 cond/sysId 校验，避免落入
+            // “cond 规则尚未接通/专属玩法入口尚未接通/道具使用分支已预留”等泛化提示。
+            RejectExclusiveEntry(role, entry, request);
             CheckConditions(role, entry);
             int day = ItemUseCountHelper.CurrentDay();
             ItemUseCountHelper.Validate(role, entry, request.Count, day);
@@ -73,19 +76,54 @@ internal sealed partial class ItemUseHelper
                 .Select(group => new RewardInfo(group.Key.Type, group.Key.Id, group.Sum(item => item.Count)))
                 .ToArray();
             RewardInfo[] feedback = FeedbackRewards(rewards);
+            // r219 矿锄等道具可把已自行入账的物品（如 BagType.Mine 矿石）仅作为 S3/14 展示项，不再次应用奖励。
+            RewardInfo[] display = context.DisplayRewards.GroupBy(item => (item.Type, item.Id))
+                .Select(group => new RewardInfo(group.Key.Type, group.Key.Id, group.Sum(item => item.Count)))
+                .ToArray();
             // 产物沿用现有RewardHelper的绑定规则，不递归伪造子道具使用请求。
             RewardHelper.Apply(role, config, rewards);
             // 使用事实和实际效果一起保存，失败的候选不会消耗次数。
             ItemUseCountHelper.Record(role, entry, request.Count, day);
             GameplayEventHelper.OnEvent(role, config,
                 new GameplayEvent("item-use", request.ItemId, request.Count, role.MapId));
-            return new ItemUseResult(feedback);
+            return new ItemUseResult(feedback, display.Length > 0 ? display : feedback);
         }
         catch (Exception exception) when (exception is InvalidOperationException or FormatException or
             OverflowException or KeyNotFoundException)
         {
             throw new GameplayException($"道具 {request.ItemId} 的参数不完整或数值越界，物品已保留。");
         }
+    }
+
+    /// <summary>
+    /// r227 专属入口类型明确拒绝：useType=92（法身部位/升星材料，ItemConfig descIndex 524 与 jumpUse type27/
+    /// jump2710 指向法身-天地法身界面）、useType=20（技能觉醒书，cond 为觉醒技能条件）均不能通过 C3/8 或 C3/14
+    /// 直接消耗；服务端按真实入口给出可读提示并保留物品，不扣物、不发奖。
+    /// r228：useType=73（TaoistDemonMonsterConfig.itemId 全 45 条图鉴材料，desc 明示回收价格与伏妖经验）改由
+    /// ResolveEffect 按真实模板发放回收奖励并累计伏妖经验；非模板编号继续拒绝并保留。
+    /// r229：useType=24 神祇部件（ItemConfig 40 条 572111..572150，useArg [类别 1..10, 品阶 1..4]；
+    /// OpenSystemConfig[298] 变身系统 openlevel=60/openday=1，但变身玩法入口未实现、298 未列入 required）：
+    /// 298 未开放时提示「变身系统尚未开放，神祇部件已保留。」，已开放时提示「请在变身系统界面使用神祇部件，
+    /// 神祇部件已保留。」，两种情况下均不扣物、不发奖、不写使用记录。
+    /// </summary>
+    /// <param name="role">已通过来源校验的候选角色。</param>
+    /// <param name="entry">ItemConfig 原始条目。</param>
+    /// <param name="request">已校验来源与数量的使用请求。</param>
+    private static void RejectExclusiveEntry(RoleInfo role, JsonElement entry, ItemUseRequest request)
+    {
+        if (request.Selection != 0) return;
+        int type = entry.TryGetProperty("useType", out JsonElement value) && value.TryGetInt32(out int id)
+            ? id : -1;
+        string? message = type switch
+        {
+            92 => "请在法身-天地法身界面激活或升星，法身材料已保留。",
+            20 => "技能觉醒系统尚未接通，觉醒书已保留。",
+            24 => role.Game.OpenSystems.Contains(298)
+                ? "请在变身系统界面使用神祇部件，神祇部件已保留。"
+                : "变身系统尚未开放，神祇部件已保留。",
+            _ => null
+        };
+        if (message is not null) throw new GameplayException(message);
     }
 
     /// <summary>先按客户端专属入口分流，再从已注册的真实使用类型选择效果。</summary>
@@ -110,6 +148,9 @@ internal sealed partial class ItemUseHelper
             CheckDescription(entry, [1, 8, 29]);
             return UseOptionalGift;
         }
+        // 嗜血狂魔（451103/useType43/useArg.id1131）：15天击杀小怪成长攻击，不能落入预留外观类型。
+        if (context.Request.Selection == 0 && BuffItemHelper.IsBloodMadnessItem(itemId))
+            return value => BuffItemHelper.ActivateBloodMadness(value.Role, value.Entry, value.Request.Count);
         // 赞助卡跳转1180拥有首开与重复回收两种效果，不能按普通useArg礼包处理。
         if (SponsorHelper.IsCard(itemId))
             return value => SponsorHelper.UseConsumedCard(value.Role, config,
@@ -133,10 +174,46 @@ internal sealed partial class ItemUseHelper
         }
         if (type is 26 or 86)
             throw new GameplayException("请在技能界面学习或神话该技能，技能书已保留。");
+        // r228 天师伏妖图鉴材料（useType=73，45 条 = TaoistDemonMonsterConfig.itemId）：主包 ItemUseCC 无专属分支，
+        // 主背包双击走通用 C3/8/C3/14；按模板发放回收奖励（元宝/灵符）并累计伏妖经验 exp；未匹配编号仍明确拒绝并保留。
+        if (context.Request.Selection == 0 && type == 73)
+        {
+            if (!TaoistDemonHelper.IsAtlasMaterial(config, itemId))
+                throw new GameplayException("请在伏妖天师界面使用妖物图鉴材料，物品已保留。");
+            return UseTaoistDemonMaterial;
+        }
+        // 墓碑BOSS召唤卷轴（useType=54 resurrection，r226）：客户端在死亡BOSS墓碑附近双击后直接发送 C3/53，
+        // 不走 C3/8；直接使用请求必须明确拒绝并保留物品，不能落入未接通类型泛化提示。
+        if (context.Request.Selection == 0 && type == 54)
+            throw new GameplayException("请在对应BOSS墓碑六格以内双击使用召唤卷轴，物品已保留。");
+        // 次元矿场矿锄（useType=60，681201..681204）：按 useArg 秒数立即获得当前矿脉产出的矿石（r219）。
+        if (context.Request.Selection == 0 && type == MineHelper.HoeUseType)
+        {
+            if (!MineHelper.IsMiningHoe(config, itemId))
+                throw new GameplayException($"道具 {itemId} 的矿锄分支尚未确认，物品已保留。");
+            return UseMiningHoe;
+        }
         if (itemId == 750047 && type == 94 && context.Request.Selection == 0)
         {
             ValidateCountryWarPassExperienceSource(context);
             return UseCountryWarPassExperience;
+        }
+        // 皇图霸业兵力道具（useType=96）：150913（useArg=1，获得后自动使用）与 ImperiumBaseConfig.conscriptionItemId=150912
+        // 征兵令（useArg=2000，主动使用）均按 useArg×count 真实增加赛季兵力；其余 type=96 道具仍拒绝并保留物品。
+        if (context.Request.Selection == 0 && type == ImperiumTroopsHelper.TroopsUseType)
+        {
+            int conscription = ImperiumTroopsHelper.ConscriptionItemId(config);
+            if (itemId != ImperiumTroopsHelper.TroopsItemId &&
+                (conscription <= 0 || itemId != conscription))
+                throw new GameplayException($"道具 {itemId} 的皇图霸业兵力使用分支尚未确认，物品已保留。");
+            return UseImperiumTroops;
+        }
+        // 150914为皇图霸业神威战令经验（useType100），每件按useArg增加赛季战令经验。
+        if (context.Request.Selection == 0 && type == 100)
+        {
+            if (itemId != 150914)
+                throw new GameplayException($"道具 {itemId} 的皇图霸业战令经验入口尚未确认，物品已保留。");
+            return UseImperiumBattlePassExperience;
         }
         // 法宝与直升卡有独立事实和属性来源，不能退回普通奖励或永久属性消费。
         if (context.Request.Selection == 0 && type == 75 && itemId is 21136 or 21301)
@@ -304,6 +381,24 @@ internal sealed partial class ItemUseHelper
     /// <param name="context">已经通过入口验证的随机礼包。</param>
     private void UseRandomGift(ItemUseContext context)
     {
+        // 随机buff宝箱/充值卡宝箱/成长礼包有明确配置结构，优先于通用文案随机解析。
+        if (BuffItemHelper.IsRandomBuffBox(context.Request.ItemId))
+        {
+            context.Rewards.AddRange(BuffItemHelper.OpenRandomBuffBox(context.Role, context.Entry,
+                context.Request.Count));
+            return;
+        }
+        if (BuffItemHelper.IsRandomRechargeCardBox(context.Request.ItemId))
+        {
+            context.Rewards.AddRange(BuffItemHelper.OpenRandomRechargeCardBox(config, context.Request.Count));
+            return;
+        }
+        if (BuffItemHelper.IsGrowthGift(context.Request.ItemId))
+        {
+            context.Rewards.AddRange(BuffItemHelper.ResolveGrowthGift(context.Role, config, context.Entry,
+                context.Request.Count));
+            return;
+        }
         // 缓存只捕获不可变配置，不能把包含整份角色快照的context长期挂在Lazy上。
         JsonElement entry = context.Entry;
         ItemRandomResolution resolution = randomRules.GetOrAdd(context.Request.ItemId,
@@ -317,6 +412,93 @@ internal sealed partial class ItemUseHelper
         {
             // 通用随机解析失败后，再处理神宝箱与元宝箱的明确规则。
             if (TryUseShenbaoBox(context) || TryUseYuanbaoBox(context)) return;
+            // useType=1 固定奖励文案礼包（使用后获得X / 打开可获得[X]*N / 打开可获得以下材料：[X]*N）；
+            // 含随机、概率、范围或多选项字样仍走原预留拒绝，不猜测概率。
+            if (ItemGiftHelper.TryResolveFixedText(config, entry, context.Request.Count,
+                    out RewardInfo[] fixedRewards, out _))
+            {
+                context.Rewards.AddRange(fixedRewards);
+                return;
+            }
+            // useType=1 固定两项礼包（10703-10706/10780/10781 神技宝箱）：说明“打开后可获得大额灵符和一个<物品>”，
+            // awardPreview 恰好一项货币+一项物品（文案 X宝箱 可对应实际 X箱）；按预览精确发放、不预开物品。
+            if (ItemGiftHelper.TryResolvePairFixed(config, entry, context.Request.Count,
+                    out RewardInfo[] pairRewards, out _))
+            {
+                context.Rewards.AddRange(pairRewards);
+                return;
+            }
+            // useType=1 明确全量发放礼包（说明写 获得/获取 + 以下所有/全部 道具/宝贝/奖励）：
+            // 按 awardPreview 全部发放；含随机、概率、任一或未写全部语义的仍保持原预留拒绝。
+            if (ItemGiftHelper.TryResolveAllPreview(config, entry, context.Request.Count,
+                    out RewardInfo[] allRewards, out _))
+            {
+                context.Rewards.AddRange(allRewards);
+                return;
+            }
+            // useType=1 固定清单礼包（10478/10479 武神个人·神殿/权柄宝箱）：说明“打开可获得以下极品道具：”
+            // 无随机字样，awardPreview 完整列出全部奖励；按预览全量发放并按使用数量放大。
+            if (ItemGiftHelper.TryResolveFixedList(config, entry, context.Request.Count,
+                    out RewardInfo[] fixedListRewards, out _))
+            {
+                context.Rewards.AddRange(fixedListRewards);
+                return;
+            }
+            // useType=1 固定双物品宝袋（43104 刻印石宝袋）：说明“使用后可获得20个剑甲刻印石和30个首饰刻印石：”
+            // 无随机字样，awardPreview 恰好两项物品且名称/数量与说明一致；按预览发放并按使用数量放大。
+            if (ItemGiftHelper.TryResolveTwoItemBundle(config, entry, context.Request.Count,
+                    out RewardInfo[] twoItemRewards, out _))
+            {
+                context.Rewards.AddRange(twoItemRewards);
+                return;
+            }
+            // useType=1 天罚殿悬赏宝箱（32201-32245）：说明写“必得灵符*880000和神雷随机X~Y品真言*1”+品级概率，
+            // awardPreview 为同系列[雷帝真言]各品级六属性（quality=品级+1）；每次发必得货币并按概率抽1个真言。
+            if (ItemGiftHelper.TryResolveTruthBox(config, entry, context.Request.Count,
+                    out RewardInfo[] truthFixedRewards, out ItemRandomRule? truthRule, out _))
+            {
+                context.Rewards.AddRange(truthFixedRewards);
+                context.Rewards.AddRange(ItemGiftHelper.Roll(truthRule!, context.Request.Count));
+                return;
+            }
+            // useType=1 分组概率随机礼包（10742 上古神技随机箱）：说明“使用后可随机获得以下道具之一：”+
+            // “N%概率获得<分组>[（不包含...）]”，awardPreview 候选按名称/说明归组、组内等概率；每礼包独立抽1项。
+            if (ItemGiftHelper.TryResolveGroupedRandom(config, entry, out ItemRandomRule? groupedRule, out _))
+            {
+                context.Rewards.AddRange(ItemGiftHelper.Roll(groupedRule!, context.Request.Count));
+                return;
+            }
+            // useType=1 品质阶梯概率礼包（332003-332006 飞升符文随机）：说明“打开后可随机获得下列一件飞升符文：/
+            // 最高可获得<品质>符文/<品质>符文：N%”，awardPreview 候选按品质名唯一对应（允许 品质符文↔品质流派符文），
+            // 每礼包独立按行百分比抽1项。
+            if (ItemGiftHelper.TryResolveTieredRune(config, entry, out ItemRandomRule? tieredRule, out _))
+            {
+                context.Rewards.AddRange(ItemGiftHelper.Roll(tieredRule!, context.Request.Count));
+                return;
+            }
+            // useType=1 仙环/魔环随机箱（43027-43028）：说明“使用后有N%概率获得一件<仙阶>仙环 或 M个<物品>：”，
+            // awardPreview 按仙阶归组（仙环装扮+魔环装扮两件等概率；封神圣之本源单件），按组百分比选组后组内等概率；
+            // 43029-43031 因预览多出/缺少档位保持原预留拒绝。
+            if (ItemGiftHelper.TryResolveXianhuanBox(config, entry, out ItemRandomRule? xianhuanRule, out _))
+            {
+                context.Rewards.AddRange(ItemGiftHelper.Roll(xianhuanRule!, context.Request.Count));
+                return;
+            }
+            // useType=1 分组名百分比随机箱（213244 冥王圣衣随机箱）：说明“使用后随机下列一件<系列>装备：”+“<组名>：N%”，
+            // 分组依据同系列“<系列>·<组名>自选箱”useType=7 的 OptionalGiftConfig.options；先按组百分比选组、组内等概率。
+            if (ItemGiftHelper.TryResolveNamedGroupBox(config, entry, out ItemRandomRule? namedGroupRule, out _))
+            {
+                context.Rewards.AddRange(ItemGiftHelper.Roll(namedGroupRule!, context.Request.Count));
+                return;
+            }
+            // useType=1 唯一候选孵化蛋（30024-30027 荒古·神明/至尊/超脱/混沌孵化蛋）：说明“可随机孵化出以下<品质>坐骑”，
+            // awardPreview 仅 1 项坐骑（30122），无概率分支，按唯一候选发放并按使用数量放大；多候选孵化蛋保持原拒绝。
+            if (ItemGiftHelper.TryResolveSingleHatch(config, entry, context.Request.Count,
+                    out RewardInfo[] singleHatchRewards, out _))
+            {
+                context.Rewards.AddRange(singleHatchRewards);
+                return;
+            }
             throw new GameplayException($"该礼包的随机分支已预留：{resolution.Reason}物品已保留。");
         }
         context.Rewards.AddRange(ItemGiftHelper.Roll(resolution.Rule, context.Request.Count));
@@ -404,6 +586,42 @@ internal sealed partial class ItemUseHelper
         if (CountryWarPassHelper.AddExperience(context.Role, config,
                 checked(amount * context.Request.Count)) == 0)
             throw new GameplayException("国战战令已达最高等级，物品已保留。");
+    }
+
+    /// <summary>
+    /// 皇图霸业兵力道具：150913（useType=96/useArg=1，获得后自动使用）与 150912 征兵令（useType=96/useArg=2000，主动使用）。
+    /// 要求 147 已开放且当前赛季进行中，按 useArg×count 增加赛季兵力，超出存储上限时拒绝并保留物品。
+    /// </summary>
+    /// <param name="context">已扣除候选物品、等待应用效果的使用上下文。</param>
+    private void UseImperiumTroops(ItemUseContext context)
+    {
+        int conscription = ImperiumTroopsHelper.ConscriptionItemId(config);
+        bool knownItem = context.Request.ItemId == ImperiumTroopsHelper.TroopsItemId ||
+            (conscription > 0 && context.Request.ItemId == conscription);
+        if (!knownItem ||
+            !context.Entry.TryGetProperty("useArg", out JsonElement argument) ||
+            !argument.TryGetInt32(out int amount) || amount <= 0 ||
+            context.Request.ItemId == ImperiumTroopsHelper.TroopsItemId &&
+            amount != ImperiumTroopsHelper.TroopsUseArg)
+            throw new GameplayException("皇图霸业兵力道具配置无效，物品已保留。");
+        ImperiumTroopsHelper.AddTroops(context.Role, config, checked(amount * context.Request.Count));
+    }
+
+    /// <summary>消耗皇图霸业战令经验道具（150914，useType100）推进当前赛季神威战令等级。</summary>
+    /// <param name="context">包含物品配置与候选角色的使用上下文。</param>
+    private void UseImperiumBattlePassExperience(ItemUseContext context)
+    {
+        if (context.Request.ItemId != 150914 ||
+            !context.Entry.TryGetProperty("useArg", out JsonElement argument) ||
+            !argument.TryGetInt32(out int amount) || amount <= 0)
+            throw new GameplayException("皇图霸业战令经验道具参数无效，物品已保留。");
+        ImperiumBattlePassStateInfo state = ImperiumBattlePassHelper.Ensure(context.Role, config);
+        JsonElement rows = ImperiumBattlePassHelper.LevelRows(config, state.Round);
+        if (state.Level >= ImperiumBattlePassHelper.MaxLevel(rows))
+            throw new GameplayException("皇图霸业战令已达最高等级，物品已保留。");
+        if (ImperiumBattlePassHelper.AddExperience(context.Role, config,
+                checked((long)amount * context.Request.Count)) == 0)
+            throw new GameplayException("皇图霸业战令已达最高等级，物品已保留。");
     }
 
     /// <summary>在扣物前验证经验卡的赛季来源，避免日界清理尚未执行时使用旧季物品。</summary>
@@ -551,6 +769,14 @@ internal sealed partial class ItemUseHelper
         }
         if (context.Request.ItemId is not (270126 or 270128 or 270183 or 119002))
         {
+            // 150916/150917 为皇图霸业赛季特权（543/544），仅在赛季内使用并记录归属赛季。
+            if (context.Request.ItemId is 150916 or 150917)
+            {
+                int seasonPrivilege = context.Request.ItemId == 150916 ? 543 : 544;
+                ImperiumBattlePassHelper.ActivateSeasonPrivilege(context.Role, config, seasonPrivilege,
+                    context.Request.ItemId, context.Request.Count);
+                return;
+            }
             // 自动巡航、自动屠龙与AI小秘书的期限固定在这些真实道具规则中，按useArg激活对应特权。
             (int privilege, int days) = context.Request.ItemId switch
             {
@@ -558,6 +784,11 @@ internal sealed partial class ItemUseHelper
                 300280 => (445, 30),
                 21249 => (309, 0),
                 574106 => (154, 0),
+                // 随机buff宝箱（451102）开出的4种极品buff：道具说明未写期限，期限来自宝箱“激活后15天内生效”。
+                451104 => (BuffItemHelper.LuckCardPrivilegeId, BuffItemHelper.BuffDays),
+                451105 => (BuffItemHelper.DropRatePrivilegeId, BuffItemHelper.BuffDays),
+                451106 => (BuffItemHelper.GoldPerKillPrivilegeId, BuffItemHelper.BuffDays),
+                451107 => (BuffItemHelper.LingfuPerKillPrivilegeId, BuffItemHelper.BuffDays),
                 _ => (0, 0)
             };
             // 其余38类道具的useArg都是真实特权号，按说明期限通用激活，避免所有特权卡都报预留。
@@ -584,6 +815,31 @@ internal sealed partial class ItemUseHelper
         }
         PrivilegeHelper.Activate(context.Role, config, context.Entry.GetProperty("useArg").GetInt32(),
             context.Request.Count);
+    }
+
+    /// <summary>
+    /// r228 天师伏妖图鉴材料（useType=73）：按 TaoistDemonMonsterConfig.itemId 模板发放 rewards（元宝/灵符）
+    /// 并累计 stronger:demon:exp 伏妖经验；系统 710 未开放时抛出并回滚候选。
+    /// </summary>
+    /// <param name="context">已扣除源实例的候选使用上下文。</param>
+    private void UseTaoistDemonMaterial(ItemUseContext context)
+    {
+        TaoistDemonMaterialResult result = TaoistDemonHelper.UseAtlasMaterial(context.Role, config,
+            context.Request.ItemId, context.Request.Count);
+        context.Rewards.AddRange(result.Rewards);
+    }
+
+    /// <summary>
+    /// r219 次元矿场矿锄（useType=60）：MineHelper.UseHoe 直接把当前矿脉等级按 useArg 秒数产出的矿石
+    /// 写入候选角色的 BagType.Mine=11 背包（不进入 context.Rewards，避免被统一奖励再次发到主背包）；
+    /// 同时将实际获得的矿石按 id 汇总写入 DisplayRewards，供提交成功后 S3/14 奖励窗口展示。
+    /// </summary>
+    /// <param name="context">本次使用的候选角色工作区。</param>
+    private void UseMiningHoe(ItemUseContext context)
+    {
+        MineHelper.HoeResult result = MineHelper.UseHoe(context.Role, config, context.Entry, context.Request.Count);
+        foreach ((int itemId, int count) in result.Ores.OrderBy(pair => pair.Key))
+            context.DisplayRewards.Add(new RewardInfo(1, itemId, count));
     }
 
     /// <summary>从道具名称与说明读取特权期限，永久或未标注期限的旧卡按永久处理。</summary>
@@ -615,6 +871,8 @@ internal sealed partial class ItemUseHelper
     {
         /// <summary>本次实际发放的资源，统一经过RewardHelper应用并在提交后展示。</summary>
         public List<RewardInfo> Rewards { get; } = [];
+        /// <summary>r219 已由处理函数自行入账、仅用于 S3/14 展示的产物（如矿锄产出的 BagType.Mine 矿石）。</summary>
+        public List<RewardInfo> DisplayRewards { get; } = [];
     }
 
     /// <summary>类型注册项；没有执行函数表示明确预留，绝不作为使用成功处理。</summary>
@@ -636,7 +894,8 @@ internal sealed record ItemUseRequest(int ItemId, int Count, long? Uid = null, i
 
 /// <summary>使用后的实际资源奖励；等级、特权及其他角色状态走既有差异同步。</summary>
 /// <param name="Rewards">需要保存后展示的真实资源奖励，不含道具说明或预览。</param>
-internal sealed record ItemUseResult(RewardInfo[] Rewards);
+/// <param name="DisplayRewards">S3/14 展示项；默认等于 Rewards，矿锄等自行入账产物可单独提供（r219）。</param>
+internal sealed record ItemUseResult(RewardInfo[] Rewards, RewardInfo[] DisplayRewards);
 
 /// <summary>已拥有或已激活的重复道具，由统一道具入口回收为固定非流通灵符。</summary>
 internal sealed class DuplicateItemException : Exception

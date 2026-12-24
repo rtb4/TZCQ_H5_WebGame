@@ -34,7 +34,24 @@ public sealed partial class NetworkEngine
                 BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(offset + 8)));
         }
         RewardInfo[] rewards = [];
+        // 第六档是镇狱神躯的盘古装备炼化，与背包熔炼共用127/25，但折算表和目标货币完全不同。
+        if (type == DragonPrisonRecycleHelper.RecycleType)
+        {
+            await CommitGameplayAsync(session, role =>
+                rewards = DragonPrisonRecycleHelper.Apply(role, config, bag, requests));
+            await SendSmeltResultAsync(session, type, rewards);
+            return;
+        }
         await CommitGameplayAsync(session, role => rewards = SmeltHelper.Apply(role, config, bag, type, requests));
+        await SendSmeltResultAsync(session, type, rewards);
+    }
+
+    /// <summary>按原生S127/25结果面板回传本次获得的材料或经验。</summary>
+    /// <param name="session">当前在线会话。</param><param name="type">真实炼化类型。</param>
+    /// <param name="rewards">已保存的本次结果。</param>
+    /// <returns>原生S127/25发送任务。</returns>
+    private Task SendSmeltResultAsync(ClientSession session, int type, RewardInfo[] rewards)
+    {
         // 127/25共用结果面板，但本类固定配置没有附加奖励，明确写入第二列表零项。
         using GameByteWriter writer = new();
         writer.Int(type);
@@ -47,7 +64,7 @@ public sealed partial class NetworkEngine
             writer.Int(checked((int)reward.Count));
         }
         writer.Int(0);
-        await SendAsync(session, 127, 25, writer.ToArray());
+        return SendAsync(session, 127, 25, writer.ToArray());
     }
 
     /// <summary>保存玩家整类或单项熔炼偏好，并用原生位图回复实际结果。</summary>
@@ -61,6 +78,9 @@ public sealed partial class NetworkEngine
         int flag = BinaryPrimitives.ReadInt32LittleEndian(body);
         int type = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(4));
         int index = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(8));
+        // 镇狱神躯的转化偏好只存在客户端本地，服务端不解释该档位，避免设置面板报熔炼配置缺失。
+        if (type == DragonPrisonRecycleHelper.RecycleType)
+            return;
         RoleInfo after = await CommitGameplayAsync(session,
             role => SmeltHelper.Select(role, config, flag, type, index));
         if (index == 0)

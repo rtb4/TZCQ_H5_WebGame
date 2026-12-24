@@ -184,8 +184,7 @@ internal static class AstrolabeHelper
         if (!IsItem(config, incoming.ItemId) || incoming.Count <= 0)
             throw new GameplayException("来源不是有效的星盘装备。");
         JsonElement entry = BagHelper.ItemConfig(config, incoming.ItemId);
-        JsonElement description = config.Table("ItemDescConfig").GetProperty(
-            entry.GetProperty("descIndex").GetInt32().ToString(CultureInfo.InvariantCulture));
+        JsonElement description = config.Entry("ItemDescConfig", entry.GetProperty("descIndex").GetInt32());
         if (!description.GetProperty("pos").EnumerateArray().Any(slot => slot.GetInt32() == position))
             throw new GameplayException("星纹与星宿装备部位不对应。");
         BagHelper.CheckPropertyLimits(role, entry, config);

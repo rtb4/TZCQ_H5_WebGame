@@ -6,6 +6,9 @@ namespace WebGame.Server;
 /// <summary>限购商店配置、条件、周期和购买事实的本地规则。</summary>
 internal static class ShopHelper
 {
+    /// <summary>霸业商城（客户端 ShopType.Primordial=44，入口 PrimordialShopPanel）商店编号。</summary>
+    public const int PrimordialShop = 44;
+
     /// <summary>读取配置的商品行。</summary>
     /// <param name="config">固定配置。</param><param name="shopType">客户端商店类型。</param><param name="index">商品序号。</param>
     /// <returns>存在且字段完整的商品配置；否则为空。</returns>
@@ -40,6 +43,23 @@ internal static class ShopHelper
         return Math.Max(0, role.Game.Counters.GetValueOrDefault(key + ":count"));
     }
 
+    /// <summary>
+    /// 不走 costInfo 的直购礼包：按当前周期累加已购次数、盖章并广播购买事件。
+    /// 渡劫秘典第③④⑤档只有 payId、没有 costInfo，价格由黄金代币统一抵扣，
+    /// 这里只负责让界面“限购 x/y”与额度判断与真实购买一致。
+    /// </summary>
+    /// <param name="role">事务内的角色候选。</param><param name="config">固定配置。</param>
+    /// <param name="item">LimitStoreConfig 商品行。</param><param name="count">本次购买件数。</param>
+    public static void Record(RoleInfo role, GameConfig config, JsonElement item, int count)
+    {
+        int shop = Int(item, "shopType"), index = Int(item, "index");
+        string key = Key(shop, index);
+        role.Game.Counters[key + ":stamp"] = Stamp(Period(role, config, item));
+        role.Game.Counters[key + ":count"] = Bought(role, config, item) + count;
+        role.Game.Counters[key + ":time"] = (int)DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        GameplayEventHelper.OnEvent(role, config, new GameplayEvent("shop-purchase", shop, count));
+    }
+
     /// <summary>执行一笔限购商店购买，成本、产物和额度在调用方候选快照中原子结算。</summary>
     /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param><param name="shop">商店编号。</param>
     /// <param name="index">配置商品序号。</param><param name="count">单次购买次数，范围1至10000，另受商品配置限制。</param>
@@ -53,8 +73,9 @@ internal static class ShopHelper
         if (Satisfied(role, config, Prop(item, "hideC")))
             throw new GameplayException("该商品当前不可购买。");
         if (shop == 6) throw new GameplayException("行会商店需要真实行会资格，当前尚未接通。");
-        if (Prop(item, "showC").ValueKind == JsonValueKind.Object)
-            RequireCondition(role, config, Prop(item, "showC"));
+        // showC 只控制商品在界面上的展示样式（战令商店第12档写成 cond=[9999999]，
+        // 本意是“不额外展示标记”而不是禁止购买）。此前把它当购买条件校验，
+        // 导致跨服战令的“购买等级”永远报“该商品当前不可购买”，购买等级直接失败。
         RequireCondition(role, config, Prop(item, "condition"));
         JsonElement limit = Prop(item, "limitInfo");
         int limitType = Int(limit, "type"), prior = Bought(role, config, item);
@@ -64,12 +85,16 @@ internal static class ShopHelper
             throw new GameplayException("商店累计购买数量超过协议范围。");
         if (limitType != 0)
         {
-            if (limitType is not (1 or 2 or 3 or 5 or 6 or 7 or 8))
+            if (limitType is not (1 or 2 or 3 or 5 or 6 or 7 or 8 or 9))
                 throw new GameplayException("商店限购周期尚未接通。");
-            if (limitType == 5 && shop != 39 || limitType == 8 && shop != 39)
+            if (limitType == 5 && shop != 39 || limitType == 8 && shop != 39 ||
+                limitType == 9 && shop != PrimordialShop)
                 throw new GameplayException("该赛季限购尚未接通。");
             if (limitType == 5 && !Season(role, config) || limitType == 8 && !Season(role, config))
                 throw new GameplayException("当前没有有效国战赛季。");
+            // 霸业商城第2..8行 limitInfo.type=9 赛季限购：按 ImperiumSeasonConfig 当前进行中的皇图霸业赛季重置。
+            if (limitType == 9 && ImperiumSeason(config) <= 0)
+                throw new GameplayException("当前没有进行中的皇图霸业赛季。");
             long max = Int(limit, "count") + PrivilegeBonus(role, config, item);
             if (max > int.MaxValue)
                 throw new GameplayException("商店限购配置超过协议范围。");
@@ -112,10 +137,28 @@ internal static class ShopHelper
     /// <summary>构造对应当前限购周期的全量购买列表。</summary>
     /// <param name="role">角色事实。</param><param name="config">固定配置。</param><param name="shop">商店编号。</param>
     /// <returns>按配置序号排序的原生列表数据。</returns>
+    /// <remarks>
+    /// 客户端把这一行的 count 直接算作“已购数”，界面显示 (上限-已购)/上限；
+    /// 历史脏数据（早期直购被重复记次）会让已购超过上限，界面因此出现“-2/1”。
+    /// 这里按上限收敛后再下发，保证客户端最多显示 0/上限，绝不会出现负数。
+    /// </remarks>
     public static (int Index, int Count, int Time)[] State(RoleInfo role, GameConfig config, int shop) =>
         Rows(config).Where(item => Int(item, "shopType") == shop)
-            .Select(item => (Index: Int(item, "index"), Count: Bought(role, config, item), Time: BuyTime(role, item)))
+            .Select(item => (Index: Int(item, "index"), Count: Clamp(role, config, item, Bought(role, config, item)),
+                Time: BuyTime(role, item)))
             .Where(row => row.Count > 0).OrderBy(row => row.Index).ToArray();
+
+    /// <summary>把已购数量收敛到本周期上限，无限购商品原样返回。</summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置。</param>
+    /// <param name="item">商品行。</param><param name="count">原始已购数量。</param>
+    /// <returns>不超过上限的已购数量。</returns>
+    private static int Clamp(RoleInfo role, GameConfig config, JsonElement item, int count)
+    {
+        JsonElement limit = Prop(item, "limitInfo");
+        if (Int(limit, "type") == 0) return count;
+        long max = (long)Int(limit, "count") + PrivilegeBonus(role, config, item);
+        return max <= 0 ? count : (int)Math.Min(count, max);
+    }
 
     /// <summary>枚举商城主按钮五页的权威商品，其他NPC及活动商店保持自身原入口。</summary>
     /// <param name="config">固定配置。</param><returns>主商城75条配置行。</returns>
@@ -200,7 +243,7 @@ internal static class ShopHelper
     {
         int sys = Int(condition, "sys"); JsonElement values = Prop(condition, "cond");
         if (values.ValueKind != JsonValueKind.Array) return false;
-        int[] c = values.EnumerateArray().Select(value => value.TryGetInt32(out int number) ? number : int.MinValue).ToArray();
+        int[] c = values.EnumerateArray().Select(value => value.TryInt32(out int number) ? number : int.MinValue).ToArray();
         return sys switch
         {
             1 => c.Length >= 1 && LevelCondition(role, c),
@@ -241,6 +284,8 @@ internal static class ShopHelper
                 .ToOffset(TimeSpan.FromHours(8)).Date).TotalDays / 30)).ToString(CultureInfo.InvariantCulture),
             7 => now.ToString("yyyyMM", CultureInfo.InvariantCulture),
             8 when Int(item, "shopType") == 39 => "war:" + CountryWarHelper.Season(role, config),
+            // 霸业商城赛季限购：以当前皇图霸业赛季编号为周期，切换赛季或赛季外时旧累计不再命中。
+            9 when Int(item, "shopType") == PrimordialShop => "imperium:" + ImperiumSeason(config).ToString(CultureInfo.InvariantCulture),
             _ => "unsupported"
         };
     }
@@ -253,7 +298,7 @@ internal static class ShopHelper
         JsonElement ids = Prop(item, "specPower");
         if (ids.ValueKind != JsonValueKind.Array) return 0;
         Dictionary<int, int> attrs = PrivilegeHelper.SpecialAttributes(role, config);
-        return ids.EnumerateArray().Sum(value => value.TryGetInt32(out int id) ? (long)Math.Max(0, attrs.GetValueOrDefault(id)) : 0);
+        return ids.EnumerateArray().Sum(value => value.TryInt32(out int id) ? (long)Math.Max(0, attrs.GetValueOrDefault(id)) : 0);
     }
 
     /// <summary>读取非零配置奖励并拒绝异常行。</summary>
@@ -287,10 +332,14 @@ internal static class ShopHelper
     private static int Int(JsonElement item, string name)
     {
         JsonElement field = Prop(item, name);
-        return field.ValueKind == JsonValueKind.Number && field.TryGetInt32(out int value) ? value : 0;
+        return field.ValueKind == JsonValueKind.Number && field.TryInt32(out int value) ? value : 0;
     }
     /// <summary>解析配置对象数字键。</summary><param name="value">键文本。</param><returns>序号。</returns>
     private static int Parse(string value) => int.TryParse(value, out int result) ? result : int.MaxValue;
     /// <summary>返回本服国战是否存在有效赛季。</summary><param name="role">角色。</param><param name="config">配置。</param><returns>有效赛季。</returns>
     private static bool Season(RoleInfo role, GameConfig config) => CountryWarHelper.Season(role, config) > 0;
+    /// <summary>返回 ImperiumSeasonConfig 中当前进行中的皇图霸业赛季编号；赛季外为零。</summary>
+    /// <param name="config">固定配置。</param><returns>当前赛季编号或零。</returns>
+    private static int ImperiumSeason(GameConfig config) =>
+        ImperiumBattlePassHelper.CurrentSeason(config)?.SeasonId ?? 0;
 }

@@ -1,6 +1,80 @@
 (function (global) {
     "use strict";
 
+    // 本地静音规则：仅自动化/后台测试会话静音（无头、WebDriver 或显式静音参数），
+    // 用户手动打开的可见前端保持正常声音，不劫持 HTML 媒体与 WebAudio。
+    function shouldMuteLocalAudio() {
+        try {
+            if (global.__LOCAL_FORCE_AUDIO_MUTE__ === true || global.__localForceAudioMute === true) {
+                return true;
+            }
+            const locationText = String((global.location && global.location.search) || "")
+                + "&" + String((global.location && global.location.hash) || "");
+            if (/(?:^|[?&#])(?:mute|muted|muteAudio|localAudioMuted)=(?:1|true|yes|on)(?:&|$)/i.test(locationText)) {
+                return true;
+            }
+            if (global.navigator) {
+                if (global.navigator.webdriver === true) {
+                    return true;
+                }
+                if (/\bHeadless(?:Chrome|Edg)\//i.test(String(global.navigator.userAgent || ""))) {
+                    return true;
+                }
+            }
+        } catch (error) {
+            // 判定失败时按手动前端处理，保持有声。
+        }
+        return false;
+    }
+
+    const localAudioMuted = shouldMuteLocalAudio();
+    if (localAudioMuted) {
+        try {
+            if (global.HTMLMediaElement && global.HTMLMediaElement.prototype) {
+                const mediaProto = global.HTMLMediaElement.prototype;
+                const originalPlay = mediaProto.play;
+                if (typeof originalPlay === "function") {
+                    mediaProto.play = function () {
+                        try { this.muted = true; this.volume = 0; } catch (error) { /* 忽略不可写媒体状态 */ }
+                        return originalPlay.apply(this, arguments);
+                    };
+                }
+                try {
+                    const descriptor = Object.getOwnPropertyDescriptor(mediaProto, "volume");
+                    if (descriptor && descriptor.set) {
+                        Object.defineProperty(mediaProto, "volume", {
+                            configurable: true,
+                            get: function () { return 0; },
+                            set: function () { if (descriptor.set) descriptor.set.call(this, 0); }
+                        });
+                    }
+                } catch (error) { /* 部分环境不可覆盖volume */ }
+            }
+        } catch (error) { /* 媒体静音失败不影响启动 */ }
+        try {
+            const nodeProto = global.AudioNode && global.AudioNode.prototype;
+            const originalConnect = nodeProto && nodeProto.connect;
+            if (typeof originalConnect === "function") {
+                nodeProto.connect = function (destination) {
+                    try {
+                        const context = this.context;
+                        if (destination && context && destination === context.destination) {
+                            if (!context.__localMuteGain) {
+                                const gain = context.createGain();
+                                gain.gain.value = 0;
+                                originalConnect.call(gain, context.destination);
+                                context.__localMuteGain = gain;
+                            }
+                            return originalConnect.apply(this, [context.__localMuteGain].concat(Array.prototype.slice.call(arguments, 1)));
+                        }
+                    } catch (error) { /* 回退原始连接 */ }
+                    return originalConnect.apply(this, arguments);
+                };
+            }
+        } catch (error) { /* WebAudio静音失败不影响启动 */ }
+    }
+    global.__localAudioMuted = localAudioMuted;
+
     // 仅替换渠道 common.js 接口；客户端系统、配置和协议处理保持原样。
     let messageTimer = 0;
 

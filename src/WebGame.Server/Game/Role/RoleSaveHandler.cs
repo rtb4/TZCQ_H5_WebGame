@@ -15,6 +15,7 @@ public sealed partial class NetworkEngine
             ResolveFirstAchievementRole(confirmed);
             ResolveMarkSixRole(confirmed);
             ResolveFlippingFunRole(confirmed);
+            ResolveImperiumRole(confirmed);
             ResolveMainlandRole(confirmed);
             roles.Confirm(confirmed);
             // 国战的角色投影仍按既有索引恢复；首位公共实体已在解除冻结前确认。
@@ -31,13 +32,27 @@ public sealed partial class NetworkEngine
         }
     }
 
-    /// <summary>应用周期批量写回结果，只确认成功版本并处理对应公共凭据。</summary>
-    /// <param name="pending">本轮提交的角色快照及缓存版本。</param>
-    /// <param name="results">数据库逐角色写回结果。</param>
-    /// <param name="failures">接收逐角色错误；失败保留待保存状态等待下轮重试。</param>
+    /// <summary>同步保存一批角色：立即写库并登记结果；断线保存与手动保存共用。</summary>
+    /// <param name="pending">已持有全部所属账号门的独立快照及缓存版本。</param>
+    /// <param name="failures">接收逐角色错误；普通失败保留待保存状态，不中断其他角色。</param>
+    private void SaveRoleBatch(List<(RoleInfo Role, long Version)> pending, List<Exception> failures)
+    {
+        if (pending.Count == 0)
+            return;
+        IReadOnlyList<(RoleInfo Role, Exception? Error)> results =
+            repository.SaveRoles(pending.Select(entry => entry.Role).ToArray());
+        ApplyRoleSaveResults(pending, results, failures);
+    }
+
+    /// <summary>按已完成的数据库写回结果确认缓存版本并处理公共凭据。</summary>
+    /// <param name="pending">快照前的角色引用及缓存版本。</param>
+    /// <param name="results">数据库逐角色写回结果，顺序与 pending 一致。</param>
+    /// <param name="failures">接收逐角色错误；普通失败保留下轮重试。</param>
     private void ApplyRoleSaveResults(List<(RoleInfo Role, long Version)> pending,
         IReadOnlyList<(RoleInfo Role, Exception? Error)> results, List<Exception> failures)
     {
+        if (pending.Count == 0)
+            return;
         for (int index = 0; index < results.Count; index++)
         {
             (RoleInfo role, Exception? error) = results[index];
@@ -57,6 +72,23 @@ public sealed partial class NetworkEngine
                             UIMessage.SendLogger($"角色 {role.ActorId} 首杀首获公共状态确认失败：{ex.GetType().Name}，{ex.Message}");
                         }
                     }
+                    if (role.Game.ImperiumTroops.LastDispatchOperation.Length > 0)
+                {
+                    try { ResolveImperiumRole(role); }
+                    catch (Exception ex)
+                    {
+                        // 角色行已保存但派兵公共记录未确认时冻结，下一轮按权威角色行恢复预留。
+                        roles.Freeze(role);
+                        if (accounts.TryGetValue(role.AccountId, out ClientSession? session) &&
+                            session.ActorId == role.ActorId)
+                        {
+                            session.Movement = null;
+                            session.Cancel();
+                        }
+                        failures.Add(new InvalidOperationException(
+                            $"角色 {role.ActorId} 皇图霸业派兵公共状态确认失败。", ex));
+                    }
+                }
                 }
                 catch (Exception ex)
                 {
@@ -67,71 +99,28 @@ public sealed partial class NetworkEngine
             }
             else
             {
+                // 不明提交不能按普通失败重写，后续全局周期仍会确认冻结角色。
+                if (error is SaveUncertainException uncertain)
+                {
+                    roles.Freeze(uncertain.Snapshot);
+                    // 连接刚恢复时立刻读回权威行，把「冻结到下一个周期（最多60秒）」压到一次确认：
+                    // 这段冻结期里客户端任何一个请求都只会收到“数据库提交结果尚未确认”。
+                    try
+                    {
+                        ConfirmAccountSaves(role.AccountId);
+                        UIMessage.SendLogger($"冻结角色 {role.ActorId} 已立即确认存档。");
+                    }
+                    catch (Exception confirmError)
+                    {
+                        UIMessage.SendLogger($"冻结角色 {role.ActorId} 立即确认失败：" +
+                            $"{confirmError.GetType().Name} {confirmError.Message}");
+                    }
+                }
                 // 保存失败只保留待保存状态等待下轮重试，不回退已发布数据。
                 UIMessage.SendLogger($"角色 {role.ActorId} 保存失败：{error.GetType().Name}，{error.Message}");
                 failures.Add(new InvalidOperationException($"角色 {role.ActorId} 保存失败：{error.Message}", error));
             }
         }
-    }
-
-    /// <summary>周期保存单个账号：账号门内只做快照与确认，数据库写入在账号门外执行。</summary>
-    /// <param name="accountId">目标账号主键。</param>
-    /// <param name="cancellationToken">周期存档取消令牌。</param>
-    /// <param name="failures">接收本账号错误，不中断其他账号保存。</param>
-    /// <returns>本账号本轮快照写回完成的任务。</returns>
-    private async Task SaveAccountPeriodicAsync(int accountId, CancellationToken cancellationToken,
-        List<Exception> failures)
-    {
-        SemaphoreSlim gate = AccountGate(accountId);
-        List<(RoleInfo Role, long Version)> pending;
-        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            try
-            {
-                ConfirmAccountSaves(accountId);
-                // 离线登记只允许在周期存档中联合写库，在线账号通常没有待登记项。
-                RetryOfflineRegistration(accountId);
-                // 在线且未冻结角色在快照前结算已到期移动时间。
-                if (accounts.TryGetValue(accountId, out ClientSession? session) && session.Ready &&
-                    !session.Superseded && !session.InputStop.IsCancellationRequested &&
-                    !roles.IsFrozen(session))
-                    AdvanceMovement(session);
-                pending = roles.Pending(accountId);
-            }
-            catch (Exception ex)
-            {
-                failures.Add(new InvalidOperationException($"账号 {accountId} 存档准备失败。", ex));
-                return;
-            }
-        }
-        finally { gate.Release(); }
-
-        // 没有待保存角色时直接结束，不占用数据库连接。
-        if (pending.Count == 0)
-            return;
-
-        IReadOnlyList<(RoleInfo Role, Exception? Error)> results;
-        try
-        {
-            // 数据库批量写入放在账号门外，周期存档不再长时间阻塞在线玩法交互。
-            results = await Task.Run(() => repository.SaveRoles(pending.Select(entry => entry.Role).ToArray()),
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            failures.Add(new InvalidOperationException($"账号 {accountId} 角色批量保存失败。", ex));
-            return;
-        }
-
-        // 重新进入账号门登记写回结果，期间到达的新提交由版本号保护不会被误标已保存。
-        await gate.WaitAsync().ConfigureAwait(false);
-        try { ApplyRoleSaveResults(pending, results, failures); }
-        finally { gate.Release(); }
     }
 
     /// <summary>由周期时钟将公共缓存写回数据库，单项失败只记录并保留待写快照。</summary>
@@ -197,5 +186,71 @@ public sealed partial class NetworkEngine
                 throw new AggregateException("部分角色或公共缓存未能保存，待保存缓存已保留。", failures);
         }
         finally { saveGate.Release(); }
+    }
+
+    /// <summary>周期写回单个账号：门内快照，门外写库，再回门内按版本确认。</summary>
+    /// <param name="accountId">目标账号主键。</param>
+    /// <param name="cancellationToken">周期存档取消令牌。</param>
+    /// <param name="failures">接收本账号错误，不中断其他账号保存。</param>
+    /// <returns>本账号本轮快照写回完成的任务。</returns>
+    private async Task SaveAccountPeriodicAsync(int accountId, CancellationToken cancellationToken,
+        List<Exception> failures)
+    {
+        SemaphoreSlim gate = AccountGate(accountId);
+        List<(RoleInfo Role, long Version)> pending;
+        long gateHeldAt = Environment.TickCount64;
+        string saveLabel = $"周期存档 账号{accountId}";
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        MarkAccountGateHolder(saveLabel);
+        try
+        {
+            try
+            {
+                ConfirmAccountSaves(accountId);
+                RetryOfflineRegistration(accountId);
+                // 在线且未冻结角色在快照前结算已到期移动时间。
+                if (accounts.TryGetValue(accountId, out ClientSession? session) && session.Ready &&
+                    !session.Superseded && !session.InputStop.IsCancellationRequested &&
+                    !roles.IsFrozen(session))
+                    AdvanceMovement(session);
+                pending = roles.Pending(accountId);
+            }
+            catch (Exception ex)
+            {
+                failures.Add(new InvalidOperationException($"账号 {accountId} 存档准备失败。", ex));
+                return;
+            }
+        }
+        finally
+        {
+            long heldMs = Environment.TickCount64 - gateHeldAt;
+            if (heldMs >= 300)
+                UIMessage.SendLogger($"周期存档持门 {heldMs}ms：账号{accountId}。");
+            ClearAccountGateHolder(saveLabel);
+            gate.Release();
+        }
+        // 没有待保存角色时直接结束，不占用数据库连接。
+        if (pending.Count == 0)
+            return;
+        IReadOnlyList<(RoleInfo Role, Exception? Error)> results;
+        try
+        {
+            // 数据库批量写入放在账号门外：周期存档不再让在线交互等一次 3MB JSON 的落库。
+            results = await Task.Run(() => repository.SaveRoles(pending.Select(entry => entry.Role).ToArray()),
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            failures.Add(new InvalidOperationException($"账号 {accountId} 角色批量保存失败。", ex));
+            return;
+        }
+        // 重新进入账号门登记结果；期间到达的新提交由 Version 保护，不会被误标已保存。
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try { ApplyRoleSaveResults(pending, results, failures); }
+        finally { gate.Release(); }
     }
 }

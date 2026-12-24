@@ -11,5 +11,8 @@ public sealed partial class GameRepository
         MysqlHelpers.EnsureEntityTable<CountryWarPublicInfo>(nameof(CountryWarPublicInfo));
         MysqlHelpers.EnsureEntityTable<MainlandPublicInfo>(nameof(MainlandPublicInfo));
         MysqlHelpers.EnsureEntityTable<FlippingFunPublicInfo>(nameof(FlippingFunPublicInfo));
+        MysqlHelpers.EnsureEntityTable<ImperiumPublicInfo>(nameof(ImperiumPublicInfo));
+        MysqlHelpers.EnsureEntityTable<GuildPublicInfo>(nameof(GuildPublicInfo));
+        MysqlHelpers.EnsureEntityTable<SilentFirstPublicInfo>(nameof(SilentFirstPublicInfo));
     }
 }

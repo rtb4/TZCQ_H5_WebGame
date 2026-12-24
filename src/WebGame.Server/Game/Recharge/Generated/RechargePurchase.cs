@@ -30,14 +30,24 @@ namespace WebGame.Server.RechargePurchaseProtocol {
             "YXJnZUNoZWNrUmVzcG9uc2USDQoFcGF5SWQYASACKAUSFAoMcmVjaGFyZ2VU",
             "eXBlGAIgAigFEg0KBXBhcmFtGAMgAigFEg4KBmNhbkJ1eRgEIAIoBSJUChhH",
             "b2xkUmVjaGFyZ2VJbmZvUmVzcG9uc2USEwoLaGlzdG9yeU1hcmsYASABKAUS",
-            "EQoJcmVzZXRNYXJrGAIgASgFEhAKCG9wZW5UaW1lGAMgASgBQiqqAidXZWJH",
-            "YW1lLlNlcnZlci5SZWNoYXJnZVB1cmNoYXNlUHJvdG9jb2w="));
+            "EQoJcmVzZXRNYXJrGAIgASgFEhAKCG9wZW5UaW1lGAMgASgBIjsKEFRlUXVh",
+            "bkdpZnRSZXdhcmQSDAoEdHlwZRgBIAIoBRIKCgJpZBgCIAIoBRINCgVjb3Vu",
+            "dBgDIAIoBSJgCg9UZVF1YW5HaWZ0RW50cnkSCgoCaWQYASACKAUSQQoNYWN0",
+            "aXZlUmV3YXJkcxgCIAMoCzIqLndlYmdhbWUucmVjaGFyZ2VwdXJjaGFzZS5U",
+            "ZVF1YW5HaWZ0UmV3YXJkIngKFlRlUXVhbkdpZnRJbmZvUmVzcG9uc2USDQoF",
+            "cm91bmQYASACKAUSQAoNdGVRdWFuUmV3YXJkcxgCIAMoCzIpLndlYmdhbWUu",
+            "cmVjaGFyZ2VwdXJjaGFzZS5UZVF1YW5HaWZ0RW50cnkSDQoFaXNCdXkYAyAC",
+            "KAVCKqoCJ1dlYkdhbWUuU2VydmVyLlJlY2hhcmdlUHVyY2hhc2VQcm90b2Nv",
+            "bA=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.RechargeCheckRequest), global::WebGame.Server.RechargePurchaseProtocol.RechargeCheckRequest.Parser, new[]{ "PayId", "RechargeType", "Param" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.RechargeCheckResponse), global::WebGame.Server.RechargePurchaseProtocol.RechargeCheckResponse.Parser, new[]{ "PayId", "RechargeType", "Param", "CanBuy" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.GoldRechargeInfoResponse), global::WebGame.Server.RechargePurchaseProtocol.GoldRechargeInfoResponse.Parser, new[]{ "HistoryMark", "ResetMark", "OpenTime" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.GoldRechargeInfoResponse), global::WebGame.Server.RechargePurchaseProtocol.GoldRechargeInfoResponse.Parser, new[]{ "HistoryMark", "ResetMark", "OpenTime" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward), global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward.Parser, new[]{ "Type", "Id", "Count" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry), global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry.Parser, new[]{ "Id", "ActiveRewards" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftInfoResponse), global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftInfoResponse.Parser, new[]{ "Round", "TeQuanRewards", "IsBuy" }, null, null, null, null)
           }));
     }
     #endregion
@@ -1023,6 +1033,842 @@ namespace WebGame.Server.RechargePurchaseProtocol {
           }
           case 25: {
             OpenTime = input.ReadDouble();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// Fixed client s2cTeQuanGiftInfo: S27/100（特权礼包 PrivilegeGiftSys）。
+  /// rewardProto: type=1 int32, id=2 int32, count=3 int32（客户端 w.uint32(8).int32(type) 等）。
+  /// </summary>
+  public sealed partial class TeQuanGiftReward : pb::IMessage<TeQuanGiftReward>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<TeQuanGiftReward> _parser = new pb::MessageParser<TeQuanGiftReward>(() => new TeQuanGiftReward());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<TeQuanGiftReward> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::WebGame.Server.RechargePurchaseProtocol.RechargePurchaseReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftReward() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftReward(TeQuanGiftReward other) : this() {
+      _hasBits0 = other._hasBits0;
+      type_ = other.type_;
+      id_ = other.id_;
+      count_ = other.count_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftReward Clone() {
+      return new TeQuanGiftReward(this);
+    }
+
+    /// <summary>Field number for the "type" field.</summary>
+    public const int TypeFieldNumber = 1;
+    private readonly static int TypeDefaultValue = 0;
+
+    private int type_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Type {
+      get { if ((_hasBits0 & 1) != 0) { return type_; } else { return TypeDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        type_ = value;
+      }
+    }
+    /// <summary>Gets whether the "type" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasType {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "type" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearType() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "id" field.</summary>
+    public const int IdFieldNumber = 2;
+    private readonly static int IdDefaultValue = 0;
+
+    private int id_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Id {
+      get { if ((_hasBits0 & 2) != 0) { return id_; } else { return IdDefaultValue; } }
+      set {
+        _hasBits0 |= 2;
+        id_ = value;
+      }
+    }
+    /// <summary>Gets whether the "id" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasId {
+      get { return (_hasBits0 & 2) != 0; }
+    }
+    /// <summary>Clears the value of the "id" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearId() {
+      _hasBits0 &= ~2;
+    }
+
+    /// <summary>Field number for the "count" field.</summary>
+    public const int CountFieldNumber = 3;
+    private readonly static int CountDefaultValue = 0;
+
+    private int count_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Count {
+      get { if ((_hasBits0 & 4) != 0) { return count_; } else { return CountDefaultValue; } }
+      set {
+        _hasBits0 |= 4;
+        count_ = value;
+      }
+    }
+    /// <summary>Gets whether the "count" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasCount {
+      get { return (_hasBits0 & 4) != 0; }
+    }
+    /// <summary>Clears the value of the "count" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearCount() {
+      _hasBits0 &= ~4;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as TeQuanGiftReward);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(TeQuanGiftReward other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Type != other.Type) return false;
+      if (Id != other.Id) return false;
+      if (Count != other.Count) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (HasType) hash ^= Type.GetHashCode();
+      if (HasId) hash ^= Id.GetHashCode();
+      if (HasCount) hash ^= Count.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (HasType) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Type);
+      }
+      if (HasId) {
+        output.WriteRawTag(16);
+        output.WriteInt32(Id);
+      }
+      if (HasCount) {
+        output.WriteRawTag(24);
+        output.WriteInt32(Count);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (HasType) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Type);
+      }
+      if (HasId) {
+        output.WriteRawTag(16);
+        output.WriteInt32(Id);
+      }
+      if (HasCount) {
+        output.WriteRawTag(24);
+        output.WriteInt32(Count);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (HasType) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Type);
+      }
+      if (HasId) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Id);
+      }
+      if (HasCount) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Count);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(TeQuanGiftReward other) {
+      if (other == null) {
+        return;
+      }
+      if (other.HasType) {
+        Type = other.Type;
+      }
+      if (other.HasId) {
+        Id = other.Id;
+      }
+      if (other.HasCount) {
+        Count = other.Count;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Type = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            Id = input.ReadInt32();
+            break;
+          }
+          case 24: {
+            Count = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Type = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            Id = input.ReadInt32();
+            break;
+          }
+          case 24: {
+            Count = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// teQuanGiftProto：id=1 int32（减耗属性 type），activeRewards=2 repeated rewardProto。
+  /// </summary>
+  public sealed partial class TeQuanGiftEntry : pb::IMessage<TeQuanGiftEntry>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<TeQuanGiftEntry> _parser = new pb::MessageParser<TeQuanGiftEntry>(() => new TeQuanGiftEntry());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<TeQuanGiftEntry> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::WebGame.Server.RechargePurchaseProtocol.RechargePurchaseReflection.Descriptor.MessageTypes[4]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftEntry() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftEntry(TeQuanGiftEntry other) : this() {
+      _hasBits0 = other._hasBits0;
+      id_ = other.id_;
+      activeRewards_ = other.activeRewards_.Clone();
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftEntry Clone() {
+      return new TeQuanGiftEntry(this);
+    }
+
+    /// <summary>Field number for the "id" field.</summary>
+    public const int IdFieldNumber = 1;
+    private readonly static int IdDefaultValue = 0;
+
+    private int id_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Id {
+      get { if ((_hasBits0 & 1) != 0) { return id_; } else { return IdDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        id_ = value;
+      }
+    }
+    /// <summary>Gets whether the "id" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasId {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "id" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearId() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "activeRewards" field.</summary>
+    public const int ActiveRewardsFieldNumber = 2;
+    private static readonly pb::FieldCodec<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward> _repeated_activeRewards_codec
+        = pb::FieldCodec.ForMessage(18, global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward.Parser);
+    private readonly pbc::RepeatedField<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward> activeRewards_ = new pbc::RepeatedField<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftReward> ActiveRewards {
+      get { return activeRewards_; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as TeQuanGiftEntry);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(TeQuanGiftEntry other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Id != other.Id) return false;
+      if(!activeRewards_.Equals(other.activeRewards_)) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (HasId) hash ^= Id.GetHashCode();
+      hash ^= activeRewards_.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (HasId) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Id);
+      }
+      activeRewards_.WriteTo(output, _repeated_activeRewards_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (HasId) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Id);
+      }
+      activeRewards_.WriteTo(ref output, _repeated_activeRewards_codec);
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (HasId) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Id);
+      }
+      size += activeRewards_.CalculateSize(_repeated_activeRewards_codec);
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(TeQuanGiftEntry other) {
+      if (other == null) {
+        return;
+      }
+      if (other.HasId) {
+        Id = other.Id;
+      }
+      activeRewards_.Add(other.activeRewards_);
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Id = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            activeRewards_.AddEntriesFrom(input, _repeated_activeRewards_codec);
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Id = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            activeRewards_.AddEntriesFrom(ref input, _repeated_activeRewards_codec);
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// s2cTeQuanGiftInfo：round=1 int32，teQuanRewards=2 repeated teQuanGiftProto，isBuy=3 int32。
+  /// </summary>
+  public sealed partial class TeQuanGiftInfoResponse : pb::IMessage<TeQuanGiftInfoResponse>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<TeQuanGiftInfoResponse> _parser = new pb::MessageParser<TeQuanGiftInfoResponse>(() => new TeQuanGiftInfoResponse());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<TeQuanGiftInfoResponse> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::WebGame.Server.RechargePurchaseProtocol.RechargePurchaseReflection.Descriptor.MessageTypes[5]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftInfoResponse() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftInfoResponse(TeQuanGiftInfoResponse other) : this() {
+      _hasBits0 = other._hasBits0;
+      round_ = other.round_;
+      teQuanRewards_ = other.teQuanRewards_.Clone();
+      isBuy_ = other.isBuy_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public TeQuanGiftInfoResponse Clone() {
+      return new TeQuanGiftInfoResponse(this);
+    }
+
+    /// <summary>Field number for the "round" field.</summary>
+    public const int RoundFieldNumber = 1;
+    private readonly static int RoundDefaultValue = 0;
+
+    private int round_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Round {
+      get { if ((_hasBits0 & 1) != 0) { return round_; } else { return RoundDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        round_ = value;
+      }
+    }
+    /// <summary>Gets whether the "round" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasRound {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "round" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearRound() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "teQuanRewards" field.</summary>
+    public const int TeQuanRewardsFieldNumber = 2;
+    private static readonly pb::FieldCodec<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry> _repeated_teQuanRewards_codec
+        = pb::FieldCodec.ForMessage(18, global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry.Parser);
+    private readonly pbc::RepeatedField<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry> teQuanRewards_ = new pbc::RepeatedField<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::WebGame.Server.RechargePurchaseProtocol.TeQuanGiftEntry> TeQuanRewards {
+      get { return teQuanRewards_; }
+    }
+
+    /// <summary>Field number for the "isBuy" field.</summary>
+    public const int IsBuyFieldNumber = 3;
+    private readonly static int IsBuyDefaultValue = 0;
+
+    private int isBuy_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int IsBuy {
+      get { if ((_hasBits0 & 2) != 0) { return isBuy_; } else { return IsBuyDefaultValue; } }
+      set {
+        _hasBits0 |= 2;
+        isBuy_ = value;
+      }
+    }
+    /// <summary>Gets whether the "isBuy" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasIsBuy {
+      get { return (_hasBits0 & 2) != 0; }
+    }
+    /// <summary>Clears the value of the "isBuy" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearIsBuy() {
+      _hasBits0 &= ~2;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as TeQuanGiftInfoResponse);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(TeQuanGiftInfoResponse other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Round != other.Round) return false;
+      if(!teQuanRewards_.Equals(other.teQuanRewards_)) return false;
+      if (IsBuy != other.IsBuy) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (HasRound) hash ^= Round.GetHashCode();
+      hash ^= teQuanRewards_.GetHashCode();
+      if (HasIsBuy) hash ^= IsBuy.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (HasRound) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Round);
+      }
+      teQuanRewards_.WriteTo(output, _repeated_teQuanRewards_codec);
+      if (HasIsBuy) {
+        output.WriteRawTag(24);
+        output.WriteInt32(IsBuy);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (HasRound) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Round);
+      }
+      teQuanRewards_.WriteTo(ref output, _repeated_teQuanRewards_codec);
+      if (HasIsBuy) {
+        output.WriteRawTag(24);
+        output.WriteInt32(IsBuy);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (HasRound) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Round);
+      }
+      size += teQuanRewards_.CalculateSize(_repeated_teQuanRewards_codec);
+      if (HasIsBuy) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(IsBuy);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(TeQuanGiftInfoResponse other) {
+      if (other == null) {
+        return;
+      }
+      if (other.HasRound) {
+        Round = other.Round;
+      }
+      teQuanRewards_.Add(other.teQuanRewards_);
+      if (other.HasIsBuy) {
+        IsBuy = other.IsBuy;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Round = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            teQuanRewards_.AddEntriesFrom(input, _repeated_teQuanRewards_codec);
+            break;
+          }
+          case 24: {
+            IsBuy = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Round = input.ReadInt32();
+            break;
+          }
+          case 18: {
+            teQuanRewards_.AddEntriesFrom(ref input, _repeated_teQuanRewards_codec);
+            break;
+          }
+          case 24: {
+            IsBuy = input.ReadInt32();
             break;
           }
         }

@@ -1,0 +1,69 @@
+syntax = "proto2";
+package webgame.beastarea;
+option csharp_namespace = "WebGame.Server.BeastAreaProtocol";
+
+// 948 魂兽领域（PackageID.BeastArea=55；主包 910801 BeastAreaCC / 612880 BeastAreaWarPosData / 392804 BeastAreaData）；
+// 字段号逐项取自主包 mod-425935.js：
+// beastAreaInfoProto{id=1,isWar=2,posData=3}、beastAreaWarPosProto{pos=1,lv=2,bLv=3,id=4}、
+// s2cBeastAreaData{beastArea=1,warPos=2}、s2cWarPosInfo{warPos=1}、c2sWarPosOpen{warPos=1}、
+// c2sWarPosUpLv{warPos=1}（r222）、c2sWarPosBreakthrough{warPos=1,uid=2 repeated double}（r222）、
+// c2sBeastAreaWar{warPos=1,id=2}（r222）、s2cBeastAreaInfo{info=1}（r222）、c2sSetProperty{skillId=1,beastArea=2}（r222）。
+message beastAreaInfoProto {
+  optional int32 id = 1;
+  optional bool isWar = 2;
+}
+
+message beastAreaWarPosProto {
+  optional int32 pos = 1;
+  optional int32 lv = 2;
+  optional int32 bLv = 3;
+  optional int32 id = 4;
+}
+
+message s2cBeastAreaData {
+  repeated beastAreaInfoProto beastArea = 1;
+  repeated beastAreaWarPosProto warPos = 2;
+}
+
+message c2sWarPosOpen {
+  required int32 warPos = 1;
+}
+
+message s2cWarPosInfo {
+  required beastAreaWarPosProto warPos = 1;
+}
+
+// r222 C55/2：战位升级（客户端 BeastAreaCC.sendUpgrade → sendPb(2,{warPos})）。
+message c2sWarPosUpLv {
+  required int32 warPos = 1;
+}
+
+// r222 C55/3：战位突破（客户端 BeastAreaCC.sendBreakThrough → sendPb(3,{warPos,uid:double[]})）。
+message c2sWarPosBreakthrough {
+  required int32 warPos = 1;
+  repeated double uid = 2;
+}
+
+// r222 C55/5：上阵魂兽领域（客户端 BeastAreaCC.sendDeploy → sendPb(5,{warPos,id})）。
+message c2sBeastAreaWar {
+  required int32 warPos = 1;
+  required int32 id = 2;
+}
+
+// r222 S55/4：幻化/上阵状态变化（客户端 postBeastAreaData → getData(id).isDeployed=isWar）。
+message s2cBeastAreaInfo {
+  required beastAreaInfoProto info = 1;
+}
+
+// r222 C55/6：选择幻化领域/领域技能（客户端 BeastAreaCC.sendSelectArea → sendPb(6,{skillId,beastArea})）。
+message c2sSetProperty {
+  required int32 skillId = 1;
+  required int32 beastArea = 2;
+}
+
+// r225 C55/7：向世界频道求助缺少的魂兽专属装备（客户端 BeastAreaCC.sendAskForEquips → sendPb(7,{items,beastAreaId})；
+// mod-425935.js c2sNoticeItems{items=1 repeated int32（客户端编码非 packed 逐项 tag8，解码兼容 packed）、beastAreaId=2 required int32}）。
+message c2sNoticeItems {
+  repeated int32 items = 1;
+  required int32 beastAreaId = 2;
+}

@@ -27,14 +27,18 @@ namespace WebGame.Server.EquipEnhanceProtocol {
             "ChNlcXVpcC1lbmhhbmNlLnByb3RvEhV3ZWJnYW1lLmVxdWlwX2VuaGFuY2Ui",
             "EwoRRXF1aXBFbmhhbmNlUXVlcnkiMwoTRXF1aXBFbmhhbmNlVXBncmFkZRIL",
             "CgNwb3MYASABKAUSDwoHcHJvdGVjdBgCIAEoBSIZChdFcXVpcEVuaGFuY2VT",
-            "dWl0VXBncmFkZUImqgIjV2ViR2FtZS5TZXJ2ZXIuRXF1aXBFbmhhbmNlUHJv",
-            "dG9jb2w="));
+            "dWl0VXBncmFkZSIbCgxjMnNQb3NJbnN1cmUSCwoDcG9zGAEgAigFIjkKFWMy",
+            "c1Bvc0luc3VyZUF1dG9SZW5ldxILCgNwb3MYASACKAUSEwoLaXNBdXRvUmVu",
+            "ZXcYAiACKAVCJqoCI1dlYkdhbWUuU2VydmVyLkVxdWlwRW5oYW5jZVByb3Rv",
+            "Y29s"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
             new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceQuery), global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceQuery.Parser, null, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceUpgrade), global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceUpgrade.Parser, new[]{ "Pos", "Protect" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceSuitUpgrade), global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceSuitUpgrade.Parser, null, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceSuitUpgrade), global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceSuitUpgrade.Parser, null, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.EquipEnhanceProtocol.c2sPosInsure), global::WebGame.Server.EquipEnhanceProtocol.c2sPosInsure.Parser, new[]{ "Pos" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::WebGame.Server.EquipEnhanceProtocol.c2sPosInsureAutoRenew), global::WebGame.Server.EquipEnhanceProtocol.c2sPosInsureAutoRenew.Parser, new[]{ "Pos", "IsAutoRenew" }, null, null, null, null)
           }));
     }
     #endregion
@@ -600,6 +604,474 @@ namespace WebGame.Server.EquipEnhanceProtocol {
           default:
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
+        }
+      }
+    }
+    #endif
+
+  }
+
+  /// <summary>
+  /// Fixed client module235411 NewInsureCC, PackageID.Equip=4 protobuf messages125/126.
+  /// c2sPosInsure{pos}: 装备投保（免费或消耗追魂玉/流通灵符）；c2sPosInsureAutoRenew{pos,isAutoRenew}: 自动续保开关。
+  /// </summary>
+  public sealed partial class c2sPosInsure : pb::IMessage<c2sPosInsure>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<c2sPosInsure> _parser = new pb::MessageParser<c2sPosInsure>(() => new c2sPosInsure());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<c2sPosInsure> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceReflection.Descriptor.MessageTypes[3]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public c2sPosInsure() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public c2sPosInsure(c2sPosInsure other) : this() {
+      _hasBits0 = other._hasBits0;
+      pos_ = other.pos_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public c2sPosInsure Clone() {
+      return new c2sPosInsure(this);
+    }
+
+    /// <summary>Field number for the "pos" field.</summary>
+    public const int PosFieldNumber = 1;
+    private readonly static int PosDefaultValue = 0;
+
+    private int pos_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Pos {
+      get { if ((_hasBits0 & 1) != 0) { return pos_; } else { return PosDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        pos_ = value;
+      }
+    }
+    /// <summary>Gets whether the "pos" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasPos {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "pos" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearPos() {
+      _hasBits0 &= ~1;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as c2sPosInsure);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(c2sPosInsure other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Pos != other.Pos) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (HasPos) hash ^= Pos.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (HasPos) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Pos);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (HasPos) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Pos);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (HasPos) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Pos);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(c2sPosInsure other) {
+      if (other == null) {
+        return;
+      }
+      if (other.HasPos) {
+        Pos = other.Pos;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Pos = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Pos = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    }
+    #endif
+
+  }
+
+  public sealed partial class c2sPosInsureAutoRenew : pb::IMessage<c2sPosInsureAutoRenew>
+  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      , pb::IBufferMessage
+  #endif
+  {
+    private static readonly pb::MessageParser<c2sPosInsureAutoRenew> _parser = new pb::MessageParser<c2sPosInsureAutoRenew>(() => new c2sPosInsureAutoRenew());
+    private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pb::MessageParser<c2sPosInsureAutoRenew> Parser { get { return _parser; } }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public static pbr::MessageDescriptor Descriptor {
+      get { return global::WebGame.Server.EquipEnhanceProtocol.EquipEnhanceReflection.Descriptor.MessageTypes[4]; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    pbr::MessageDescriptor pb::IMessage.Descriptor {
+      get { return Descriptor; }
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public c2sPosInsureAutoRenew() {
+      OnConstruction();
+    }
+
+    partial void OnConstruction();
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public c2sPosInsureAutoRenew(c2sPosInsureAutoRenew other) : this() {
+      _hasBits0 = other._hasBits0;
+      pos_ = other.pos_;
+      isAutoRenew_ = other.isAutoRenew_;
+      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public c2sPosInsureAutoRenew Clone() {
+      return new c2sPosInsureAutoRenew(this);
+    }
+
+    /// <summary>Field number for the "pos" field.</summary>
+    public const int PosFieldNumber = 1;
+    private readonly static int PosDefaultValue = 0;
+
+    private int pos_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Pos {
+      get { if ((_hasBits0 & 1) != 0) { return pos_; } else { return PosDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        pos_ = value;
+      }
+    }
+    /// <summary>Gets whether the "pos" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasPos {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "pos" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearPos() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "isAutoRenew" field.</summary>
+    public const int IsAutoRenewFieldNumber = 2;
+    private readonly static int IsAutoRenewDefaultValue = 0;
+
+    private int isAutoRenew_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int IsAutoRenew {
+      get { if ((_hasBits0 & 2) != 0) { return isAutoRenew_; } else { return IsAutoRenewDefaultValue; } }
+      set {
+        _hasBits0 |= 2;
+        isAutoRenew_ = value;
+      }
+    }
+    /// <summary>Gets whether the "isAutoRenew" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasIsAutoRenew {
+      get { return (_hasBits0 & 2) != 0; }
+    }
+    /// <summary>Clears the value of the "isAutoRenew" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearIsAutoRenew() {
+      _hasBits0 &= ~2;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override bool Equals(object other) {
+      return Equals(other as c2sPosInsureAutoRenew);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool Equals(c2sPosInsureAutoRenew other) {
+      if (ReferenceEquals(other, null)) {
+        return false;
+      }
+      if (ReferenceEquals(other, this)) {
+        return true;
+      }
+      if (Pos != other.Pos) return false;
+      if (IsAutoRenew != other.IsAutoRenew) return false;
+      return Equals(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override int GetHashCode() {
+      int hash = 1;
+      if (HasPos) hash ^= Pos.GetHashCode();
+      if (HasIsAutoRenew) hash ^= IsAutoRenew.GetHashCode();
+      if (_unknownFields != null) {
+        hash ^= _unknownFields.GetHashCode();
+      }
+      return hash;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public override string ToString() {
+      return pb::JsonFormatter.ToDiagnosticString(this);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void WriteTo(pb::CodedOutputStream output) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      output.WriteRawMessage(this);
+    #else
+      if (HasPos) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Pos);
+      }
+      if (HasIsAutoRenew) {
+        output.WriteRawTag(16);
+        output.WriteInt32(IsAutoRenew);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(output);
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
+      if (HasPos) {
+        output.WriteRawTag(8);
+        output.WriteInt32(Pos);
+      }
+      if (HasIsAutoRenew) {
+        output.WriteRawTag(16);
+        output.WriteInt32(IsAutoRenew);
+      }
+      if (_unknownFields != null) {
+        _unknownFields.WriteTo(ref output);
+      }
+    }
+    #endif
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int CalculateSize() {
+      int size = 0;
+      if (HasPos) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Pos);
+      }
+      if (HasIsAutoRenew) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(IsAutoRenew);
+      }
+      if (_unknownFields != null) {
+        size += _unknownFields.CalculateSize();
+      }
+      return size;
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(c2sPosInsureAutoRenew other) {
+      if (other == null) {
+        return;
+      }
+      if (other.HasPos) {
+        Pos = other.Pos;
+      }
+      if (other.HasIsAutoRenew) {
+        IsAutoRenew = other.IsAutoRenew;
+      }
+      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
+    }
+
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void MergeFrom(pb::CodedInputStream input) {
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+      input.ReadRawMessage(this);
+    #else
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
+            break;
+          case 8: {
+            Pos = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            IsAutoRenew = input.ReadInt32();
+            break;
+          }
+        }
+      }
+    #endif
+    }
+
+    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
+      uint tag;
+      while ((tag = input.ReadTag()) != 0) {
+        switch(tag) {
+          default:
+            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
+            break;
+          case 8: {
+            Pos = input.ReadInt32();
+            break;
+          }
+          case 16: {
+            IsAutoRenew = input.ReadInt32();
+            break;
+          }
         }
       }
     }

@@ -29,8 +29,7 @@ internal static class AscensionRoadHelper
     {
         int road = instanceId / 100 - 320;
         if (road is < 1 or > 6 || instanceId % 100 is < 1 or > MaximumLayers ||
-            !config.Table("InstanceConfig").TryGetProperty(
-                instanceId.ToString(CultureInfo.InvariantCulture), out JsonElement instance) ||
+            !config.TryEntry("InstanceConfig", instanceId, out JsonElement instance) ||
             !instance.TryGetProperty("scenes", out JsonElement scenes) ||
             scenes.ValueKind != JsonValueKind.Array || scenes.GetArrayLength() != 1)
             return false;
@@ -46,7 +45,7 @@ internal static class AscensionRoadHelper
         AscensionRoadChallengeState challenge = RequireChallenge(role);
         JsonElement row = LayerRule(config, challenge.RoadId, challenge.Layer);
         int instance = row.GetProperty("fbId").GetInt32();
-        int scene = config.Table("InstanceConfig").GetProperty(instance.ToString(CultureInfo.InvariantCulture))
+        int scene = config.Entry("InstanceConfig", instance)
             .GetProperty("scenes")[0].GetInt32();
         return new(challenge.RoadId, challenge.Layer, instance, scene,
             row.GetProperty("timeLimit").GetInt32(),
@@ -88,8 +87,7 @@ internal static class AscensionRoadHelper
         if (layer > MaximumLayers)
             throw new GameplayException("该路线已经全部通关。");
         JsonElement layerRule = LayerRule(config, roadId, layer);
-        JsonElement instance = config.Table("InstanceConfig").GetProperty(
-            layerRule.GetProperty("fbId").GetInt32().ToString(CultureInfo.InvariantCulture));
+        JsonElement instance = config.Entry("InstanceConfig", layerRule.GetProperty("fbId").GetInt32());
         JsonElement scenes = instance.GetProperty("scenes");
         if (scenes.ValueKind != JsonValueKind.Array || scenes.GetArrayLength() != 1)
             throw new GameplayException("该路线实例没有唯一确认的场景配置。");
@@ -139,8 +137,7 @@ internal static class AscensionRoadHelper
             throw new GameplayException("该强化选项不属于当前波次候选。");
         RequireEnhanceAvailable(role, config, challenge, enhanceIndex);
         challenge.EnhanceIndexes.Add(enhanceIndex);
-        int type = config.Table("AscensionRoadSkillEnhanceConfig").GetProperty(
-            enhanceIndex.ToString(CultureInfo.InvariantCulture)).GetProperty("skillIndex").GetInt32();
+        int type = config.Entry("AscensionRoadSkillEnhanceConfig", enhanceIndex).GetProperty("skillIndex").GetInt32();
         if (challenge.Sect == 0 && type is >= 1 and <= 4)
             challenge.Sect = type;
         challenge.CandidateWave = 0;
@@ -293,7 +290,7 @@ internal static class AscensionRoadHelper
         int[] bosses = [61100, 62100, 63100, 64100, 65100, 66100];
         int[] common = [61200, 62200, 63200, 64200, 65200, 66200];
         int id = checked((challenge.Wave == MaximumWaves ? bosses : common)[challenge.RoadId - 1] + challenge.Layer);
-        _ = config.Table("MonstersConfig").GetProperty(id.ToString(CultureInfo.InvariantCulture));
+        _ = config.Entry("MonstersConfig", id);
         return id;
     }
 
@@ -302,7 +299,7 @@ internal static class AscensionRoadHelper
     /// <returns>正神命值。</returns>
     internal static decimal MonsterHealth(GameConfig config, int monsterId)
     {
-        decimal hp = config.Table("MonstersConfig").GetProperty(monsterId.ToString(CultureInfo.InvariantCulture))
+        decimal hp = config.Entry("MonstersConfig", monsterId)
             .GetProperty("attrs").EnumerateArray().Where(value => value.GetProperty("type").GetInt32() == 867)
             .Sum(value => value.GetProperty("value").GetDecimal());
         return hp > 0 ? hp : throw new InvalidDataException("飞升之路怪物缺少正神命。");
@@ -320,8 +317,7 @@ internal static class AscensionRoadHelper
         foreach (int baseIndex in new[] { 1, 5, 9, 13 })
         {
             if (!selected.Contains(baseIndex)) continue;
-            JsonElement row = config.Table("AscensionRoadSkillEnhanceConfig")
-                .GetProperty(baseIndex.ToString(CultureInfo.InvariantCulture));
+            JsonElement row = config.Entry("AscensionRoadSkillEnhanceConfig", baseIndex);
             foreach (JsonElement combination in row.GetProperty("skillId").EnumerateArray())
             {
                 int[] indexes = combination.GetProperty("skillIndex").GetString()!.Split(',')
@@ -359,10 +355,10 @@ internal static class AscensionRoadHelper
         if (challenge.EnhanceIndexes.Contains(index))
             throw new GameplayException("该飞升强化已被选择。");
         int type = enhance.GetProperty("skillIndex").GetInt32();
-        if (!config.Table("AscensionRoadSkillConfig").TryGetProperty(type.ToString(CultureInfo.InvariantCulture), out JsonElement skill))
+        if (!config.TryEntry("AscensionRoadSkillConfig", type, out JsonElement skill))
             throw new GameplayException("飞升强化类别配置不存在。");
         int level = challenge.EnhanceIndexes.Count(selected =>
-            config.Table("AscensionRoadSkillEnhanceConfig").GetProperty(selected.ToString(CultureInfo.InvariantCulture))
+            config.Entry("AscensionRoadSkillEnhanceConfig", selected)
                 .GetProperty("skillIndex").GetInt32() == type);
         if (level >= skill.GetProperty("maxLv").GetInt32())
             throw new GameplayException("该类别的飞升强化已经达到上限。");
@@ -381,7 +377,7 @@ internal static class AscensionRoadHelper
         ValidateRoadId(config, roadId);
         if (!role.Game.OpenSystems.Contains(1120))
             throw new GameplayException("飞升之路尚未开放。");
-        JsonElement road = config.Table("AscensionRoadShowConfig").GetProperty(roadId.ToString(CultureInfo.InvariantCulture));
+        JsonElement road = config.Entry("AscensionRoadShowConfig", roadId);
         int requiredLevel = roadId == 1 ? 1 : road.GetProperty("cond")[0][0].GetProperty("value").GetInt32();
         if (AscensionHelper.TotalLevel(role) < requiredLevel)
             throw new GameplayException("飞升等级未达到该路线的解锁要求。");
@@ -393,8 +389,7 @@ internal static class AscensionRoadHelper
     /// <param name="config">静态配置目录。</param><param name="roadId">目标路线。</param>
     private static void ValidateRoadId(GameConfig config, int roadId)
     {
-        if (roadId is < 1 or > 6 || !config.Table("AscensionRoadShowConfig").TryGetProperty(
-                roadId.ToString(CultureInfo.InvariantCulture), out _))
+        if (roadId is < 1 or > 6 || !config.TryEntry("AscensionRoadShowConfig", roadId, out _))
             throw new GameplayException("飞升之路编号无效。");
     }
 
@@ -405,7 +400,7 @@ internal static class AscensionRoadHelper
     {
         ValidateRoadId(config, roadId);
         if (layer is < 1 or > MaximumLayers ||
-            !config.Table("AscensionRoadConfig").GetProperty(roadId.ToString(CultureInfo.InvariantCulture))
+            !config.Entry("AscensionRoadConfig", roadId)
                 .TryGetProperty(layer.ToString(CultureInfo.InvariantCulture), out JsonElement waves) ||
             waves.ValueKind != JsonValueKind.Object || waves.EnumerateObject().Count() != MaximumWaves ||
             !waves.TryGetProperty("1", out JsonElement firstWave))
@@ -417,7 +412,7 @@ internal static class AscensionRoadHelper
     /// <param name="config">固定路线配置。</param><param name="roadId">路线编号。</param><param name="layer">层数。</param>
     /// <returns>配置确认的波数。</returns>
     private static int WaveCount(GameConfig config, int roadId, int layer) =>
-        config.Table("AscensionRoadConfig").GetProperty(roadId.ToString(CultureInfo.InvariantCulture))
+        config.Entry("AscensionRoadConfig", roadId)
             .GetProperty(layer.ToString(CultureInfo.InvariantCulture)).EnumerateObject().Count();
 
     /// <summary>要求存在尚未清理的当前角色挑战。</summary>

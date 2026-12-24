@@ -3,10 +3,51 @@ using System.Text.Json;
 
 namespace WebGame.Server;
 
-/// <summary>天师伏妖抽取、妖物持有、回收、每日达标及专属暂存容器事实。</summary>
+/// <summary>天师伏妖抽取、妖物持有、回收、每日达标、主背包图鉴材料使用及专属暂存容器事实（r212；r228 useType=73）。</summary>
 internal static class TaoistDemonHelper
 {
     internal const string Prefix = "stronger:demon:";
+
+    /// <summary>r228：判断 ItemConfig 编号是否为 TaoistDemonMonsterConfig.itemId 对应的图鉴材料（useType=73 全 45 条）。</summary>
+    /// <param name="config">固定客户端配置。</param><param name="itemId">道具编号。</param><returns>命中真实妖物模板时为真。</returns>
+    internal static bool IsAtlasMaterial(GameConfig config, int itemId) =>
+        config.Table("TaoistDemonMonsterConfig").EnumerateObject()
+            .Any(p => p.Value.GetProperty("itemId").GetInt32() == itemId);
+
+    /// <summary>
+    /// r228 图鉴材料使用（useType=73，主包无专属分支走通用 C3/8/C3/14）：主背包内图鉴材料按
+    /// TaoistDemonMonsterConfig.itemId 匹配模板，发放模板 rewards（灵符/元宝回收价格）并累计伏妖经验 exp，
+    /// 与 TaoistDemonHelper.Recycle 同意义；未持有对应妖物计数也允许使用，因为消费的是真实道具实例。
+    /// </summary>
+    /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+    /// <param name="itemId">已校验并扣除源实例的道具编号。</param><param name="count">本次使用数量（1..500）。</param>
+    /// <returns>模板编号/名称/等阶、伏妖经验增量与前后值、真实回收奖励。</returns>
+    internal static TaoistDemonMaterialResult UseAtlasMaterial(RoleInfo role, GameConfig config, int itemId, int count)
+    {
+        RequireOpen(role);
+        if (count is < 1 or > 500)
+            throw new GameplayException("妖物图鉴材料使用数量无效，物品已保留。");
+        JsonElement rule = default;
+        bool found = false;
+        foreach (JsonProperty p in config.Table("TaoistDemonMonsterConfig").EnumerateObject())
+        {
+            if (p.Value.GetProperty("itemId").GetInt32() != itemId) continue;
+            rule = p.Value;
+            found = true;
+            break;
+        }
+        if (!found)
+            throw new GameplayException("该道具不是天师伏妖图鉴材料，物品已保留。");
+        int index = rule.GetProperty("index").GetInt32();
+        int expGain = checked(rule.GetProperty("exp").GetInt32() * count);
+        int before = Read(role, "exp");
+        int after = checked(before + expGain);
+        role.Game.Counters[Prefix + "exp"] = after;
+        RewardInfo[] rewards = RewardHelper.Read(rule.GetProperty("rewards"))
+            .Select(p => p with { Count = checked(p.Count * count) }).ToArray();
+        return new TaoistDemonMaterialResult(index, rule.GetProperty("grade").GetString() ?? "",
+            rule.GetProperty("name").GetString() ?? "", expGain, before, after, rewards);
+    }
 
     /// <summary>读取永久字段或当天字段，跨日保留妖物和经验。</summary>
     /// <param name="role">角色事实。</param><param name="key">字段。</param><param name="daily">是否每日归零。</param>
@@ -22,7 +63,7 @@ internal static class TaoistDemonHelper
     {
         RequireOpen(role);
         NormalizeDay(role);
-        if (!config.Table("TaoistDemonDrawConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+        if (!config.TryEntry("TaoistDemonDrawConfig", index, out JsonElement rule))
             throw new GameplayException("伏妖道符类型不存在。");
         RewardHelper.Consume(role, config, [DivineBlessingHelper.ReadReward(rule.GetProperty("cost"))]);
         JsonElement[] ratios = config.Table("TaoistDemonRatioConfig").EnumerateObject().Select(p => p.Value)
@@ -89,6 +130,31 @@ internal static class TaoistDemonHelper
         role.Game.Counters[Prefix + "boxes"] = checked(Read(role, "boxes") + checked((int)gameEvent.Count));
     }
 
+    /// <summary>
+    /// r212 镇魔图鉴激活消耗：TuJianConfig 41..70（suitType 5/6/7）的 -1 层配置 demonCost {index,count}，
+    /// 对齐客户端 SubdueDemonsAtlasItem.onBtnGet（demonIsConsumeEnough 通过后 C127/7 sendUpLevel(0,1,id)）。
+    /// 按真实妖物持有计数扣减并返回剩余数量；不足时抛出「{图鉴名}不足」，由外层独立候选事务整体回滚。
+    /// </summary>
+    /// <param name="role">独立候选角色。</param><param name="config">固定配置。</param>
+    /// <param name="demonCost">图鉴 -1 层 demonCost 对象。</param><param name="displayName">当前图鉴层 name。</param>
+    /// <returns>扣减后的剩余妖物数量。</returns>
+    internal static int ConsumeDemon(RoleInfo role, GameConfig config, JsonElement demonCost, string displayName)
+    {
+        if (demonCost.ValueKind != JsonValueKind.Object ||
+            !demonCost.TryGetProperty("index", out JsonElement indexValue) ||
+            !demonCost.TryGetProperty("count", out JsonElement countValue) ||
+            !indexValue.TryGetInt32(out int index) || !countValue.TryGetInt32(out int count) ||
+            index <= 0 || count <= 0 ||
+            !config.Table("TaoistDemonMonsterConfig").TryGetProperty(index.ToString(), out _))
+            throw new GameplayException("图鉴妖物消耗配置无效。");
+        int owned = Read(role, "owned:" + index);
+        if (owned < count)
+            throw new GameplayException($"{displayName}不足");
+        int remaining = owned - count;
+        role.Game.Counters[Prefix + "owned:" + index] = remaining;
+        return remaining;
+    }
+
     /// <summary>回收请求中的真实妖物类型，每种仅处理当前持有数量，经验和资源同次保存。</summary>
     /// <param name="role">独立候选。</param><param name="config">固定配置。</param><param name="indices">最多50个妖物类型。</param>
     internal static void Recycle(RoleInfo role, GameConfig config, IEnumerable<int> indices)
@@ -97,17 +163,24 @@ internal static class TaoistDemonHelper
         int[] ids = indices.ToArray();
         if (ids.Length is < 1 or > 50 || ids.Distinct().Count() != ids.Length)
             throw new GameplayException("伏妖回收列表无效。");
+        int recycled = 0;
         foreach (int index in ids)
         {
-            if (!config.Table("TaoistDemonMonsterConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+            if (!config.TryEntry("TaoistDemonMonsterConfig", index, out JsonElement rule))
                 throw new GameplayException("回收妖物不存在。");
             int owned = Read(role, "owned:" + index);
-            if (owned <= 0) throw new GameplayException("没有可回收的该类妖物。");
+            // 客户端「全选」会把面板里全部类型一起发上来，其中没抽到过的类型持有数为0；
+            // 直接跳过即可，否则一个空类型就让整单回收失败、面板看起来像点了没反应。
+            if (owned <= 0)
+                continue;
             RewardHelper.Apply(role, config, RewardHelper.Read(rule.GetProperty("rewards"))
                 .Select(p => p with { Count = checked(p.Count * owned) }));
             role.Game.Counters[Prefix + "exp"] = checked(Read(role, "exp") + checked(rule.GetProperty("exp").GetInt32() * owned));
             role.Game.Counters[Prefix + "owned:" + index] = 0;
+            recycled++;
         }
+        if (recycled == 0)
+            throw new GameplayException("没有可回收的该类妖物。");
     }
 
     /// <summary>将专属暂存包全部奖励领取至主背包，空间不足时由外层丢弃整个候选。</summary>
@@ -129,7 +202,7 @@ internal static class TaoistDemonHelper
     {
         RequireOpen(role);
         NormalizeDay(role);
-        if (!config.Table("TaoistDemonReachConfig").TryGetProperty(index.ToString(), out JsonElement rule))
+        if (!config.TryEntry("TaoistDemonReachConfig", index, out JsonElement rule))
             throw new GameplayException("伏妖奖励目标不存在。");
         bool daily = rule.GetProperty("isRest").GetInt32() == 1;
         int target = rule.GetProperty(daily ? "demonCount" : "boxCount").GetInt32();
@@ -180,3 +253,7 @@ internal static class TaoistDemonHelper
         if (!role.Game.OpenSystems.Contains(710)) throw new GameplayException("天师伏妖尚未开放。");
     }
 }
+
+/// <summary>r228 useType=73 图鉴材料使用结果：模板编号/等阶/名称、伏妖经验与真实回收奖励。</summary>
+internal sealed record TaoistDemonMaterialResult(int Index, string Grade, string Name, int ExpGain,
+    int ExpBefore, int ExpAfter, RewardInfo[] Rewards);

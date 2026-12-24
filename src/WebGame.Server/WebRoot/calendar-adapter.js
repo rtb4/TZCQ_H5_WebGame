@@ -40,7 +40,8 @@
     /// <summary>读取本地扩展S254/1的配置开服UTC秒，原0/23继续只保存个人日期。</summary>
     /// <param name="bytes">GameByteArray剩余正文，严格为一个小端double。</param>
     function readWorldCalendar(bytes) {
-        if (bytes.bytesAvailable !== 8) throw new Error("本地公共日历正文长度错误");
+        // Egret ByteArray.bytesAvailable 实测为底层缓冲容量（8字节正文时可达59），正文剩余长度取 length - position。
+        if (bytes.length - bytes.position !== 8) throw new Error("本地公共日历正文长度错误");
         const value = bytes.readDouble();
         if (!Number.isSafeInteger(value) || value < 0) throw new Error("本地公共日历开服时间无效");
         openedAt = value;
@@ -287,9 +288,47 @@
         const offset = personalDay - callInCalendar(false, function () { return server.openDayAddOne; }, null, []);
         const personal = callInCalendar(false, dayList, this, [weekDay, personalDay]) || [];
         const common = callInCalendar(true, dayList, this, [weekDay, serverDay() + offset]) || [];
+        // 线上 CalendarCC 直接以 openDayAddOne 读 CalendarOpenDayConfig[1..7] 给出开服第3/6天沙城争霸(2)与每日武神殿月度赛(35/36)；
+        // 本地全服 OpenTime 已超过7天而角色个人开服日仍可能为1..7，故将被全服回退日历过滤掉的个人开服日公共条目并入。
+        const openDay = global.GlobalConfig.CalendarOpenDayConfig[personalDay];
+        const openDayIds = openDay && Array.isArray(openDay.dayList) ? openDay.dayList : [];
+        const personalCommon = openDayIds.filter(function (id) { return calendarIds.has(Number(id)); });
         return Array.from(new Set(personal.filter(function (id) { return !calendarIds.has(Number(id)); })
-            .concat(common.filter(function (id) { return calendarIds.has(Number(id)); }))));
+            .concat(common.filter(function (id) { return calendarIds.has(Number(id)); }))
+            .concat(personalCommon)));
     };
+
+    /// <summary>本服只做日程展示：系统未开放不隐藏日历条目，其余显示条件仍按原配置。</summary>
+    /// <param name="cc">CalendarCC实例，提供月度赛程判定。</param><param name="config">CalendarActConfig条目。</param>
+    /// <param name="day">调用方个人投影日。</param><param name="weekDay">周序号。</param>
+    /// <param name="setting">Setting系统，读取赛季最小开服日。</param><param name="serverDay">赛程比较日。</param>
+    /// <returns>配置未明确隐藏且显示日/赛季条件通过。</returns>
+    function previewVisible(cc, config, day, weekDay, setting, serverDay) {
+        if (!config || config.isViewHide) return false;
+        const week = weekDay === undefined ? (new Date(server.serverTime).getDay() || 7) : weekDay;
+        const current = serverDay === undefined
+            ? ((setting && setting.fightServerMinDay) || day) : serverDay;
+        if (config.showDay !== undefined && day < config.showDay) return false;
+        const range = config.connectShowRange;
+        if (range && range.length >= 2 && (current < range[0] || current > range[1])) return false;
+        if (config.minServerDay > 0) {
+            if (!setting || typeof setting.getLfMinHdOpenDay !== "function") return false;
+            if (setting.getLfMinHdOpenDay(config.showSysId) < config.minServerDay) return false;
+        }
+        if (config.monthActType > 0 &&
+            (!cc.isMonthActOpen(config) || !cc.isMonthActWeekDay(config, week))) return false;
+        return true;
+    }
+
+    /// <summary>活动条判定：保留原次数与周开关，只忽略服务端白名单未开放的系统。</summary>
+    /// <param name="cc">CalendarCC实例。</param><param name="config">CalendarActConfig条目。</param>
+    /// <returns>该条目在今日是否可以出现在右侧活动条。</returns>
+    function stripVisible(cc, config) {
+        if (!config || config.isViewHide) return false;
+        if (!cc.checkTimes(config.id)) return false;
+        if (!cc.dCC.checkWeekIsOpen(config.limitActId)) return false;
+        return true;
+    }
 
     /// <summary>混合日历逐条复验showDay，不把普通活动随公共日程提前开放。</summary>
     /// <param name="config">CalendarActConfig条目。</param><param name="day">调用方个人投影日。</param>
@@ -303,7 +342,49 @@
             args[1] = day + shift;
             if (args.length >= 5) args[4] += shift;
         }
-        return callInCalendar(common, visible, this, args);
+        if (callInCalendar(common, visible, this, args)) return true;
+        // 系统编号只控制主界面入口；本服未接通的活动仍按配置日程展示，便于查看开启时间。
+        return previewVisible(this, config, day, args[2], args[3], args[4]);
+    };
+
+    const backInfo = calendar.checkBackInfo;
+    /// <summary>右侧限时活动条取当前进行中的活动，系统未开放时仍按日程展示。</summary>
+    /// <param name="honorOnly">是否只取带提前展示时间的活动。</param>
+    /// <returns>当前时间窗内按开始时间排序的活动条目。</returns>
+    calendar.getNowActInfoArr = function (honorOnly) {
+        const now = new Date(server.serverTime).getTime();
+        const week = new Date(server.serverTime).getDay() || 7;
+        const list = this.dayD[week] || [];
+        const result = [];
+        for (const entry of list) {
+            const config = entry.cfg;
+            if (honorOnly && !config.showHonor) continue;
+            if (!backInfo.call(this, config) && !stripVisible(this, config)) continue;
+            const start = entry.startTime - 60 * (config.showHonor || 0) * 1000;
+            if (now < start || now >= entry.endTime) continue;
+            result.push(entry);
+        }
+        return result;
+    };
+    /// <summary>主界面单条提醒沿用同一判定，保留攻城区间互斥条件。</summary>
+    /// <param name="honorOnly">是否只取带提前展示时间的活动。</param>
+    /// <returns>当前进行中的第一条活动或null。</returns>
+    calendar.getNowActInfo = function (honorOnly) {
+        let capturing = false;
+        try {
+            // 与CalendarCC原实现一致：按攻城阶段决定武神殿/国战类活动是否占用这条提醒。
+            capturing = !!(global.CountryWarSys && global.CountryWarSys.ins
+                && global.CountryWarSys.ins().isCapturePhase());
+        } catch (error) {
+            capturing = false;
+        }
+        for (const entry of this.getNowActInfoArr(honorOnly)) {
+            const config = entry.cfg;
+            if (config.monthActType === 4 && capturing) continue;
+            if (config.monthActType === 3 && !capturing) continue;
+            return entry;
+        }
+        return null;
     };
 
     /// <summary>主界面活动预告使用已经合并的日程；保留原排序、屏蔽和checkRule条件。</summary>
@@ -395,6 +476,35 @@
         }
         return result;
     };
+
+    /// <summary>活动日历窗口404在本版配置里挂在跨服活动图标252上，sysId 694同时控制沙城争霸页签。</summary>
+    /// <param name="configuration">已完成解码的GlobalConfig。</param>
+    function installCalendarEntry(configuration) {
+        const icons = configuration && configuration.MainIconConf;
+        const icon = icons && icons[252];
+        if (!icon || !Array.isArray(icon.windowType) || Number(icon.windowType[0]) !== 404) return;
+        // 入口改读773(限时活动日历)：本地不开放694，沙城争霸两个页签按原limitSysId自动隐藏。
+        icon.sysId = 773;
+    }
+    const configuration = global.GlobalConfig;
+    if (!configuration || typeof configuration.init !== "function") {
+        throw new Error("本地日历适配缺少全局配置入口");
+    }
+    ["init", "initJson"].forEach(function (name) {
+        const original = configuration[name];
+        if (typeof original !== "function") return;
+        /// <summary>配置解码完成后修正活动日历入口，不改变其他图标与配置表。</summary>
+        /// <returns>原初始化结果。</returns>
+        configuration[name] = function () {
+            const result = original.apply(this, arguments);
+            try {
+                installCalendarEntry(this);
+            } catch (error) {
+                console.error(error);
+            }
+            return result;
+        };
+    });
 
     // boot在runEgret前确认安装完成；不改固定主包、网络字段或公共BOSS实体/奖励。
     global.localCalendarAdapterReady = true;

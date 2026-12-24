@@ -4,19 +4,49 @@ using System.Text.Json;
 namespace WebGame.Server;
 
 /// <summary>按固定客户端检查普通地图条件，并将首次转职秘境交给专属资格校验。</summary>
-internal static class MapEntryHelper
+internal static partial class MapEntryHelper
 {
+    /// <summary>本地开放的世界BOSS副本：302001世界BOSS[本服]与302002世界BOSS[跨服]由单服承载。</summary>
+    /// <param name="instance">副本号。</param><param name="scene">场景号。</param>
+    /// <returns>是否为世界BOSS地图。</returns>
+    internal static bool IsLocalWorldBossMap(int instance, int scene) =>
+        instance == scene && instance is 302001 or 302002;
+
+    /// <summary>本地开放的岁典夺宝副本（30000）由单服承载，入口与条件组本地放行。</summary>
+    internal static bool IsLocalFireAnniversaryMap(int instance, int scene) =>
+        instance == scene && instance == 30000;
+
+    /// <summary>本地开放的战魂殿遗址个人副本（32637/113006）：入口条件组与战士职业由专属校验核对。</summary>
+    internal static bool IsLocalWarSoulMap(int instance, int scene) =>
+        WarSoulCollectHelper.IsMap(instance, scene);
+
     /// <summary>列出1/68入口的静态约束；首次转职秘境使用专属规则，其他私有副本保持关闭。</summary>
     /// <param name="config">固定客户端配置。</param><param name="map">已载入阻挡及区域的副本场景组合。</param>
     /// <returns>不能直接进入的原因；空数组表示存在可验证的普通条件分支。</returns>
     public static string[] GetBlockers(GameConfig config, SceneInfo map)
     {
+        // 神剑塔（系统666，副本38001..38010，type=35/cross=1）：专用入口按活动时段、系统666资格与层积分门槛校验。
+        if (SwordTowerHelper.IsMap(config, map.InstanceId, map.SceneId))
+            return [];
+        // 次元挖矿 MineCC（系统740，副本208001/场景34001，type=43/cross=1/isPublic=1）：专用入口校验活动开放与 ScenesConfig cond。
+        if (MineHelper.IsMap(map.InstanceId, map.SceneId))
+            return [];
+        // 荡妖除魔镇魔塔（系统735，副本261501..261600/场景36900，type=39/isPublic=1）：专用入口按活动窗口、等级转生与当前层 fbId 校验。
+        if (CrossTowerHelper.IsMap(config, map.InstanceId, map.SceneId))
+            return [];
         // 长城36图以本地规则承载cross并使用固化入口；真实成长条件仍在请求时验证。
         if (SwordWallHelper.IsMap(map.InstanceId, map.SceneId))
             return [];
         // 三职业秘境走已有专属校验；不能被普通公开地图规则挡住，也不能放开其他私有副本。
         if (ChangeJobMapHelper.IsMap(map.InstanceId, map.SceneId))
             return ChangeJobMapHelper.GetBlockers(map);
+        // 世界BOSS[本服/跨服]在本地由单服承载：公开副本type37与cross入口按原配置条件组验证进入资格。
+        if (IsLocalWorldBossMap(map.InstanceId, map.SceneId))
+            return [];
+        if (IsLocalFireAnniversaryMap(map.InstanceId, map.SceneId))
+            return [];
+        if (IsLocalWarSoulMap(map.InstanceId, map.SceneId))
+            return [];
         List<string> blockers = [];
         if (map.InstanceType is not (0 or 20) &&
             !(map.InstanceType == 51 && YaochiFairylandHelper.IsMap(map.InstanceId, map.SceneId)))
@@ -69,6 +99,24 @@ internal static class MapEntryHelper
     /// <exception cref="GameplayException">条件未满足或依赖的玩法尚未恢复。</exception>
     public static void ValidateEntry(GameConfig config, RoleInfo role, SceneInfo map, int conditionIndex)
     {
+        if (SwordTowerHelper.IsMap(config, map.InstanceId, map.SceneId))
+        {
+            // 神剑塔：系统666开放、活动时段开放与目标层积分门槛（对齐客户端 SwordTowerCC.checkEnter）。
+            SwordTowerHelper.ValidateEntry(role, config, map, conditionIndex);
+            return;
+        }
+        if (MineHelper.IsMap(map.InstanceId, map.SceneId))
+        {
+            // 次元矿场：系统740开放与 ScenesConfig[34001] cond（显示等级>=1），对齐 DimensionLodeEnterPanel.onGoBtn→C1/68 sendEnterFb。
+            MineHelper.ValidateEntry(role, config, map, conditionIndex);
+            return;
+        }
+        if (CrossTowerHelper.IsMap(config, map.InstanceId, map.SceneId))
+        {
+            // 荡妖除魔镇魔塔：系统735开放、活动窗口、等级/转生门槛与当前层 fbId 校验（对齐 CrossTowerEnterPanel.onGoBtn / CrossTowerCC.goNextLevel）。
+            CrossTowerHelper.ValidateEntry(role, config, map, conditionIndex);
+            return;
+        }
         if (SwordWallHelper.IsMap(map.InstanceId, map.SceneId))
         {
             SwordWallHelper.ValidateEntry(role, config, map, conditionIndex);
@@ -78,6 +126,18 @@ internal static class MapEntryHelper
         if (ChangeJobMapHelper.IsMap(map.InstanceId, map.SceneId))
         {
             ChangeJobMapHelper.ValidateEntry(role, config, map, conditionIndex, 0);
+            return;
+        }
+        if (IsLocalFireAnniversaryMap(map.InstanceId, map.SceneId))
+        {
+            // 本地放行客户端条件组，但开放时间段仍由 ReliveSysFbBase.openTime 严格校验。
+            ReliveSysFbHelper.ValidateEntry(config, role, map);
+            return;
+        }
+        if (IsLocalWarSoulMap(map.InstanceId, map.SceneId))
+        {
+            // 战魂殿遗址：复验唯一条件组 type54(job)=1（仅战士职业），个人归属在 SceneOwnerActorId 隔离。
+            WarSoulCollectHelper.ValidateEntry(config, role, map, conditionIndex);
             return;
         }
         string[] blockers = GetBlockers(config, map);

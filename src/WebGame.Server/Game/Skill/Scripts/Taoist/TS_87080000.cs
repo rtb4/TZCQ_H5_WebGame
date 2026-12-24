@@ -12,8 +12,7 @@ internal sealed class TS_87080000 : ConfiguredSkillScript
         Started = true;
         if (!SkillUiRuleHelper.Has(context.Source, context.Config, 10, 3, 2))
             return [];
-        decimal amount = (decimal)CombatEffectHelper.Value(context.Config.Table("SkillsConfig")
-            .GetProperty(context.SkillId.ToString()).GetProperty("args"), "b");
+        decimal amount = (decimal)CombatEffectHelper.Value(context.Config.Entry("SkillsConfig", context.SkillId).GetProperty("args"), "b");
         if (SkillUiRuleHelper.Has(context.Source, context.Config, 10, 3, 2, true))
             amount *= 2;
         return [new SkillAction { Kind = SkillActionKind.Heal, TargetHandle = context.SourceHandle,

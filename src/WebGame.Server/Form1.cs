@@ -40,6 +40,25 @@ public partial class Form1 : Form
         AddMsg("WebGame GameServer 1.0");
         AddMsg($"配置文件：{Path.Combine(AppContext.BaseDirectory, "config.ini")}");
         timer_State.Start();
+        // 本地无人值守部署入口：设置 WEBGAME_AUTOSTART=1 后显示窗口即自动生成资源表并启动服务。
+        if (Environment.GetEnvironmentVariable("WEBGAME_AUTOSTART") == "1")
+        {
+            BeginInvoke(new Action(async () =>
+            {
+                await RunOperationAsync(async () =>
+                {
+                    if (serverEngine.NeedsStop)
+                    {
+                        return;
+                    }
+                    if (!File.Exists(StaticResourceHelper.ResourceTablePath))
+                    {
+                        AddMsg(await serverEngine.RebuildResourceTableAsync());
+                    }
+                    await serverEngine.StartAsync();
+                }, "自动启动服务");
+            }));
+        }
     }
 
     /// <summary>
@@ -205,6 +224,7 @@ public partial class Form1 : Form
         {
             // 服务层已经处理部分启动回收，这里只报告结果并允许下一次操作。
             AddMsg($"{name}失败：{ex.Message}");
+            AddLogger(ex.ToString());
             MessageBox.Show(this, ex.Message, name + "失败", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally

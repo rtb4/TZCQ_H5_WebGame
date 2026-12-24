@@ -40,13 +40,60 @@ public sealed partial class NetworkEngine
         if (group < 0 || group != 0 && !config.Table("SystemTypeTaskConfig")
             .TryGetProperty(group.ToString(), out _))
             throw new GameplayException("系统任务分组不存在。");
-        TaskDefinition[] supported = TaskConfigCache.For(config).RuntimeTasks
+        // r227 天地法身系统1139：角色 OpenSystems 含 1139 后，客户端 isSysOpen(1139) 仍会经
+        // OpenSystem.checkSysTaskLimit 读取 UserTask.getTaskData(127,1,1)/(127,1,2)；这两个系统任务
+        // 没有 awardList，被 TaskConfigCache 归入阻塞记录而不在 RuntimeTasks，旧 C9/31 仅按 RuntimeTasks
+        // 判定是否支持该组，导致组 127 被拒且客户端永远读不到已领取状态。改为按完整 Records 核对该组存在，
+        // 并在登录初始化主动下发 S9/31(127)（与每日充值 91、智能辅助 96 一致），后继变化走 S9/33。
+        TaskDefinition[] supported = TaskConfigCache.For(config).Records
             .Where(task => task.Family == "system" && task.Group == group).ToArray();
         if (group != 0 && supported.Length == 0)
             throw new GameplayException("该任务分组尚无完整条件适配。");
         // UserTask.initLogin 明确请求零分组；该快照无零分组任务，不能把零解释为全族激活。
         await SendSystemTasksAsync(session, roles.Get(session), group);
         taskSendStates.GetValue(session, _ => new()).SystemGroups.Add(group);
+    }
+
+    /// <summary>
+    /// 登录入场后主动下发并订阅每日充值面板（91/1）累计充值次数任务：
+    /// 客户端 DayRechargeView.open 只读取 UserTask 数据，不发送 C9/31(91)，因此需由服务端在初始化时
+    /// 发送一次 S9/31 并把 91 组加入会话订阅，后续购买/领取变化由 SendTasksAsync 以 S9/33 增量同步。
+    /// </summary>
+    /// <param name="session">入场初始化中的当前连接。</param><param name="role">已提交角色。</param>
+    /// <returns>91 组任务列表发送完成的任务。</returns>
+    private async Task SendDailyRechargeTasksAsync(ClientSession session, RoleInfo role)
+    {
+        TaskSendState sent = taskSendStates.GetValue(session, _ => new());
+        await SendSystemTasksAsync(session, role, DailyRechargeTaskHelper.TaskGroup);
+        sent.SystemGroups.Add(DailyRechargeTaskHelper.TaskGroup);
+    }
+
+    /// <summary>
+    /// 登录入场后主动下发并订阅智能辅助登录任务（96/1/1 累计登录天数）：
+    /// 客户端 AiAssistantPanel.updateTask 只读取 UserTask.getTaskData(96,1,1)，自身不发送 C9/31(96)；
+    /// 服务端在初始化时发送一次 S9/31 并把 96 组加入会话订阅，后续任务进度变化由 SendTasksAsync 以 S9/33 增量同步。
+    /// </summary>
+    /// <param name="session">入场初始化中的当前连接。</param><param name="role">已提交角色。</param>
+    /// <returns>96 组任务列表发送完成的任务。</returns>
+    private async Task SendAIAssistTasksAsync(ClientSession session, RoleInfo role)
+    {
+        TaskSendState sent = taskSendStates.GetValue(session, _ => new());
+        await SendSystemTasksAsync(session, role, AIAssistHelper.LoginTaskGroup);
+        sent.SystemGroups.Add(AIAssistHelper.LoginTaskGroup);
+    }
+
+    /// <summary>
+    /// r227 天地法身系统1139登录任务（127/1/1 神魂元婴、127/1/2 原初核心）：客户端 isSysOpen(1139)
+    /// 经 OpenSystem.checkSysTaskLimit 读取 UserTask.getTaskData(127,1,1)/(127,1,2)，且客户端不会
+    /// 主动发送 C9/31(127)；登录初始化主动下发 S9/31(127) 并订阅 S9/33 增量，使已领取状态可见。
+    /// </summary>
+    /// <param name="session">入场初始化中的当前连接。</param><param name="role">已提交角色。</param>
+    /// <returns>127 组任务列表发送完成的任务。</returns>
+    private async Task SendCelestialDharmakayaTasksAsync(ClientSession session, RoleInfo role)
+    {
+        TaskSendState sent = taskSendStates.GetValue(session, _ => new());
+        await SendSystemTasksAsync(session, role, 127);
+        sent.SystemGroups.Add(127);
     }
 
     /// <summary>处理9/32系统任务领奖，使用完整复合键保护重复请求。</summary>
@@ -211,9 +258,10 @@ public sealed partial class NetworkEngine
             }
         }
         // 只向请求过该系统族列表的连接发送其增量，不让未知玩法被任务通知隐式分配。
-        foreach (TaskDefinition definition in catalog.RuntimeTasks.Where(task =>
+        foreach (TaskDefinition definition in catalog.Records.Where(task =>
             task.Family == "system" && sent.SystemGroups.Contains(task.Group) &&
-            (TaskHelper.IsAssigned(role, config, task) || values[task.Key].State == 2)))
+            (TaskHelper.IsAssigned(role, config, task) || values[task.Key].State == 2 ||
+                role.Game.Claims.Contains(TaskHelper.ClaimKey(task)))))
         {
             if (sent.Values.TryGetValue(definition.Key, out var previous) && previous == values[definition.Key])
                 continue;
@@ -228,7 +276,8 @@ public sealed partial class NetworkEngine
             return definition.Family == "main" || definition.Family == "achievement" &&
                 (TaskHelper.IsAssigned(role, config, definition) || pair.Value.State >= 2) ||
                 definition.Family == "system" && sent.SystemGroups.Contains(definition.Group) &&
-                (TaskHelper.IsAssigned(role, config, definition) || pair.Value.State == 2);
+                (TaskHelper.IsAssigned(role, config, definition) || pair.Value.State == 2 ||
+                    role.Game.Claims.Contains(TaskHelper.ClaimKey(definition)));
         }).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         sent.ChapterSignature = signature;
         sent.Initialized = true;
@@ -240,10 +289,12 @@ public sealed partial class NetworkEngine
     /// <returns>该族列表发送完成的任务。</returns>
     private async Task SendSystemTasksAsync(ClientSession session, RoleInfo role, int group)
     {
-        TaskDefinition[] definitions = TaskConfigCache.For(config).RuntimeTasks.Where(task =>
+        // r227 天地法身组127：按完整系统任务记录（含无 awardList 的阻塞条件任务 127/1/1、127/1/2）下发已有领取状态。
+        TaskDefinition[] definitions = TaskConfigCache.For(config).Records.Where(task =>
             task.Family == "system" && task.Group == group &&
             (TaskHelper.IsAssigned(role, config, task) ||
-                role.Game.Claims.Contains(TaskHelper.ClaimKey(task)))).ToArray();
+                role.Game.Claims.Contains(TaskHelper.ClaimKey(task)) ||
+                role.Game.Tasks.TryGetValue(task.Key, out TaskInfo? state) && state.State >= 2)).ToArray();
         using GameByteWriter writer = new();
         writer.Int(group);
         writer.Int(0);

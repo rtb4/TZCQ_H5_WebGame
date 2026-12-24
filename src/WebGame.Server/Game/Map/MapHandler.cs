@@ -29,6 +29,48 @@ public sealed partial class NetworkEngine
         public long MonsterTimerGeneration { get; set; }
         /// <summary>最近一次视野刷新选中的活跃怪物；仅在对应CombatGate内读写。</summary>
         public HashSet<MonsterInfo> ActiveMonsters { get; } = [];
+        private bool reliveSceneInitialized;
+        private bool reliveResetPending;
+        private long reliveSceneEpoch;
+        private long reliveSceneResetCount;
+        private long reliveSceneCleanupCount;
+        private long reliveTombstoneReviveAtUnix;
+        /// <summary>岁典夺宝本场次死亡 BOSS 墓碑展示截止 Unix 秒；场次建立时固定，S1/93 死亡行与 C1/93 查询共用，避免随查询时刻漂移。</summary>
+        public long ReliveTombstoneReviveAtUnix
+        {
+            get => Interlocked.Read(ref reliveTombstoneReviveAtUnix);
+            set => Interlocked.Exchange(ref reliveTombstoneReviveAtUnix, value);
+        }
+        /// <summary>岁典夺宝（30000）本场是否已完成首建/重建；离开设重建标记与进入读取使用原子读写。</summary>
+        public bool ReliveSceneInitialized
+        {
+            get => Volatile.Read(ref reliveSceneInitialized);
+            set => Volatile.Write(ref reliveSceneInitialized, value);
+        }
+        /// <summary>岁典夺宝最后一名成员走后待下一位入场者在战斗门内清理重建；原始值保持到重建成功。</summary>
+        public bool ReliveResetPending
+        {
+            get => Volatile.Read(ref reliveResetPending);
+            set => Volatile.Write(ref reliveResetPending, value);
+        }
+        /// <summary>岁典夺宝已建立场次序号（每次空场后的首入重建加一），用于并发时序诊断。</summary>
+        public long ReliveSceneEpoch
+        {
+            get => Interlocked.Read(ref reliveSceneEpoch);
+            set => Interlocked.Exchange(ref reliveSceneEpoch, value);
+        }
+        /// <summary>岁典夺宝场次首建/重建累计次数（仅在战斗门内 Prepare 成功时加一，并发入场只加一次）。</summary>
+        public long ReliveSceneResetCount
+        {
+            get => Interlocked.Read(ref reliveSceneResetCount);
+            set => Interlocked.Exchange(ref reliveSceneResetCount, value);
+        }
+        /// <summary>岁典夺宝空场实际清理累计次数（最后离场者在战斗门内确认成员为空并真正清理时加一）。</summary>
+        public long ReliveSceneCleanupCount
+        {
+            get => Interlocked.Read(ref reliveSceneCleanupCount);
+            set => Interlocked.Exchange(ref reliveSceneCleanupCount, value);
+        }
     }
 
     /// <summary>绑定真实移动Protobuf与固定40字节切图请求，各自使用独立处理入口。</summary>
@@ -81,6 +123,12 @@ public sealed partial class NetworkEngine
             // 置于0/4之前，保证首次登录时先完成初始化，实体表现属性到达即可立即创建飞剑。
             await SendAsync(session, 0, 99, Integers(0));
             await SendAsync(session, 0, 4, EntityState(role));
+            // 客户端Actor.roleLv/roleZsLv由postLevelChange从主角色实体属性14等级/33转生读取；
+            // 0/4属性列表按类型排序时level/zsLevel早于isMy，handleLevel/handleZsLevel被跳过，roleLv保持0。
+            // 0/4后补发一次0/7等级同步，触发SubRoles.updateLv→iActor.postLevelChange，使客户端isSatisfyLv等门槛与服务端一致。
+            await SendAsync(session, 0, 7, LoginLevelState(role));
+            // S80/196 s2cBeastTrialInfo：同步 ShouZuShenShiSys.curChapterId（MapEnterCondType.ShouZuShenShi=70，[神相]6阶89 index3..12 cond）。
+            await SendAsync(session, 80, 196, BeastTrialInfoState(role));
             // 入图后同步已到访大陆列表：客户端据此识别“大陆首次进入”，避免每次入图都改走大陆引导NPC。
             await SendAsync(session, 58, 12, VisitedLandState(role));
             // 之后任一发送失败都必须通过离场清理已通知的玩家，避免半入场留下幽灵实体。
@@ -115,7 +163,29 @@ public sealed partial class NetworkEngine
         finally { group.Gate.Release(); }
         // 场景门与战斗门不嵌套，避免新入场和死亡结算互相等待。
         await SendCombatSceneAsync(session, role);
+        // 岁典夺宝：入场后立即下发原生 S1/13 剩余时间帧，恢复客户端 iFb.record[30000] 与 NavBackEarthFbView 倒计时；
+        // 并主动下发 S32/102 当前场内已击杀 BOSS 数，重入已有场次时红点/进入按钮状态与场次一致。
+        if (ReliveSysFbHelper.IsMap(role.InstanceId, role.MapId))
+        {
+            await SendReliveSysFbTimeAsync(session, role);
+            await SendReliveSysFbBossDeathAsync(session);
+        }
+        // 战魂殿遗址：进入后按本次场次下发 CollectionCC S1/81 六神念采集怪，离图/重登时按旧场次 S1/83 清理。
+        await SyncWarSoulCollectSceneAsync(session, role);
+        // 神剑塔（PackageID.SwordTower=51）：进入任意场景推送 S51/2 开放状态；位于 38001..38010 时补发 S51/1 层/积分/拔剑标记。
+        await SendSwordTowerStateAsync(session, role);
+        // 剑魂秘境（PackageID.SilentFb=61）：进入任意场景推送 S61/1 今日已用/已挑战层；位于 36801..36810 时补发 S61/4 剩余怪物数。
+        await SendSilentFbStateAsync(session, role);
+        // 沉默首爆（PackageID.SilentFb=61）：进入任意场景推送 S61/5 全量信息（openFlag/全服榜/个人状态/回收次数/已用黄金额度，r197）。
+        await SendSilentFirstStateAsync(session, role);
+        // 荡妖除魔（PackageID.CrossTower=94）：位于镇魔塔 261501..261600/36900 时补发 S94/1（含当前层）。
+        await SendCrossTowerStateAsync(session, role);
+        // 次元挖矿 MineCC（PackageID.Mine=49）：位于次元矿 208001/34001 时推送 S49/1 基础信息（level/mineLv/oreMaxTime/oreEndTime/income/taskList，r205）。
+        await SendMineStateAsync(session, role);
         await RecordMainlandEntranceAsync(session, role);
+        // 行会在线状态：进入场景成功后将公共成员 DownTime 置 0，并通知同会在线成员刷新成员列表（S37/12(3)→C37/2）。
+        try { await SyncGuildMemberPresenceAsync(session, role.ActorId, true); }
+        catch (Exception ex) { UIMessage.SendLogger($"行会成员上线状态同步失败：{ex.GetType().Name}，{ex.Message}"); }
     }
 
     /// <summary>独立尝试附属实体清理及成员撤销，再通知其余同图连接；清理故障汇总后抛出。</summary>
@@ -138,6 +208,7 @@ public sealed partial class NetworkEngine
         {
             (int InstanceId, int MapId, long OwnerActorId) scene = session.SceneKey;
             SceneState group = SceneGroup(scene.InstanceId, scene.MapId, scene.OwnerActorId);
+            bool emptyReliveScene = false;
             await group.Gate.WaitAsync();
             try
             {
@@ -149,6 +220,13 @@ public sealed partial class NetworkEngine
                 session.ContinuousMoveStartedAt = 0;
                 session.ContinuousMoveEndsAt = 0;
                 group.Members.TryRemove(session.Id, out _);
+                // 岁典夺宝：在场景门内确认最后一名成员离开并记下重建标记；
+                // 后续首个入场者在战斗门内一次性清理重建，期间若已有新成员进入则旧离场清理不会误删新场。
+                if (ReliveSysFbHelper.IsMap(scene.InstanceId, scene.MapId) && group.Members.IsEmpty)
+                {
+                    group.ReliveResetPending = true;
+                    emptyReliveScene = true;
+                }
                 RoleInfo? role = roles.Find(session.ActorId);
                 // 角色已从缓存移除时只需撤销成员登记，不再广播离场实体。
                 if (role is null)
@@ -160,7 +238,13 @@ public sealed partial class NetworkEngine
                     .Where(item => item.Ready && !item.Superseded)
                     .Select(peer => SendPeerAsync(peer, 0, 10, body)));
             }
-            finally { group.Gate.Release(); }
+            finally
+            {
+                group.Gate.Release();
+                // 空闲时立即清空旧场BOSS与地面掉落；若期间已有新玩家入场，清理入口会在战斗门内再次确认并跳过。
+                if (emptyReliveScene)
+                    await CleanupReliveSysFbSceneAsync(scene.InstanceId, scene.MapId);
+            }
         }, failures);
         if (failures.Count > 0)
             throw new AggregateException("离场清理存在故障，成员撤销已独立尝试。", failures);
@@ -512,10 +596,25 @@ public sealed partial class NetworkEngine
         {
             after = await CommitGameplayAsync(session, candidate =>
             {
+                int previousInstance = candidate.InstanceId;
+                int previousMap = candidate.MapId;
                 candidate.MapId = target.SceneId; candidate.InstanceId = target.InstanceId;
                 candidate.X = x; candidate.Y = y; candidate.Direction = 0;
                 change?.Invoke(candidate);
                 MainlandHelper.OnMapEntered(candidate, config);
+                // 神剑塔（系统666）：进入 38001..38010 时记录当前层号与进入时刻，与切图位置同次保存。
+                SwordTowerHelper.OnMapEntered(candidate, config);
+                // 剑魂秘境（SilentFb=61）：进入 36801..36810 时清理该层上一轮击杀键并记录进入层/时刻；
+                // 离开秘境时清理本轮进入与击杀状态（与位置同次保存，失败仍保留旧状态）。
+                if (SilentFbHelper.IsMap(config, candidate.InstanceId, candidate.MapId))
+                    SilentFbHelper.OnMapEntered(candidate, config);
+                else if (SilentFbHelper.IsMap(config, previousInstance, previousMap))
+                    SilentFbHelper.ClearRun(candidate);
+                // 岁典夺宝：成功进入时记录本场进入时刻用于 fbTime 倒计时；离开副本时清除进入标记。
+                if (ReliveSysFbHelper.IsMap(candidate.InstanceId, candidate.MapId))
+                    ReliveSysFbHelper.MarkEntry(candidate);
+                else
+                    ReliveSysFbHelper.ClearEntry(candidate);
                 // 切图策略与位置同次提交，失败仍保留旧图Buff，不能利用失败请求免费驱散。
                 BuffHelper.RemoveOnMapChange(candidate);
                 // 仅在候选内清旧场景效果，保存失败不能免费清毒；保留技能和被动冷却。
@@ -549,11 +648,100 @@ public sealed partial class NetworkEngine
         await CleanupStrongerTreasureAsync(session);
         await CleanupAscensionRoadAsync(session);
         CleanupMainlandTrial(session);
+        // 离开剑魂秘境个人副本：摘除本角色怪物并清除客户端 S1/13 倒计时记录（状态已在切图事务清理）。
+        await CleanupSilentFbAsync(session, before);
+        // 离开镇魔塔公共场景（2615xx/36900）且场景已无其他在线成员时清理当前层 BOSS 与掉落。
+        await CleanupCrossTowerAsync(session, before);
         after = roles.Get(session);
         await EnterSceneAsync(session, after);
         await SendPkModeAsync(session, after);
         await SendBasicSkillsAsync(session, after);
         // 到访大陆可完成主线并开放系统；补齐Ready=false期间未发送的保存差异。
         await NotifyGameplayAsync(session, before, roles.Get(session));
+        // 离开岁典夺宝时清理客户端原生倒计时记录；进入 30000 的正剩余时间由 EnterSceneAsync 下发。
+        if (ReliveSysFbHelper.IsMap(before.InstanceId, before.MapId) &&
+            !ReliveSysFbHelper.IsMap(after.InstanceId, after.MapId))
+            await ClearReliveSysFbTimeAsync(session);
+        // 离开剑魂秘境时下发该副本剩余时间 0，清除客户端 iFb.record[fbId] 原生倒计时记录。
+        if (SilentFbHelper.IsMap(config, before.InstanceId, before.MapId) &&
+            !SilentFbHelper.IsMap(config, after.InstanceId, after.MapId))
+            await ClearSilentFbTimeAsync(session, before.InstanceId);
+    }
+
+    /// <summary>
+    /// 岁典夺宝入场首建/重建：在 SendCombatSceneAsync 的战斗门内调用（此时入场者已加入场景成员）。
+    /// 空场后的首个入场者一次性清理残场并按目录重建本场 BOSS 并推进场次序号；后续并发入场者复用同一场次不重复重建。
+    /// 调用方必须已持有 CombatGate。
+    /// </summary>
+    /// <param name="role">已加入场景成员的入场角色快照。</param>
+    private void PrepareReliveSysFbSceneLocked(RoleInfo role)
+    {
+        if (!ReliveSysFbHelper.IsMap(role.InstanceId, role.MapId)) return;
+        SceneState group = SceneGroup(role.InstanceId, role.MapId, 0);
+        (int InstanceId, int SceneId, long OwnerActorId) key = (role.InstanceId, role.MapId, 0);
+        if (group.ReliveSceneInitialized && !group.ReliveResetPending && monsters.ContainsKey(key))
+            return;
+        CleanupReliveSysFbSceneLocked(role.InstanceId, role.MapId);
+        EnsureMonsters(role.InstanceId, role.MapId, 0);
+        group.ReliveResetPending = false;
+        group.ReliveSceneInitialized = true;
+        group.ReliveSceneEpoch = checked(group.ReliveSceneEpoch + 1);
+        group.ReliveSceneResetCount = checked(group.ReliveSceneResetCount + 1);
+        // 墓碑截止时刻按真实 UTC+8 当前时刻 + fbTime 在本场建立时固定一次；之后 S1/93 广播与 C1/93 查询都返回同一值。
+        group.ReliveTombstoneReviveAtUnix = (long)ReliveSysFbHelper.TombstoneReviveAtUnix(config);
+    }
+
+    /// <summary>
+    /// 岁典夺宝空场清理入口：在战斗门内再次确认成员为空才清理，
+    /// 避免并发的首入重建场次被交错的旧离场清理误删。
+    /// </summary>
+    private async Task CleanupReliveSysFbSceneAsync(int instanceId, int sceneId)
+    {
+        if (!ReliveSysFbHelper.IsMap(instanceId, sceneId)) return;
+        SemaphoreSlim gate = CombatGate(instanceId, sceneId, 0);
+        await gate.WaitAsync();
+        try
+        {
+            SceneState group = SceneGroup(instanceId, sceneId, 0);
+            if (!group.Members.IsEmpty) return;
+            CleanupReliveSysFbSceneLocked(instanceId, sceneId);
+            // 只有真正执行了空场清理才计数；并发旧离场者看到已有新成员时直接跳过，不增加清理次数。
+            group.ReliveSceneCleanupCount = checked(group.ReliveSceneCleanupCount + 1);
+        }
+        finally { gate.Release(); }
+    }
+
+    /// <summary>调用方必须持有岁典夺宝场景的 CombatGate；移除当前场次怪物实例、附属效果与地面掉落，不触碰其他地图。</summary>
+    private void CleanupReliveSysFbSceneLocked(int instanceId, int sceneId)
+    {
+        (int InstanceId, int SceneId, long OwnerActorId) key = (instanceId, sceneId, 0);
+        if (monsters.TryRemove(key, out List<MonsterInfo>? list))
+        {
+            foreach (MonsterInfo monster in list)
+            {
+                monster.Removed = true;
+                monster.Reserved = false;
+                monster.Hp = 0;
+                monster.RespawnAt = 0;
+                monster.TargetActorId = 0;
+                monster.TargetAccountId = 0;
+                monster.TargetEntityHandle = 0;
+                monster.Combat.Effects.Clear();
+                monster.Combat.ShieldSlows.Clear();
+                monster.HasCombatEffects = false;
+                foreach (GroundItemInfo item in monster.Drops)
+                    RemoveGroundItem(item.Uid);
+                monster.Drops.Clear();
+            }
+        }
+        if (sceneGroundItems.TryRemove(key, out ConcurrentDictionary<int, GroundItemInfo>? drops))
+        {
+            foreach (int uid in drops.Keys)
+                groundItems.TryRemove(uid, out _);
+        }
+        playerDrops.TryRemove(key, out _);
+        SceneState group = SceneGroup(instanceId, sceneId, 0);
+        group.ActiveMonsters.Clear();
+        group.ReliveTombstoneReviveAtUnix = 0;
     }
 }

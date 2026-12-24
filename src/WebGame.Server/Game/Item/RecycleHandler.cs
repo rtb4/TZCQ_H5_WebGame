@@ -23,6 +23,15 @@ public sealed partial class NetworkEngine
             throw new GameplayException("回收请求缺少物品实例编号。");
         RecycleEntry[] entries = request.Items.Select(item => new RecycleEntry(item.Uid,
             item.HasType ? item.Type : null, item.HasId ? item.Id : null, item.HasCount ? item.Count : null)).ToArray();
+        string batchKey = RecycleBatchKey(request.BagType, request.Sort, request.Param, entries);
+        RoleInfo current = roles.Get(session);
+        // 自动回收计时器在乾坤袋余量恰好压线时会重发已经成功回收的同一批实例；这些UID已不在角色背包，
+        // 若在本次连接内再次逐项报“回收物品不存在”会让客户端回收成功后仍连续弹错误提示，因此仅静默忽略完全相同的重发。
+        // UID由服务端单调分配永不复用，成功回收后同批UID不可能再属于合法新请求，故本连接内一直有效。
+        if (entries.Length > 0 && session.LastRecycleBatch == batchKey &&
+            entries.All(entry => double.IsFinite(entry.Uid) && Math.Truncate(entry.Uid) == entry.Uid &&
+                current.Game.Items.All(item => item.Uid != (long)entry.Uid)))
+            return;
         RecycleResult? rewards = null;
         await CommitGameplayAsync(session, role => rewards = RecycleHelper.Apply(role, config,
             request.BagType, request.Sort, request.Param, entries));
@@ -45,7 +54,26 @@ public sealed partial class NetworkEngine
             PacketHelper.Int(output, 3, request.Param);
         });
         await SendAsync(session, 3, 9, result);
+        session.LastRecycleBatch = batchKey;
+        if (request.BagType == BeastAreaHelper.BagType)
+        {
+            long beastBreath = rewards.Rewards.Where(reward => reward.Type == 1 && reward.Id == 710019)
+                .Sum(reward => reward.Count);
+            UIMessage.SendLogger(
+                $"兽魂领域回收：角色{session.ActorId} 回收兽魂装备{entries.Length}件 获得魂兽之息x{beastBreath}（r223 C3/9 bag15）");
+        }
     }
+
+    /// <summary>构造只依赖容器、排序、参数与实例UID集合的稳定签名，不受请求物品顺序及可选字段影响。</summary>
+    /// <param name="bag">回收容器编号。</param>
+    /// <param name="sort">客户端整理标记。</param>
+    /// <param name="param">回收页参数。</param>
+    /// <param name="entries">请求的实例引用。</param>
+    /// <returns>同一批重发得到相同签名。</returns>
+    private static string RecycleBatchKey(int bag, int sort, int param, RecycleEntry[] entries) =>
+        $"{bag.ToString(CultureInfo.InvariantCulture)}|{sort.ToString(CultureInfo.InvariantCulture)}|{param.ToString(CultureInfo.InvariantCulture)}|" +
+        string.Join(",", entries.Select(entry => BitConverter.DoubleToInt64Bits(entry.Uid)).OrderBy(bits => bits)
+            .Select(bits => bits.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>验证自动回收开关与功能特权，在候选快照中保存客户端自动提交模式。</summary>
     /// <param name="session">当前主角色连接。</param><param name="body">int状态零或一。</param>

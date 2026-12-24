@@ -356,7 +356,7 @@ public sealed partial class NetworkEngine
         {
             if (!accounts.TryGetValue(effect.SourceAccountId, out ClientSession? owner) ||
                 owner.ActorId != effect.SourceActorId || !IsCombatOwner(owner) ||
-                roles.Get(owner) is RoleInfo currentSource &&
+                roles.Peek(owner) is RoleInfo currentSource &&
                 (currentSource.InstanceId != monster.InstanceId || currentSource.MapId != monster.SceneId ||
                     SceneOwnerActorId(currentSource) != monster.SceneOwnerActorId))
             {

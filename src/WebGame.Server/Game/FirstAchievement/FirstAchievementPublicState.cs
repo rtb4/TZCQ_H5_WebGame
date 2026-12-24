@@ -60,8 +60,8 @@ internal sealed class FirstAchievementPublicState
                     next.Winners.Add(CopyWinner(change));
                 else
                 {
-                    // 目标已有归属时只能推进同一赢家的领取状态，不能改名或转移归属。
-                    if (existing.ActorId != change.ActorId || existing.Claimed && !change.Claimed)
+                    // 目标已有归属时不能改名或转移归属；领取位以角色行已落库事实为准对齐。
+                    if (existing.ActorId != change.ActorId)
                         throw new InvalidDataException("首位预留与已发布归属冲突。");
                     existing.Claimed = change.Claimed;
                 }
@@ -130,8 +130,7 @@ internal sealed class FirstAchievementPublicState
         {
             FirstAchievementWinnerInfo? existing = winners.SingleOrDefault(item =>
                 item.ActivityId == change.ActivityId && item.ObjectId == change.ObjectId);
-            if (existing is not null && (existing.ActorId != change.ActorId || existing.Name != change.Name ||
-                    existing.Claimed && !change.Claimed))
+            if (existing is not null && (existing.ActorId != change.ActorId || existing.Name != change.Name))
                 throw new InvalidDataException("首位公共预留不能转移赢家或撤销已领取事实。");
         }
     }

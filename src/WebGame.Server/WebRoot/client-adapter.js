@@ -58,11 +58,11 @@
     }
     const combatSkills = new Set(global.localCombatSkillIds.map(Number));
     const checkOpenSystem = requireMethod(global.OpenSystem, "checkSysOpen", "OpenSystem");
-    /// <summary>本地飞剑及降临使用个人首日，不沿用原服分服及9666哨兵。</summary>
+    /// <summary>本地飞剑及降临、十倍充值入口使用个人首日，不沿用原服分服及9666哨兵。</summary>
     /// <param name="id">客户端系统编号。</param><returns>当前本地资格或原系统判定。</returns>
     global.OpenSystem.checkSysOpen = function (id) {
-        if (Number(id) === 878 || Number(id) === 955) {
-            return Number(global.GameServer.openDayAddOne) >= 1;
+        if ([878, 955, 601, 2, 18, 602, 630, 731, 900, 905, 906, 946, 1039, 951, 557, 769, 571, 588, 662, 737].indexOf(Number(id)) >= 0) {
+            return true;
         }
         return checkOpenSystem.apply(this, arguments);
     };
@@ -647,6 +647,34 @@
                 return isOpenMap(target.fbId, target.sceneId);
             })) {
             return taskGuidance.apply(this, arguments);
+        }
+        if (Number(taskType) === 1 && achievement && Array.isArray(achievement.control)
+            && achievement.control.length > 0) {
+            const control = Number(achievement.control[0]);
+            const target = Array.isArray(achievement.controlTarget) ? achievement.controlTarget[0] : null;
+            if (control === 1 && Array.isArray(target) && typeof target[0] === "string") {
+                // 支线/引导：control=1(OpenWin)按controlTarget直接打开原生界面（如["GuildApplyWin",1]）。
+                if (typeof global.openWin === "function") {
+                    try {
+                        global.openWin.apply(global, target);
+                        return true;
+                    } catch (error) { /* 回退原引导函数 */ }
+                }
+                return taskGuidance.apply(this, arguments);
+            }
+            if (control === 19) {
+                // 日常发言：control=19(ItemGain)由原逻辑按GainItemConfig[1530]打开ChatsWin跨服(4)频道。
+                return taskGuidance.apply(this, arguments);
+            }
+            if (control === 13) {
+                // 平台盒子等自定义窗口引导（control=13 OpenCustomWin）：交给原逻辑，失败时提示直接领取。
+                try {
+                    return taskGuidance.apply(this, arguments);
+                } catch (error) {
+                    global.showLocalMessage("该平台任务已在本地完成，请点击领取奖励");
+                    return false;
+                }
+            }
         }
         global.showLocalMessage("该任务依赖的玩法尚未开放");
         return false;

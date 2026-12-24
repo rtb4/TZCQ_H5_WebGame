@@ -26,7 +26,7 @@ public sealed partial class NetworkEngine
         if (request.Id is < 1 or > 4 || templateId <= 0 ||
             !config.TryEntry("MonstersConfig", templateId, out JsonElement template))
             throw new GameplayException("国战召唤项目不存在。");
-        JsonElement ai = config.Table("AiCfgClient").GetProperty(CountryWarHelper.Int(template, "ai").ToString());
+        JsonElement ai = config.Entry("AiCfgClient", CountryWarHelper.Int(template, "ai"));
         int[] skills = ai.GetProperty("skills").EnumerateArray().Select(value => value.GetInt32()).ToArray();
         if (skills.Length != 2 || skills.Any(skill =>
                 !config.TryEntry("SkillsConfig", skill, out JsonElement row) ||
@@ -192,7 +192,7 @@ public sealed partial class NetworkEngine
                     if (effectId == 27003)
                     {
                         // 恢复生命使用统一候选保存，不能仅更新缓存后先给客户端显示已回血。
-                        JsonElement args = config.Table("EffectsConfig").GetProperty("27003").GetProperty("args");
+                        JsonElement args = config.Entry("EffectsConfig", 27003).GetProperty("args");
                         SkillCastRuntime runtime = new() { Context = context, Chain = new SkillExecution(specialSkill) };
                         await ResolveSkillActionAsync(summon.Owner, runtime, context, new SkillAction
                         { Kind = SkillActionKind.Heal, RecoveryRate = args.GetProperty("a").GetDouble() }, peers, 0);

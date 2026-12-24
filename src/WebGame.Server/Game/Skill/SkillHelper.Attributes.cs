@@ -85,8 +85,8 @@ internal static partial class SkillHelper
             {
                 if (value.ValueKind != JsonValueKind.Object ||
                     value.EnumerateObject().Any(field => field.Name is not ("type" or "value")) ||
-                    !value.TryGetProperty("type", out JsonElement type) || !type.TryGetInt32(out int id) || id <= 1 ||
-                    !value.TryGetProperty("value", out JsonElement number) || !number.TryGetDouble(out double amount) ||
+                    !value.TryGetProperty("type", out JsonElement type) || !type.TryInt32(out int id) || id <= 1 ||
+                    !value.TryGetProperty("value", out JsonElement number) || !number.TryDouble(out double amount) ||
                     !double.IsFinite(amount) || amount < 0 || amount != Math.Truncate(amount))
                     throw new GameplayException("技能包含尚未恢复的属性条目，操作已保留。");
                 values.Add(new KeyValuePair<int, double>(id, amount));

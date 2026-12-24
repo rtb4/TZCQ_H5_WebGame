@@ -26,7 +26,7 @@ public sealed partial class NetworkEngine
             throw new InvalidDataException("背包查询长度无效。");
         int bag = BinaryPrimitives.ReadInt32LittleEndian(body);
         // 客户端登录后会逐个查询BagType容器(4藏宝阁、5爬塔、6寻宝、7离线等)，官方统一回标准空背包。
-        bool known = bag is (>= 1 and <= 8) or (>= 10 and <= 19) or 21;
+        bool known = bag is (>= 1 and <= 8) or (>= 10 and <= 19) or 20 or 21;
         if (!known)
         {
             // 保留旧LogUnsupported按路由去重的语义，不用未知容器生成空背包。
@@ -135,7 +135,22 @@ public sealed partial class NetworkEngine
     {
         if (MainlandTrialIsActive(session))
             throw new GameplayException("渡劫期间不能使用道具。");
-        if (BagHelper.ItemConfig(config, request.ItemId).TryGetProperty("useType", out JsonElement type) &&
+        JsonElement configured = BagHelper.ItemConfig(config, request.ItemId);
+        // 客户端 UserBag.checkAllAutoUse 收到物品变更后会对 autoUse 道具再次发送同一批按编号使用请求（C3/8 itemId+count+bagType）。
+        // 同一连接内该签名已成功使用过且角色当前已无该物品时静默忽略，不重复扣物/发奖，也不再提示“物品不存在、归属不符或数量不足”。
+        string autoUseKey = "";
+        if (request.Uid is null && request.Selection == 0 &&
+            configured.TryGetProperty("autoUse", out JsonElement autoUse) &&
+            autoUse.TryGetInt32(out int autoUseMode) && autoUseMode != 0)
+        {
+            autoUseKey = $"{request.ItemId}:{request.Count}:{request.BagType}:{request.Selection}";
+            RoleInfo current = roles.Get(session);
+            bool owned = current.Game.Items.Any(item => item.ItemId == request.ItemId && item.EquipSlot < 0 &&
+                (request.BagType == 0 ? item.BagType is 1 or 8 : item.BagType == request.BagType));
+            if (session.AutoUseRequestKeys.Contains(autoUseKey) && !owned)
+                return;
+        }
+        if (configured.TryGetProperty("useType", out JsonElement type) &&
             type.GetInt32() == 28)
         {
             if (request.Selection != 0)
@@ -146,7 +161,44 @@ public sealed partial class NetworkEngine
         }
         RoleInfo before = roles.Get(session);
         ItemUseResult? result = null;
-        await CommitGameplayAsync(session, role => result = itemUses.Use(role, request));
+        RoleInfo after = await CommitGameplayAsync(session, role => result = itemUses.Use(role, request));
+        // r219 次元矿场矿锄（useType=60）：提交成功后记录实际矿石收益日志，位于 208001/34001 时刷新 S49/1 income。
+        if (result is not null && !session.InputStop.IsCancellationRequested &&
+            configured.TryGetProperty("useType", out JsonElement usedType) && usedType.TryGetInt32(out int usedTypeValue) &&
+            usedTypeValue == MineHelper.HoeUseType && MineHelper.IsMiningHoe(config, request.ItemId))
+            await AnnounceMiningHoeUseAsync(session, before, after, request.ItemId, request.Count);
+        // r220 飞剑经验道具（useType=84 全 11 条）：提交成功后立即回推 S81/1 刷新客户端飞剑等级/经验并写服务端日志。
+        if (result is not null && !session.InputStop.IsCancellationRequested &&
+            configured.TryGetProperty("useType", out JsonElement flyingType) && flyingType.TryGetInt32(out int flyingTypeValue) &&
+            flyingTypeValue == 84 && FlyingSwordHelper.IsExperienceItem(request.ItemId))
+        {
+            FlyingSwordStateInfo swordBefore = before.Game.FlyingSword;
+            FlyingSwordStateInfo swordAfter = after.Game.FlyingSword;
+            if (swordBefore.Level != swordAfter.Level || swordBefore.Experience != swordAfter.Experience)
+                await SendFlyingSwordCoreAsync(session, after);
+            UIMessage.SendLogger(
+                $"飞剑经验：角色{after.ActorId} 使用道具{request.ItemId}x{request.Count} " +
+                $"飞剑{swordBefore.Level}段/{swordBefore.Experience}→{swordAfter.Level}段/{swordAfter.Experience}（r220 useType84）");
+        }
+        // r228 天师伏妖图鉴材料（useType=73 全 45 条）：提交成功后推送 S80/166/167 刷新伏妖经验/达标/持有妖物，并写服务端日志。
+        if (result is not null && !session.InputStop.IsCancellationRequested &&
+            configured.TryGetProperty("useType", out JsonElement atlasType) && atlasType.TryGetInt32(out int atlasTypeValue) &&
+            atlasTypeValue == 73 && TaoistDemonHelper.IsAtlasMaterial(config, request.ItemId))
+        {
+            int expBefore = TaoistDemonHelper.Read(before, "exp");
+            int expAfter = TaoistDemonHelper.Read(after, "exp");
+            if (after.Game.OpenSystems.Contains(710))
+                await SendTaoistDemonStateAsync(session, after);
+            UIMessage.SendLogger(
+                $"天师伏妖：角色{after.ActorId} 使用妖物图鉴材料{request.ItemId}x{request.Count} " +
+                $"伏妖经验{expBefore}→{expAfter} 回收奖励[{string.Join(",", result.Rewards.Select(p => $"{p.Type}:{p.Id}x{p.Count}"))}]（r228 useType73）");
+        }
+        if (autoUseKey.Length > 0)
+        {
+            // 本连接记住成功签名即可：重复请求仅在“当前已无该物品”时静默，重新获得同批物品后仍正常执行使用。
+            if (session.AutoUseRequestKeys.Count >= 64) session.AutoUseRequestKeys.Clear();
+            session.AutoUseRequestKeys.Add(autoUseKey);
+        }
         // 原生直升结果独立于普通奖励窗；保存成功后，即使没有资源奖励也必须通知。
         if (request.ItemId is 21154 or 21305)
         {
@@ -156,14 +208,15 @@ public sealed partial class NetworkEngine
             await SendDoomLevelItemResultAsync(session, converted);
         }
         if (result is null || session.InputStop.IsCancellationRequested ||
-            result.Rewards.Length == 0 && request.Selection == 0)
+            result.DisplayRewards.Length == 0 && request.Selection == 0)
             return;
         // 自选成功即需回执，客户端依赖S3/14结束批次；非自选无资源奖励时不补未知空包。
         // postUseItemBack读取四Int32奖励；effect=0已有实录依据，仅关闭额外表现特效。
+        // r219 使用 DisplayRewards：默认等于 Rewards，矿锄等自行入账产物仅展示不重复发放。
         using GameByteWriter writer = new();
         writer.Int(remaining);
-        writer.Int(result.Rewards.Length);
-        foreach (RewardInfo reward in result.Rewards)
+        writer.Int(result.DisplayRewards.Length);
+        foreach (RewardInfo reward in result.DisplayRewards)
         {
             writer.Int(reward.Type);
             writer.Int(reward.Id);
@@ -171,6 +224,44 @@ public sealed partial class NetworkEngine
             writer.Int(0);
         }
         await SendAsync(session, 3, 14, writer.ToArray());
+    }
+
+    /// <summary>
+    /// r219 记录矿锄使用结果：对比提交前后 BagType.Mine=11 矿石增量并写服务端日志；角色位于 208001/34001 时
+    /// 追加 S49/1 postInfo 刷新待售矿石汇总（不使用 S49/4 避免一次使用数百件矿石触发大量掉落动画）。
+    /// </summary>
+    /// <param name="session">当前玩家会话。</param>
+    /// <param name="before">提交前角色快照。</param>
+    /// <param name="after">提交后角色快照。</param>
+    /// <param name="itemId">使用的矿锄道具编号。</param>
+    /// <param name="count">本次使用的矿锄数量。</param>
+    private async Task AnnounceMiningHoeUseAsync(ClientSession session, RoleInfo before, RoleInfo after,
+        int itemId, int count)
+    {
+        static Dictionary<int, int> MineBag(RoleInfo role) => role.Game.Items
+            .Where(item => item.EquipSlot < 0 && item.BagType == MineHelper.MineBagType && item.Count > 0)
+            .GroupBy(item => item.ItemId)
+            .ToDictionary(group => group.Key, group => group.Sum(item => item.Count));
+        Dictionary<int, int> previous = MineBag(before);
+        Dictionary<int, int> current = MineBag(after);
+        List<string> increases = [];
+        int total = 0;
+        foreach ((int oreId, int amount) in current.OrderBy(pair => pair.Key))
+        {
+            int delta = amount - previous.GetValueOrDefault(oreId);
+            if (delta <= 0) continue;
+            total += delta;
+            increases.Add($"{oreId}x{delta}");
+        }
+        JsonElement entry = BagHelper.ItemConfig(config, itemId);
+        int seconds = entry.TryGetProperty("useArg", out JsonElement argument) && argument.TryGetInt32(out int value)
+            ? value : 0;
+        int mineLv = MineHelper.MineLevel(after, config);
+        UIMessage.SendLogger(
+            $"次元矿场：角色{after.ActorId} 使用矿锄{itemId}x{count} 立即获得挖矿收益{seconds / 3600}小时 " +
+            $"矿脉Lv{mineLv} 矿石{total}件[{string.Join("、", increases)}]（r219 useType60）");
+        if (MineHelper.IsMap(after.InstanceId, after.MapId))
+            await SendMineInfoAsync(session, after);
     }
 
     /// <summary>按客户端确认文案销毁绑定或不可交易物品，不将真正丢地请求变成销毁。</summary>
@@ -222,7 +313,7 @@ public sealed partial class NetworkEngine
     /// <returns>全部背包发送完成的任务。</returns>
     private async Task SendInventoryAsync(ClientSession session, RoleInfo role)
     {
-        foreach (int bag in new[] { 1, 2, 3, 8, 12, 18 })
+        foreach (int bag in new[] { 1, 2, 3, 8, 11, 12, 15, 18, 20 })
             await SendBagAsync(session, role, bag);
     }
 

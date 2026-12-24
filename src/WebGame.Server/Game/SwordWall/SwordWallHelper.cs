@@ -4,8 +4,12 @@ using System.Text.Json;
 namespace WebGame.Server;
 
 /// <summary>剑气长城本服承载、配置卡及持久化设置规则，不把本地布置伪装成原服刷新表。</summary>
+/// <remarks>r226：C3/53 墓碑召唤卷轴（useType=54 resurrection）扩展为 FunctionCardConfig 全 30 类通用卡；
+/// 剑气长城 36 图保持既有 index/入口/提醒规则，其他地图按当前死亡 BOSS 实体（monsterId+坐标）提前复生。</remarks>
 internal static class SwordWallHelper
 {
+    /// <summary>仅测试进程用于降低墓碑召唤卷轴对应 BOSS 实例生命，验证真实击杀→墓碑→C3/53 提前复生；正式不设置。</summary>
+    internal const string TestHpEnvironment = "WEBGAME_SWORDWALL_TEST_HP";
     /// <summary>按场景保存的离线生成布局，只读加载，不在开服扫描采集会话。</summary>
     private static readonly Lazy<JsonDocument> Layout = new(() => JsonDocument.Parse(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "sword-wall-layout.json"))));
@@ -82,6 +86,27 @@ internal static class SwordWallHelper
                 monster >= range[0].GetInt32() && monster <= range[1].GetInt32()));
         return card.ValueKind == JsonValueKind.Object
             ? card : throw new GameplayException("该召唤卷不能复生此BOSS。");
+    }
+
+    /// <summary>判断怪物模板是否属于 FunctionCardConfig 任一 BOSS 复生范围（30 类卷轴的 idRange）。</summary>
+    /// <param name="config">固定配置。</param><param name="monster">怪物模板号。</param><returns>任一卡范围包含该怪物时为真。</returns>
+    internal static bool IsCardMonster(GameConfig config, int monster) =>
+        Cards(config).Any(row => row.GetProperty("idRange").EnumerateArray().Any(range =>
+            monster >= range[0].GetInt32() && monster <= range[1].GetInt32()));
+
+    /// <summary>读取模板是否禁止在当前场景生成墓碑；隐藏墓碑时客户端无法选中最接近墓碑发起 C3/53。</summary>
+    /// <param name="config">固定配置。</param><param name="monster">怪物模板号。</param><returns>hideSceneTombstone=1 时为真。</returns>
+    internal static bool HidesSceneTombstone(GameConfig config, int monster) =>
+        config.TryEntry("MonstersConfig", monster, out JsonElement template) &&
+        Number(template, "hideSceneTombstone") == 1;
+
+    /// <summary>测试进程降低墓碑召唤卷轴对应 BOSS 实例生命的覆盖值；未设置或非法返回 null，正式运行不设置。</summary>
+    /// <returns>正整数测试生命值或空。</returns>
+    internal static int? TestMonsterHp()
+    {
+        string? text = Environment.GetEnvironmentVariable(TestHpEnvironment)?.Trim();
+        return int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int hp) && hp > 0
+            ? hp : null;
     }
 
     /// <summary>读取已保存的当日或永久卡次数，不为日界重复写库。</summary>

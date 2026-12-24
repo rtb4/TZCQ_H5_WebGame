@@ -23,11 +23,14 @@ internal static class GameplayCalendarHelper
         {
             if (!rules.TryGetProperty(name, out JsonElement ids) || ids.ValueKind != JsonValueKind.Array ||
                 ids.EnumerateArray().Any(id => id.ValueKind != JsonValueKind.Number ||
-                    !id.TryGetInt32(out int value) || value <= 0))
+                    !id.TryInt32(out int value) || value <= 0))
                 throw new InvalidDataException($"全服日历例外清单 {name} 无效。");
         }
         return rules.Clone();
     }
+
+    /// <summary>本地通过S0/105下发跨服最小开服日映射的系统编号；当前仅极道帝器986。</summary>
+    public static readonly int[] LfMinHdOpenDaySystems = [986];
 
     /// <summary>按系统编号选择全服或个人开服日，不改变等级、转生及其他开启条件。</summary>
     /// <param name="role">带持久建角时间的候选角色。</param>
@@ -37,4 +40,17 @@ internal static class GameplayCalendarHelper
     public static int SystemOpenDay(RoleInfo role, GameConfig config, int systemId) =>
         Rules.GetProperty("systemIds").EnumerateArray().Any(id => id.GetInt32() == systemId)
             ? config.ServerOpenDay : role.PersonalOpenDay;
+
+    /// <summary>对应客户端getLfMinHdOpenDay：本地无跨服最小开服日，未下发映射时回退个人开服日。</summary>
+    /// <param name="role">当前角色。</param>
+    /// <param name="systemId">配方useServerDay或系统编号。</param>
+    /// <returns>配方day显示/开放判断使用的天数。</returns>
+    public static int LfMinHdOpenDay(RoleInfo role, int systemId) => role.PersonalOpenDay;
+
+    /// <summary>对应客户端getOpenSysLfMinHdOpenDay：只读取S0/105下发映射，缺省为0。</summary>
+    /// <param name="role">当前角色。</param>
+    /// <param name="systemId">OpenSystemConfig系统编号。</param>
+    /// <returns>已下发映射的系统返回个人开服日，其余返回0。</returns>
+    public static int OpenSystemLfMinHdOpenDay(RoleInfo role, int systemId) =>
+        LfMinHdOpenDaySystems.Contains(systemId) ? LfMinHdOpenDay(role, systemId) : 0;
 }

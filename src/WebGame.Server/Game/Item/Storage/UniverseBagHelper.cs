@@ -18,7 +18,7 @@ internal static class UniverseBagHelper
     /// <returns>当前层配置，包括真实普通与特殊属性。</returns>
     internal static JsonElement Current(RoleInfo role, GameConfig config)
     {
-        if (!config.Table("LevelTemplate227").GetProperty("227").GetProperty("1")
+        if (!config.Entry("LevelTemplate227", 227).GetProperty("1")
                 .TryGetProperty(Level(role).ToString(CultureInfo.InvariantCulture), out JsonElement current))
             throw new InvalidDataException("乾坤袋等级超出当前配置。");
         return current;

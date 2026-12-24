@@ -135,8 +135,22 @@ public sealed partial class NetworkEngine
     {
         // 通用Buff只借用所属角色时钟到期；能力查询还会即时检查期限，繁忙时也不会继续授权。
         await RefreshRoleBuffsAsync(session);
+        await AdvanceWarSoulCombatAsync(session);
         await TickStrongerCombatAsync(session, Environment.TickCount64);
         await AdvanceDragonDungeonAsync(session);
+        // 分支新增玩法时钟：岁典夺宝通道、万界争锋城池触达、跨服荒原/刺探/屠龙圣皇、世界BOSS与圣域自动退出。
+        await AdvanceReliveTreasureChannelAsync(session);
+        await AdvanceCountryWarCityTouchAsync(session);
+        await AdvanceWastelandStateAsync(session);
+        await AdvanceCrossSpyStateAsync(session);
+        await AdvanceSlayDragonHolyStateAsync(session);
+        await AdvanceWorldBossStateAsync(session);
+        await AdvanceSacredAutoExitAsync(session);
+        await AdvanceReliveSysFbAsync(session);
+        // 剑魂秘境（SilentFb=61）：每秒检查挑战倒计时（InstanceConfig remainTime=5→300 秒）到期强制回盟重省。
+        await AdvanceSilentFbAsync(session);
+        // 次元挖矿（740 MineCC，r206/r208）：在线任意地图按绝对时间 elapsed 与 OreHarvestConfig.time=10 秒补产矿石进 BagType.Mine 背包，矿场内推送 S49/4+S49/1。
+        await AdvanceMineAsync(session);
         await AdvanceStrongerTreasureAsync(session);
         await AdvanceAscensionRoadAsync(session);
         await AdvanceMainlandTrialAsync(session);
@@ -154,6 +168,10 @@ public sealed partial class NetworkEngine
             await RecoverRoleVitalsAsync(session);
             // 背包不足的历史排行奖励每分钟重试，避免在每次物品差分内重入结算门。
             await SettleDragonTreasureRanksAsync(session);
+        // 分支新增 15/67 活动榜单结算（每 600 tick）。
+        await SettleActivityType67RanksAsync(session);
+            // 皇图霸业兵力自然恢复：每满 60 秒按 secondRecover 增加兵力并推送 S147/29/S147/1。
+            await RefreshImperiumTroopsTimerAsync(session);
         }
         // 回血通知失败可能已经关闭连接，不能继续提交该玩家本秒的泡点。
         if (session.RoleTimerTicks % 10 == 0 && !stopping && !session.InputStop.IsCancellationRequested)
@@ -173,6 +191,10 @@ public sealed partial class NetworkEngine
                 await SendDragonClientSettingStateAsync(session, automationRole);
             await AdvanceFlyingSwordTimerAsync(session);
             await RefreshActivityCalendarAsync(session);
+            // 皇图霸业赛季边界（12:00 开季/00:00 结束）不在跨日或个人开服日变化内，独立每秒只读检查并即时刷新。
+            await RefreshImperiumSeasonAsync(session);
+            // 每秒检查每日限次活动窗口边界，状态/窗口结束时刻变化时主动推送 S125/1。
+            await AdvanceDailyLimitActivityAsync(session);
             if (session.ItemUseCountDaySent != ItemUseCountHelper.CurrentDay())
             {
                 // 客户端会先按本地次数拦截请求，跨日需主动刷新；不增加全服玩法时钟。
@@ -238,10 +260,15 @@ public sealed partial class NetworkEngine
             // 先固定昨日最高进度，避免今天首通被误当成昨日扫荡资格。
             AscensionRoadHelper.RefreshDay(role);
             GameplayEventHelper.Refresh(role, config);
+            ImperiumTroopsHelper.Ensure(role, config);
         });
         // 客户端先收到日历再刷新入口，避免新天档仍按昨日资格判定。
         await SendAsync(session, 0, 23, ServerOpenState(after, day));
+        // 跨日同步极道帝器986的跨服最小开服日映射（个人开服日等价），保证useServerDay/day阶梯与986入口随天开放。
+        await SendAsync(session, 0, 105, LfMinHdOpenDayState(after));
         await SendActivitiesAsync(session, after);
+        // 跨日强制刷新每日限次活动窗口结束时刻与下次开启时间，不依赖窗口状态是否变化。
+        await SendDailyLimitActivitiesAsync(session);
         await SendRedPacketActivityLoginDaysAsync(session, after);
         await SendRedPacketStateAsync(session, after);
         // 商城限购和黄金报价使用同一业务日，跨日主动清除客户端昨日计数。
@@ -263,7 +290,68 @@ public sealed partial class NetworkEngine
                 await SendAsync(session, 0, 40, Integers(system));
             await SendAsync(session, 0, 83, Integers(system));
         }
+        // 跨日可能跨赛季：主动同步被清理的赛季特权（S3/36 结束）与神威战令轮次状态（S9/86）。
+        await SendPrivilegeChangesAsync(session, before, after);
+        await SendImperiumBattlePassChangesAsync(session, before, after);
+        await SendImperiumTroopsChangesAsync(session, before, after);
+        // 跨日/跨赛季时 Ensure 可能经 mail=889 补发旧赛季未领战令奖励，必须差分推送 S8/5 才会即时出现在邮箱。
+        await SendMailChangesAsync(session, before, after);
         session.ServerOpenDaySent = day;
+    }
+
+    /// <summary>
+    /// 皇图霸业赛季边界在线刷新：每秒只读判断 147 开放与当前赛季、战令/阵营/兵力存档赛季是否不一致
+    /// （例如在线跨过 12:00 赛季开始或 00:00 赛季结束），需要时经 GameplayEventHelper.Refresh 提交并推送
+    /// 系统开放差分、S3/36 特权清理、S9/86 战令状态与轮次、S147/1 赛季基础信息以及 S8/5 补发邮件。
+    /// </summary>
+    /// <param name="session">持账号门的准确在线会话。</param>
+    /// <returns>赛季边界刷新与差分推送完成的任务；无需刷新时直接返回。</returns>
+    private async Task RefreshImperiumSeasonAsync(ClientSession session)
+    {
+        if (!ImperiumBattlePassHelper.SeasonRefreshNeeded(roles.Peek(session), config))
+            return;
+        RoleInfo before = roles.Get(session);
+        RoleInfo after = roles.Update(session, role => GameplayEventHelper.Refresh(role, config));
+        if (before.Game.OpenSystems.Except(after.Game.OpenSystems).Any())
+            await SendAsync(session, 0, 68, Integers(new[] { after.Game.OpenSystems.Count }
+                .Concat(after.Game.OpenSystems.Order()).ToArray()));
+        foreach (int system in after.Game.OpenSystems.Except(before.Game.OpenSystems).Order())
+        {
+            if (system != 996)
+                await SendAsync(session, 0, 40, Integers(system));
+            await SendAsync(session, 0, 83, Integers(system));
+        }
+        await SendPrivilegeChangesAsync(session, before, after);
+        await SendImperiumBattlePassChangesAsync(session, before, after);
+        await SendImperiumTroopsChangesAsync(session, before, after);
+        await SendMailChangesAsync(session, before, after);
+        ImperiumBattlePassStateInfo? state = after.Game.ImperiumBattlePass;
+        UIMessage.SendLogger(
+            $"皇图霸业赛季边界在线刷新：角色{session.ActorId} 赛季={ImperiumBattlePassHelper.CurrentSeason(config)?.SeasonId ?? 0} 开放={after.Game.OpenSystems.Contains(ImperiumBattlePassHelper.SystemId)} 战令={state?.SeasonId ?? 0}/{state?.Round ?? 0} 等级={state?.Level ?? 0} 邮件差分已同步。");
+    }
+
+    /// <summary>
+    /// 皇图霸业兵力在线周期恢复：每 600 次有效 100ms 回调按业务时间惰性推进
+    /// ImperiumTroopsHelper.Ensure（每满 60 秒 secondRecover、跨日清除超上限兵力），
+    /// 仅发布内存进度并由 60 秒周期存档写回，同时按差分推送 S147/29/S147/1（lastRecoverTime 锚点）。
+    /// </summary>
+    /// <param name="session">持有账号门的在线角色会话。</param>
+    /// <returns>恢复推进与差分通知完成的任务；无需推进或瞬时冻结时直接返回。</returns>
+    private async Task RefreshImperiumTroopsTimerAsync(ClientSession session)
+    {
+        RoleInfo role = roles.Peek(session);
+        if (!ImperiumTroopsHelper.RecoveryDue(role, config))
+            return;
+        try
+        {
+            (RoleInfo Before, RoleInfo After) applied = await ApplyMemoryProgressAsync(session,
+                candidate => ImperiumTroopsHelper.Ensure(candidate, config));
+            await SendImperiumTroopsChangesAsync(session, applied.Before, applied.After);
+        }
+        catch (GameplayException)
+        {
+            // 角色冻结/切图等瞬时状态跳过本次恢复；下个周期按 LastRecoverTime 业务时间补算，不阻断玩家时钟。
+        }
     }
 
     /// <summary>每600次有效100ms回调恢复最大血量及魔法的百分之三十，不补离线收益或复活死者。</summary>

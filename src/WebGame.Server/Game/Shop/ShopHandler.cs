@@ -137,7 +137,7 @@ public sealed partial class NetworkEngine
     private static int ShopInt(System.Text.Json.JsonElement item, string name)
     {
         var field = ShopProp(item, name);
-        return field.ValueKind == System.Text.Json.JsonValueKind.Number && field.TryGetInt32(out int value) ? value : 0;
+        return field.ValueKind == System.Text.Json.JsonValueKind.Number && field.TryInt32(out int value) ? value : 0;
     }
 
     /// <summary>读取商店配置属性。</summary>

@@ -64,6 +64,8 @@ public sealed partial class NetworkEngine
             Star = CelestialDharmakayaHelper.Star(after, config, request.FaShenId)
         }.ToByteArray());
         await SendBasicSkillsAsync(session, after);
+        UIMessage.SendLogger(
+            $"法身升级：角色{after.ActorId} 法身{request.FaShenId} 部位{request.PartIdx}→{level} 星{CelestialDharmakayaHelper.Star(after, config, request.FaShenId)}（r227 C145/2）");
     }
 
     /// <summary>保存单槽部署或召回后发布技能池，冷却和其他槽均保留。</summary>
@@ -78,6 +80,8 @@ public sealed partial class NetworkEngine
             Idx = request.Idx, FaShenId = CelestialDharmakayaHelper.Deployed(after, request.Idx)
         }.ToByteArray());
         await SendBasicSkillsAsync(session, after);
+        UIMessage.SendLogger(
+            $"法身出战：角色{after.ActorId} 槽{request.Idx} 操作{request.Op} 法身{CelestialDharmakayaHelper.Deployed(after, request.Idx)}（r227 C145/3）");
     }
 
     /// <summary>扣除准确解锁材料后重发145/1，固定客户端没有145/4接收器。</summary>
@@ -88,5 +92,7 @@ public sealed partial class NetworkEngine
         RoleInfo after = await CommitGameplayAsync(session, role =>
             CelestialDharmakayaHelper.UnlockSlot(role, config, request.Idx));
         await SendCelestialDharmakayaAsync(session, after);
+        UIMessage.SendLogger(
+            $"法身槽解锁：角色{after.ActorId} 槽{request.Idx} 已解锁槽数{CelestialDharmakayaHelper.UnlockedSlots(after, config)}（r227 C145/4）");
     }
 }

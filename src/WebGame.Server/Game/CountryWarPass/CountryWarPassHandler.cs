@@ -20,6 +20,7 @@ public sealed partial class NetworkEngine
     private async Task HandleCountryWarPassClaimAsync(ClientSession session,
         CountryWarPassProtocol.CountryWarPassExpRewardRequest request)
     {
+        UIMessage.SendLogger($"9/84 战令领奖请求：round={request.Round} 等级={string.Join(",", request.LvList)}");
         RoleInfo role = await CommitGameplayAsync(session, candidate =>
             CountryWarPassHelper.Claim(candidate, config, request.Round, request.LvList));
         await SendCountryWarPassStateAsync(session, role);
@@ -63,7 +64,14 @@ public sealed partial class NetworkEngine
             response.FreeMark.Add(new CountryWarPassProtocol.CountryWarPassKeyValueIntDouble
                 { Key = group.Key, Value = mask });
         }
-        // 未实现付费购买，supremeMark必须空；客户端据此显示无至尊资格。
+        // 至尊/统帅令位图同freeMark分段：客户端以supremeMark非空判定isBuySupreme。
+        foreach (IGrouping<int, int> group in state.SupremeClaimed.Order()
+                     .GroupBy(level => (level - 1) / 32 + 1))
+        {
+            long mask = group.Aggregate(0L, (bits, level) => bits | (1L << ((level - 1) % 32)));
+            response.SupremeMark.Add(new CountryWarPassProtocol.CountryWarPassKeyValueIntDouble
+                { Key = group.Key, Value = mask });
+        }
         return SendAsync(session, 9, 83, response.ToByteArray());
     }
 
@@ -80,6 +88,8 @@ public sealed partial class NetworkEngine
             old.PassCycle != current.PassCycle || old.PassStartTime != current.PassStartTime ||
             old.Level != current.Level || old.Experience != current.Experience || old.EndTime != current.EndTime ||
             !old.FreeClaimed.SetEquals(current.FreeClaimed) ||
+            old.SupremeOwned != current.SupremeOwned ||
+            !old.SupremeClaimed.SetEquals(current.SupremeClaimed) ||
             !before.Game.OpenSystems.Contains(226))
             await SendCountryWarPassStateAsync(session, after);
         if (old.DayFlagDay != current.DayFlagDay || old.DayFlag != current.DayFlag)

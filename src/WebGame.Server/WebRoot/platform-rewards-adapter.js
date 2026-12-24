@@ -10,12 +10,18 @@
     const levelSubscribers = new Set();
     const original = Prototype.postPfActRewardInfo;
     let panel = null;
-    /// <summary>本服平台奖励固定三项：两项10000级奖励与一项300级礼包，各领一次。</summary>
+    /// <summary>本服平台奖励与活动礼包：9001..9003为原有三档，9004..9009为点击即领的本地活动礼包，各领一次。</summary>
     const localRewards = [
-        { id: 1, type: 1, count: 1, level: 10000, desc: "10000级可领：1亿灵符", rewards: [{ id: 33, type: 0, count: 100000000 }] },
-        { id: 2, type: 1, count: 1, level: 10000, desc: "10000级可领：50亿元宝", rewards: [{ id: 1, type: 0, count: 5000000000 }] },
-        { id: 3, type: 1, count: 1, level: 300, desc: "300级可领：100万非流通灵符、1亿元宝、绑定黄金×1000",
-            rewards: [{ id: 33, type: 0, count: 1000000 }, { id: 1, type: 0, count: 100000000 }, { id: 270092, type: 1, count: 1000 }] }
+        { id: 9001, type: 1, count: 1, level: 10000, desc: "10000级可领：1亿灵符", rewards: [{ id: 33, type: 0, count: 100000000 }] },
+        { id: 9002, type: 1, count: 1, level: 10000, desc: "10000级可领：50亿元宝", rewards: [{ id: 1, type: 0, count: 5000000000 }] },
+        { id: 9003, type: 1, count: 1, level: 300, desc: "300级可领：100万非流通灵符、1亿元宝、绑定黄金×1000",
+            rewards: [{ id: 33, type: 0, count: 1000000 }, { id: 1, type: 0, count: 100000000 }, { id: 270092, type: 1, count: 1000 }] },
+        { id: 9004, type: 1, count: 1, level: 0, desc: "欢庆周年本地礼包：灵符×88888、元宝×8888888", rewards: [{ id: 33, type: 0, count: 88888 }, { id: 1, type: 0, count: 8888888 }] },
+        { id: 9005, type: 1, count: 1, level: 0, desc: "天选之人本地礼包：灵符×66666、元宝×6666666", rewards: [{ id: 33, type: 0, count: 66666 }, { id: 1, type: 0, count: 6666666 }] },
+        { id: 9006, type: 1, count: 1, level: 0, desc: "开服活动本地礼包：灵符×58888、元宝×5888888", rewards: [{ id: 33, type: 0, count: 58888 }, { id: 1, type: 0, count: 5888888 }] },
+        { id: 9007, type: 1, count: 1, level: 0, desc: "白嫖好礼本地礼包：灵符×38888、元宝×3888888", rewards: [{ id: 33, type: 0, count: 38888 }, { id: 1, type: 0, count: 3888888 }] },
+        { id: 9008, type: 1, count: 1, level: 0, desc: "今日活动本地礼包：灵符×28888、元宝×2888888", rewards: [{ id: 33, type: 0, count: 28888 }, { id: 1, type: 0, count: 2888888 }] },
+        { id: 9009, type: 1, count: 1, level: 0, desc: "开服活动冠名礼包：灵符×18888、元宝×1888888", rewards: [{ id: 33, type: 0, count: 18888 }, { id: 1, type: 0, count: 1888888 }] }
     ];
 
     /// <summary>保留原生平台状态解码与post事件，随后通知当前打开的本地面板。</summary>
@@ -27,14 +33,22 @@
         const table = global.iConf && global.iConf.PlatformRewardsConfig;
         const entry = table && table[claimedId];
         const local = localRewards.find(item => item.id === claimedId);
-        // 原生结果弹窗只读取rewards；领取结果按本服两项目录临时替换，结束立即恢复原配置对象。
-        if (entry && local) table[claimedId] = Object.assign({}, entry, { rewards: local.rewards });
+        // 原生结果弹窗只读取rewards；本地目录编号不存在于原配置时临时注入并在结束后删除。
+        const hadEntry = entry !== undefined;
+        if (table && local)
+            table[claimedId] = Object.assign({}, entry || { id: claimedId, type: 1, count: 1 }, { rewards: local.rewards, desc: local.desc });
         let result;
         try { result = original.call(this, packet); }
-        finally { if (entry && local) table[claimedId] = entry; }
+        finally {
+            if (table && local) {
+                if (hadEntry) table[claimedId] = entry;
+                else delete table[claimedId];
+            }
+        }
         for (const subscriber of subscribers) subscriber();
         return result;
     };
+    global.localPlatformRewardList = localRewards;
     const actor = global.Actor && global.Actor.prototype;
     const messageCenter = global.MessageCenter;
     if (!actor || !messageCenter || typeof messageCenter.addListener !== "function")
@@ -252,19 +266,10 @@
         dialog.focus();
     }
 
-    /// <summary>在游戏右下角附加本地平台目录入口；页面退出时释放仍打开的面板。</summary>
-    function installEntry() {
-        const entry = node("button", "平台奖励");
-        entry.style.cssText = "position:fixed;right:8px;bottom:8px;z-index:2147482000;background:#fff;color:#263438;border:1px solid #6c858b;border-radius:4px;padding:7px 10px;font:13px Arial,'Microsoft YaHei',sans-serif";
-        entry.addEventListener("click", openRewards);
-        document.body.append(entry);
-        global.addEventListener("pagehide", function () {
-            if (panel) panel.dismiss();
-            entry.remove();
-        }, { once: true });
-    }
-    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installEntry, { once: true });
-    else installEntry();
+    /// <summary>平台奖励入口已移入原生福利中心；保留全局打开函数与退出清理，不再创建右下角浮动按钮。</summary>
+    global.addEventListener("pagehide", function () {
+        if (panel) panel.dismiss();
+    }, { once: true });
     global.openLocalPlatformRewards = openRewards;
     global.localPlatformRewardsAdapterReady = true;
 })(window);

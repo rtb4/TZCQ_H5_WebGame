@@ -6,26 +6,40 @@ namespace WebGame.Server;
 /// <summary>装备套装统一判阶；按真实槽位品阶选择每个件数门槛的最高档。</summary>
 internal static class EquipSuitHelper
 {
-    private static readonly HashSet<int> Types = [9, 10, 23, 24, 26, 27, 28, 29,
-        61, 62, 63, 64, 69, 70, 71, 72, 73, 74, 75, 77, 87, 88, 89, 90, 91, 99, 105, 127];
-
     /// <summary>读取当前满足的套装档；低阶镜像不累加，高阶部件可满足低阶门槛。</summary>
     /// <param name="role">实际穿戴角色。</param><param name="config">固定套装和物品表。</param>
     /// <returns>套装id/level/point及其完整规则，供属性和战斗共用。</returns>
     internal static IEnumerable<JsonElement> Active(RoleInfo role, GameConfig config)
     {
-        foreach (int type in Types.Order())
+        // 套装类型不再写死白名单：原来的 127 个编号只覆盖到常规套装，荒古圣装(103)与
+        // 帝皇六件(100~102)、太皇剑(104)以及后续各套全部漏在名单外，导致这些装备
+        // 穿上或升阶后一件属性都不计入，表现为“升阶成功但战力不变”。
+        // 直接按 EquipTypeSuitConfig 的全部键遍历，两张表都存在的才参与。
+        IEnumerable<int> types = config.Table("EquipTypeSuitConfig").EnumerateObject()
+            .Select(property => int.TryParse(property.Name, NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out int type) ? type : 0)
+            .Where(type => type > 0).Order();
+        foreach (int type in types)
         {
             if (!config.TryEntry("EquipTypeSuitConfig", type, out JsonElement rules) ||
                 !config.TryEntry("EquipTypeSuitLevelConfig", type, out JsonElement levels)) continue;
             int[] positions = rules.GetProperty("range").EnumerateArray().Select(value => value.GetInt32()).ToArray();
-            int[] ranks = role.Game.Items.Where(item => positions.Contains(item.EquipSlot))
-                .Select(item => CombatEffectHelper.Number(BagHelper.ItemConfig(config, item.ItemId), "itemRank"))
-                .OrderDescending().ToArray();
-            // 龍装套装依据铸龙子装备，普通八奇技不能冒充已铸龙。
+            int[] ranks;
+            // 顶装(top,type=2)套装按客户端 EquipTypeAttrSystem.getSuitBaseActCount 读取槽位 superiorEquipId（127/11、127/12 field4 supId）的 itemRank；
+            // 槽位未融合霸主神装时兼容既有铸龙子装备 dragon-equip:{position}:id 计数，普通底座装备不能冒充顶装。
             if (CombatEffectHelper.Number(rules, "type") == 2)
-                ranks = positions.Select(position => role.Game.Counters.GetValueOrDefault($"dragon-equip:{position}:id"))
-                    .Where(id => id > 0).Select(id => CombatEffectHelper.Number(BagHelper.ItemConfig(config, id), "itemRank"))
+                ranks = positions.Select(position =>
+                    {
+                        ItemInfo? worn = role.Game.Items.FirstOrDefault(item => item.EquipSlot == position);
+                        long id = worn?.SupId > 0 ? worn.SupId
+                            : role.Game.Counters.GetValueOrDefault($"dragon-equip:{position}:id");
+                        return id > 0 ? CombatEffectHelper.Number(BagHelper.ItemConfig(config, checked((int)id)), "itemRank") : 0;
+                    })
+                    .Where(rank => rank > 0).OrderDescending().ToArray();
+            else
+                // 普通/神装(god)套装按客户端使用底座 configID 的 itemRank，霸主神装融合不改写底座套装判阶。
+                ranks = role.Game.Items.Where(item => positions.Contains(item.EquipSlot))
+                    .Select(item => CombatEffectHelper.Number(BagHelper.ItemConfig(config, item.ItemId), "itemRank"))
                     .OrderDescending().ToArray();
             foreach (IGrouping<int, JsonElement> group in levels.EnumerateObject()
                          .SelectMany(level => level.Value.EnumerateObject().Select(pair => pair.Value))

@@ -7,7 +7,11 @@ namespace WebGame.Server;
 /// <summary>维护财神日签个人轮次、充值资格及配置奖项的原子开奖事实。</summary>
 internal static class FortuneSignHelper
 {
-    private const int ActivityId = 888;
+    /// <summary>财神日签活动编号：线上 9377 九霄30服第2~5天 openIds 均为 899（活动类888；配置表同时含 888/899 两套，本地对齐线上只开放899）。</summary>
+    public const int ActivityId = 899;
+
+    /// <summary>识别财神日签活动（仅线上实际开放的 899）。</summary>
+    public static bool IsSupported(int id) => id == ActivityId;
 
     /// <summary>将UTC时钟映射为财神日签使用的UTC+8日期键。</summary>
     /// <returns>格式为yyyyMMdd的整数日键。</returns>
@@ -22,10 +26,11 @@ internal static class FortuneSignHelper
     /// <returns>轮次奖项表及抽奖资格、大奖候选表。</returns>
     private static (JsonElement Prizes, JsonElement Draw) ReadRound(GameConfig config, int round)
     {
+        string key = ActivityId.ToString(CultureInfo.InvariantCulture);
         if (round is < 1 or > 25 ||
-            !config.Table("ActivityType888Config").GetProperty("888").TryGetProperty(
+            !config.Table("ActivityType888Config").GetProperty(key).TryGetProperty(
                 round.ToString(CultureInfo.InvariantCulture), out JsonElement prizes) ||
-            !config.Table("ActivityType888_2Config").GetProperty("888").TryGetProperty(
+            !config.Table("ActivityType888_2Config").GetProperty(key).TryGetProperty(
                 round.ToString(CultureInfo.InvariantCulture), out JsonElement draw))
             throw new GameplayException("财神日签当前轮次配置不存在。");
         JsonElement[] rows = prizes.EnumerateObject().Select(pair => pair.Value)
@@ -83,7 +88,7 @@ internal static class FortuneSignHelper
     public static void SelectBigAward(RoleInfo role, GameConfig config, int selected)
     {
         ReadRound(config, role.Game.FortuneSign.Round);
-        int count = config.Table("ActivityType888_2Config").GetProperty("888")
+        int count = config.Table("ActivityType888_2Config").GetProperty(ActivityId.ToString(CultureInfo.InvariantCulture))
             .GetProperty(role.Game.FortuneSign.Round.ToString(CultureInfo.InvariantCulture))
             .GetProperty("rewards").GetArrayLength();
         if (selected < 1 || selected > count)

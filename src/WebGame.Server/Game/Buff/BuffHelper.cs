@@ -162,6 +162,9 @@ public static class BuffHelper
         double result = 0;
         foreach (BuffInfo buff in Active(role).Where(value => value.Kind == BuffKind.DropRate))
             result = Math.Max(result, BuffFactory.Create(buff.Kind).Contribute(buff).DropRateBonus);
+        // 451105刀刀爆（TeQuan438）specAttr为空，效果按道具说明“杀怪爆率+300%”固定叠加。
+        if (PrivilegeHelper.HasActive(role, BuffItemHelper.DropRatePrivilegeId))
+            result = Math.Max(result, 3.0);
         return result;
     }
 

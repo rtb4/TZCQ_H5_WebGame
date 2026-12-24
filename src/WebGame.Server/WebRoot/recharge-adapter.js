@@ -161,29 +161,38 @@
         else this.doShowRecharge(data.payId, data.rechargeType, data.param);
     };
 
-    /// <summary>按服务端认可的人民币面值选币，余额不足只显示固定消息。</summary>
+    /// <summary>本地内购模式：27/110检查通过后直接发送3/19确认，不要求或扣除任何抵扣道具。</summary>
+    /// <param name="request">当前已通过服务端检查的准确购买请求。</param>
+    function completePurchase(request) {
+        if (!request || pending !== request || request.phase !== "checking") return;
+        waitFor(request, "sending", 20000);
+        authorizedSend = true;
+        try {
+            global.UserBag.ins().sendOneYuanItem(request.payId, request.param, request.type, 0);
+        } catch (error) {
+            finish(request);
+            notice("购买请求发送失败，请重试");
+            return;
+        } finally {
+            authorizedSend = false;
+        }
+    }
+
+    /// <summary>检查通过即直接完成内购到账，覆盖全部充值档位与直购礼包（含限时首充8元直购）。</summary>
     /// <param name="payId">准确支付编号。</param><param name="type">准确充值类型。</param>
     /// <param name="param">准确附加参数。</param>
     recharge.doShowRecharge = function (payId, type, param) {
         const request = pending;
         if (!matches(request, payId, type, param) || request.phase !== "checking") return;
-        const entry = this.getRechargeConfig(payId);
-        const amount = entry && entry.rmb;
-        const itemId = selectCoin(amount);
-        if (!itemId) {
-            finish(request);
-            notice(Number.isSafeInteger(amount) && amount > 0 ? insufficient : "购买价格配置无效");
-            return;
-        }
-        openConfirmation(request, itemId, amount);
+        completePurchase(request);
     };
 
     const sendItem = bag.sendOneYuanItem;
-    /// <summary>拒绝绕过当前确认的旧iOS直购分支，不伪造未接通礼包发货。</summary>
+    /// <summary>只放行当前内购请求的准确三元组，防止旧入口伪造其他商品发货。</summary>
     /// <param name="payId">支付编号。</param><param name="param">附加参数。</param>
-    /// <param name="type">充值类型。</param><param name="itemId">确认的抵扣道具。</param>
+    /// <param name="type">充值类型。</param><param name="itemId">内购模式固定为0。</param>
     bag.sendOneYuanItem = function (payId, param, type, itemId) {
-        if (!authorizedSend || !matches(pending, payId, type, param) || pending.itemId !== itemId) {
+        if (!authorizedSend || !matches(pending, payId, type, param) || itemId !== 0) {
             notice("该礼包购买业务尚未开放");
             return;
         }
@@ -258,7 +267,7 @@
     /// <summary>黄金页明确首购与复购差异，余额只展示可用于抵扣的两个容器。</summary>
     goldPanel.open = function () {
         const result = goldOpen.apply(this, arguments);
-        this.desc.text = "每档首购计真充并发放首购奖励；复购仅等额换购黄金，不再累计真充";
+        this.desc.text = "点击任意档位直接充值到账并计入充值额度（首购与复购均计入）";
         return result;
     };
     /// <summary>使用和实际扣款一致的主包与乾坤袋黄金余额。</summary>
@@ -390,5 +399,16 @@
             type: 1, id: this.data.id, count: countCoin(this.data.id), isPhP: true
         });
     };
+    const tokenItem = global.TokenReChargeItem && global.TokenReChargeItem.prototype;
+    if (tokenItem && typeof tokenItem.onTap === "function") {
+        /// <summary>充值仙玉同样采用本地内购：点击档位直接检查并到账，不弹代币消耗确认窗。</summary>
+        /// <param name="event">点击事件。</param>
+        tokenItem.onTap = function (event) {
+            if (event && event.target && this.img_click && event.target !== this.img_click) return;
+            const data = this.data;
+            if (!data) return;
+            global.Recharge.ins().showReCharge(data.payId, 31, data.id, true, true);
+        };
+    }
     global.localRechargeAdapterReady = true;
 })(window);

@@ -18,12 +18,21 @@ public sealed class Logger : IDisposable
     private bool isDisposing;
     private string? lastWriteError;
 
+    /// <summary>队列上限：写入落后时按上限丢最旧的记录，避免日志把内存顶爆拖慢业务线程。</summary>
+    private const int MaxQueuedEntries = 20000;
+
+    /// <summary>每秒最多尝试落盘的批次轮数，保证生产高峰时队列能被追上。</summary>
+    private const int FlushRoundsPerTick = 8;
+
+    /// <summary>因队列满被丢弃、还没记入文件的条数。</summary>
+    private int droppedEntries;
+
     /// <summary>
     /// 创建日志队列；文件位于程序目录的 Log 子目录。
     /// </summary>
     /// <param name="name">不含目录及扩展名的日志名称。</param>
     /// <param name="maxBatchSize">一次写入的最大日志条数，必须大于零。</param>
-    public Logger(string name, int maxBatchSize = 100)
+    public Logger(string name, int maxBatchSize = 500)
     {
         // 文件名称只允许单个名称，防止调用者意外写到日志目录以外。
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -81,6 +90,13 @@ public sealed class Logger : IDisposable
             {
                 return;
             }
+            // 队列满时丢最旧的记录：日志只是诊断，不能因为写盘落后把内存顶爆、
+            // 更不能让占用 queueLock 的入队反过来拖慢战斗线程。
+            while (logQueue.Count >= MaxQueuedEntries)
+            {
+                logQueue.Dequeue();
+                droppedEntries++;
+            }
             logQueue.Enqueue(entry);
         }
     }
@@ -98,7 +114,11 @@ public sealed class Logger : IDisposable
                 // Dispose 与定时回调共用写入锁，避免最终刷新之后再次操作文件。
                 if (!isDisposed && !isDisposing)
                 {
-                    FlushBatch(maxBatchSize);
+                    // 一个节拍内连续刷多批：高峰时单批 500 条跟不上生产速度，队列会越积越深。
+                    for (int round = 0; round < FlushRoundsPerTick; round++)
+                    {
+                        if (FlushBatch(maxBatchSize) < maxBatchSize) break;
+                    }
                 }
             }
         }
@@ -136,8 +156,11 @@ public sealed class Logger : IDisposable
             string directory = Path.Combine(AppContext.BaseDirectory, "Log");
             Directory.CreateDirectory(directory);
             string path = Path.Combine(directory, $"{logName}_{entries[0].Date:yyyyMMdd}.txt");
-            string content = string.Join(Environment.NewLine, entries.Select(entry => entry.Text))
-                + Environment.NewLine;
+            int dropped = Interlocked.Exchange(ref droppedEntries, 0);
+            List<string> lines = entries.Select(entry => entry.Text).ToList();
+            if (dropped > 0)
+                lines.Insert(0, $"[{DateTime.Now:HH:mm:ss}] 日志写入落后，已丢弃 {dropped} 条较早记录。");
+            string content = string.Join(Environment.NewLine, lines) + Environment.NewLine;
             File.AppendAllText(path, content, new UTF8Encoding(false));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

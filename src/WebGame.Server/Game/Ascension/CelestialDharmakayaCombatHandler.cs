@@ -14,7 +14,7 @@ public sealed partial class NetworkEngine
         SkillTarget target, int id)
     {
         if (!CelestialDharmakayaCombatHelper.IsSkill(config, context.SkillId) ||
-            !config.Table("EffectsConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture),
+            !config.TryEntry("EffectsConfig", id,
                 out JsonElement definition) || CombatEffectHelper.Number(definition, "type") != 26)
             return false;
         RoleInfo role = roles.Get(owner);

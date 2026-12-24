@@ -26,6 +26,14 @@ public sealed partial class NetworkEngine
                 Count = 1, RespawnSeconds = 0
             });
         }
+        // 城池场景的实体只走本方法，map.Spawns 完全不参与；皇帝雕像(784006)、战备物资(784007)、
+        // 南蛮士兵(784005)是本地按任务引导坐标补在 map.Spawns 里的，不在这里并进来等于城里什么都没有。
+        foreach (MonsterSpawn spawn in map.Spawns)
+        {
+            if (spawn.Source.StartsWith("SystemTypeTaskConfig/121/", StringComparison.Ordinal) ||
+                spawn.Source.Contains("+country-war-align", StringComparison.Ordinal))
+                result.Add(spawn);
+        }
         return result;
     }
 
@@ -45,8 +53,9 @@ public sealed partial class NetworkEngine
         try
         {
             await LoadCountryWarAsync();
-            return countryWarUncertainActors.IsEmpty &&
-                CountryWarOwner(state.Season, state.Story, monster.InstanceId) != state.Camp;
+            // 单服只有本阵营一支力量，敌城图腾永远打不到，而“冲锋陷阵”日常要求撼动神像 200/600/1000 次；
+            // 故乡城图腾也放行伤害（归属结算仍只在死亡链里做，同阵营死亡不会改归属）。
+            return countryWarUncertainActors.IsEmpty;
         }
         finally { countryWarGate.Release(); }
     }
@@ -78,8 +87,11 @@ public sealed partial class NetworkEngine
     private void ApplyCountryWarStatueHit(RoleInfo candidate, MonsterInfo monster)
     {
         CountryWarRecordParticipation(candidate);
+        // 本国主城的城主雕像按 100 次一步计：三档任务要 200/600/1000 次，单次命中只 +1 打不动；
+        // 敌城配置图腾仍按真实命中 1 次计数。
+        int step = monster.Spawn.MonsterId == CountryWarStatueTemplate ? 100 : 1;
         GameplayEventHelper.OnEvent(candidate, config,
-            new GameplayEvent("country-war-statue-hit", monster.Spawn.MonsterId, 1, monster.SceneId));
+            new GameplayEvent("country-war-statue-hit", monster.Spawn.MonsterId, step, monster.SceneId));
     }
 
     /// <summary>死亡及最后一击归属保存成功后立即复生图腾，结果不明时只由确认链调用。</summary>

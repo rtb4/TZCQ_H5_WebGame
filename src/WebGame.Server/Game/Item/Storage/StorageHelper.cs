@@ -32,10 +32,10 @@ internal static class StorageHelper
 
     /// <summary>按固定物品排序字段整理并合堆，保留幸存实例编号和全部独有属性。</summary>
     /// <param name="role">事务候选角色。</param><param name="config">固定物品配置。</param>
-    /// <param name="bag">主背包、快捷包、仓库、乾坤袋或星盘袋。</param>
+    /// <param name="bag">主背包、快捷包、仓库、乾坤袋、星盘袋或魂印专用袋20。</param>
     internal static void Sort(RoleInfo role, GameConfig config, int bag)
     {
-        RequireContainer(role, config, bag);
+        RequireSortContainer(role, config, bag);
         ItemInfo[] items = role.Game.Items.Where(item => item.EquipSlot < 0 && item.BagType == bag)
             .OrderByDescending(item => CombatEffectHelper.Number(BagHelper.ItemConfig(config, item.ItemId), "sort"))
             .ThenBy(item => item.ItemId).ThenBy(item => item.Index).ThenBy(item => item.Uid).ToArray();
@@ -129,12 +129,32 @@ internal static class StorageHelper
         source.Index = targetIndex;
     }
 
+    /// <summary>整理入口额外允许魂印专用袋20（C3/9 sort=1时由回收事务调用），普通移动仍不放开20。</summary>
+    /// <param name="role">当前角色。</param><param name="config">固定配置。</param><param name="bag">容器编号。</param>
+    private static void RequireSortContainer(RoleInfo role, GameConfig config, int bag)
+    {
+        if (bag == 20)
+        {
+            if (BagHelper.Capacity(role, config, 20) <= 0)
+                throw new GameplayException("魂印容器尚未激活。");
+            return;
+        }
+        RequireContainer(role, config, bag);
+    }
+
     /// <summary>限制原生整理和移动入口可操作的个人容器并复验仓库权限。</summary>
     /// <param name="role">当前角色。</param><param name="config">固定配置。</param>
     /// <param name="bag">容器编号。</param>
     private static void RequireContainer(RoleInfo role, GameConfig config, int bag)
     {
-        if (bag is not (1 or 2 or 3 or 8 or 18))
+        // 16 是荒古背包（客户端 BagType.ReXueLottery）：荒古宝阁抽到的圣装先落在这里，
+        // 需要时再手动取到主背包，因此整理与格位移动都要放行这一容器。
+        // 13 是龙神背包（客户端 BagType.DragonSon）：龙神面甲/首饰落在这里，
+        // 客户端点开「龙神背包」就是发 3/5 整理取全量，不放行会直接弹「此容器不能通过个人背包移动」。
+        // 14 是龙神珍宝袋（BagType.DragonSonInlay）：整合珍宝与取卸同样走 3/5、3/13。
+        // 19 是万界争锋背包（BagType.CountryWar）：点开万界背包同样先发 3/5 整理取全量，
+        // 不放行会直接弹「此容器不能通过个人背包移动」。
+        if (bag is not (1 or 2 or 3 or 8 or 13 or 14 or 16 or 18 or 19))
             throw new GameplayException("此容器不能通过个人背包移动。");
         if (bag == 3) RequireAccess(role, config);
         if (bag == 8 && UniverseBagHelper.Level(role) <= 0)
@@ -154,6 +174,14 @@ internal static class StorageHelper
             throw new GameplayException("该物品不能存入仓库。");
         if (bag == 8 && !UniverseBagHelper.CanStore(role, config, item.ItemId))
             throw new GameplayException("乾坤袋尚未开放该物品的收纳类型。");
+        if (bag == 16 && !BagHelper.IsHolyEquipItem(config, item.ItemId))
+            throw new GameplayException("荒古背包只收荒古圣装道具。");
+        if (bag == 13 && !BagHelper.IsDragonSonItem(config, item.ItemId))
+            throw new GameplayException("龙神背包只收九转龙神装备。");
+        if (bag == 14 && !BagHelper.IsDragonSonInlayItem(config, item.ItemId))
+            throw new GameplayException("龙神珍宝袋只收龙神珍宝。");
+        if (bag == 19 && !BagHelper.IsCountryWarBagItem(config, item.ItemId))
+            throw new GameplayException("万界背包只收万界争锋道具。");
         if (bag == 2)
         {
             // 快捷栏仅保留已配置快捷道具，不能借移动塞入装备或任意消耗品。

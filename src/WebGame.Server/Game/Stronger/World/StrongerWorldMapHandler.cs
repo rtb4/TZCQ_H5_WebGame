@@ -97,6 +97,12 @@ public sealed partial class NetworkEngine
             await SendAsync(session, 1, 13, Integers(role.InstanceId,
                 checked((int)Math.Max(0, until - DateTimeOffset.UtcNow.ToUnixTimeSeconds())),
                 checked((int)started)));
+            // NavYiJieZhengTuView 只有在收到 S1/173 后才刷新层数、通关奖励和剩余怪物数；
+            // 旧实现只发60/1与1/13，界面因此显示 undefined 和 00:00。
+            (int remainder, int total) = StrongerWorldMapHelper.JourneyProgress(role, config,
+                role.InstanceId, role.MapId);
+            if (total > 0)
+                await SendAsync(session, 1, 173, Integers(role.InstanceId, remainder, total));
         }
     }
 

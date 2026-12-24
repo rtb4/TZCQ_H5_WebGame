@@ -10,6 +10,9 @@ public sealed partial class NetworkEngine
     {
         RegisterEmpty(27, 93, QueryFiveElementsGiftAsync);
         RegisterBinary(27, 91, BuyFiveElementsGiftAsync);
+        // 客户端「抽奖」大按钮走 27/92（GiftCC.sendFiveElementGiftLottery→sendInts(92,组号)），
+        // 27/109 是五行灵珠窗口的入口；两者语义都是抽一次，共用同一执行器。
+        RegisterBinary(27, 92, LotteryFiveElementsGiftAsync);
         RegisterBinary(27, 109, LotteryFiveElementsGiftAsync);
         RegisterBinary(27, 113, ClaimFiveElementsGiftExtraAsync);
     }
@@ -57,7 +60,7 @@ public sealed partial class NetworkEngine
     /// <summary>查询礼包状态不创建或修改在线角色状态。</summary>
     /// <param name="session">当前会话。</param><returns>27/93全量状态发送完成。</returns>
     private Task QueryFiveElementsGiftAsync(ClientSession session) =>
-        SendFiveElementsGiftStateAsync(session, roles.Get(session));
+        SendFiveElementsGiftStateAsync(session, roles.Peek(session));
 
     /// <summary>按客户端LotteryData顺序恢复四组状态，包括尚未购买的空组。</summary>
     /// <param name="session">接收状态的当前会话。</param><param name="role">权威角色快照。</param>

@@ -56,6 +56,20 @@ internal static class StrongerWorldMapHelper
     internal static bool Completed(RoleInfo role) =>
         role.Game.Counters.GetValueOrDefault(Prefix + "completed") != 0;
 
+    /// <summary>读取本层剩余怪物与总数；导航栏S1/173按此显示，不再出现undefined。</summary>
+    /// <param name="role">角色事实。</param><param name="config">固定配置。</param>
+    /// <param name="instance">副本编号。</param><param name="scene">场景编号。</param>
+    /// <returns>剩余数与总数；非异界征途副本返回零。</returns>
+    internal static (int Remainder, int Total) JourneyProgress(RoleInfo role, GameConfig config,
+        int instance, int scene)
+    {
+        if (!IsJourney(instance, scene)) return (0, 0);
+        int[] templates = Templates(config, config.GetMap(instance, scene)).Distinct().ToArray();
+        int killed = templates.Count(id =>
+            role.Game.Counters.GetValueOrDefault(Prefix + "killed:" + id) != 0);
+        return (Math.Max(0, templates.Length - killed), templates.Length);
+    }
+
     /// <summary>验证准确的国内入场条件，西游已购买的三十分钟资格可返回。</summary>
     /// <param name="role">独立候选。</param><param name="config">固定配置。</param>
     /// <param name="map">准确目标。</param><param name="condition">原生组号，零自动选择。</param>
@@ -77,7 +91,7 @@ internal static class StrongerWorldMapHelper
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         if (StrongerTreasureMapHelper.Time(role, entitlement) > now) return;
         // 进入费用及1800秒资格来自AccHighClassConfig，不从奖励预览推导。
-        JsonElement row = config.Table("AccHighClassConfig").GetProperty("1").GetProperty("maps")
+        JsonElement row = config.Entry("AccHighClassConfig", 1).GetProperty("maps")
             .EnumerateArray().Single(value => value[1].GetInt32() == map.InstanceId);
         if (consumeCosts)
             RewardHelper.Consume(role, config, FlyingSwordAdventureHelper.AdjustEntryCosts(

@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace WebGame.Server;
 
 /// <summary>任务、掉落和消耗共用的奖励入口，不直接发布或保存在线对象。</summary>
-internal static class RewardHelper
+internal static partial class RewardHelper
 {
     /// <summary>应用配置奖励；任何失败由外层角色事务丢弃整个候选快照。</summary>
     /// <param name="role">独立候选角色。</param><param name="config">固定客户端配置。</param>
@@ -12,8 +12,9 @@ internal static class RewardHelper
     /// <param name="bagType">物品目标容器，默认主背包；不影响货币和经验。</param>
     /// <param name="bind">物品绑定状态，默认绑定；不影响货币和经验。</param>
     /// <param name="countryWarSeason">专属物品来源赛季，邮件领取传入原赛季以阻止跨季合堆。</param>
+    /// <param name="monsterDrop">是否为怪物掉落奖励：仅该来源发放首爆装备时登记沉默首爆（r197）；礼包/合成/普通发奖保持 false。</param>
     public static void Apply(RoleInfo role, GameConfig config, IEnumerable<RewardInfo> rewards,
-        int bagType = 1, bool bind = true, int countryWarSeason = 0)
+        int bagType = 1, bool bind = true, int countryWarSeason = 0, bool monsterDrop = false)
     {
         foreach (RewardInfo reward in rewards)
         {
@@ -27,6 +28,8 @@ internal static class RewardHelper
                 if (FlyingSwordHelper.ApplyAutomaticItem(role, config, reward.Id, (int)reward.Count))
                     continue;
                 BagHelper.Add(role, config, reward.Id, (int)reward.Count, bagType, bind, countryWarSeason);
+                // 沉默首爆只由怪物掉落路径登记；失败由外层事务回滚，首爆公共新增在事务内按实际获得物品触发。
+                if (monsterDrop) SilentFirstHelper.OnItemsGranted(role, config, reward.Id);
             }
             else if (reward.Type == 0 && reward.Id == 0)
                 ExpHelper.Add(role, config, reward.Count);
@@ -62,7 +65,7 @@ internal static class RewardHelper
             if (cost.Type == 1)
             {
                 _ = BagHelper.ItemConfig(config, cost.Id);
-                if (role.Game.Items.Where(item => item.EquipSlot < 0 && item.BagType is 1 or 8 &&
+                if (role.Game.Items.Where(item => item.EquipSlot < 0 && item.BagType is 1 or 8 or 20 &&
                     item.ItemId == cost.Id).Sum(item => (long)item.Count) < cost.Count)
                     throw new GameplayException("道具数量不足。");
             }

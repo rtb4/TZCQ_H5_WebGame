@@ -22,8 +22,7 @@ internal static partial class FlyingSwordAdventureHelper
     /// <returns>对应倍率属性编号，未知为零。</returns>
     private static int EquipmentRateType(GameConfig config, int position)
     {
-        if (!config.Table("EquipTypeConfig").TryGetProperty(
-                position.ToString(CultureInfo.InvariantCulture), out var row) ||
+        if (!config.TryEntry("EquipTypeConfig", position, out var row) ||
             !row.TryGetProperty("baseRateAttr", out var rates)) return 0;
         return rates.EnumerateArray().Select(value => value.GetInt32())
             .FirstOrDefault(type => type is 793 or 794 or 653 or 795);
@@ -77,8 +76,7 @@ internal static partial class FlyingSwordAdventureHelper
         if (west && Has(role, 28))
             result = result.Select(cost => cost.Type == 0 && cost.Id == 33
                 ? cost with { Count = Math.Max(1, cost.Count / 2) } : cost).ToArray();
-        bool pangu = config.Table("FairylandFbConfig").TryGetProperty(
-            instanceId.ToString(CultureInfo.InvariantCulture), out _);
+        bool pangu = config.TryEntry("FairylandFbConfig", instanceId, out _);
         if (consumeCosts && pangu && Has(role, 29) && result.Any(cost => cost.Type == 1))
         {
             // 先按原票校验足额，不能让无票玩家通过反复请求试抽免费入场。

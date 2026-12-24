@@ -118,6 +118,37 @@ internal static class SponsorHelper
         return result.ToArray();
     }
 
+    /// <summary>
+    /// 补齐已激活档位应发但缺失的职业技能书。赞助档1~5 分别对应黄金/钻石/王者/至尊/传奇
+    /// 职业神技书（FreeSponsorConfig 的 job 奖励），激活事实存在而书没到手时技能永远学不了，
+    /// 这里按“未学会该技能且背包没有这本书”幂等补一张，不重复发放其他档位奖励。
+    /// </summary>
+    /// <param name="role">事务候选或登录时克隆的角色。</param><param name="config">固定配置。</param>
+    /// <returns>本次补发的技能书数量。</returns>
+    public static int BackfillSkillBooks(RoleInfo role, GameConfig config)
+    {
+        int granted = 0;
+        foreach (int index in role.Game.Sponsor.Active.Order())
+        {
+            if (!config.TryEntry("FreeSponsorConfig", index, out JsonElement entry) ||
+                !entry.TryGetProperty("rewards", out JsonElement rewards) ||
+                rewards.ValueKind != JsonValueKind.Array)
+                continue;
+            foreach (RewardInfo reward in FilterRewards(role, rewards))
+            {
+                if (reward.Type != 1) continue;
+                int slot = SkillHelper.BookSlot(config, reward.Id);
+                if (slot <= 0) continue;
+                if (role.Game.Skills.TryGetValue(slot, out RoleSkillInfo? learned) && learned.Level > 0) continue;
+                if (role.Game.Items.Any(item => item.ItemId == reward.Id && item.Count > 0)) continue;
+                RewardHelper.Apply(role, config, [new RewardInfo(1, reward.Id, 1)]);
+                granted++;
+                UIMessage.SendLogger($"赞助档{index}补发职业技能书{reward.Id}（技能位{slot}）");
+            }
+        }
+        return granted;
+    }
+
     /// <summary>记录激活后发放职业过滤奖励；属性不得直接复制展示清单造成技能双算。</summary>
     /// <param name="role">独立候选。</param><param name="config">固定配置。</param><param name="index">赞助档位。</param>
     private static void Activate(RoleInfo role, GameConfig config, int index)
@@ -131,8 +162,7 @@ internal static class SponsorHelper
     /// <summary>读取前五档准确配置，不开放军神付费入口。</summary>
     /// <param name="config">固定配置。</param><param name="index">赞助档位。</param><returns>准确配置项。</returns>
     private static JsonElement Entry(GameConfig config, int index) =>
-        index is >= 1 and <= 5 ? config.Table("FreeSponsorConfig").GetProperty(
-            index.ToString(CultureInfo.InvariantCulture)) :
+        index is >= 1 and <= 5 ? config.Entry("FreeSponsorConfig", index) :
             throw new GameplayException("该赞助档位尚未开放。");
 
     /// <summary>读取唯一配置卡消耗，拒绝将任意道具当赞助卡。</summary>

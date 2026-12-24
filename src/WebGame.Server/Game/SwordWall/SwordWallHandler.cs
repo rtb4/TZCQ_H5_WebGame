@@ -30,7 +30,7 @@ public sealed partial class NetworkEngine
     /// <summary>场景门内拍好的独立通知正文及目标会话；发送只能在门外完成。</summary>
     private sealed record SwordWallQueuedEvent(
         int Instance, int Scene, long OwnerActorId, ClientSession? Excluded,
-        byte System, byte Message, byte[] Body, ClientSession[] Recipients);
+        byte System, byte Message, byte[] Body, ClientSession[] Recipients, long SceneEpoch);
 
     /// <summary>注册原生墓碑卡和提醒协议，1/93由已有公共查询按场景分流。</summary>
     private void RegisterSwordWallHandlers()
@@ -51,8 +51,15 @@ public sealed partial class NetworkEngine
         if (role.Hp <= 0) throw new GameplayException("死亡后不能进入剑气长城。");
         SwordWallHelper.ValidateEntry(role, config, target, condition);
         if (role.InstanceId == target.InstanceId && role.MapId == target.SceneId)
+        {
+            // 已经在该图时旧实现直接返回，客户端收不到任何回包，表现为“点进入没反应”。
+            // 重新下发一次场景快照，既给出响应也不改变角色位置。
+            UIMessage.SendLogger($"剑气长城：角色 {role.ActorId} 已在 {target.InstanceId}/{target.SceneId}，重发场景快照。");
+            await EnterSceneAsync(session, role);
             return true;
+        }
         await TransferSceneAsync(session, target, false, SwordWallHelper.Entry(target));
+        UIMessage.SendLogger($"剑气长城：角色 {role.ActorId} 进入 {target.InstanceId}/{target.SceneId} 完成。");
         return true;
     }
 
@@ -119,6 +126,8 @@ public sealed partial class NetworkEngine
     /// <summary>预留真实墓碑，在场景门外保存扣卷与次数，确认后才开放原实例新生命。</summary>
     /// <param name="session">已持账号门的会话。</param><param name="body">itemId/index/monsterId/x/y五int。</param>
     /// <returns>提交、复生广播与原生回包完成的任务。</returns>
+    /// <remarks>r226：剑气长城保持 BossId+刷新索引+入口资格规则；其他地图按 FunctionCardConfig 全 30 类
+    /// 通用卡与当前场景死亡 BOSS 模板+坐标匹配，使封神/幽冥/盘古/苍天/西游/瑶池/火龙/至尊等卷轴可正常复生。</remarks>
     private async Task UseSwordWallResurrectionAsync(ClientSession session, byte[] body)
     {
         if (body.Length != 20)
@@ -129,25 +138,42 @@ public sealed partial class NetworkEngine
         int x = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(12));
         int y = BinaryPrimitives.ReadInt32LittleEndian(body.AsSpan(16));
         RoleInfo role = roles.Get(session);
-        if (role.Hp <= 0 || index <= 0 || !SwordWallHelper.IsMap(role.InstanceId, role.MapId) ||
-            boss != SwordWallHelper.BossId(config, role.InstanceId, role.MapId) ||
+        bool swordWall = SwordWallHelper.IsMap(role.InstanceId, role.MapId);
+        if (role.Hp <= 0 || index <= 0 ||
             Math.Max(Math.Abs((long)role.X - x), Math.Abs((long)role.Y - y)) > 6)
             throw new GameplayException("请在对应BOSS墓碑六格以内使用召唤卷。");
-        SwordWallHelper.ValidateEntry(role, config, config.GetMap(role.InstanceId, role.MapId), 0);
+        if (swordWall)
+        {
+            if (boss != SwordWallHelper.BossId(config, role.InstanceId, role.MapId))
+                throw new GameplayException("请在对应BOSS墓碑六格以内使用召唤卷。");
+            SwordWallHelper.ValidateEntry(role, config, config.GetMap(role.InstanceId, role.MapId), 0);
+        }
+        else if (SwordWallHelper.HidesSceneTombstone(config, boss))
+        {
+            throw new GameplayException("该BOSS不显示墓碑，无法使用召唤卷轴。");
+        }
         JsonElement card = SwordWallHelper.Card(config, item, boss);
         int day = ItemUseCountHelper.CurrentDay();
-        SemaphoreSlim gate = CombatGate(role.InstanceId, role.MapId);
+        long owner = SceneOwnerActorId(role);
+        SemaphoreSlim gate = CombatGate(role.InstanceId, role.MapId, owner);
         MonsterInfo target;
         SwordWallResurrectionReservation reservation;
         await gate.WaitAsync();
         try
         {
-            EnsureMonsters(role.InstanceId, role.MapId);
-            target = monsters[(role.InstanceId, role.MapId, 0)].SingleOrDefault(monster =>
-                !monster.Removed && monster.HomeSpawn.MonsterId == boss &&
-                SwordWallSpawnIndex(monster.HomeSpawn.Key) == index &&
-                monster.HomeSpawn.X == x && monster.HomeSpawn.Y == y)
-                ?? throw new GameplayException("墓碑已经失效，请刷新场景。");
+            EnsureMonsters(role.InstanceId, role.MapId, owner);
+            List<MonsterInfo> scene = monsters.TryGetValue((role.InstanceId, role.MapId, owner), out List<MonsterInfo>? list)
+                ? list : throw new GameplayException("墓碑已经失效，请刷新场景。");
+            MonsterInfo? found = swordWall
+                ? scene.SingleOrDefault(monster =>
+                    !monster.Removed && monster.HomeSpawn.MonsterId == boss &&
+                    SwordWallSpawnIndex(monster.HomeSpawn.Key) == index &&
+                    monster.HomeSpawn.X == x && monster.HomeSpawn.Y == y)
+                : scene.Where(monster => !monster.Removed && monster.HomeSpawn.MonsterId == boss &&
+                        monster.HomeSpawn.X == x && monster.HomeSpawn.Y == y)
+                    .OrderBy(monster => monster.StableIndex == index ? 0 : 1)
+                    .FirstOrDefault();
+            target = found ?? throw new GameplayException("墓碑已经失效，请刷新场景。");
             if (target.Hp > 0 || target.Reserved || target.RespawnAt <= Environment.TickCount64)
                 throw new GameplayException("该墓碑正在结算或BOSS已经复生。");
             reservation = new SwordWallResurrectionReservation
@@ -193,9 +219,14 @@ public sealed partial class NetworkEngine
         finally { gate.Release(); }
         await FlushSwordWallEventsAsync();
         RoleInfo saved = roles.Get(session);
+        int used = SwordWallHelper.CardUsed(saved, card, day);
+        // r226：记录通用墓碑召唤成功，含剑气长城与其他 FunctionCardConfig 地图。
+        UIMessage.SendLogger(
+            $"墓碑召唤：角色{session.ActorId} 使用卷轴{item} 复生BOSS{boss}({role.InstanceId}/{role.MapId} {x},{y}) " +
+            $"卡{SwordWallHelper.Number(card, "type")}/{SwordWallHelper.Number(card, "subType")} 本期第{used}次 " +
+            $"{(swordWall ? "剑气长城" : "通用卡")}（r226 C3/53）");
         await SendAsync(session, 3, 53, Integers(1, boss, x, y,
-            SwordWallHelper.Number(card, "type"), SwordWallHelper.Number(card, "subType"),
-            SwordWallHelper.CardUsed(saved, card, day)));
+            SwordWallHelper.Number(card, "type"), SwordWallHelper.Number(card, "subType"), used));
     }
 
     /// <summary>在本怪场景门内恢复召唤结果；必须先于普通Reserved死亡结算调用。</summary>
@@ -228,7 +259,11 @@ public sealed partial class NetworkEngine
         monster.TargetEntityHandle = 0;
         ResetMonsterAoi(monster);
         QueueSwordWallSceneEvent(monster, 0, 4, MonsterState(monster), excluded);
-        await PublishSwordWallBossStateAsync(monster, excluded, revived: true);
+        // r226：剑气长城继续发布专属BOSS快照/提醒；其他 FunctionCardConfig 地图发布原生场景BOSS快照（S1/93）。
+        if (SwordWallHelper.IsMap(monster.InstanceId, monster.SceneId))
+            await PublishSwordWallBossStateAsync(monster, excluded, revived: true);
+        else
+            await PublishBossSceneStateAsync(monster, excluded, revived: true);
         return false;
     }
 
@@ -390,6 +425,9 @@ public sealed partial class NetworkEngine
     {
         if (SwordWallHelper.IsMap(monster.InstanceId, monster.SceneId))
             return PublishSwordWallBossStateAsync(monster, excluded, revived);
+        // 岁典夺宝：BOSS 死亡/复生确认后随墓碑快照一并下发原生 S32/102 已击杀数，刷新客户端红点。
+        if (ReliveSysFbHelper.IsMap(monster.InstanceId, monster.SceneId))
+            QueueReliveSysFbBossDeath(monster, excluded);
         if (!IsBossMonster(monster))
             return Task.CompletedTask;
         // 同图完整快照同时覆盖已死亡BOSS墓碑和存活实体，避免客户端只收到差分后索引不齐。
@@ -433,7 +471,7 @@ public sealed partial class NetworkEngine
             swordWallEvents.Enqueue(new SwordWallQueuedEvent(monster.InstanceId, monster.SceneId, 0,
                 excluded, 1, 126, Integers(monster.InstanceId, monster.SceneId,
                     monster.HomeSpawn.MonsterId, checked((int)DateTimeOffset.UtcNow.ToUnixTimeSeconds())),
-                reminderPeers));
+                reminderPeers, 0));
         }
         return Task.CompletedTask;
     }
@@ -445,10 +483,14 @@ public sealed partial class NetworkEngine
     private void QueueSwordWallSceneEvent(MonsterInfo monster, byte system, byte message, byte[] body,
         ClientSession? excluded)
     {
-        ClientSession[] peers = SceneGroup(monster.InstanceId, monster.SceneId, monster.SceneOwnerActorId)
-            .Members.Values.Where(peer => peer.Ready && !peer.Superseded).ToArray();
+        SceneState group = SceneGroup(monster.InstanceId, monster.SceneId, monster.SceneOwnerActorId);
+        ClientSession[] peers = group.Members.Values.Where(peer => peer.Ready && !peer.Superseded).ToArray();
+        // 岁典夺宝为公共限时副本，空场清理后由下一位入场者在战斗门内重建场次并推进 epoch；
+        // 记录排队事件的场次 epoch，发送前核对可丢弃旧场次遗留的 S1/93 墓碑快照与 S32/102 击杀计数。
+        long sceneEpoch = ReliveSysFbHelper.IsMap(monster.InstanceId, monster.SceneId)
+            ? group.ReliveSceneEpoch : 0;
         swordWallEvents.Enqueue(new SwordWallQueuedEvent(monster.InstanceId, monster.SceneId, monster.SceneOwnerActorId,
-            excluded, system, message, body, peers));
+            excluded, system, message, body, peers, sceneEpoch));
     }
 
     /// <summary>在调用方释放场景门后发送墓碑快照及长城专属通知，不等待账号门。</summary>
@@ -469,8 +511,15 @@ public sealed partial class NetworkEngine
                         .Select(peer => NotifyCombatPeerAsync(peer, item.System, item.Message, item.Body)));
                     continue;
                 }
+                SceneState group = SceneGroup(item.Instance, item.Scene, item.OwnerActorId);
+                // 旧场次事件不得广播到空场重建后的新场次（含同一会话离开后立即重入的新场次）。
+                if (ReliveSysFbHelper.IsMap(item.Instance, item.Scene) && group.ReliveSceneEpoch != item.SceneEpoch)
+                {
+                    IncrementReliveStaleEventDrops();
+                    continue;
+                }
                 HashSet<ClientSession> current = new(
-                    SceneGroup(item.Instance, item.Scene, item.OwnerActorId).Members.Values,
+                    group.Members.Values,
                     ReferenceEqualityComparer.Instance);
                 await Task.WhenAll(item.Recipients.Where(peer => IsCombatOwner(peer) &&
                         current.Contains(peer) && !ReferenceEquals(peer, item.Excluded))

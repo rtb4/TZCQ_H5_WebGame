@@ -82,7 +82,7 @@ internal static class OfflineHangupHelper
             else if (reward.Type == 0 && reward.Id == 0)
                 ExpHelper.Add(role, config, reward.Count);
             else if (reward.Type == 0 && reward.Id > 0 &&
-                config.Table("MoneyConfig").TryGetProperty(reward.Id.ToString(), out _))
+                config.TryEntry("MoneyConfig", reward.Id, out _))
             {
                 CurrencyInfo? currency = role.Game.OfflineHangup.Currencies.FirstOrDefault(value => value.Type == reward.Id);
                 if ((currency?.Amount ?? 0) > BagHelper.MaximumExactInteger - reward.Count)

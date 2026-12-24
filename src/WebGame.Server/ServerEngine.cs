@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
@@ -79,8 +82,13 @@ public sealed class ServerEngine
                 await resources.LoadAsync();
                 GameConfig config = new(Settings);
                 config.Load();
-                TaskHelper.WriteCoverageReport(config, Path.Combine(AppContext.BaseDirectory,
-                    "Data", "task-coverage-report.json"));
+                config.LogEquipSetSelfCheck();
+                // 猎魔图鉴目录提前解析一次，启动日志即可看到各来源条目数与领主BOSS阶数覆盖。
+                AtlasDropHelper.WarmUp(config);
+                string taskReport = Path.Combine(AppContext.BaseDirectory, "Data", "task-coverage-report.json");
+                // 三份覆盖报告只在首次启动或显式强制时写入，缩短开服等待。
+                if (GameConfig.ShouldWriteCoverageReport(taskReport))
+                    TaskHelper.WriteCoverageReport(config, taskReport);
                 UIMessage.SendUIState("label_ResourceState", $"资源 {resources.Count:N0} 条");
                 repository = new GameRepository(Settings, config);
                 repository.Initialize();
@@ -100,6 +108,24 @@ public sealed class ServerEngine
                 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 4096);
                 host = builder.Build();
                 web.Configure(host);
+                // 天罚殿面板的层BOSS头像与「极品掉落」图标首次请求时才补下载会卡住近十秒，
+                // 客户端等不到就留空框；开服后在后台预取，玩家打开面板时资源已在本机。
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await resources.PrefetchAsync(
+                            SmiteTempleHelper.ResourceWarmupPaths(config)
+                                .Concat(LeichijindiHelper.ResourceWarmupPaths(config))
+                                .Concat(MainlandMapResourceWarmup.ResourceWarmupPaths(config)),
+                            CancellationToken.None)
+                            .ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        UIMessage.SendLogger($"资源预取异常：{ex.GetType().Name} {ex.Message}");
+                    }
+                });
             }).ConfigureAwait(false);
             // 先恢复公共边界及离线池，再开放监听，首条请求不得读到未恢复的玩法状态。
             await network!.StartBackgroundAsync().ConfigureAwait(false);
@@ -110,6 +136,22 @@ public sealed class ServerEngine
             IsRunning = true;
             UIMessage.SendUIState("label_ServiceState", "运行中");
             UIMessage.SendUIMsg($"服务已启动：{Settings!.BaseUrl}");
+            // 监听 0.0.0.0 时同网段的其它设备用本机内网地址访问，这里把可用地址直接打出来，
+            // 免得每次去查 ipconfig；地址只用于本机日志，不写入任何客户端下发字段。
+            if (Settings.ListenIP is "0.0.0.0" or "::")
+            {
+                string[] lanAddresses = [.. NetworkInterface.GetAllNetworkInterfaces()
+                    .Where(nic => nic.OperationalStatus == OperationalStatus.Up &&
+                        nic.NetworkInterfaceType != NetworkInterfaceType.Loopback)
+                    .SelectMany(nic => nic.GetIPProperties().UnicastAddresses)
+                    .Where(address => address.Address.AddressFamily == AddressFamily.InterNetwork &&
+                        !IPAddress.IsLoopback(address.Address))
+                    .Select(address => address.Address.ToString())
+                    .Distinct()];
+                if (lanAddresses.Length > 0)
+                    UIMessage.SendUIMsg("局域网访问：" + string.Join("、",
+                        lanAddresses.Select(ip => $"http://{ip}:{Settings.Port}")) + "（同网段设备直接打开）");
+            }
         }
         catch (Exception startError)
         {
@@ -229,6 +271,22 @@ public sealed class ServerEngine
             if (!IsRunning || network is null)
                 throw new InvalidOperationException("服务尚未运行。");
             await network.GrantItemAsync(actorId, itemId, count, requestId).ConfigureAwait(false);
+        }
+        finally { lifecycleGate.Release(); }
+    }
+
+    /// <summary>与启停共享生命周期门，复用正常奖励事务给在线角色发货币。</summary>
+    /// <param name="actorId">目标角色。</param><param name="currencyId">MoneyConfig货币编号。</param>
+    /// <param name="count">数量。</param><param name="requestId">稳定操作号。</param>
+    /// <returns>货币发放提交完成。</returns>
+    public async Task GrantCurrencyAsync(long actorId, int currencyId, int count, Guid requestId)
+    {
+        await lifecycleGate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            if (!IsRunning || network is null)
+                throw new InvalidOperationException("服务尚未运行。");
+            await network.GrantCurrencyAsync(actorId, currencyId, count, requestId).ConfigureAwait(false);
         }
         finally { lifecycleGate.Release(); }
     }

@@ -97,7 +97,7 @@ internal static partial class FlyingSwordAdventureHelper
         {
             if (!visited.Add(id)) continue;
             JsonElement item = Row(config, "ItemConfig", id);
-            if (config.Table("EquipConfig").TryGetProperty(id.ToString(CultureInfo.InvariantCulture), out _) &&
+            if (config.TryEntry("EquipConfig", id, out _) &&
                 RewardItemAllowed(role, config, id))
                 leaves.Add(id);
             else if (item.TryGetProperty("awardPreview", out var children))

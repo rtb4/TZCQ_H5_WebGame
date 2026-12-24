@@ -12,7 +12,7 @@ internal static class FirstAchievementHelper
     /// <param name="config">固定配置。</param><param name="id">首杀首获活动号。</param>
     /// <returns>活动配置行集合。</returns>
     public static JsonElement Entries(GameConfig config, int id) => Ids.Contains(id)
-        ? config.Table("ActivityType33Config").GetProperty(id.ToString(CultureInfo.InvariantCulture))
+        ? config.Entry("ActivityType33Config", id)
         : throw new GameplayException("首杀首获活动编号无效。");
 
     /// <summary>只接受本地真实击杀及怪物掉落拾取来源，不把普通发奖当成首爆。</summary>
@@ -36,7 +36,7 @@ internal static class FirstAchievementHelper
     public static bool IsOpen(RoleInfo role, GameConfig config, int id)
     {
         if (!Ids.Contains(id)) return false;
-        JsonElement entry = config.Table("ActivityConfig").GetProperty(id.ToString(CultureInfo.InvariantCulture));
+        JsonElement entry = config.Entry("ActivityConfig", id);
         if (!role.Game.OpenSystems.Contains(entry.GetProperty("openLevel").GetInt32())) return false;
         (int start, int end) = ActivityHelper.Times(role, config, id);
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -59,6 +59,18 @@ internal static class FirstAchievementHelper
         string rewardKey = entry.TryGetProperty("worldReward", out _) ? "worldReward" : "reward";
         RewardHelper.Apply(role, config, SponsorHelper.FilterRewards(role, entry.GetProperty(rewardKey)));
         role.Game.FirstAchievements.Claimed.Add(key);
+    }
+
+    /// <summary>判断角色此刻是否真的能领取该目标，客户端只把0当作可领取。</summary>
+    /// <param name="role">查看目录的角色，离线为空。</param><param name="id">活动号。</param><param name="target">目标编号。</param>
+    /// <returns>达成、未领取且满足本服范围时为真。</returns>
+    public static bool CanClaim(RoleInfo? role, int id, int target)
+    {
+        if (role is null) return false;
+        string key = Key(id, target);
+        FirstAchievementStateInfo state = role.Game.FirstAchievements;
+        return state.Achieved.Contains(key) && !state.Claimed.Contains(key) &&
+            (id != 77 || state.Winners.Contains(key));
     }
 
     /// <summary>写入ActivityType33Data.init所读取的fakeId及个人达成列表。</summary>

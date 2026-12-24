@@ -1,10 +1,18 @@
 using System.Globalization;
+using System.Text.Json;
 
 namespace WebGame.Server;
 
 /// <summary>持久化已确认特权卡的真实期限；普通属性、通用Buff与特殊功能属性分别计算。</summary>
 internal static class PrivilegeHelper
 {
+    /// <summary>本地已确认的特权规则：等级上限等原服未留明文的边界，不含角色事实。</summary>
+    private static readonly Lazy<JsonElement> LocalRules = new(() => JsonSerializer.Deserialize<JsonElement>(
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "local-privilege-rules.json"))));
+
+    /// <summary>提供给充值等调用方读取“档位首充额外道具”等已确认规则。</summary>
+    internal static JsonElement Rules => LocalRules.Value;
+
     /// <summary>按主会话实际相对时长激活首次永久卡，不回放官方账号的绝对结束时间。</summary>
     /// <param name="role">事务内独立候选角色。</param><param name="config">固定客户端特权表。</param>
     /// <param name="id">礼包已证实的特权5、7、177或391。</param><param name="count">首次激活只允许一张。</param>
@@ -43,8 +51,7 @@ internal static class PrivilegeHelper
         if (count is < 1 or > 500)
             throw new GameplayException("爆率卡使用数量无效，物品已保留。");
         var item = config.Entry("ItemConfig", itemId);
-        var privilege = config.Table("TeQuanConfig")
-            .GetProperty(privilegeId.ToString(CultureInfo.InvariantCulture));
+        var privilege = config.Entry("TeQuanConfig", privilegeId);
         if (item.GetProperty("useType").GetInt32() != 38 ||
             item.GetProperty("useArg").GetInt32() != privilegeId ||
             privilege.GetProperty("limitTime").GetInt64() != 86400)
@@ -100,6 +107,41 @@ internal static class PrivilegeHelper
     public static bool IsActive(PrivilegeInfo privilege) =>
         double.IsFinite(privilege.EndTime) && privilege.EndTime > DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
+    /// <summary>把「防御9」等特权的controlTarget[14]效果落成面板：最小双防永久固定为最大双防。</summary>
+    /// <param name="role">本次重算角色或候选。</param><param name="config">固定客户端特权表。</param>
+    /// <param name="attributes">本轮已经结算百分比与最终属性、尚未规范化的面板。</param>
+    /// <remarks>
+    /// ItemConfig[270276]（【防御9】永久）useType=38、useArg=89；TeQuanConfig[89].specAttr 为空，
+    /// 只有 controlTarget=[14]，说明它不追加属性数值，而是把“最小双防”抬到“最大双防”。
+    /// RoleAttrHelper 对14/15的展开是 14→10,12、15→11,13，所以这里改的就是真实物防/魔防下端。
+    /// 面板与普攻(CombatAttackHandler)、技能(SkillDamageHandler)共用同一份 Game.Attributes，
+    /// 在同一处改完即“永久固定最大防御”，不需要在三处减伤公式里各加一次特判。
+    /// </remarks>
+    public static void ApplyFixedMaxDefense(RoleInfo role, GameConfig config, Dictionary<int, double> attributes)
+    {
+        if (!LocalRules.Value.TryGetProperty("fixedMaxDefensePrivileges", out JsonElement ids) ||
+            ids.ValueKind != JsonValueKind.Array)
+            return;
+        foreach (JsonElement value in ids.EnumerateArray())
+        {
+            int id = value.GetInt32();
+            if (!HasActive(role, id))
+                continue;
+            JsonElement entry = config.Entry("TeQuanConfig", id);
+            // 只有配置明确把14（最小双防）写进controlTarget时才按固定最大防御处理。
+            if (!entry.TryGetProperty("controlTarget", out JsonElement targets) ||
+                targets.ValueKind != JsonValueKind.Array ||
+                !targets.EnumerateArray().Any(target => target.GetInt32() == 14))
+                throw new GameplayException("防御固定特权的效果分支与已确认配置不符。");
+            foreach (int minimum in new[] { 10, 12 })
+            {
+                double maximum = attributes.GetValueOrDefault(minimum + 1);
+                if (maximum > attributes.GetValueOrDefault(minimum))
+                    attributes[minimum] = maximum;
+            }
+        }
+    }
+
     /// <summary>按TeQuanConfig.specAttr汇总功能开关，391没有特殊属性，不能猜测附加开关。</summary>
     /// <param name="role">已提交或待计算角色。</param><param name="config">固定客户端配置。</param>
     /// <returns>特殊属性编号与实际整数值；这是0/62格式，不能混入普通面板属性。</returns>
@@ -110,8 +152,7 @@ internal static class PrivilegeHelper
         {
             if (!IsActive(privilege))
                 continue;
-            foreach (var attribute in config.Table("TeQuanConfig")
-                .GetProperty(privilege.Id.ToString(CultureInfo.InvariantCulture)).GetProperty("specAttr").EnumerateArray())
+            foreach (var attribute in config.Entry("TeQuanConfig", privilege.Id).GetProperty("specAttr").EnumerateArray())
             {
                 int type = attribute.GetProperty("type").GetInt32();
                 result[type] = checked(result.GetValueOrDefault(type) + attribute.GetProperty("value").GetInt32());
@@ -119,13 +160,15 @@ internal static class PrivilegeHelper
         }
         // 传奇赞助的64按活动类型62及七日登录73解释，不把编号64当活动ID。
         if (SponsorHelper.IsActive(role, 5))
-            foreach (var attribute in config.Table("FreeSponsorConfig").GetProperty("5")
+            foreach (var attribute in config.Entry("FreeSponsorConfig", 5)
                          .GetProperty("specAttrs").EnumerateArray())
             {
                 int type = attribute.GetProperty("type").GetInt32();
                 result[type] = checked(result.GetValueOrDefault(type) + attribute.GetProperty("value").GetInt32());
             }
         foreach ((int type, int value) in LevelGrowthHelper.SpecialAttributes(role, config))
+            result[type] = checked(result.GetValueOrDefault(type) + value);
+        foreach ((int type, int value) in DragonSoulHelper.SpecialAttributes(role, config))
             result[type] = checked(result.GetValueOrDefault(type) + value);
         foreach ((int type, int value) in StrongerGrowthHelper.SpecialAttributes(role, config))
             result[type] = checked(result.GetValueOrDefault(type) + value);

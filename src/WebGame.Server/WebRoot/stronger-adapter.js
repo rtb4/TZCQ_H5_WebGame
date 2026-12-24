@@ -98,6 +98,8 @@
     /// <summary>在原生红点数据上清除推荐目标已达标条目，保留原有事件声明。</summary>
     Red.postUpdatePK = function () {
         const result = postUpdatePK.apply(this, arguments);
+        // 原生 postUpdatePK 在数据尚未就绪时可返回空值；直接透传，避免红点事件链因读取空结果中断（round 191 静音无头实测发现）。
+        if (!result) return result;
         for (const tab of Object.keys(global.iConf.BecomeStrongerPKConf)) {
             for (const row of Object.values(global.iConf.BecomeStrongerPKConf[tab])) {
                 const progress = levelProgress(row);

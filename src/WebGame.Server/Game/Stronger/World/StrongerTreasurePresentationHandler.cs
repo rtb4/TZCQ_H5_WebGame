@@ -17,8 +17,14 @@ public sealed partial class NetworkEngine
         int door = ReadStrongerTreasureId(body);
         RoleInfo role = roles.Get(session);
         SceneInfo source = config.GetMap(role.InstanceId, role.MapId);
+        // 打宝秘境之外的传送门（沙城城门→皇宫、皇宫→沙城）走通用 TransferConf 规则。
+        if (!StrongerTreasureMapHelper.IsRecommendedFairylandMap(config, role.InstanceId, role.MapId))
+        {
+            await StepTransferAsync(session, body);
+            return;
+        }
         if (!StrongerTreasureMapHelper.IsRecommendedFairylandMap(config, role.InstanceId, role.MapId) ||
-            !config.Table("TransferConf").TryGetProperty(role.InstanceId.ToString(), out JsonElement instance) ||
+            !config.TryEntry("TransferConf", role.InstanceId, out JsonElement instance) ||
             !instance.TryGetProperty(role.MapId.ToString(), out JsonElement scene) ||
             !scene.TryGetProperty(door.ToString(), out JsonElement entry))
             throw new GameplayException("该传送门尚未接通。");
@@ -49,7 +55,7 @@ public sealed partial class NetworkEngine
             for (int i = 0; i < closing.Length; i++)
                 if (strongerTreasureEntrances.TryGetValue(52005 + i, out var held) && held.Until > now)
                     closing[i] = held.Until;
-        int revives = role.InstanceId == role.MapId && role.MapId is >= 52001 and <= 52012
+        int revives = role.InstanceId == role.MapId && role.MapId is >= 52001 and <= 52017
             ? role.Game.Counters.GetValueOrDefault(StrongerTreasureMapHelper.Prefix + "revives:" + role.MapId) : 0;
         string stamp = $"{role.InstanceId}/{role.MapId}/{revives}/{closing[0]}/{closing[1]}/{closing[2]}";
         if (strongerTreasurePresentation.GetValueOrDefault(session) == stamp) return;

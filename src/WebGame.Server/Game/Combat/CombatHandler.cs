@@ -10,6 +10,8 @@ public sealed partial class NetworkEngine
     private readonly ConcurrentDictionary<(int InstanceId, int SceneId, long OwnerActorId), SemaphoreSlim> combatGates = [];
     // 公共地图归属为零，个人挑战按角色隔离，怪物、召唤和掉落共用同一归属。
     private readonly ConcurrentDictionary<(int InstanceId, int SceneId, long OwnerActorId), List<MonsterInfo>> monsters = [];
+    /// <summary>镇魔塔公共场景（2615xx/36900）当前刷出的层号：进入/重建时写入，离开清理时移除。</summary>
+    private readonly ConcurrentDictionary<(int InstanceId, int SceneId, long OwnerActorId), int> crossTowerSceneLayers = [];
     private readonly ConcurrentDictionary<int, GroundItemInfo> groundItems = [];
     // 场景地物索引与全服索引同步维护，击杀落点规划只需扫描本场景。
     private readonly ConcurrentDictionary<(int InstanceId, int SceneId, long Owner),
@@ -59,6 +61,8 @@ public sealed partial class NetworkEngine
         public bool SettlementFlyingSwordDoubleDrop;
         /// <summary>已预留死亡是否由飞剑秒杀造成，恢复时补发同一81/6提示。</summary>
         public bool SettlementFlyingSwordInstantKill;
+        /// <summary>分支合并：龙族BOSS半血ROLL是否已触发。</summary>
+        public bool DragonHalfRolled;
         /// <summary>是否正在执行视野移动或可见状态维护；返程归位后暂停高频推进。</summary>
         public bool AoiActive;
         /// <summary>本次唤醒时的游走中心及返程目标。</summary>
@@ -255,7 +259,9 @@ public sealed partial class NetworkEngine
                             if (session.IsOfflineRobot)
                                 OfflineHangupHelper.ApplyRewards(candidate, config, [new RewardInfo(1, item.ItemId, 1)]);
                             else
-                                RewardHelper.Apply(candidate, config, [new RewardInfo(1, item.ItemId, 1)]);
+                                // 模板地物均为怪物掉落（玩家丢地 payload 走上面的 AddInstance 分支），
+                                // monsterDrop=true 让首爆装备拾取登记沉默首爆（r197）。
+                                RewardHelper.Apply(candidate, config, [new RewardInfo(1, item.ItemId, 1)], monsterDrop: true);
                             // 首获仅登记实际成功拾取的怪物产物，玩家丢地和普通发奖不能冒充掉落。
                             GameplayEventHelper.OnEvent(candidate, config,
                                 new GameplayEvent("monster-loot", item.ItemId, 1, item.SceneId));
@@ -469,9 +475,18 @@ public sealed partial class NetworkEngine
         await combatGate.WaitAsync();
         try
         {
+            // 岁典夺宝为公共限时副本：首入/空场重建在战斗门内原子完成（清理旧场并确保本场8只BOSS），
+            // 并发进入共享同一场次，不会重复重建或出现旧场清理误删新场BOSS。
+            if (ReliveSysFbHelper.IsMap(role.InstanceId, role.MapId))
+                PrepareReliveSysFbSceneLocked(role);
+            // 荡妖除魔镇魔塔（735，公共场景 2615xx/36900）：按当前层生成 1 只当前层 BOSS；层数变化或旧 BOSS 已死亡时在战斗门内清理重建。
+            if (CrossTowerHelper.IsMap(config, role.InstanceId, role.MapId))
+                PrepareCrossTowerSceneLocked(role);
             // 个人转职秘境没有公共怪物刷新依据，不能借同编号共享集合补发。
+            // 剑魂秘境（SilentFb=61）为个人副本：需按 SilentFbBossConfig 当前层点位为本人创建并同步怪物实体。
             if (sceneOwner == 0 || DragonDungeonHelper.IsPrivateMap(role.InstanceId) ||
-                StrongerTreasureMapHelper.IsPrivateMap(role.InstanceId, role.MapId))
+                StrongerTreasureMapHelper.IsPrivateMap(role.InstanceId, role.MapId) ||
+                SilentFbHelper.IsMap(config, role.InstanceId, role.MapId))
             {
                 EnsureMonsters(role.InstanceId, role.MapId, sceneOwner);
                 // 场景任务在最后一名玩家离开时退出；重入时即使怪物已存在也要重新唤醒。
@@ -545,6 +560,42 @@ public sealed partial class NetworkEngine
         return writer.ToArray();
     }
 
+    /// <summary>
+    /// 镇魔塔公共场景（2615xx/36900）入场准备：在战斗门内确认当前刷出的层与角色当前层一致且 BOSS 存活；
+    /// 否则清理旧场景 BOSS/掉落并按当前层重新生成 1 只当前层 BOSS（层推进/重进/3000 层封顶再挑战）。
+    /// 调用方必须已持有 CombatGate。
+    /// </summary>
+    /// <param name="role">已加入场景成员的入场角色快照。</param>
+    private void PrepareCrossTowerSceneLocked(RoleInfo role)
+    {
+        if (!CrossTowerHelper.IsMap(config, role.InstanceId, role.MapId)) return;
+        (int InstanceId, int SceneId, long OwnerActorId) key = (role.InstanceId, role.MapId, 0);
+        int layer = CrossTowerHelper.Layer(role, config);
+        int bossId = CrossTowerHelper.BossIdForLayer(config, layer);
+        bool match = bossId > 0 && crossTowerSceneLayers.TryGetValue(key, out int currentLayer) && currentLayer == layer &&
+            monsters.TryGetValue(key, out List<MonsterInfo>? existing) &&
+            existing.Any(monster => monster.Spawn.MonsterId == bossId && monster.Hp > 0);
+        if (match) return;
+        RemoveCrossTowerMonstersLocked(key);
+        crossTowerSceneLayers[key] = layer;
+        EnsureMonsters(role.InstanceId, role.MapId, 0);
+    }
+
+    /// <summary>清理镇魔塔公共场景当前 BOSS 与掉落并清除层号记录；调用方必须已持有对应 CombatGate。</summary>
+    /// <param name="key">场景三要素（公共场景 OwnerActorId=0）。</param>
+    private void RemoveCrossTowerMonstersLocked((int InstanceId, int SceneId, long OwnerActorId) key)
+    {
+        crossTowerSceneLayers.TryRemove(key, out _);
+        if (!monsters.TryRemove(key, out List<MonsterInfo>? list)) return;
+        foreach (MonsterInfo monster in list)
+        {
+            monster.Removed = true;
+            monster.Combat.Effects.Clear();
+            foreach (GroundItemInfo drop in monster.Drops) RemoveGroundItem(drop.Uid);
+            monster.Drops.Clear();
+        }
+    }
+
     /// <summary>首次访问副本场景组合时按明确刷新点和数量建立独立实体，生命保留模板精度。</summary>
     /// <param name="instanceId">当前角色所在副本。</param>
     /// <param name="sceneId">该副本关联的场景。</param>
@@ -563,6 +614,16 @@ public sealed partial class NetworkEngine
         foreach (MonsterSpawn spawn in spawns)
         {
             decimal hp = MonsterHelper.MaximumHp(config, spawn.MonsterId);
+            // 测试夹具：仅剑魂秘境地图且显式设置 WEBGAME_SILENTFB_TEST_HP 时降低实例生命，用于真实技能击杀链路验证。
+            if (SilentFbHelper.IsMap(config, instanceId, sceneId) && SilentFbHelper.TestMonsterHp() is int testHp and > 0)
+                hp = testHp;
+            // 测试夹具：仅镇魔塔地图且显式设置 WEBGAME_CROSSTOWER_TEST_HP 时降低当前层 BOSS 实例生命，用于真实击杀→S94/6→下一层验证。
+            if (CrossTowerHelper.IsMap(config, instanceId, sceneId) && CrossTowerHelper.TestMonsterHp() is int towerTestHp and > 0)
+                hp = towerTestHp;
+            // 测试夹具：墓碑召唤卷轴（useType=54）对应 BOSS 且显式设置 WEBGAME_SWORDWALL_TEST_HP 时降低实例生命，
+            // 用于真实技能击杀→S1/93 墓碑→C3/53 提前复生验证；正式运行不设置。
+            if (SwordWallHelper.IsCardMonster(config, spawn.MonsterId) && SwordWallHelper.TestMonsterHp() is int cardTestHp and > 0)
+                hp = cardTestHp;
             for (int index = 0; index < spawn.Count; index++)
             {
                 // 同点多个实体也使用独立稳定句柄和索引，死亡代次与墓碑不互相覆盖。
@@ -591,6 +652,8 @@ public sealed partial class NetworkEngine
     private IReadOnlyList<MonsterSpawn> MonsterSpawns(int instanceId, int sceneId, long ownerActorId, SceneInfo map) =>
         ownerActorId == 0 && MonsterWarrantHelper.IsMap(config, map)
             ? MonsterWarrantHelper.Spawns(config, map)
+            : FireAnniversaryHelper.IsMap(instanceId, sceneId)
+            ? FireAnniversaryHelper.IsOpen(config) ? map.Spawns : Array.Empty<MonsterSpawn>()
             : ownerActorId == 0 && CountryWarHelper.Cities(config, 1).Contains(instanceId)
             ? CountryWarSpawns(map)
             : StrongerTreasureMapHelper.IsRecommendedFairylandMap(config, instanceId, sceneId) ||
@@ -601,6 +664,12 @@ public sealed partial class NetworkEngine
             : DragonDungeonHelper.IsMap(instanceId, sceneId)
             ? DragonDungeonHelper.Spawns(config, instanceId, sceneId, ownerActorId,
                 ownerActorId == 0 ? null : roles.Find(ownerActorId))
+            : SilentFbHelper.IsMap(config, instanceId, sceneId)
+            ? SilentFbHelper.Spawns(config, instanceId, sceneId,
+                ownerActorId == 0 ? null : roles.Find(ownerActorId))
+            : CrossTowerHelper.IsMap(config, instanceId, sceneId)
+            ? CrossTowerHelper.Spawns(config, instanceId, sceneId,
+                crossTowerSceneLayers.GetValueOrDefault((instanceId, sceneId, ownerActorId), 1), map)
             : ownerActorId == 0 ? map.Spawns : [];
 
     /// <summary>按固定S1/93布局编码全场景存活与死亡BOSS墓碑状态。</summary>
@@ -612,22 +681,34 @@ public sealed partial class NetworkEngine
                 !monster.Removed && IsBossMonster(monster))
             .OrderBy(monster => monster.StableIndex).ToArray();
         bool fireLand = IsFireDragonLandMap(instanceId, sceneId);
+        // 岁典夺宝 BOSS 配置不重生（RespawnSeconds=0），原 Revive=0 会被客户端 postBossReliveData 的
+        // T>0 条件过滤掉而不创建原生墓碑；死亡行改填本场建立时固定的墓碑截止时刻，存活行仍为 0 以便清除墓碑。
+        double? reliveTombstoneReviveAt = null;
+        if (ReliveSysFbHelper.IsMap(instanceId, sceneId))
+        {
+            long sceneReviveAt = SceneGroup(instanceId, sceneId, 0).ReliveTombstoneReviveAtUnix;
+            if (sceneReviveAt <= 0) sceneReviveAt = (long)ReliveSysFbHelper.TombstoneReviveAtUnix(config);
+            reliveTombstoneReviveAt = sceneReviveAt;
+        }
         return SwordWallBossPacket(instanceId, sceneId, bosses
-            .Select((monster, index) => SceneMonsterStateRow(monster, fireLand ? index + 1 : null))
+            .Select((monster, index) => SceneMonsterStateRow(monster, fireLand ? index + 1 : null,
+                reliveTombstoneReviveAt))
             .ToArray());
     }
 
     /// <summary>把刷新实例编码为稳定索引的墓碑行，死亡保留实际坐标，复生恢复刷新点。</summary>
     /// <param name="monster">场景门内的怪物实例。</param><returns>S1/93单项状态。</returns>
     /// <param name="stateIndex">可选的协议稳定索引；为空时沿用实体创建索引。</param>
+    /// <param name="tombstoneReviveAt">不重生的公共限时副本死亡行使用的墓碑展示截止 Unix 秒；为空时沿用原复生规则。</param>
     private static (int Id, int X, int Y, int Blood, double Revive, int Index) SceneMonsterStateRow(
-        MonsterInfo monster, int? stateIndex = null) =>
+        MonsterInfo monster, int? stateIndex = null, double? tombstoneReviveAt = null) =>
         (monster.Spawn.MonsterId, monster.Spawn.X, monster.Spawn.Y,
             monster.Hp > 0 && monster.HpMax > 0
                 ? Math.Clamp((int)decimal.Ceiling(monster.Hp * 100 / monster.HpMax), 1, 100) : 0,
             monster.Hp <= 0 && monster.RespawnAt > Environment.TickCount64
                 ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d +
-                    (monster.RespawnAt - Environment.TickCount64) / 1000d : 0,
+                    (monster.RespawnAt - Environment.TickCount64) / 1000d
+                : monster.Hp <= 0 && tombstoneReviveAt is > 0 ? tombstoneReviveAt.Value : 0,
             DragonDungeonHelper.IsMap(monster.InstanceId, monster.SceneId)
                 ? DragonSpawnIndex(monster.HomeSpawn.Key) : stateIndex ?? monster.StableIndex);
 
@@ -690,6 +771,8 @@ public sealed partial class NetworkEngine
         // 火龙挑战在击杀事务中按明确奖励表结算，预览候选不能再作为普通地物全送一次。
         if (DragonDungeonHelper.IsMap(monster.InstanceId, monster.SceneId) ||
             AscensionRoadHelper.IsMap(config, monster.InstanceId, monster.SceneId) ||
+            FireAnniversaryHelper.IsMap(monster.InstanceId, monster.SceneId) ||
+            CrossTowerHelper.IsMap(config, monster.InstanceId, monster.SceneId) ||
             monster.HomeSpawn.SourceKind == "country-war-config")
             return [];
         List<(int Item, int Count)> candidates = [];
@@ -764,8 +847,11 @@ public sealed partial class NetworkEngine
             monster.InstanceId, monster.SceneId, monster.SceneOwnerActorId, monster.Spawn, sceneMonsterIds);
         int repeatChance = Math.Clamp(AppearanceCombatHelper.AdditionalDropChance(owner, config, IsBossMonster(monster)) +
             FlyingSwordCombatHelper.DoubleDropChance(owner), 0, 10000);
-        int rounds = doubleAllowed && (flyingSwordInstantKill || monster.SettlementFlyingSwordDoubleDrop ||
-            DropRuleHelper.Roll(repeatChance)) ? 2 : 1;
+        // r214 沉默秘境双爆：TeQuan302/SpecialAttr505 激活时秘境杀怪必定双爆（独立于公共地图双爆范围，type=61 个人副本同样生效）。
+        bool silentFbDouble = SilentFbHelper.IsMap(config, monster.InstanceId, monster.SceneId) &&
+            SilentFbHelper.DoubleDropActive(owner, config);
+        int rounds = (doubleAllowed && (flyingSwordInstantKill || monster.SettlementFlyingSwordDoubleDrop ||
+            DropRuleHelper.Roll(repeatChance))) || silentFbDouble ? 2 : 1;
         int chanceMultiplier = FlyingSwordCombatHelper.DropMultiplier(owner, IsBossMonster(monster));
         monster.SettlementFlyingSwordDoubleDrop = false;
         monster.SettlementFlyingSwordInstantKill = false;
@@ -773,6 +859,9 @@ public sealed partial class NetworkEngine
         if (doubleAllowed)
             rounds = Math.Min(2, rounds + Math.Clamp(monster.SettlementOfficeDropRounds, 0, 1));
         monster.SettlementOfficeDropRounds = 0;
+        if (silentFbDouble)
+            UIMessage.SendLogger(
+                $"剑魂秘境双爆：角色{owner.ActorId} 怪物{monster.Spawn.MonsterId} 掉落轮数{rounds}（r214 SpecialAttr505）");
         List<DropRuleHelper.DropCandidate> selectedDrops = [];
         // 神女已使用提交前预留点只落一件；普通奖励仍独立执行一至两轮。
         for (int round = 0; round < rounds; round++)

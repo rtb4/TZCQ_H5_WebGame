@@ -1,0 +1,38 @@
+syntax = "proto2";
+package clt2srv;
+option csharp_namespace = "WebGame.Server.AscentPlatformProtocol";
+
+// 来源：固定主包 AscentPlatformCC（PackageID.Guanqia=1）。
+// regPb(132, postAscentPlatformInfo)：面板读 belongCount/itemCount，缺包时
+//   「今日剩余次数」直接显示 undefined/NaN；总数 = itemCount + AscentTerraceBaseConfig.dailyCnt。
+// regPb(133, postAscentPlatformBelongData)：BOSS信息栏按 index 存 AscentPlatformBelongData，
+//   再用 hp/belongName/lastBelongName 填「剩余血量/当前归属/上次归属」；缺包时右栏全空。
+// sendPb(134, {index})：购买次数窗口确认后进入 406101~406109 个人专属层。
+// 字段号逐条取自客户端静态编码（s2cAscentTerraceBelongInfo.uint32(9).double(...) 等），不按名称猜测。
+message c2sAscentTerraceInfo {}
+
+message s2cAscentTerraceInfo {
+  required int32 belongCount = 1;
+  required int32 itemCount = 2;
+}
+
+message c2sAscentTerraceBelong {
+  required int32 index = 1;
+  required int32 monsterId = 2;
+}
+
+message s2cAscentTerraceBelongInfo {
+  required double lastActorId = 1;
+  required double belongActorId = 2;
+  required int32 index = 3;
+  required int32 monsterId = 4;
+  required int32 hp = 5;
+  required int32 lastServerId = 6;
+  required int32 belongServerId = 7;
+  required string lastBelongName = 8;
+  required string belongName = 9;
+}
+
+message c2sAscentTerracePerson {
+  required int32 index = 1;
+}

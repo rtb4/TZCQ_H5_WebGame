@@ -26,6 +26,24 @@ public sealed partial class NetworkEngine
         finally { gate.Release(); }
     }
 
+    /// <summary>给准确在线角色发货币，稳定管理操作号与货币同事务防重。</summary>
+    /// <param name="actorId">角色标识。</param><param name="currencyId">MoneyConfig货币编号。</param>
+    /// <param name="count">数量。</param><param name="requestId">本次管理动作的幂等号。</param>
+    /// <returns>货币发放保存完成。</returns>
+    public async Task GrantCurrencyAsync(long actorId, int currencyId, int count, Guid requestId)
+    {
+        ClientSession session = FindOnlineRole(actorId);
+        SemaphoreSlim gate = AccountGate(session.AccountId);
+        await gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await CommitGameplayAsync(session, role =>
+                RewardHelper.Apply(role, config, [new RewardInfo(0, currencyId, count)]), "admin:" + requestId.ToString("N"));
+            UIMessage.SendUIMsg($"管理发货币已提交：角色 {actorId}，货币 {currencyId}×{count}，操作 {requestId:N}。");
+        }
+        finally { gate.Release(); }
+    }
+
     /// <summary>向在线角色或全服发送已确认格式的系统通知。</summary>
     /// <param name="actorId">个人目标；零表示全服。</param><param name="text">纯文本消息。</param>
     /// <returns>通知发送完成。</returns>

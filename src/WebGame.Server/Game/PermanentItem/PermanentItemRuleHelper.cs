@@ -186,12 +186,12 @@ internal static class PermanentItemRuleHelper
     {
         if (reward.Type != 1) return 0;
         double bonus = .01 * Count(role, 258) + .02 * Count(role, 259) + .15 * Count(role, 264);
-        if (!config.Table("ItemConfig").TryGetProperty(reward.Id.ToString(CultureInfo.InvariantCulture),
+        if (!config.TryEntry("ItemConfig", reward.Id,
                 out JsonElement item)) return bonus;
         int category = -1;
         int[] slots = [];
         if (item.TryGetProperty("descIndex", out JsonElement descriptionId) &&
-            config.Table("ItemDescConfig").TryGetProperty(descriptionId.ToString(), out JsonElement description) &&
+            config.TryEntry("ItemDescConfig", descriptionId.GetInt32(), out JsonElement description) &&
             description.TryGetProperty("pos", out JsonElement positions))
         {
             slots = positions.EnumerateArray().Select(value => value.GetInt32()).ToArray();
@@ -277,13 +277,13 @@ internal static class PermanentItemRuleHelper
     public static int[] AdditionalSkillIds(RoleInfo role, GameConfig config)
     {
         if (Count(role, 332) <= 0) return [];
-        JsonElement entry = config.Table("TeQuanConfig").GetProperty("332");
+        JsonElement entry = config.Entry("TeQuanConfig", 332);
         if (!entry.TryGetProperty("skills", out JsonElement skills) ||
             !skills.TryGetProperty((role.Job * 100 + role.Game.SubJob).ToString(
                 CultureInfo.InvariantCulture), out JsonElement branch)) return [];
         int[] result = branch.EnumerateArray().Select(value => value.GetInt32()).ToArray();
         foreach (int skill in result)
-            _ = config.Table("SkillsConfig").GetProperty(skill.ToString(CultureInfo.InvariantCulture));
+            _ = config.Entry("SkillsConfig", skill);
         return result;
     }
 

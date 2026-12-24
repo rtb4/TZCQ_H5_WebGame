@@ -174,6 +174,7 @@ public sealed partial class NetworkEngine
             catch (Exception ex)
             {
                 UIMessage.SendUIMsg($"建角保存失败：{ex.GetType().Name}");
+                UIMessage.SendLogger(ex.ToString());
                 result = -1;
             }
         }
@@ -218,6 +219,9 @@ public sealed partial class NetworkEngine
         {
             // 私人挑战运行实例不跨登录恢复；先按已确认的副本归一规则返回安全地图。
             NormalizeDragonDungeonLogin(role);
+            NormalizeReliveSysFbLogin(role);
+            NormalizeSilentFbLogin(role);
+            DimensionLodeHelper.Normalize(role, config);
             NormalizeStrongerTreasureLogin(role);
             NormalizeAscensionRoadLogin(role);
             MainlandSupportHelper.NormalizeLogin(role, config);
@@ -235,10 +239,17 @@ public sealed partial class NetworkEngine
             RoleAttrHelper.Recalculate(role, config);
             session.ActorId = role.ActorId;
             role = roles.Attach(role, session);
+            // 次元挖矿（740 MineCC，r208）：登录即按绝对时间补产离线/停机期间储存的矿石进 BagType.Mine=11 背包，
+            // 与主包 MineCC.time=clamp(now-(oreEndTime-oreMaxTime),0,oreMaxTime) 同口径；登录后全量背包 S3/1 下发矿石。
+            DateTimeOffset mineLoginNow = DateTimeOffset.UtcNow;
+            MineHelper.AdvanceResult? mineLoginProduced = null;
             // 待保存缓存优先于登录读取候选，归属绑定后再清在线限定来源并重建，覆盖脏缓存重登路径。
             role = await CommitGameplayAsync(session, candidate =>
             {
                 NormalizeDragonDungeonLogin(candidate);
+                NormalizeReliveSysFbLogin(candidate);
+                NormalizeSilentFbLogin(candidate);
+                DimensionLodeHelper.Normalize(candidate, config);
                 NormalizeStrongerTreasureLogin(candidate);
                 NormalizeAscensionRoadLogin(candidate);
                 MainlandSupportHelper.NormalizeLogin(candidate, config);
@@ -248,9 +259,20 @@ public sealed partial class NetworkEngine
                 CountryWarPassHelper.RecordLogin(candidate, config);
                 // 登录福利按真人成功选角日去重，不用角色年龄或机器人准入代替。
                 RedPacketActivityHelper.OnRealLogin(candidate, config);
+                // 登录奖励19（个人第3~7天四档累计登录1..4天）：在真人成功入游时登记活动窗口内个人日。
+                LoginRewardHelper.OnRealLogin(candidate, config);
+                // 鸿运当头（451104/TeQuan437）：有效期内每日首次登录随机发放1-100元充值卡。
+                BuffItemHelper.OnRealLogin(candidate, config);
+                FireDragonTaskHelper.OnRealLogin(candidate, config);
+                if (MineHelper.IsOpen(candidate, config) && MineHelper.HasPending(candidate, config, mineLoginNow))
+                    mineLoginProduced = MineHelper.Advance(candidate, config, mineLoginNow);
             }, notify: false);
             await SettleDragonTreasureRanksAsync(session);
             role = roles.Get(session);
+            if (mineLoginProduced is { ItemIds.Count: > 0 })
+                UIMessage.SendLogger(
+                    $"次元矿场：角色{role.ActorId} 登录离线补产{mineLoginProduced.ItemIds.Count}件矿石 " +
+                    $"[{string.Join(",", mineLoginProduced.ItemIds)}] 累计已产{mineLoginProduced.NewProduced}（r208 登录补产）");
             if (role.Hp == 0)
             {
                 // 本地规则：死亡重登免费回盟重；客户端拒绝创建HP为零的主角色实体。
@@ -300,6 +322,8 @@ public sealed partial class NetworkEngine
                 NotifyOnline();
             }
             UIMessage.SendUIMsg($"入场初始化未完成：{ex.GetType().Name}。");
+            // 入场异常同时落日志文件，便于定位无界面/无头测试中的初始化中断原因。
+            UIMessage.SendLogger($"入场初始化未完成：角色{session.ActorId} {ex}");
             if (!successSent && ex is not (WebSocketException or OperationCanceledException))
                 await SendAsync(session, 255, 5, PacketHelper.Result(-1));
         }

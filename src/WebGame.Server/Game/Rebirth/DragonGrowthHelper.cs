@@ -28,6 +28,9 @@ internal static class DragonGrowthHelper
                 foreach (var attribute in LevelGrowthHelper.Attributes(role,
                              LevelGrowthHelper.Current(role, config, type, id)))
                     raw.Add((type, id, attribute));
+                // 祖灵图腾升阶（242/245/248/251/254）已点亮随机属性来自 LevelTypeRandAttrConfig，按当前位掩码叠加。
+                foreach (var attribute in PrimordialTotemHelper.RandAttributes(role, config, type, id))
+                    raw.Add((type, id, attribute));
             }
         foreach (JsonElement suit in LevelGrowthHelper.GrowthSuits(role, config))
             foreach (var attribute in LevelGrowthHelper.Attributes(role, suit))
@@ -50,20 +53,32 @@ internal static class DragonGrowthHelper
     /// <summary>识别神宠成长解锁的衣柜镜像，历史外观只提供幻化，不重复贡献当前成长属性。</summary>
     /// <param name="config">固定等级及物品配置。</param><param name="dressId">实际衣柜编号。</param>
     /// <returns>属于163成长的奖励外观时为真。</returns>
-    internal static bool IsPetMirror(GameConfig config, int dressId)
-    {
-        foreach (JsonProperty branch in LevelGrowthHelper.Branches(config, 163).EnumerateObject())
-            foreach (JsonProperty level in branch.Value.EnumerateObject())
-                if (level.Value.TryGetProperty("rewards", out JsonElement rewards))
-                    foreach (RewardInfo reward in RewardHelper.Read(rewards))
-                        if (reward.Type == 1 &&
-                            config.Table("ItemConfig").TryGetProperty(reward.Id.ToString(), out JsonElement item) &&
-                            item.TryGetProperty("useArg", out JsonElement argument) &&
-                            argument.ValueKind == JsonValueKind.Object &&
-                            CombatEffectHelper.Number(argument, "id") == dressId)
-                            return true;
-        return false;
-    }
+    internal static bool IsPetMirror(GameConfig config, int dressId) => PetMirrors(config).Contains(dressId);
+
+    // 衣柜逐件查询会反复展开163全部层奖励并线性扫描两万条ItemConfig，每次约6ms；
+    // 属性重算每件激活外观查一次，整份面板因此多出上百毫秒，故按配置快照缓存一次结果。
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameConfig,
+        Lazy<HashSet<int>>> petMirrorCache = new();
+
+    /// <summary>取得本配置快照中全部法象镜像衣柜编号，首次访问时构建。</summary>
+    /// <param name="config">固定配置。</param>
+    /// <returns>只读使用的编号集合。</returns>
+    private static HashSet<int> PetMirrors(GameConfig config) =>
+        petMirrorCache.GetValue(config, value => new Lazy<HashSet<int>>(() =>
+        {
+            HashSet<int> mirrors = [];
+            foreach (JsonProperty branch in LevelGrowthHelper.Branches(value, 163).EnumerateObject())
+                foreach (JsonProperty level in branch.Value.EnumerateObject())
+                    if (level.Value.TryGetProperty("rewards", out JsonElement rewards))
+                        foreach (RewardInfo reward in RewardHelper.Read(rewards))
+                            if (reward.Type == 1 &&
+                                value.TryEntry("ItemConfig", reward.Id, out JsonElement item) &&
+                                item.TryGetProperty("useArg", out JsonElement argument) &&
+                                argument.ValueKind == JsonValueKind.Object &&
+                                CombatEffectHelper.Number(argument, "id") is int id && id > 0)
+                                mirrors.Add(id);
+            return mirrors;
+        }, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
 
     /// <summary>法象与剑修按当前UI比较成长阶数，始祖八件附体增减伤使用独立乘区。</summary>
     /// <param name="source">真实玩家攻击来源。</param><param name="target">真实玩家目标。</param>

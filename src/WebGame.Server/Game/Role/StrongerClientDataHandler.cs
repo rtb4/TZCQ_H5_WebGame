@@ -21,6 +21,14 @@ public sealed partial class NetworkEngine
         string key = ReadStrongerGameString(body, ref offset);
         if (offset != body.Length || key.Length > 128 || value.Length > 4096)
             throw new InvalidDataException("客户端攻略设置格式无效。");
+        // 瑶池圣地/修罗战域面板的「已获得」由客户端整张map回传，原服存在角色设置里，
+        // 本服不落盘就会重启即丢（面板绿色「已获得」整块消失），这里按持久事实记下来。
+        if (key == RuneLandRemindKey)
+        {
+            await CommitGameplayAsync(session, role => TrySaveRuneLandRemind(role, value));
+            await SendRuneLandRemindAsync(session, roles.Get(session));
+            return;
+        }
         // 0/61也是客户端其他设置入口；只持久化获准的333，其他设置不冒充已恢复的本地事实。
         if (key != StrongerClientDataKey)
             return;
@@ -37,7 +45,7 @@ public sealed partial class NetworkEngine
         {
             // 原生无sysId行曾将undefined序列化为null；忽略该显示占位，不创建业务事实。
             if (item.ValueKind == JsonValueKind.Null) continue;
-            if (!item.TryGetInt32(out int id) || !allowed.Contains(id))
+            if (!item.TryInt32(out int id) || !allowed.Contains(id))
                 throw new InvalidDataException("攻略查看记录包含无效系统。");
             viewed.Add(id);
         }

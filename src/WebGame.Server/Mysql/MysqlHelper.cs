@@ -628,19 +628,20 @@ namespace WebGame.Server
                     if (fields.Length > 0)
                     {
                         // 构建字段列表（使用缓存的字段信息，已过滤 IgnoreFieldMysql）
+                        // 列名统一加反引号，兼容 System 等 MySQL 8 保留字字段。
                         var fieldList = fields
                             .Where(p => p.Name != "Id" && IsSimpleType(p.FieldType))
-                            .Select(p => $"{p.Name} {GetMySqlType(p.FieldType)}");
+                            .Select(p => $"`{p.Name}` {GetMySqlType(p.FieldType)}");
 
                         // 如果存在父表字段，添加用于存储主表ID的字段
                         if (parentFieldName != null)
                         {
-                            fieldList = fieldList.Append($"{parentFieldName}_Id INT");
+                            fieldList = fieldList.Append($"`{parentFieldName}_Id` INT");
                             fieldList = fieldList.Append($"INDEX (`{parentFieldName}_Id`)");
                         }
 
                         //所有自动创建的实体表统一使用支持事务和行级锁的 InnoDB 引擎。
-                        string createTableSql = $"CREATE TABLE {currentTableName} (Id INT AUTO_INCREMENT PRIMARY KEY, " +
+                        string createTableSql = $"CREATE TABLE `{currentTableName}` (Id INT AUTO_INCREMENT PRIMARY KEY, " +
                             string.Join(", ", fieldList) +
                             ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
                         Mysql.RunSQL(createTableSql);
@@ -852,22 +853,22 @@ namespace WebGame.Server
                     f.GetCustomAttribute<IgnoreFieldMysqlAttribute>() == null
                 ).ToArray();
                 
-                // 生成列名列表
-                string columns = string.Join(", ", validFields.Select(f => f.Name));
+                // 生成列名列表；反引号避免 System 等保留字列名导致语法错误。
+                string columns = string.Join(", ", validFields.Select(f => $"`{f.Name}`"));
                 
                 // 生成 INSERT 模板
                 string insertTemplate;
                 if (string.IsNullOrEmpty(mainTable))
                 {
-                    insertTemplate = $"INSERT INTO {tableName} ({columns}) VALUES ";
+                    insertTemplate = $"INSERT INTO `{tableName}` ({columns}) VALUES ";
                 }
                 else
                 {
-                    insertTemplate = $"INSERT INTO {tableName} ({columns},{mainTable}_Id) VALUES ";
+                    insertTemplate = $"INSERT INTO `{tableName}` ({columns},`{mainTable}_Id`) VALUES ";
                 }
                 
                 // 生成 UPDATE 模板（列名部分）
-                string updateTemplate = $"UPDATE {tableName} SET ";
+                string updateTemplate = $"UPDATE `{tableName}` SET ";
                 
                 return new SqlTemplate
                 {
@@ -929,7 +930,7 @@ namespace WebGame.Server
             {
                 var getter = _fieldGetterCache.GetOrAdd(field, f => (o) => f.GetValue(o));
                 var value = getter(obj);
-                setClauses.Add($"{field.Name} = {ConvertToSqlValue(value)}");
+                setClauses.Add($"`{field.Name}` = {ConvertToSqlValue(value)}");
             }
             
             string setClause = string.Join(", ", setClauses);
@@ -942,7 +943,7 @@ namespace WebGame.Server
             else
             {
                 int subId = GetObjectId(obj);
-                return $"{template.UpdateTemplate}{setClause} WHERE {mainTable}_Id = {mainId} AND Id = {subId}";
+                return $"{template.UpdateTemplate}{setClause} WHERE `{mainTable}_Id` = {mainId} AND Id = {subId}";
             }
         }
 

@@ -35,6 +35,9 @@ public sealed partial class NetworkEngine
     {
         await RefreshCountryWarRoleAsync(session);
         await SendCountryWarStateAsync(session, roles.Get(session));
+        // 客户端没有任何地方主动请求 143/7，进玩法时把武将表一并推下去，
+        // 否则点将出征的阵位卡取不到武将、读 star 直接崩。
+        await HandleCountryWarGeneralInfoAsync(session, new Protocol.c2sCountryWarGeneralInfo());
     }
 
     /// <summary>在登录、角色跨日或赛期变化时恢复个人赛期并补分未选阵营角色。</summary>

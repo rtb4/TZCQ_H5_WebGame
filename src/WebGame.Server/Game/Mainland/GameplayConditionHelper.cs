@@ -37,6 +37,55 @@ internal static class GameplayConditionHelper
             throw new GameplayException("尚未满足当前玩法的开放或前置条件。");
     }
 
+    /// <summary>生成装备穿戴条件未满足时的可读提示；type48 主线小章读取章节 conDesc，与客户端 MapEnterCondData.mainTaskSmall 文案一致。</summary>
+    /// <param name="role">角色权威事实。</param><param name="config">固定配置。</param>
+    /// <param name="conditions">ItemConfig.cond 条件组（外层组或内层且列表）。</param>
+    /// <returns>包含具体未满足条件的中文提示；无具体描述时回退通用提示。</returns>
+    public static string EquipmentRequirementTip(RoleInfo role, GameConfig config, JsonElement conditions)
+    {
+        const string fallback = "尚未满足当前玩法的开放或前置条件。";
+        if (conditions.ValueKind != JsonValueKind.Array || conditions.GetArrayLength() == 0 ||
+            Satisfied(role, config, conditions))
+            return fallback;
+        JsonElement first = conditions[0];
+        IEnumerable<JsonElement> items = first.ValueKind == JsonValueKind.Array
+            ? first.EnumerateArray() : conditions.EnumerateArray();
+        List<string> unmet = [];
+        foreach (JsonElement condition in items)
+        {
+            if (condition.ValueKind != JsonValueKind.Object || Check(role, config, condition))
+                continue;
+            int type = Int(condition, "type"), id = Int(condition, "id"), value = Int(condition, "value");
+            string description = type switch
+            {
+                48 => ChapterRequirement(config, id),
+                18 => $"穿戴指定部位装备并达到品阶{value}",
+                70 => $"兽祖神试章节达到第{value}章",
+                _ => "尚未满足当前玩法的开放或前置条件"
+            };
+            if (!unmet.Contains(description))
+                unmet.Add(description);
+        }
+        return unmet.Count == 0 ? fallback : "尚未满足穿戴条件：" + string.Join("；", unmet);
+    }
+
+    /// <summary>读取主线小章配置的客户端条件描述；配置缺失时使用章节编号回退，不臆造章节名。</summary>
+    /// <param name="config">固定配置。</param><param name="id">GodsTransformChapterConfig 章节编号。</param>
+    /// <returns>章节 conDesc/name 或主线章节回退文本。</returns>
+    private static string ChapterRequirement(GameConfig config, int id)
+    {
+        if (config.Table("GodsTransformChapterConfig").TryGetProperty(id.ToString(), out JsonElement chapter))
+        {
+            string desc = Text(chapter, "conDesc");
+            if (desc.Length > 0)
+                return desc;
+            string name = Text(chapter, "name");
+            if (name.Length > 0)
+                return name;
+        }
+        return $"完成主线第{id}章";
+    }
+
     /// <summary>读取已经拥有真实来源的角色表现属性，不以固定大陆一代替进入事实。</summary>
     /// <param name="role">权威角色。</param><param name="id">EnProp编号。</param>
     /// <param name="config">装备表现查询使用的固定配置。</param>
@@ -47,8 +96,15 @@ internal static class GameplayConditionHelper
         33 => role.Game.RebirthLevel + role.Game.ExtraRebirthLevel,
         165 => Math.Max(1, role.Game.Counters.GetValueOrDefault("mainland:land")),
         46 => config is null ? 0 : EquippedRank(role, config, 10),
-        47 => config is null ? 0 : EquippedRank(role, config, 13),
+        // r218：47 斗笠对应装备槽14（原误取槽13盾牌）；48 盾牌槽13；51/52/53 分别为战鼓槽118、复活特戒槽117、麻痹特戒槽119。
+        47 => config is null ? 0 : EquippedRank(role, config, 14),
+        48 => config is null ? 0 : EquippedRank(role, config, 13),
         50 => config is null ? 0 : EquippedRank(role, config, 120),
+        51 => config is null ? 0 : EquippedRank(role, config, 118),
+        52 => config is null ? 0 : EquippedRank(role, config, 117),
+        53 => config is null ? 0 : EquippedRank(role, config, 119),
+        // 55 肉身成圣套装(圣龙之魂)阶数：LevelGrowth type167 分支1（AddUpConfig[70] properyLimit 使用）。
+        55 => LevelGrowthHelper.Level(role, 167, 1),
         214 => AscensionHelper.TotalLevel(role), 215 => AscensionHelper.BaseLevel(role),
         169 => role.Game.SubJob,
         171 => role.Level,
@@ -164,6 +220,9 @@ internal static class GameplayConditionHelper
                 return condition.TryGetProperty("range", out JsonElement range) && range.GetArrayLength() == 2 &&
                     Appearance(role, 165) >= range[0].GetInt32() && Appearance(role, 165) <= range[1].GetInt32();
             case 66: return MainlandHelper.IsPillarFinished(config, id);
+            // 70=MapEnterCondType.ShouZuShenShi：客户端 ShouZuShenShiSys.curChapterId（S80/196 curlPool）>= value；
+            // 本地未实现兽祖神试抽奖前章节默认1，按同一持久键读取以便与 S80/196 下发保持一致。
+            case 70: return ShouZuShenShiChapter(role) >= required;
             case 67:
                 return condition.TryGetProperty("openSysId", out JsonElement systems) &&
                     systems.EnumerateArray().All(value => role.Game.OpenSystems.Contains(value.GetInt32()));
@@ -179,9 +238,20 @@ internal static class GameplayConditionHelper
                     role.Game.Items.Any(item => item.EquipSlot == pos) && EquippedRank(role, config, pos) >=
                     Int(condition, "lowLv")) >= required;
             case 75: return AscensionHelper.TotalLevel(role) >= required;
+            // 77=MapEnterCondType.Primordial：客户端 EquipTypeAttrSystem.getEquipByPos(id).item.itemConfig.quality >= value；
+            // 用于祖灵图腾升阶/血祭条件 [[{id:150101,type:77,value:5}]]（刻印红色及以上魂印可升级）。
+            case 77: return EquippedQuality(role, config, id) >= required;
             default: return false;
         }
     }
+
+    /// <summary>兽祖神试当前章节持久键；与 S80/196 s2cBeastTrialInfo.curlPool 及客户端 ShouZuShenShiSys.curChapterId 对应。</summary>
+    public const string BeastTrialChapterKey = "beast-trial:chapter";
+
+    /// <summary>读取兽祖神试当前章节；未参与过兽祖神试时为第1章，不将缺失记录解释为已完成后续章节。</summary>
+    /// <param name="role">权威角色。</param><returns>当前章节（至少1）。</returns>
+    public static int ShouZuShenShiChapter(RoleInfo role) =>
+        Math.Max(1, role.Game.Counters.GetValueOrDefault(BeastTrialChapterKey, 1));
 
     /// <summary>取得真实已穿戴物品品阶，背包持有不能冒充已穿戴。</summary>
     /// <param name="role">角色。</param><param name="config">物品配置。</param><param name="slot">准确装备槽。</param>
@@ -191,6 +261,16 @@ internal static class GameplayConditionHelper
         ItemInfo? item = role.Game.Items.FirstOrDefault(value => value.EquipSlot == slot);
         return item is not null && config.Table("ItemConfig").TryGetProperty(item.ItemId.ToString(),
             out JsonElement entry) ? Int(entry, "itemRank") : 0;
+    }
+
+    /// <summary>取得真实已穿戴物品品质；背包持有不能冒充已穿戴，缺失品质视为零。</summary>
+    /// <param name="role">角色。</param><param name="config">物品配置。</param><param name="slot">准确装备槽。</param>
+    /// <returns>当前物品 ItemConfig.quality；未穿戴为零。</returns>
+    public static int EquippedQuality(RoleInfo role, GameConfig config, int slot)
+    {
+        ItemInfo? item = role.Game.Items.FirstOrDefault(value => value.EquipSlot == slot);
+        return item is not null && config.Table("ItemConfig").TryGetProperty(item.ItemId.ToString(),
+            out JsonElement entry) ? Int(entry, "quality") : 0;
     }
 
     /// <summary>读取显式装备槽列表，缺失或空列表不能形成全部满足的空真值。</summary>

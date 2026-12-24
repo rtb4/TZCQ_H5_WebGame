@@ -115,7 +115,13 @@ internal static class FlippingFunHelper
     /// <param name="count">外层已验证和扣除的数量。</param><returns>真实保底及额外随机奖。</returns>
     public static RewardInfo[] BoxRewards(GameConfig config, JsonElement entry, int count)
     {
-        if (entry.GetProperty("id").GetInt32() != 12060 || count <= 0 ||
+        int itemId = entry.TryGetProperty("id", out JsonElement idValue) &&
+            idValue.TryGetInt32(out int id) ? id : 0;
+        // 红金浮雕宝箱(72005)、雪星银铸宝箱(72006)与龙族宝箱(100011)同样配置为 useType=48；
+        // 其说明为逐行概率且与 awardPreview 一一对应，交由概率宝箱规则独立处理，不影响翻翻乐保底与额外概率。
+        if (itemId is 72005 or 72006 or 100011)
+            return ProbabilityBoxHelper.Resolve(config, entry, count);
+        if (itemId != 12060 || count <= 0 ||
             entry.GetProperty("useType").GetInt32() != 48 || entry.GetProperty("useArg").GetInt32() != 53)
             throw new GameplayException("翻翻乐宝箱配置无效。");
         RewardInfo[] preview = RewardHelper.Read(entry.GetProperty("awardPreview"));

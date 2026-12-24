@@ -11,7 +11,7 @@ internal static class MaterialGiftPurchaseHelper
     /// <returns>已开放且五档配置存在。</returns>
     public static bool IsOpen(RoleInfo role, GameConfig config) =>
         role.PersonalOpenDay >= 1 && role.Game.OpenSystems.Contains(602) &&
-        config.Table("ActivityType2Config").TryGetProperty("18", out JsonElement entries) &&
+        config.TryEntry("ActivityType2Config", 18, out JsonElement entries) &&
         entries.ValueKind == JsonValueKind.Object && entries.EnumerateObject().Count() == 5;
 
     /// <summary>校验准确购买档、价格引用及当日次数，不提前消耗任何经济资源。</summary>
@@ -32,7 +32,7 @@ internal static class MaterialGiftPurchaseHelper
         if (total == int.MaxValue || limit > 0 && total >= limit ||
             role.Game.Activities.Progress.GetValueOrDefault("18:rmb") < Int(row, "needRecharge"))
             throw new GameplayException("尚未满足该礼包购买条件或已达购买上限。");
-        if (!config.Table("RechargeListConfig").TryGetProperty(payId.ToString(CultureInfo.InvariantCulture),
+        if (!config.TryEntry("RechargeListConfig", payId,
                 out JsonElement price) || Int(price, "rmb") <= 0 ||
             (long)role.Game.Activities.Progress.GetValueOrDefault("18:rmb") + Int(price, "rmb") > int.MaxValue)
             throw new GameplayException("礼包价格或累计金额超过协议范围。");
@@ -59,8 +59,7 @@ internal static class MaterialGiftPurchaseHelper
         state.Progress[daily] = state.Progress.GetValueOrDefault(daily) + 1;
         string total = Key(index, "total");
         state.Progress[total] = state.Progress.GetValueOrDefault(total) + 1;
-        int rmb = Int(config.Table("RechargeListConfig").GetProperty(
-            payId.ToString(CultureInfo.InvariantCulture)), "rmb");
+        int rmb = Int(config.Entry("RechargeListConfig", payId), "rmb");
         state.Progress["18:rmb"] = state.Progress.GetValueOrDefault("18:rmb") + rmb;
         GameplayEventHelper.OnEvent(role, config, new GameplayEvent("activity-purchase", 18));
     }
@@ -93,7 +92,7 @@ internal static class MaterialGiftPurchaseHelper
     private static JsonElement Row(GameConfig config, int index)
     {
         if (index is < 1 or > 5 ||
-            !config.Table("ActivityType2Config").GetProperty("18").TryGetProperty(
+            !config.Entry("ActivityType2Config", 18).TryGetProperty(
                 index.ToString(CultureInfo.InvariantCulture), out JsonElement row))
             throw new GameplayException("充值仙玉礼包不存在。");
         return row;
@@ -117,5 +116,5 @@ internal static class MaterialGiftPurchaseHelper
     /// <summary>读取可选整数字段。</summary><param name="row">配置行。</param>
     /// <param name="name">字段名。</param><returns>整数，缺席时为零。</returns>
     private static int Int(JsonElement row, string name) =>
-        row.TryGetProperty(name, out JsonElement value) && value.TryGetInt32(out int result) ? result : 0;
+        row.TryGetProperty(name, out JsonElement value) && value.TryInt32(out int result) ? result : 0;
 }

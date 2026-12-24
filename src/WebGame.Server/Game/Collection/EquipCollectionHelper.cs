@@ -46,7 +46,7 @@ internal static class EquipCollectionHelper
     /// <param name="suitId">套装编号。</param><returns>三个客户端整数，激活、领奖和位图。</returns>
     public static (int Active, int Reward, int Bits) State(RoleInfo role, GameConfig config, int suitId)
     {
-        if (!config.Table("EquipTreasurySuitConfig").TryGetProperty(suitId.ToString(), out JsonElement suit))
+        if (!config.TryEntry("EquipTreasurySuitConfig", suitId, out JsonElement suit))
             throw new GameplayException("装备图鉴套装不存在。");
         int[] items = RequiredItems(role, suit);
         if (items.Length is 0 or > 31)
@@ -71,8 +71,7 @@ internal static class EquipCollectionHelper
             .Select(entry => entry.Value).FirstOrDefault(entry =>
                 entry.GetProperty("suitId").EnumerateArray().Any(id => id.GetInt32() == suitId));
         CheckMapOpen(role, map);
-        RewardHelper.Apply(role, config, RewardHelper.Read(config.Table("EquipTreasurySuitConfig")
-            .GetProperty(suitId.ToString()).GetProperty("reward")));
+        RewardHelper.Apply(role, config, RewardHelper.Read(config.Entry("EquipTreasurySuitConfig", suitId).GetProperty("reward")));
         role.Game.Collection.ClaimedSuits.Add(suitId);
     }
 
@@ -81,7 +80,7 @@ internal static class EquipCollectionHelper
     /// <param name="mapType">真实图鉴大陆编号。</param>
     public static void ClaimMap(RoleInfo role, GameConfig config, int mapType)
     {
-        if (!config.Table("EquipTreasuryMapConfig").TryGetProperty(mapType.ToString(), out JsonElement map))
+        if (!config.TryEntry("EquipTreasuryMapConfig", mapType, out JsonElement map))
             throw new GameplayException("图鉴大陆不存在。");
         CheckMapOpen(role, map);
         if (role.Game.Collection.ClaimedMaps.Contains(mapType) ||

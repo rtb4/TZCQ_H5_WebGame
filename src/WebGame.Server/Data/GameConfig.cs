@@ -103,6 +103,16 @@ public sealed partial class GameConfig
         }
     }
 
+    /// <summary>检查固定配置目录是否存在指定表文件，不触发缺失表的读取异常。</summary>
+    /// <param name="name">不含扩展名的配置表名称。</param>
+    /// <returns>表文件存在时为真。</returns>
+    public bool HasTable(string name)
+    {
+        if (name.Length == 0 || name.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+            throw new ArgumentException("无效的配置表名称。", nameof(name));
+        return File.Exists(Path.Combine(settings.ConfigRoot, "tables", name + ".json"));
+    }
+
     /// <summary>按表名与整数主键读取配置项，命中缓存以避免大表逐项线性扫描。</summary>
     /// <param name="name">配置表名称。</param>
     /// <param name="id">准确配置主键。</param>

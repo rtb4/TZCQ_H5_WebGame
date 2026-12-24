@@ -21,7 +21,7 @@ internal static class ItemMedicineHelper
             !entry.TryGetProperty("useArg", out JsonElement effects) ||
             effects.ValueKind != JsonValueKind.Array || effects.GetArrayLength() != 1 ||
             effects[0].GetInt32() != 72000001 ||
-            !config.Table("EffectsConfig").TryGetProperty("72000001", out _))
+            !config.TryEntry("EffectsConfig", 72000001, out _))
             throw new GameplayException("该药品的恢复效果尚未确认，物品已保留。");
         string description = entry.GetProperty("desc").GetString() ?? "";
         if (!description.Contains("50000", StringComparison.Ordinal) ||

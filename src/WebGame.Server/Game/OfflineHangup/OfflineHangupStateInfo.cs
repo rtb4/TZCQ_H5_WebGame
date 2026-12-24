@@ -50,7 +50,7 @@ public sealed class OfflineHangupStateInfo
             Items.Any(item => role.Game.Items.Any(owned => owned.Uid == item.Uid)) ||
             Currencies.Any(value => value is null || value.Type <= 0 || value.Amount <= 0 ||
                 value.Amount > BagHelper.MaximumExactInteger ||
-                !config.Table("MoneyConfig").TryGetProperty(value.Type.ToString(), out _)) ||
+                !config.TryEntry("MoneyConfig", value.Type, out _)) ||
             Currencies.Select(value => value.Type).Distinct().Count() != Currencies.Count)
             throw new InvalidDataException("离线待领收益存档结构或实例状态无效。");
     }

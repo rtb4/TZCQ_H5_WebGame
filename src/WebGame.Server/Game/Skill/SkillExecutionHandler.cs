@@ -149,7 +149,20 @@ public sealed partial class NetworkEngine
     {
         await WithSkillSceneAsync(session, async (role, peers) =>
         {
-                JsonElement entry = GetExecutableSkill(role, skill);
+                // r224 魂兽领域：客户端领域按钮固定发送 initSkill=140001000，服务端在锁内映射为当前可生效领域技能
+                // （显化领域已上阵全套+职业允许+otherSkills）；直接伪造其他领域/未上阵/职业不符技能一律拒绝。
+                int castSkill = skill;
+                if (BeastAreaHelper.IsInitAreaSkill(config, castSkill))
+                {
+                    int mapped = BeastAreaHelper.EffectiveAreaSkill(role, config);
+                    if (mapped <= 0)
+                        throw new GameplayException("当前没有可展开的魂兽领域技能。");
+                    castSkill = mapped;
+                }
+                else if (BeastAreaHelper.IsAreaSkillId(config, castSkill) &&
+                         !BeastAreaHelper.CanCastAreaSkill(role, config, castSkill))
+                    throw new GameplayException("当前幻化领域未上阵全套或职业不符，领域技能无法生效。");
+                JsonElement entry = GetExecutableSkill(role, castSkill);
                 // 天劫禁移动同样覆盖冲锋、瞬移和击退入口，必须在消费资源和冷却前拒绝。
                 if (MainlandTrialIsActive(session) && CombatEffectHelper.Number(entry, "teleport") != 0)
                     throw new GameplayException("渡劫期间不能使用位移技能。");
@@ -158,7 +171,7 @@ public sealed partial class NetworkEngine
                 if (!CanRoleUseSkill(role, entry))
                     throw new GameplayException("角色当前不能使用该技能。");
                 // 道士宝宝仍存活时忽略重复召唤，避免客户端300ms自动重放顶替宝宝并打断移动。
-                if (role.Job == 3 && HasLiveFollowingSkillSummon(session, skill))
+                if (role.Job == 3 && HasLiveFollowingSkillSummon(session, castSkill))
                     return;
                 int castType = CombatEffectHelper.Number(entry, "castType", 2);
                 bool aroundSelf = castType == 3 && CombatEffectHelper.Number(entry, "targetType", 2) == 2;
@@ -218,7 +231,7 @@ public sealed partial class NetworkEngine
                 int teleport = CombatEffectHelper.Number(entry, "teleport");
                 if (teleport is 4 or 9)
                 {
-                    if (skill == 83110000 && SkillUiRuleHelper.Has(role, config, 13, 1, 1))
+                    if (castSkill == 83110000 && SkillUiRuleHelper.Has(role, config, 13, 1, 1))
                         FindSkillPullPosition(role, target!, peers);
                     else
                     {
@@ -234,23 +247,23 @@ public sealed partial class NetworkEngine
                         role.X, role.Y, x, y))
                     throw new GameplayException("冲锋路径受到阻挡。");
                 long now = Environment.TickCount64;
-                if (!CanConsumeSkillCooldown(role, entry, skill, now))
+                if (!CanConsumeSkillCooldown(role, entry, castSkill, now))
                     return;
                 role = await ConsumeSkillCostAsync(session, role, entry);
-                if (!TryUseCombatCooldown(session, role, entry, SkillDescription(entry), skill, now, peers))
+                if (!TryUseCombatCooldown(session, role, entry, SkillDescription(entry), castSkill, now, peers))
                     return;
                 // 施法打断移动前先结算已广播路径，保证权威坐标与客户端继续走完的落点一致。
                 CompleteMovement(session);
                 // 施法上下文直接引用权威缓存，技能脚本读取实时角色数据，不再复制整角色。
                 role = roles.Peek(session);
-                SkillContext context = MakeSkillContext(role, skill, EntityHandle(role), targetHandle, x, y, now, target);
-                ISkillScript script = SkillRegistry.Create(skill, config)!;
+                SkillContext context = MakeSkillContext(role, castSkill, EntityHandle(role), targetHandle, x, y, now, target);
+                ISkillScript script = SkillRegistry.Create(castSkill, config)!;
                 SkillCastRuntime runtime = new()
                 {
-                    Context = context, Chain = new SkillExecution(skill),
-                    RetainUntil = Math.Max(now + 100, roles.Peek(session).SkillCooldownEnds.GetValueOrDefault(skill / 1000))
+                    Context = context, Chain = new SkillExecution(castSkill),
+                    RetainUntil = Math.Max(now + 100, roles.Peek(session).SkillCooldownEnds.GetValueOrDefault(castSkill / 1000))
                 };
-                runtime.Chain.TryEnter(skill, 0);
+                runtime.Chain.TryEnter(castSkill, 0);
                 runtime.Scripts.Add((script, context));
                 session.SkillExecutions.Add(runtime);
                 int chant = CombatEffectHelper.Number(SkillDescription(entry), "chantTime");
@@ -266,6 +279,12 @@ public sealed partial class NetworkEngine
                 {
                     await CompleteSkillCastUiAsync(session, context);
                     await StartOriginalSkillScriptAsync(session, runtime, context, script, peers);
+                }
+                if (BeastAreaHelper.CanCastAreaSkill(role, config, castSkill))
+                {
+                    (int castArea, _) = BeastAreaHelper.DisplayState(role, config);
+                    UIMessage.SendLogger(
+                        $"魂兽领域技能：角色{session.ActorId} 展开领域{castArea} 释放技能{castSkill}（r224 C2/1）");
                 }
             });
     }

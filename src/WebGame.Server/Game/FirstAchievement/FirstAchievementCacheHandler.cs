@@ -85,18 +85,15 @@ public sealed partial class NetworkEngine
                     throw new GameplayException("该首位目标的保存结果尚待确认，请稍后重试。");
                 FirstAchievementWinnerInfo? winner = winners.SingleOrDefault(value =>
                     value.ActivityId == id && value.ObjectId == target);
-                bool newClaim = next.Claimed.Contains(key) && !previous.Claimed.Contains(key);
-                // 领取不能根据私有资格镜像创造赢家或覆盖公共已领事实，候选奖励尚未落库。
-                if (newClaim && (id == 77 || next.Winners.Contains(key)) &&
-                    (winner is null || winner.ActorId != candidate.ActorId || winner.Claimed))
-                    throw new InvalidDataException("首位领奖与公共赢家或已领取事实不一致。");
+                // 公共归属被其他角色占有时保留其赢家，本角色只登记个人达成，不覆盖公共图。
                 if (winner is not null && winner.ActorId != candidate.ActorId)
                 {
-                    if (next.Winners.Contains(key) || next.Claimed.Contains(key) && id == 77)
+                    if (id == 77 && next.Claimed.Contains(key))
                         throw new InvalidDataException("角色首位资格与公共归属冲突。");
                     continue;
                 }
                 next.Winners.Add(key);
+                // 公共只有本角色的镜像作用，领取事实以角色行已落库的Claimed为准并在此对齐。
                 bool claimed = next.Claimed.Contains(key);
                 if (winner is not null && winner.Claimed == claimed) continue;
                 JsonElement rule = FirstAchievementHelper.Entries(config, id)

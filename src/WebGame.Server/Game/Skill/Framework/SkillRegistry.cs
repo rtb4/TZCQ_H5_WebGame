@@ -117,7 +117,7 @@ internal static class SkillRegistry
                 return false;
             foreach (JsonElement child in children.EnumerateArray())
             {
-                if (!child.TryGetInt32(out int childId) || !Check(childId, config, new(visited), depth + 1))
+                if (!child.TryInt32(out int childId) || !Check(childId, config, new(visited), depth + 1))
                     return false;
             }
         }

@@ -1,0 +1,177 @@
+syntax = "proto2";
+package webgame.dimensionlode;
+option csharp_namespace = "WebGame.Server.DimensionLodeProtocol";
+
+// 740 次元挖矿（package 49，客户端 DimensionLodeCC 模块 333143）。
+// 字段号与类型取自固定主包协议表 analysis/9377/crosstower-end-r193-20261223/ref/mod-169746.js 与
+// 主包 2d0e0a34...js 中 clt2srv 的 49 包 protobuf 定义：
+// C49/6 c2sCrossOre（空）→ S49/6 s2cCrossOre{oerInfo, doubleFlag}
+// C49/7 c2sCrossOreLog（空）→ S49/7 s2cCrossOreLog{log[]}
+// C49/8 c2sCrossStartOre{lv} → S49/14 s2cCrossOreResult{workerLv, reward[], revenge[], specAttr}
+// 另服务端主动推送 S49/8 s2cCrossOreInfo{ore, plunder, help}（已用次数）。
+// C49/9 c2sCrossOrePlunder{aid} → S49/13 s2cCrossOreWarResult{warType,result,name,workerLv,double}（r202 掠夺）
+// C49/10 c2sCrossOreRevenge{aid,sid,time} → S49/13 s2cCrossOreWarResult（r202 复仇）
+// 被掠夺方在线时额外推送 S49/16 s2cCrossOrePlunderNotice{workerName, plundererName}。
+// r203 求助/检查帮助/帮助战斗链路：
+// C49/11 c2sCrossOreReqHelp{time}（无 s2c 回包，客户端本地提示已发送行会聊天）
+// C49/12 c2sCrossOreLink{aid,time} → S49/12 s2cCrossOreLineResult{result}（1 可帮助/2 已完成复仇/3 已失效）
+// C49/13 c2sCrossOreHelp{aid,sid,name,job,time,helpAid} → S49/13 s2cCrossOreWarResult{warType=3,...}
+// 帮助成功时向在线被帮助者推送 S49/15 s2cCrossOreHeloSuccess{name=帮助者名}。
+// r215 已接入 S49/9 s2cCrossOreWarDamage 实时伤害（见文件末尾）；r217 主包核对：日志/雇佣/战果面板
+// “怼一下/诅咒”按钮（mod-529134 DimensionLogItem.onCurse、mod-808356 goRevenge、mod-587452 onRevengeLab）
+// 均调用 sendRevenge（C49/10）并本地打开 DimensionLodeCurseResultWin；DimensionLodeCC.sendCurse(C49/17) 无调用点，
+// 因此 C49/17 保持不注册，不臆造协议语义。
+
+message c2sCrossOre {}
+
+message c2sCrossOreLog {}
+
+message c2sCrossStartOre {
+  required int32 lv = 1;
+}
+
+message CrossOrePlunderer {
+  required double aid = 1;
+  required int32 sid = 2;
+  required string name = 3;
+  required int32 plunderCnt = 4;
+}
+
+// 主包 crossOreInfoProto：lv/war/endTime/x/y/name/aid/sid/job/guildName/power/doubleFlag/specAttr 均为 required。
+message CrossOreInfo {
+  required int32 lv = 1;
+  required int32 war = 2;
+  required double endTime = 3;
+  required int32 x = 4;
+  required int32 y = 5;
+  required string name = 6;
+  required double aid = 7;
+  required int32 sid = 8;
+  required int32 job = 9;
+  required string guildName = 10;
+  required double power = 11;
+  required int32 doubleFlag = 12;
+  repeated CrossOrePlunderer plunderer = 13;
+  required bool specAttr = 14;
+}
+
+message s2cCrossOre {
+  repeated CrossOreInfo oerInfo = 1;
+  required int32 doubleFlag = 2;
+}
+
+// 主包 crossOreLogProto：time/text/revengeFlag/aid/sid/job/power/name/workerLv required，double optional。
+message CrossOreLog {
+  required double time = 1;
+  required string text = 2;
+  required int32 revengeFlag = 3;
+  required double aid = 4;
+  required int32 sid = 5;
+  required int32 job = 6;
+  required double power = 7;
+  required string name = 8;
+  required int32 workerLv = 9;
+  optional int32 double = 10;
+}
+
+message s2cCrossOreLog {
+  repeated CrossOreLog log = 1;
+}
+
+message s2cCrossOreInfo {
+  required int32 ore = 1;
+  required int32 plunder = 2;
+  required int32 help = 3;
+}
+
+message CrossOreRevenge {
+  required double aid = 1;
+  required int32 sid = 2;
+  required string name = 3;
+  required double time = 4;
+  required int32 revenge = 5;
+}
+
+message RewardProto {
+  required int32 type = 1;
+  required int32 id = 2;
+  required int32 count = 3;
+}
+
+message s2cCrossOreResult {
+  required int32 workerLv = 1;
+  repeated RewardProto reward = 2;
+  repeated CrossOreRevenge revenge = 3;
+  required bool specAttr = 4;
+}
+
+// 主包 c2sCrossOrePlunder{required double aid=1}（mod-425935）。
+message c2sCrossOrePlunder {
+  required double aid = 1;
+}
+
+// 主包 c2sCrossOreRevenge{required double aid=1, required int32 sid=2, required double time=3}。
+message c2sCrossOreRevenge {
+  required double aid = 1;
+  required int32 sid = 2;
+  required double time = 3;
+}
+
+// 主包 s2cCrossOreWarResult{required warType=1, required result=2, required name=3, required workerLv=4, optional double=5}。
+message s2cCrossOreWarResult {
+  required int32 warType = 1;
+  required int32 result = 2;
+  required string name = 3;
+  required int32 workerLv = 4;
+  optional int32 double = 5;
+}
+
+// 主包 s2cCrossOrePlunderNotice{required workerName=1, required plundererName=2}。
+message s2cCrossOrePlunderNotice {
+  required string workerName = 1;
+  required string plundererName = 2;
+}
+
+// 主包 c2sCrossOreReqHelp{required double time=1}（DimensionLodeCC.sendHelp C49/11）。
+message c2sCrossOreReqHelp {
+  required double time = 1;
+}
+
+// 主包 c2sCrossOreLink{required double aid=1, required double time=2}（sendCheckHelp C49/12）。
+message c2sCrossOreLink {
+  required double aid = 1;
+  required double time = 2;
+}
+
+// 主包 s2cCrossOreLineResult{required int32 result=1}（postCheckHelpResult：1 打开帮助面板/2 已完成复仇/3 已失效）。
+message s2cCrossOreLineResult {
+  required int32 result = 1;
+}
+
+// 主包 c2sCrossOreHelp{required double aid=1, required int32 sid=2, required string name=3,
+// required int32 job=4, required double time=5, required double helpAid=6}（sendHelpFight C49/13）。
+message c2sCrossOreHelp {
+  required double aid = 1;
+  required int32 sid = 2;
+  required string name = 3;
+  required int32 job = 4;
+  required double time = 5;
+  required double helpAid = 6;
+}
+
+// 主包 s2cCrossOreHeloSuccess{required string name=1}（postHelpSuccessTips，name=帮助者名）。
+message s2cCrossOreHeloSuccess {
+  required string name = 1;
+}
+
+// r215：主包 clt2srv.damageProto{required double aid=1, required double damage=2}，
+// 以及 49/9 s2cCrossOreWarDamage{repeated damageProto damage=1}（DimensionLodeCC.regPb(9, postFightDamage)，
+// postFightDamage 逐项写 damageInfo[aid]={aid,damage}，DimensionLodeFightView.updateAtk 实时刷新）。
+message damageProto {
+  required double aid = 1;
+  required double damage = 2;
+}
+
+message s2cCrossOreWarDamage {
+  repeated damageProto damage = 1;
+}

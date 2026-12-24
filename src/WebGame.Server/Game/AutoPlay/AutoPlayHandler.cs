@@ -43,7 +43,7 @@ public sealed partial class NetworkEngine
         s2cAccMapChooseInfo maps = new();
         foreach (AutoPlayMapInfo item in state.Maps)
         {
-            JsonElement configMap = config.Table("InstanceConfig").GetProperty(item.InstanceId.ToString());
+            JsonElement configMap = config.Entry("InstanceConfig", item.InstanceId);
             _ = AutoPlayHelper.TryMap(config, item.InstanceId, item.SceneId, item.HeightLevelMap != 0,
                 out JsonElement rawMap, out JsonElement group);
             AccMapChooseProto row = new()
@@ -154,7 +154,7 @@ public sealed partial class NetworkEngine
                     Use = item.Use, Value = item.Value, ValueStrings = item.ValueStr.ToList()
                 };
                 int group = item.Key <= 4 ? 1 : item.Key <= 6 ? 2 : 3;
-                JsonElement definition = config.Table("AccSettingConfig").GetProperty(group.ToString())
+                JsonElement definition = config.Entry("AccSettingConfig", group)
                     .GetProperty(item.Key.ToString());
                 JsonElement limit = definition.GetProperty("limit");
                 if (item.Key == 7)
@@ -211,7 +211,7 @@ public sealed partial class NetworkEngine
         if (add is < 0 or > 1) throw new GameplayException("离线挂机地图操作无效。");
         RoleInfo after = await CommitGameplayAsync(session, role =>
         {
-            if (!config.Table("HangUpSceneConfig").TryGetProperty(id.ToString(), out JsonElement definition))
+            if (!config.TryEntry("HangUpSceneConfig", id, out JsonElement definition))
                 throw new GameplayException("该地图未配置离线挂机。");
             if (add == 0) role.Game.AutoPlay.OfflineMaps.Remove(id);
             else

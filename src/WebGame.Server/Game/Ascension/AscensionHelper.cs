@@ -49,7 +49,7 @@ internal static class AscensionHelper
             foreach (var attribute in LevelGrowthHelper.Attributes(role, LevelGrowthHelper.Current(role, config, 265, 1)))
                 yield return attribute;
         int extra = role.Game.Counters.GetValueOrDefault(ExtraLevelKey);
-        if (extra > 0 && config.Table("AscensionLevelConfig").TryGetProperty(extra.ToString(CultureInfo.InvariantCulture), out JsonElement row))
+        if (extra > 0 && config.TryEntry("AscensionLevelConfig", extra, out JsonElement row))
             foreach (var attribute in LevelGrowthHelper.Attributes(role, row)) yield return attribute;
     }
 
@@ -72,7 +72,7 @@ internal static class AscensionHelper
         List<RewardInfo> costs = [], rewards = [];
         foreach (int index in indexes)
         {
-            if (!config.Table("TaiyiDivineFurnaceConf").TryGetProperty(index.ToString(CultureInfo.InvariantCulture), out JsonElement row))
+            if (!config.TryEntry("TaiyiDivineFurnaceConf", index, out JsonElement row))
                 throw new GameplayException("炼制材料不存在。");
             costs.Add(new(1, row.GetProperty("itemId").GetInt32(), row.GetProperty("itemCount").GetInt32()));
             rewards.AddRange(RewardHelper.Read(row.GetProperty("rewards")));
@@ -90,7 +90,7 @@ internal static class AscensionHelper
     /// <param name="role">独立候选。</param><param name="config">固定奖励表。</param><param name="index">原生奖励索引。</param>
     internal static void ClaimReward(RoleInfo role, GameConfig config, int index)
     {
-        if (!config.Table("AscensionLevelRewardConfig").TryGetProperty(index.ToString(CultureInfo.InvariantCulture), out JsonElement row) ||
+        if (!config.TryEntry("AscensionLevelRewardConfig", index, out JsonElement row) ||
             row.GetProperty("rewardType").GetInt32() != 2 || TotalLevel(role) < row.GetProperty("level").GetInt32())
             throw new GameplayException("尚不能领取该飞升奖励。");
         if (!role.Game.Claims.Add("ascension:reward:" + index)) throw new GameplayException("该飞升奖励已经领取。");

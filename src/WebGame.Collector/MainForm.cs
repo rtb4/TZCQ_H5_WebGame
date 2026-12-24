@@ -203,7 +203,11 @@ internal sealed class MainForm : Form
             if (_closing)
                 return;
             Directory.CreateDirectory(_profileDirectory);
-            _environment = await CoreWebView2Environment.CreateAsync(userDataFolder: _profileDirectory);
+            // 支持通过环境变量追加 WebView2 浏览器参数（例如远程调试端口），未设置时保持默认行为。
+            string extraBrowserArgs = Environment.GetEnvironmentVariable("WEBGAME_COLLECTOR_BROWSER_ARGS") ?? "";
+            // 线上采集与后台比对强制静音，避免夜间自动操作发出声音。
+            CoreWebView2EnvironmentOptions options = new(("--mute-audio " + extraBrowserArgs).Trim());
+            _environment = await CoreWebView2Environment.CreateAsync(null, _profileDirectory, options);
             await CreateTabAsync(_initialUrl);
             if (!_closing)
                 _navigation.Enabled = true;

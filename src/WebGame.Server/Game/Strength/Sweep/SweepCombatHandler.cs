@@ -20,11 +20,9 @@ public sealed partial class NetworkEngine
         if (level is < 1 or > 7 || depth >= 8 || runtime.Stopped ||
             context.SourceHandle != EntityHandle(context.Source) || context.IsRepeat ||
             roles.Get(owner).Hp <= 0 || runtime.Chain.RootSkillId <= 0 ||
-            !config.Table("SkillsConfig").TryGetProperty(
-                runtime.Chain.RootSkillId.ToString(CultureInfo.InvariantCulture), out JsonElement root) ||
+            !config.TryEntry("SkillsConfig", runtime.Chain.RootSkillId, out JsonElement root) ||
             root.TryGetProperty("passive", out _) ||
-            !config.Table("SkillsConfig").TryGetProperty(
-                context.SkillId.ToString(CultureInfo.InvariantCulture), out JsonElement currentSkill) ||
+            !config.TryEntry("SkillsConfig", context.SkillId, out JsonElement currentSkill) ||
             currentSkill.TryGetProperty("passive", out _) ||
             SweepSkillHelper.IsSkill(context.SkillId) ||
             !runtime.Chain.TryAttemptPassive(context.SourceHandle, skill) ||
@@ -53,8 +51,7 @@ public sealed partial class NetworkEngine
             SkillResult(context.SourceHandle, visualTarget, skill, actualHit.Spawn.X, actualHit.Spawn.Y,
                 victims.Select(monster => monster.Handle).ToArray()));
         SkillContext sweep = context with { SkillId = skill, Now = Environment.TickCount64 };
-        JsonElement normal = config.Table("SkillsConfig")
-            .GetProperty((75100 + level).ToString(CultureInfo.InvariantCulture));
+        JsonElement normal = config.Entry("SkillsConfig", (75100 + level));
         bool poison = LevelGrowthHelper.Level(context.Source, SweepSkillHelper.Type, 2) > 0;
         bool frozen = LevelGrowthHelper.Level(context.Source, SweepSkillHelper.Type, 3) > 0;
         bool execution = LevelGrowthHelper.Level(context.Source, SweepSkillHelper.Type, 4) > 0;

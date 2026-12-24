@@ -349,7 +349,7 @@ public sealed partial class NetworkEngine
                 children.ValueKind == JsonValueKind.Array)
                 foreach (JsonElement child in children.EnumerateArray())
                     // type26的unionBuff是清理目录，不能将敌方减防或伤害施给形态自身。
-                    if (child.TryGetInt32(out int id1) &&
+                    if (child.TryInt32(out int id1) &&
                         CombatEffectHelper.Number(definition, "type") != 26)
                         yield return id1;
         if (CombatEffectHelper.Number(definition, "type") == 15 &&
@@ -652,6 +652,10 @@ public sealed partial class NetworkEngine
                     await BroadcastCombatAsync(source, 2, 3, RemoveCombatEffect(target.Handle, removed));
                 await BroadcastCombatAsync(source, 2, 2,
                     AddCombatEffect(target.Handle, id, effect.SourceHandle));
+                // 嘲讽（1106204/1310103/52000000 等 type4 args.i=17 或 89970000）登记后立即强制切换目标，
+                // 不等下一次受击或怪物攻击时钟；双角色/召唤物后续受击由 RefreshMonsterThreat 的嘲讽优先分支保持锁定。
+                if (IsTauntEffect(effect))
+                    RefreshMonsterThreat(target, null, 0, now);
             }
             // 同组效果未登记时，不执行其瞬时伤害、恢复、资源或联合子效果。
             if (CombatEffectHelper.Number(definition, "duration") > 0 && !stored)
